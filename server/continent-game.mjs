@@ -39,7 +39,6 @@ export function continentGame(db, tx, places, checkAnswer) {
       const state = read(region);
       if (input?.round !== state.round) throw Error("This round has changed. Reload the game.");
       if (restart) {
-        if (!progress(countries,state).complete) throw Error("Finish this round before starting another.");
         const next = {round:randomUUID(), solved:[]};
         put.run(key(region), JSON.stringify(next));
         return progress(countries,next);

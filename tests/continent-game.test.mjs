@@ -19,7 +19,6 @@ test("continent rounds select by country, persist and replay independently of st
     const answer = (countryId,text) => game.answer("americas",{countryId,text,round});
     assert.equal(answer("one","Alpha").correct,false);
     assert.throws(()=>answer("three","Other"),/Select/);
-    assert.throws(()=>game.restart("americas",{round}),/Finish/);
     assert.equal(answer("one","Zed").correct,true);
     assert.equal(answer("one","Zed").solved.length,1);
     assert.deepEqual(game.open("pacific").solved,[]);

@@ -111,6 +111,15 @@ test(
     assert.ok(!remaining.remaining.some(p=>p.id==="new-zealand"));
     assert.deepEqual(remaining.solved,named.body.solved);
     assert.equal(remaining.remaining.length,pacific.total-1);
+    const restarted = await call("/continent-game/pacific/restart", "POST", { round: pacific.round });
+    assert.equal(restarted.status, 200);
+    assert.notEqual(restarted.body.round, pacific.round);
+    const fresh = (await call("/continent-game/pacific")).body;
+    assert.deepEqual(fresh.solved, []);
+    assert.equal(fresh.round, restarted.body.round);
+    assert.equal((await call("/continent-game/pacific/answer", "POST", {
+      round: pacific.round, countryId: "new-zealand", text: "New Zealand"
+    })).status, 400);
     const practice = (
       await call("/study/next", "POST", {
         practice: true,
