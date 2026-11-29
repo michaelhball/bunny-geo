@@ -148,3 +148,9 @@ Installed records use `kind: "population"`, country in `region`, an HTTPS `sourc
 ## Country outlines
 
 Add `outline` to `settings.modes` to install one outline card for each country with Polygon or MultiPolygon geometry. Select `settings.activeDeck = "outlines"` to study them. The question provides the country's geometry. Submit its name or an accepted alias in `answer.text`. The region filter applies. Disabling the deck keeps its review history and schedule.
+
+## Countries by continent
+
+`GET /api/continent-game` lists the five regions and their current country counts. `GET /api/continent-game/{region}` returns selectable country IDs, geometries and centers, the current round token, total, completion flag and alphabetized solved names. Eligible countries are non-archived polygon countries in the collection. The Americas combine North and South America and the Pacific uses Oceania.
+
+Post `{round, countryId, text}` to `/api/continent-game/{region}/answer` to name a selected country. The response includes `correct` and updated progress. Matching uses the country's study aliases. Post `{round}` to `/api/continent-game/{region}/restart` to replay a completed region. Progress persists independently for each region in SQLite and travels with JSON backups. Playing has no effect on card schedules or daily limits.

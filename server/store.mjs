@@ -9,6 +9,7 @@ import { createStudyLog, validateStudyLog } from "./study-log.mjs";
 import { analytics } from "./analytics.mjs";
 import { studyDay, nextStudyDay, scheduleStudyDay } from "./study-day.mjs";
 
+import { continentGame } from "./continent-game.mjs";
 import { factReview } from "./fact-review.mjs";
 import approvedFacts from "../data/approved-facts.json" with { type: "json" };
 import cityRegions from "./city-regions.json" with {type:"json"};
@@ -839,6 +840,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
       next: undefined,
     };
   }
+  const continents = continentGame(db, tx, places, hasCountryOutline, checkAnswer);
   const exportData = () => ({
     format: "migs-geo",
     schemaVersion,
@@ -850,6 +852,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     reviews: db.prepare("SELECT * FROM reviews ORDER BY rowid").all(),
     studyLog: studyLog.exportData(),
     factReview: editorial.backup(),
+    continentGame: continents.backup(),
   });
   function restore(data) {
     if (
@@ -1016,6 +1019,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
       );
       studyLog.restore(logData);
       editorial.restore(data.factReview ?? []);
+      continents.restore(data.continentGame ?? [], ids);
     });
     placeCache = undefined;
     attempts.clear();
@@ -1044,6 +1048,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
   }
   tx(() => installMapPacks(settings()));
   return {
+    continents,
     editorial,
     populations: () => {
       const entries = new Map(populationPlaces.map(p => [p.id, p]));

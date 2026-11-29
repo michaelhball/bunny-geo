@@ -1,0 +1,74 @@
+import {randomUUID} from "node:crypto";
+
+const regions = new Map([
+  ["americas", ["Americas", ["North America", "South America"]]],
+  ["europe", ["Europe", ["Europe"]]],
+  ["africa", ["Africa", ["Africa"]]],
+  ["asia", ["Asia", ["Asia"]]],
+  ["pacific", ["Pacific", ["Oceania"]]],
+]);
+
+export function continentGame(db, tx, places, hasCountryOutline, checkAnswer) {
+  const key = region => "continent-game/" + region;
+  const get = db.prepare("SELECT value FROM meta WHERE key=?");
+  const put = db.prepare("INSERT OR REPLACE INTO meta(key,value) VALUES(?,?)");
+  const read = region => {
+    const row = get.get(key(region));
+    return row ? JSON.parse(row.value) : {round:"first", solved:[]};
+  };
+  function roster(region) {
+    const entry = regions.get(region);
+    if (!entry) throw Error("Unknown game region.");
+    return places().filter(p => !p.archived && hasCountryOutline(p) && entry[1].includes(p.region));
+  }
+  function progress(countries, state) {
+    const found = new Set(state.solved);
+    const solved = countries.filter(p => found.has(p.id)).map(({id,name}) => ({id,name}))
+      .sort((a,b) => a.name.localeCompare(b.name,"en"));
+    return {round:state.round, solved, total:countries.length, complete: countries.length > 0 && solved.length === countries.length};
+  }
+  function change(region, input, restart) {
+    return tx(() => {
+      const countries = roster(region);
+      const state = read(region);
+      if (input?.round !== state.round) throw Error("This round has changed. Reload the game.");
+      if (restart) {
+        if (!progress(countries,state).complete) throw Error("Finish this round before starting another.");
+        const next = {round:randomUUID(), solved:[]};
+        put.run(key(region), JSON.stringify(next));
+        return progress(countries,next);
+      }
+      const country = countries.find(p => p.id === input.countryId);
+      if (!country) throw Error("Select a country in this region.");
+      const correct = checkAnswer(country,"identify",{text:input.text}).correct;
+      if (correct && !state.solved.includes(country.id)) {
+        state.solved.push(country.id);
+        put.run(key(region),JSON.stringify(state));
+      }
+      return {...progress(countries,state), correct};
+    });
+  }
+  return {
+    regions: () => [...regions].map(([id,[name]]) => ({id,name,total:roster(id).length})),
+    open(region) {
+      const countries = roster(region);
+      return {...progress(countries,read(region)), countries:countries.map(({id,geometry,center}) => ({id,geometry,center}))};
+    },
+    answer: (region,input) => change(region,input,false),
+    restart: (region,input) => change(region,input,true),
+    backup: () => [...regions.keys()].filter(region => get.get(key(region))).map(region => ({region,...read(region)})),
+    restore(entries, placeIds) {
+      if (!Array.isArray(entries)) throw Error("Invalid continent game backup.");
+      const seen = new Set();
+      db.prepare("DELETE FROM meta WHERE key LIKE 'continent-game/%'").run();
+      for (const entry of entries) {
+        if (!entry || !regions.has(entry.region) || seen.has(entry.region) ||
+            typeof entry.round !== "string" || !entry.round || entry.round.length > 64 ||
+            !Array.isArray(entry.solved) || entry.solved.some(id => !placeIds.has(id)) ||
+            new Set(entry.solved).size !== entry.solved.length) throw Error("Invalid continent game backup.");
+        seen.add(entry.region);
+        put.run(key(entry.region),JSON.stringify({round:entry.round,solved:entry.solved}));
+      }
+    },
+  };
+}

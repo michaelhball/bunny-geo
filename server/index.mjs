@@ -113,6 +113,12 @@ async function api(req, res, url) {
           : { error: "Method not allowed" },
       ["GET", "PATCH"].includes(m) ? 200 : 405,
     );
+  if (p === "/api/continent-game" && m === "GET") return json(res, store.continents.regions());
+  const game = p.match(/^\/api\/continent-game\/([a-z]+)(?:\/(answer|restart))?$/);
+  if (game) {
+    if (m === "GET" && !game[2]) return json(res, store.continents.open(game[1]));
+    if (m === "POST" && game[2]) return json(res, store.continents[game[2]](game[1], input));
+  }
   if (p === "/api/populations" && m === "GET") return json(res, store.populations());
   if (p === "/api/vocabulary" && m === "GET") return json(res, store.vocabulary());
   if (p === "/api/places" && m === "GET")
