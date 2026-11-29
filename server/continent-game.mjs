@@ -1,3 +1,4 @@
+import {countrySpellingHint} from "./place-names.mjs";
 import {randomUUID} from "node:crypto";
 
 const regions = new Map([
@@ -49,7 +50,8 @@ export function continentGame(db, tx, places, checkAnswer) {
         state.solved.push(country.id);
         put.run(key(region),JSON.stringify(state));
       }
-      return {...progress(countries,state), correct};
+      const spellingHint = !correct && countrySpellingHint(input.text,country,places());
+      return {...progress(countries,state), correct, spellingHint};
     });
   }
   return {

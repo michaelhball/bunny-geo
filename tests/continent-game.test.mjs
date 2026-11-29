@@ -63,3 +63,24 @@ test("Europe replaces a previously solved UK with four independently named count
     assert.deepEqual(store.cards(),cardsBeforePlaying);
   } finally {store.db.close();}
 });
+
+test("misspellings get a retry cue without credit or disclosure; another real country is a different guess", () => {
+  const seed = [
+    ["Liechtenstein",[]], ["Switzerland",[]], ["Iran",[]], ["Iraq",[]],
+    ["Czech Republic",["Czechia"]], ["Niger",[]], ["Nigeria",[]],
+  ].map(([name,aliases])=>({id:name.split(" ")[0].toLowerCase(),name,aliases,kind:"country",region:"Europe",
+    geometry:{type:"Polygon",coordinates:[[[0,0],[1,0],[0,1],[0,0]]]}}));
+  const store=createStore(":memory:",seed);
+  try {
+    const q = (countryId,text) => store.continents.answer("europe",{round:"first",countryId,text});
+    for(const [id,text] of [["liechtenstein","Lichtenstein"],["switzerland","Switzrelad"],["czech","Czehc ia"]]) {
+      const r=q(id,text);
+      assert.equal(r.spellingHint,true,text);assert.equal(r.correct,false);
+      assert.deepEqual(r.solved,[]);
+    }
+    for(const [id,text] of [["iran","Iraq"],["nigeria","Niger"],["liechtenstein","France"]]) {
+      assert.equal(q(id,text).spellingHint,false);
+    }
+    assert.equal(q("liechtenstein","Liechtenstein").correct,true);
+  } finally {store.db.close();}
+});

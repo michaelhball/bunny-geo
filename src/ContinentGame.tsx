@@ -67,7 +67,11 @@ function Round({region,api}: {region:Region;api:Api}) {
       if (restart || next.correct || next.solved.some((p:{id:string})=>p.id===selected)) {
         setHint(null);setSelected(null);setText("");setMessage("");
       } else {
-        setMessage("Try another name.");input.current?.select();
+        if (next.spellingHint) {
+          setMessage("Check the spelling.");input.current?.focus({preventScroll:true});
+        } else {
+          setMessage("Try another name.");input.current?.select();
+        }
       }
     } catch(e) {setError((e as Error).message);}
     finally {lock.current=false;setBusy(false);}

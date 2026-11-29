@@ -9,6 +9,7 @@ import { createStudyLog, validateStudyLog } from "./study-log.mjs";
 import { analytics } from "./analytics.mjs";
 import { studyDay, nextStudyDay, scheduleStudyDay } from "./study-day.mjs";
 
+import { normalizePlaceName as normalize } from "./place-names.mjs";
 import { continentGame } from "./continent-game.mjs";
 import { factReview } from "./fact-review.mjs";
 import approvedFacts from "../data/approved-facts.json" with { type: "json" };
@@ -59,16 +60,6 @@ const hydrate = (c) => ({
   due: new Date(c.due),
   ...(c.last_review ? { last_review: new Date(c.last_review) } : {}),
 });
-const normalize = (s) =>
-  s
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim()
-    .replace(/^the\s+/, "")
-    .replace(/\brepublic\s+of\s+the\b/g, "republic of")
-    .replaceAll("&", "and")
-    .replace(/[^a-z0-9]/g, "");
 export function validateGeometry(g) {
   if (!g || !["Point", "Polygon", "MultiPolygon","MultiLineString"].includes(g.type))
     throw Error("Geometry must be GeoJSON Point, Polygon, or MultiPolygon.");
