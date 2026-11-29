@@ -2,7 +2,7 @@
 
 The Android app draws the atlas on a native Canvas. Drag to pan, pinch or double-tap to zoom, and tap to place a pin. Scheduled geography reviews support naming a highlighted place, locating a place and tracing a feature. The desktop server checks answers, returns approved facts and sets the next review interval.
 
-The base map ships in the APK. Under **browse**, tap **Sync places** once to download the connected collection. Place search and outlines then work offline. The app keeps the current card, checked answer and unsent rating in a private SQLite database. If the connection drops after checking an answer, rate it normally. Reopen the app or tap **Sync rating** after reconnecting. The server deduplicates repeat submissions using the review token.
+The base map ships in the APK. Under **browse**, tap **Sync places** once to download the connected collection. Place search, outlines and shaded relief then work offline. In browse, select a place and turn on Terrain to open its regional 3D surface. Details and cards shows the shared schedule and lets you pause or resume individual cards when connected. The app keeps the current card, checked answer and unsent rating in a private SQLite database. If the connection drops after checking an answer, rate it normally. Reopen the app or tap **Sync rating** after reconnecting. The server deduplicates repeat submissions using the review token.
 
 ## Run over USB
 

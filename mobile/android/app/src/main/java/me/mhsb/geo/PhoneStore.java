@@ -211,11 +211,18 @@ final class PhoneStore extends SQLiteOpenHelper {
             c.disconnect();
         }
     }
-    Cursor names(String query) {
+    java.util.List<String> kinds() {
+        java.util.List<String> result=new java.util.ArrayList<>();
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT DISTINCT kind FROM places WHERE kind IS NOT NULL ORDER BY kind",null)) {
+            while(c.moveToNext()) result.add(c.getString(0));
+        }
+        return result;
+    }
+    Cursor names(String query, String kind) {
         return getReadableDatabase().rawQuery(
-            "SELECT id,name FROM places WHERE instr(lower(name),lower(?))>0 ORDER BY name COLLATE "
+            "SELECT id,name FROM places WHERE instr(lower(name),lower(?))>0 AND (?='' OR kind=?) ORDER BY name COLLATE "
             + "NOCASE",
-            new String[] {query});
+            new String[] {query,kind,kind});
     }
     JSONObject place(String id) throws JSONException, IOException {
         try (Cursor c = getReadableDatabase().rawQuery(

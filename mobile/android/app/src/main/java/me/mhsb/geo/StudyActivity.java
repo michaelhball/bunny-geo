@@ -38,7 +38,8 @@ public final class StudyActivity extends Activity {
     private Button check;
     private JSONObject session = new JSONObject(), stats = new JSONObject();
     private JSONArray pins = new JSONArray();
-    private String tab = "study", draft = "", query = "";
+    private String tab = "study", draft = "", query = "", browseKind = "", selectedPlace = "";
+    private boolean relief;
     private boolean busy;
     private ScrollView scroll;
     // Short prompts give the map the rest of the screen. Long prompts can scroll.
@@ -157,6 +158,7 @@ public final class StudyActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        map.release();
         io.execute(() -> db.close());
     }
     int dp(float n) {
@@ -274,6 +276,7 @@ public final class StudyActivity extends Activity {
         resetPanel();
         map.setVisibility((tab.equals("settings") || tab.equals("stats")) ? View.GONE : View.VISIBLE);
         map.clearGame();
+        map.setRelief(tab.equals("browse") && relief);
         geometry(null,null,AtlasView.GREEN);
         map.setPins(new JSONArray());
         if (tab.equals("games")) games.open();
@@ -619,11 +622,56 @@ public final class StudyActivity extends Activity {
             });
         }, this::next);
     }
+    private void regionalTerrain() {
+        double[] view=map.viewport();
+        if(view[2]>150) {message("Select a place or zoom in to see regional terrain.");return;}
+        RegionalTerrain[] model=new RegionalTerrain[1];
+        work(()->model[0]=RegionalTerrain.load(getAssets(),view[0],view[1],view[2]),()->model[0].show(this));
+    }
+    private void placeDetails(String id) {
+        if(id.isEmpty()) return;
+        String placeId=android.net.Uri.encode(id);
+        request("places/"+placeId,"GET",null,place->request("cards?placeId="+placeId,"GET",null,response->{
+            JSONArray cards=response.optJSONArray("items");
+            LinearLayout content=column();
+            content.setPadding(dp(16),dp(8),dp(16),0);
+            String info=android.text.Html.fromHtml(place.optString("info"),android.text.Html.FROM_HTML_MODE_LEGACY).toString();
+            content.addView(label(place.optString("region")+" · "+place.optString("kind"),15,false));
+            if(!info.isEmpty()) content.addView(label(info,16,false));
+            JSONArray aliases=place.optJSONArray("aliases");
+            if(aliases!=null && aliases.length()>0) {
+                List<String> names=new ArrayList<>();
+                for(int i=0;i<aliases.length();i++) names.add(aliases.optString(i));
+                content.addView(label("Also accepts "+android.text.TextUtils.join(", ",names),15,false));
+            }
+            ScrollView holder=new ScrollView(this);holder.addView(content);
+            AlertDialog dialog=new AlertDialog.Builder(this).setTitle(place.optString("name"))
+                .setView(holder).setNegativeButton("Close",null).create();
+            String[] states={"New","Learning","Review","Relearning"};
+            for(int i=0;i<cards.length();i++) {
+                JSONObject c=cards.optJSONObject(i);
+                boolean paused=c.optBoolean("suspended");
+                String state=states[Math.max(0,Math.min(3,c.optInt("state")))];
+                content.addView(label(c.optString("mode")+" · "+(paused?"Paused":state),16,true));
+                if(!c.isNull("dueDay")) content.addView(label(c.optString("dueDay"),14,false));
+                button(content,paused?"Resume card":"Pause card",()->{
+                    dialog.dismiss();
+                    request("cards/"+android.net.Uri.encode(c.optString("id")),"PATCH",obj("suspended",!paused),r->placeDetails(id));
+                });
+            }
+            content.addView(label(place.optString("source"),14,false));dialog.show();
+        }));
+    }
+
     private void browse() {
         resetPanel();
         map.setPins(new JSONArray());
         geometry(null, null, AtlasView.GREEN);
-        map.frame(null, null);
+        if(selectedPlace.isEmpty()) map.frame(null, null);
+        else {
+            try {JSONObject p=db.place(selectedPlace); geometry(p.optJSONObject("geometry"),p.optJSONArray("center"),AtlasView.GREEN);}
+            catch(Exception ignored){selectedPlace="";}
+        }
         LinearLayout tools = row();
         panel.addView(tools);
         EditText search = new EditText(this);
@@ -639,6 +687,24 @@ public final class StudyActivity extends Activity {
                 message("Places saved on this phone");
             });
         });
+        LinearLayout filters=row();
+        panel.addView(filters);
+        button(filters,browseKind.isEmpty()?"All types":browseKind,()->{
+            List<String> kinds=db.kinds(); kinds.add(0,"All types");
+            new AlertDialog.Builder(this).setTitle("Place type").setItems(kinds.toArray(new String[0]),(dialog,i)->{
+                browseKind=i==0?"":kinds.get(i); selectedPlace=""; browse();
+            }).show();
+        });
+        Button terrain=button(filters,"Terrain",()->{});
+        Button surface=button(filters,"3D terrain",this::regionalTerrain);
+        surface.setVisibility(relief?View.VISIBLE:View.GONE);
+        terrain.setText(relief?"Hide terrain":"Terrain");
+        terrain.setOnClickListener(v->{ if(!busy) {
+            relief=!relief; map.setRelief(relief); terrain.setText(relief?"Hide terrain":"Terrain");
+            surface.setVisibility(relief?View.VISIBLE:View.GONE);
+        }});
+        Button details=button(panel,"Details and cards",()->placeDetails(selectedPlace));
+        details.setVisibility(selectedPlace.isEmpty()?View.GONE:View.VISIBLE);
         ListView list = new ListView(this);
         // ScrollView owns the study panel; the browse list gets its own scroll viewport.
         int available = (page.getHeight() - tabs.getHeight()) / 2 - dp(84);
@@ -646,7 +712,7 @@ public final class StudyActivity extends Activity {
         Runnable filter = () -> {
             query = search.getText().toString();
             List<String> ids = new ArrayList<>(), names = new ArrayList<>();
-            try (Cursor c = db.names(query)) {
+            try (Cursor c = db.names(query,browseKind)) {
                 while (c.moveToNext()) {
                     ids.add(c.getString(0));
                     names.add(c.getString(1));
@@ -657,6 +723,8 @@ public final class StudyActivity extends Activity {
                 if (busy)
                     return;
                 keyboardOff();
+                selectedPlace=ids.get(pos);
+                details.setVisibility(View.VISIBLE);
                 work(() -> {
                     JSONObject place = db.place(ids.get(pos));
                     ui(() -> {

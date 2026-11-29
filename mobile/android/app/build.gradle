@@ -80,14 +80,17 @@ def packAtlas = tasks.register('packAtlas') {
         }
     }
 }
+def referenceDir = layout.buildDirectory.dir('generated/study-assets')
 def referenceAssets = tasks.register('copyStudyAssets', Sync) {
     from(rootProject.file('../../src/cityCountries.json'))
+    from(rootProject.file('../../public/data/relief.i16.gz'))
+    from(rootProject.file('../../public/data/terrain')) { into 'terrain' }
     from(rootProject.file('../../public/flags')) { into 'flags' }
-    into layout.buildDirectory.dir('generated/study-assets')
+    into referenceDir
 }
-android.sourceSets.main.assets.srcDir(referenceAssets)
+android.sourceSets.main.assets.srcDir(referenceDir)
 android.sourceSets.main.assets.srcDir(atlasAssets)
-tasks.named('preBuild').configure { dependsOn(packAtlas) }
+tasks.named('preBuild').configure { dependsOn(packAtlas, referenceAssets) }
 
 
 dependencies {

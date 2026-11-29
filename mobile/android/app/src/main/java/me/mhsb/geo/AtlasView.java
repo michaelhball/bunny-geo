@@ -82,6 +82,15 @@ final class AtlasView extends View {
     private boolean reveal;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float dp;
+    private ReliefTiles reliefTiles;
+    private boolean reliefVisible;
+    void setRelief(boolean enabled) {
+        reliefVisible=enabled;
+        if(enabled && reliefTiles==null) reliefTiles=new ReliefTiles(this);
+        invalidate();
+    }
+    void release() { if (reliefTiles!=null) reliefTiles.close(); }
+    double[] viewport() { return new double[]{lon,-south,getWidth()/scale()}; }
     private float lon = 0, south = -10, zoom = 1;
     private int tone = GREEN;
     private JSONArray center, pins = new JSONArray();
@@ -369,6 +378,7 @@ final class AtlasView extends View {
                     path(c, item, item.style == 3 ? 0xffbbc4bd : EDGE, false,
                         item.style == 3 ? .5f : .7f);
             }
+            if (reliefVisible) reliefTiles.draw(c,visible,s);
             Country active = null;
             for(Country country:countries) {
                 if(country.id.equals(selected)) active=country;
@@ -378,7 +388,7 @@ final class AtlasView extends View {
             boolean large = false;
             for (Shape item : target) {
                 if (item.style != 2)
-                    path(c, item, (tone & 0xffffff) | 0x77000000, true, 0);
+                    path(c, item, (tone & 0xffffff) | (reliefVisible ? 0x22000000 : 0x77000000), true, 0);
                 path(c, item, tone, false, 2);
                 if (Math.max(item.bounds.width(), item.bounds.height()) * s > 12 * dp)
                     large = true;
