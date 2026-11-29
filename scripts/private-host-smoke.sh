@@ -14,7 +14,7 @@ printf '%s\n' owner@example.com > "$GEO_DEPLOY_CONFIG/allowed-emails"
 {
     echo OAUTH2_PROXY_CLIENT_ID=local-test
     echo OAUTH2_PROXY_CLIENT_SECRET=local-test
-    echo "OAUTH2_PROXY_COOKIE_SECRET=$(openssl rand -base64 32)"
+    echo "OAUTH2_PROXY_COOKIE_SECRET=$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
 } > "$GEO_DEPLOY_CONFIG/oauth.env"
 # Use a disposable CA. Keep the same site address, matchers and upstream as production.
 sed '/^geo\.mhsb\.me {/a\
@@ -33,7 +33,10 @@ services:
     volumes:
       - ${GEO_DEPLOY_CONFIG}/Caddyfile:/etc/caddy/Caddyfile:ro
 YAML
-"${compose[@]}" up -d --no-build --wait --wait-timeout 120
+if ! "${compose[@]}" up -d --no-build --wait --wait-timeout 120; then
+    "${compose[@]}" logs --tail 30 login edge
+    exit 1
+fi
 for _ in {1..15}; do
     if "${compose[@]}" cp edge:/data/caddy/pki/authorities/local/root.crt "$GEO_DEPLOY_CONFIG/root.crt" >/dev/null 2>&1; then break; fi
     sleep 1

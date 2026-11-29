@@ -47,7 +47,7 @@ sudo install -m 0600 /dev/null /etc/migs-geo/oauth.env
 sudoedit /etc/migs-geo/oauth.env
 ```
 
-Enter the following three lines with your values. Generate the cookie secret with `openssl rand -base64 32`. Store this file only on the VM. Initialize these files once, then use `sudoedit` for further changes.
+Enter the following three lines with your values. Generate the cookie secret with `python3 -c 'import secrets; print(secrets.token_urlsafe(32))'`. Store this file only on the VM. Initialize these files once, then use `sudoedit` for further changes.
 
 ```text
 OAUTH2_PROXY_CLIENT_ID=your-client-id
