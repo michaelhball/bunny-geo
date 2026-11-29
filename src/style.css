@@ -500,14 +500,6 @@ main {
 .text-button:hover {
   color: #315f4b;
 }
-.study-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 15px;
-  font-size: 11px;
-  color: #889087;
-}
 .card-meta {
   display: flex;
   justify-content: space-between;
@@ -1186,14 +1178,6 @@ kbd {
   }
   .rate kbd {
     display: none;
-  }
-  .study-footer {
-    font-size: 9px;
-    align-items: flex-start;
-    gap: 18px;
-  }
-  .study-footer .text-button {
-    font-size: 10px;
   }
   .center-select {
     font-size: 10px;

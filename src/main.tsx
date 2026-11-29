@@ -5,7 +5,6 @@ import {
   ArrowRight,
   Check,
   X,
-  RotateCcw,
   Search,
   Pause,
   Play,
@@ -251,13 +250,6 @@ function App() {
       setQuestion(null);
       setResult(null);
       setNotice("Settings saved.");
-    });
-  const undo = () =>
-    run(async () => {
-      await api("/reviews/undo", "POST", {});
-      await next();
-      await refresh();
-      setNotice("Last review undone.");
     });
   const pausePlace = (p: any, pause: boolean) =>
     run(async () => {
@@ -774,17 +766,6 @@ function App() {
                     </>
                   )}
                 </aside>
-              </div>
-              <div className="study-footer">
-                <span>Map data is stored on this computer.</span>
-                <button
-                  className="text-button"
-                  disabled={busy || !stats.reviews}
-                  onClick={undo}
-                >
-                  <RotateCcw size={14} />
-                  Undo last review
-                </button>
               </div>
             </main>
           )}
