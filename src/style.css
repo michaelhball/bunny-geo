@@ -1322,7 +1322,10 @@ kbd {
     padding: 18px 20px 48px;
   }
   .settings-page .page-content > * { max-width: 820px; }
-  .analytics-page .page-content > * { max-width: 1460px; }
+  .analytics-page .page-content > * {
+    max-width: 1460px;
+    margin-inline: auto;
+  }
   :is(.study-page, .browse-page) > :is(.study-layout, .browse-layout) {
     flex: 1;
     min-height: 0;
