@@ -1191,9 +1191,6 @@ kbd {
   .place-details {
     padding: 22px;
   }
-  .settings-page {
-    padding: 24px 14px;
-  }
   .settings-section {
     padding: 22px;
   }
@@ -1297,18 +1294,18 @@ kbd {
 }
 
 @media (min-width: 721px) {
-  .app:has(> .study-page, > .browse-page) {
+  .app {
     display: flex;
     flex-direction: column;
     height: 100dvh;
     min-height: 440px;
   }
-  .app:has(> .study-page, > .browse-page) > header {
+  .app > header {
     flex: none;
     height: 56px;
     padding-inline: 20px;
   }
-  main.study-page, main.browse-page {
+  .app > main:not(.loading) {
     display: flex;
     flex-direction: column;
     flex: 1;
@@ -1318,17 +1315,25 @@ kbd {
     margin: 0;
     padding: 0;
   }
-  :is(.study-page, .browse-page) > .page-heading {
+  main > .page-heading {
     flex: none;
     min-height: 54px;
     margin: 0;
     padding: 6px 20px;
   }
-  :is(.study-page, .browse-page) > .page-heading > div:first-child {
+  main > .page-heading > div:first-child {
     display: flex;
     align-items: baseline;
     gap: 12px;
   }
+  .page-content {
+    overflow-y: auto;
+    min-height: 0;
+    padding: 18px 20px 48px;
+    border-top: 1px solid var(--line);
+  }
+  .settings-page .page-content > * { max-width: 820px; }
+  .analytics-page .page-content > * { max-width: 1460px; }
   .study-page > label { margin: 0 20px 8px; }
   :is(.study-page, .browse-page) > :is(.study-layout, .browse-layout) {
     flex: 1;

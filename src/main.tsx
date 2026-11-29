@@ -695,12 +695,14 @@ function App() {
             </main>
           )}
           {tab === "games" && (
-            <main>
+            <main className="games-page">
               <div className="page-heading"><h1>games</h1></div>
+              <div className="page-content">
               <a className="game-link" href={pagePaths.continents} onClick={e=>{
                 if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
                 e.preventDefault();navigate("continents");
               }}>Countries by continent <ArrowRight size={17} aria-hidden="true" /></a>
+              </div>
             </main>
           )}
           {tab === "continents" && <ContinentGame api={api} />}
@@ -893,6 +895,7 @@ function App() {
                   </span>
                 </div>
               </div>
+              <div className="page-content">
               <section className="settings-section">
                 <h2>study</h2>
                 <p>
@@ -1127,6 +1130,7 @@ function App() {
                   Peninsula, and Oceania use approximate study markers.
                 </p>
               </section>
+              </div>
             </main>
           )}
         </>

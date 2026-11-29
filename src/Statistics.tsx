@@ -313,6 +313,7 @@ export function Statistics({
           </a>
         </div>
       </div>
+      <div className="page-content">
       {error && (
         <div className="analytics-error" role="alert">
           {error}{" "}
@@ -637,6 +638,7 @@ export function Statistics({
           </p>
         </>
       )}
+      </div>
     </main>
   );
 }
