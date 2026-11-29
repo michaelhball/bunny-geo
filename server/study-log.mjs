@@ -162,7 +162,7 @@ export function validateStudyLog(data, cardIds, placeIds, reviews) {
       attempts.has(a.id) ||
       !cardIds.has(a.card_id) ||
       !placeIds.has(a.place_id) ||
-      !["locate", "identify", "capital", "fromCapital", "flag", "fromFlag", "term", "define", "population"].includes(a.mode) ||
+      !["locate", "identify", "capital", "fromCapital", "flag", "fromFlag", "term", "define", "population", "outline"].includes(a.mode) ||
       a.card_id !== `${a.place_id}:${a.mode}` ||
       ![0, 1].includes(a.practice) ||
       !validDate(a.started_at) ||

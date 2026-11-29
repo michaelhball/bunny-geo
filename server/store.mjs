@@ -36,7 +36,7 @@ const vocabularyPlaces = vocabulary.map(({term, definition, group, aliases = []}
   approximate: false, small: false, archived: false,
 }));
 const optionalModes = { capital: "capital", fromCapital: "capital", flag: "flag", fromFlag: "flag" };
-const modes = ["locate", "identify", ...Object.keys(optionalModes), ...vocabularyModes, "population"];
+const modes = ["locate", "identify", ...Object.keys(optionalModes), ...vocabularyModes, "population", "outline"];
 export const defaults = {
   lakeCutoffKm2: 0,
   lakeMinimumKm2: 0,
@@ -113,7 +113,7 @@ export function validateSettings(s) {
   s = { lakeMinimumKm2:0, lakeCutoffKm2:0, cityCountry:"", cityCountries:[], activeDeck: "geography", reviewsPerDay: defaults.reviewsPerDay, ...withCitySelection(s) };
   if (!Number.isFinite(s.lakeCutoffKm2) || s.lakeCutoffKm2 < 0) throw Error("Lake cutoff must be a nonnegative area in km².");
   if (!Number.isFinite(s.lakeMinimumKm2) || s.lakeMinimumKm2 < 0 || s.lakeMinimumKm2 > s.lakeCutoffKm2) throw Error("Small lake minimum must be between zero and the inland lake cutoff.");
-  if (!["geography","flags","capitals","vocabulary","populations"].includes(s.activeDeck)) throw Error("Invalid deck.");
+  if (!["geography","flags","capitals","vocabulary","populations","outlines"].includes(s.activeDeck)) throw Error("Invalid deck.");
   if (!Number.isInteger(s.newPerDay) || s.newPerDay < 0 || s.newPerDay > 500)
     throw Error("New cards per day must be 0–500.");
   if (!Number.isInteger(s.reviewsPerDay) || s.reviewsPerDay < 0 || s.reviewsPerDay > 5000)
@@ -174,7 +174,11 @@ function defaultCardModes(kind) {
   return kind === "vocabulary" ? vocabularyModes : ["locate", "identify"];
 }
 const textOnly = kind => kind === "vocabulary" || kind === "population";
+function hasCountryOutline(place) {
+  return place.kind === "country" && ["Polygon", "MultiPolygon"].includes(place.geometry?.type);
+}
 function cardDeck(mode) {
+  if (mode === "outline") return "outlines";
   if (mode === "population") return "populations";
   if (vocabularyModes.includes(mode)) return "vocabulary";
   if (mode === "capital" || mode === "fromCapital") return "capitals";
@@ -340,6 +344,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     if (p.kind === "population") return !p.archived && s.activeDeck === "populations";
     if (p.kind === "vocabulary") return !p.archived && s.activeDeck === "vocabulary";
     if (p.archived || (s.regions.length && !s.regions.includes(p.region))) return false;
+    if (s.activeDeck === "outlines") return hasCountryOutline(p);
     if (s.activeDeck === "flags" || s.activeDeck === "capitals") return true;
     if (p.kind === "city") return s.cityCountries.includes(p.countryCode);
     if (p.kind === "territory" && s.kinds.includes(subdivisionKind(p))) return true;
@@ -430,7 +435,9 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
       db.prepare(
         "INSERT INTO places VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,archived=excluded.archived",
       ).run(p.id, encode(p), p.archived ? 1 : 0);
-      for (const mode of defaultCardModes(p.kind)) {
+      const placeModes = [...defaultCardModes(p.kind)];
+      if (hasCountryOutline(p) && settings().modes.includes("outline")) placeModes.push("outline");
+      for (const mode of placeModes) {
         const memory = createEmptyCard(clock());
         db.prepare(
           "INSERT OR IGNORE INTO cards(id,place_id,mode,memory,due,state) VALUES(?,?,?,?,?,0)",
@@ -452,9 +459,9 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
   }
   function addOptionalCards(enabled) {
     const insert = db.prepare("INSERT OR IGNORE INTO cards(id,place_id,mode,memory,due,state) VALUES(?,?,?,?,?,0)");
-    for (const mode of enabled.filter(m => Object.hasOwn(optionalModes, m))) {
+    for (const mode of enabled.filter(m => m === "outline" || Object.hasOwn(optionalModes, m))) {
       for (const p of places()) {
-        if (!facts[p.id]?.[optionalModes[mode]]) continue;
+        if (mode === "outline" ? !hasCountryOutline(p) : !facts[p.id]?.[optionalModes[mode]]) continue;
         const memory = createEmptyCard(clock());
         insert.run(p.id + ":" + mode, p.id, mode, encode(memory), +memory.due);
       }
@@ -613,6 +620,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
       const eligible = cards().filter(
         (c) =>
           !ps.get(c.place_id).archived &&
+          (c.mode !== "outline" || hasCountryOutline(ps.get(c.place_id))) &&
           (!placeId || c.place_id === placeId) &&
           (!mode || c.mode === mode),
       );
@@ -653,7 +661,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
         ...(card.mode === "fromCapital" && { capital: facts[p.id].capital, hint: facts[p.id].capital_hint }),
         ...(card.mode === "fromFlag" && { flag: facts[p.id].flag }),
         ...(card.mode === "flag" && { choices: flagChoices(p.id, token) }),
-        geometry: card.mode === "identify" ? p.geometry : null,
+        geometry: ["identify", "outline"].includes(card.mode) ? p.geometry : null,
         center: card.mode === "identify" ? p.center : null,
         approximate: p.approximate,
         trace: card.mode === "locate" && p.geometry.type === "MultiLineString",

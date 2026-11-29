@@ -144,3 +144,7 @@ Vocabulary entries use `kind: "vocabulary"`, a word in `name`, its definition in
 `GET /api/populations` lists the city, country, number of people, reference year, boundary, and source without installing any cards. The deck starts disabled. Add `population` to `settings.modes` and select `settings.activeDeck = "populations"` to study it separately. Removing the mode retains all schedules. A population question gives the city, country, year and boundary. Submit `answer.text` in people (e.g. `420,000`, `420k` or `0.42 million`). The inclusive tolerance is ±25% of the reference. Checks and reveals return `population` with the rounded label, source and memory cue. The study log keeps the original answer and the reference used to assess it.
 
 Installed records use `kind: "population"`, country in `region`, an HTTPS `source`, null geometry and center, and `population: {people, year, area}`. Use the regular places API to add a city or revise a reference.
+
+## Country outlines
+
+Add `outline` to `settings.modes` to install one outline card for each country with Polygon or MultiPolygon geometry. Select `settings.activeDeck = "outlines"` to study them. The question provides the country's geometry. Submit its name or an accepted alias in `answer.text`. The region filter applies. Disabling the deck keeps its review history and schedule.

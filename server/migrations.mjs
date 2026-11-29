@@ -21,6 +21,7 @@ export const migrations = [
   readFileSync(new URL("./migrations/006-inland-lakes.sql", import.meta.url), "utf8"),
   readFileSync(new URL("./migrations/007-vocabulary.sql", import.meta.url), "utf8"),
   readFileSync(new URL("./migrations/008-city-populations.sql", import.meta.url), "utf8"),
+  readFileSync(new URL("./migrations/009-country-outlines.sql", import.meta.url), "utf8"),
 ];
 export const schemaVersion = migrations.length;
 

@@ -1142,3 +1142,39 @@ test("city population estimates are opt-in, approximate and isolated from map sc
     assert.equal(copy.getCard(id).mode,"population");
   } finally {store.db.close();copy.db.close();}
 });
+
+test("country outlines are optional, accept country aliases, and keep their own schedule", () => {
+  const {store} = setup(1);
+  const copy = createStore(":memory:");
+  try {
+    store.updatePlace("alpha", {aliases:["Another name"]});
+    store.createPlace({...seed[1], kind:"water"});
+    store.createPlace({...seed[2], geometry:{type:"Point", coordinates:[5,5]}});
+    assert.ok(!store.cards().some(c => c.mode === "outline"));
+    store.setSettings({modes:["identify","outline"]});
+    assert.equal(store.question().card.mode,"identify");
+    store.setSettings({activeDeck:"outlines", kinds:["water"]});
+    assert.deepEqual(store.cards().filter(c => c.mode === "outline").map(c => c.place_id), ["alpha"]);
+    const q = store.question();
+    assert.deepEqual(q.card.geometry,shape);
+    assert.equal(q.card.name,null);
+    assert.equal(q.card.center,null);
+    assert.equal(q.card.mode,"outline");
+    assert.equal(store.check(q.token,{text:"bravo"}).correct,false);
+    assert.equal(store.check(q.token,{text:"Another name"}).correct,true);
+    const saved = store.review(q.token,3).card;
+    assert.equal(store.getCard("alpha:identify").reps,0);
+    store.setSettings({modes:["identify"]});
+    assert.equal(store.settings().activeDeck,"geography");
+    store.setSettings({modes:["identify","outline"],activeDeck:"outlines"});
+    store.createPlace(seed[3]);
+    assert.equal(store.getCard("delta:outline").state,0);
+    store.updatePlace("alpha",{kind:"territory"});
+    copy.restore(store.exportData());
+    assert.deepEqual(copy.getCard(saved.id).memory,saved.memory);
+    assert.equal(copy.question({practice:true,placeId:"alpha",mode:"outline"}).card,null);
+    assert.equal(copy.question().card.id,"delta:outline");
+    copy.setSettings({regions:["elsewhere"]});
+    assert.equal(copy.question().card,null);
+  } finally {store.db.close();copy.db.close();}
+});

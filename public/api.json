@@ -607,7 +607,7 @@
                     "type": "string"
                   },
                   "mode": {
-                    "enum": ["locate", "identify", "capital", "fromCapital", "flag", "fromFlag", "term", "define", "population"]
+                    "enum": ["locate", "identify", "capital", "fromCapital", "flag", "fromFlag", "term", "define", "population", "outline"]
                   }
                 },
                 "required": []
@@ -864,7 +864,7 @@
                         "minimum": 0,
                         "maximum": 500
                       },
-                      "activeDeck": {"type":"string","enum":["geography","flags","capitals","vocabulary","populations"],"default":"geography"},
+                      "activeDeck": {"type":"string","enum":["geography","flags","capitals","vocabulary","populations","outlines"],"default":"geography"},
                       "cityCountries": { "type": "array", "items": { "type": "string" }, "default": [], "description": "ISO two-letter country codes for city study. An empty array disables cities." },
                       "cityCountry": { "type": "string", "deprecated": true, "description": "First selected code or empty. When patched alone, replaces the cityCountries selection." },
                       "reviewsPerDay": {
@@ -897,7 +897,7 @@
                         "type": "array",
                         "minItems": 1,
                         "items": {
-                          "enum": ["locate", "identify", "capital", "fromCapital", "flag", "fromFlag", "term", "define", "population"]
+                          "enum": ["locate", "identify", "capital", "fromCapital", "flag", "fromFlag", "term", "define", "population", "outline"]
                         }
                       },
                       "burySiblings": {
@@ -1230,7 +1230,7 @@
             "minimum": 0,
             "maximum": 500
           },
-          "activeDeck": {"type":"string","enum":["geography","flags","capitals","vocabulary","populations"],"default":"geography"},
+          "activeDeck": {"type":"string","enum":["geography","flags","capitals","vocabulary","populations","outlines"],"default":"geography"},
           "cityCountries": { "type": "array", "items": { "type": "string" }, "default": [], "description": "ISO two-letter country codes for city study. An empty array disables cities." },
           "cityCountry": { "type": "string", "deprecated": true, "description": "First selected code or empty. When patched alone, replaces the cityCountries selection." },
           "reviewsPerDay": {
@@ -1264,7 +1264,7 @@
             "type": "array",
             "minItems": 1,
             "items": {
-              "enum": ["locate", "identify", "capital", "fromCapital", "flag", "fromFlag", "term", "define", "population"]
+              "enum": ["locate", "identify", "capital", "fromCapital", "flag", "fromFlag", "term", "define", "population", "outline"]
             }
           },
           "burySiblings": {
