@@ -1,6 +1,6 @@
-# Migs Geo
+# Bunny Geo
 
-[![Checks](https://github.com/michaelhball/migs-geo/actions/workflows/ci.yml/badge.svg)](https://github.com/michaelhball/migs-geo/actions/workflows/ci.yml)
+[![Checks](https://github.com/michaelhball/bunny-geo/actions/workflows/ci.yml/badge.svg)](https://github.com/michaelhball/bunny-geo/actions/workflows/ci.yml)
 
 A local geography study app with an interactive, offline world map and spaced repetition. Pan, zoom, and click to answer. No account, cloud service, or Anki installation is needed.
 
@@ -9,8 +9,8 @@ A local geography study app with an interactive, offline world map and spaced re
 With Git and Node.js 24 or newer installed, run these commands in a terminal.
 
 ```sh
-git clone https://github.com/michaelhball/migs-geo.git
-cd migs-geo
+git clone https://github.com/michaelhball/bunny-geo.git
+cd bunny-geo
 npm ci
 npm run build
 npm start
@@ -18,7 +18,7 @@ npm start
 
 Open **http://127.0.0.1:4387**. For development, use `npm run dev`. All map assets and dependencies are local after installation. There are no remote map tiles, fonts, tracking scripts, or runtime API calls to external services.
 
-On macOS, double-click **Start Migs Geo.command** after installing dependencies. Keep that terminal window open while studying. `Ctrl+C` stops the server. `PORT` changes the local port; `GEO_DATA_DIR` changes the database location.
+On macOS, double-click **Start Bunny Geo.command** after installing dependencies. Keep that terminal window open while studying. `Ctrl+C` stops the server. `PORT` changes the local port; `GEO_DATA_DIR` changes the database location.
 
 Docker is also supported: `docker compose up --build -d --wait`. See [DEPLOYMENT.md](DEPLOYMENT.md) for persistent SQLite storage, schema migrations, backups, and the tested hosting setup.
 

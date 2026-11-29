@@ -294,7 +294,7 @@ function App() {
           }}
         >
           <Globe2 size={25} strokeWidth={1.6} />
-          <span>Migs Geo</span>
+          <span>Bunny Geo</span>
         </a>
         <nav aria-label="Main navigation">
           {["study", "games", "browse", "settings"].map((t) => (

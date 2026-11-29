@@ -1,4 +1,4 @@
-# Migs Geo development
+# Bunny Geo development
 
 This is a local-only app. Use the JSON API or CLI for collection management and testing; browser control is only needed for visual/interaction checks. See `API.md` and `GET /api/docs`. Do not read or modify the user's Anki installation; the app is independent.
 

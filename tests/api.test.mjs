@@ -14,7 +14,7 @@ test(
   "HTTP API supports an agent-driven collection, study, and backup workflow",
   { timeout: 30000 },
   async (t) => {
-    const dir = mkdtempSync(path.join(tmpdir(), "migs-geo-api-"));
+    const dir = mkdtempSync(path.join(tmpdir(), "bunny-geo-api-"));
     const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
     const child = spawn(process.execPath, ["server/index.mjs"], {
       cwd: root,
@@ -60,6 +60,7 @@ test(
     }
     assert.ok(Array.isArray((await call("/fact-review")).body));
     assert.equal((await call("/health")).body.ok, true);
+    assert.equal((await call("/health")).body.app, "bunny-geo");
     assert.equal((await call("/health")).body.database, "ok");
     assert.equal((await call("/health")).body.schemaVersion, schemaVersion);
     const headers = (await fetch(base + "/api/health")).headers;
@@ -226,7 +227,7 @@ test(
     assert.equal((await call("/stats")).body.reviews, 1);
     assert.equal((await call("/queue")).body.counts.new, 0);
     const backup = (await call("/backup")).body;
-    assert.equal(backup.format, "migs-geo");
+    assert.equal(backup.format, "bunny-geo");
     await call("/reviews/undo", "POST", {});
     assert.equal((await call("/stats")).body.reviews, 0);
     assert.equal((await call("/restore", "POST", backup)).status, 200);

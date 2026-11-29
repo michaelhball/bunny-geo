@@ -92,7 +92,7 @@ test("old backups and databases regroup reviews without changing timestamps or m
   assert.equal(restored.history()[0].at, exactTime);
   assert.deepEqual(restored.exportData().studyLog, backup.studyLog);
   assert.deepEqual(restored.cards().map(c => c.memory), backup.cards.map(c => c.memory));
-  const dir = mkdtempSync(path.join(tmpdir(), "migs-geo-day-"));
+  const dir = mkdtempSync(path.join(tmpdir(), "bunny-geo-day-"));
   try {
     const file = path.join(dir, "geography.sqlite");
     restored.backup(file);

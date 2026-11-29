@@ -89,7 +89,7 @@ function ownerApi(res, p, m, input) {
   if (p === "/api/backup" && m === "GET") {
     res.setHeader(
       "Content-Disposition",
-      `attachment; filename="migs-geo-${studyDay()}.json"`,
+      `attachment; filename="bunny-geo-${studyDay()}.json"`,
     );
     return json(res, store.exportData());
   }
@@ -119,7 +119,7 @@ async function api(req, res, url, owner = false) {
   if (p === "/api/health" && m === "GET")
     return json(res, {
       ok: true,
-      app: "migs-geo",
+      app: "bunny-geo",
       version: 1,
       ...store.health(),
     });
@@ -302,7 +302,7 @@ const server = http.createServer({ headersTimeout: 15000, requestTimeout: 60000 
 server.on("error", (error) => {
   console.error(
     error.code === "EADDRINUSE"
-      ? `Port ${port} is already in use. Open http://${host}:${port} if Migs Geo is already running, or choose another PORT.`
+      ? `Port ${port} is already in use. Open http://${host}:${port} if Bunny Geo is already running, or choose another PORT.`
       : error.message,
   );
   store.db.close();
@@ -320,7 +320,7 @@ const ownerServer = http.createServer(async (req, res) => {
 server.listen(port, host, () => {
   port = server.address().port;
   const ready = () => console.log(
-    `Migs Geo is running at http://${host}:${port}\nLocal database: ${runtime}/geography.sqlite`,
+    `Bunny Geo is running at http://${host}:${port}\nLocal database: ${runtime}/geography.sqlite`,
   );
   if (process.platform === "win32") return ready();
   if (statSync(runtime).mode & 0o022)

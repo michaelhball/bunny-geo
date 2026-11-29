@@ -316,7 +316,7 @@ test("export/restore roundtrips progress and fails atomically for invalid geomet
   restored.db.close();
 });
 test("SQLite survives restart, and a restore is not overwritten by seed data", () => {
-  const dir = mkdtempSync(path.join(tmpdir(), "migs-geo-test-")),
+  const dir = mkdtempSync(path.join(tmpdir(), "bunny-geo-test-")),
     file = path.join(dir, "test.sqlite");
   try {
     let s = createStore(file, seed);
@@ -621,7 +621,7 @@ test("representative map matches include constituent countries, territories, isl
 });
 
 test("an open question survives restarts before and after checking and rating", () => {
-  const dir = mkdtempSync(path.join(tmpdir(), "migs-resume-"));
+  const dir = mkdtempSync(path.join(tmpdir(), "bunny-geo-resume-"));
   const file = path.join(dir, "test.sqlite");
   let store = createStore(file, seed);
   try {

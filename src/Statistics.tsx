@@ -310,7 +310,7 @@ export function Statistics({
           <a
             className="secondary"
             href={`/api/analytics${query}`}
-            download="migs-geo-statistics.json"
+            download="bunny-geo-statistics.json"
           >
             <Download size={15} />
             Export statistics

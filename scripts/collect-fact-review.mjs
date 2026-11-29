@@ -7,7 +7,7 @@ import { localApi } from "./local-api.mjs";
 
 const base = new URL(process.env.GEO_URL || "http://127.0.0.1:4387");
 if (base.protocol !== "http:" || !["127.0.0.1", "[::1]", "localhost"].includes(base.hostname)) {
-  throw new Error("Fact collection requires a local Migs Geo server.");
+  throw new Error("Fact collection requires a local Bunny Geo server.");
 }
 const directory = resolve(process.env.GEO_DATA_DIR || fileURLToPath(new URL("../data/local/", import.meta.url)));
 

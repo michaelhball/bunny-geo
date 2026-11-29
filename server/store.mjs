@@ -34,7 +34,7 @@ const subdivisionBounds = {
 const vocabularyModes = ["term", "define"];
 const vocabularyPlaces = vocabulary.map(({term, definition, group, aliases = []}) => ({
   id: "vocab-" + term.replaceAll(" ", "-"), kind: "vocabulary", name: term, info: definition,
-  region: group, aliases, tags: [], source: "Migs Geo vocabulary", geometry: null, center: null,
+  region: group, aliases, tags: [], source: "Bunny Geo vocabulary", geometry: null, center: null,
   approximate: false, small: false, archived: false,
 }));
 const optionalModes = { capital: "capital", fromCapital: "capital", flag: "flag", fromFlag: "flag" };
@@ -331,7 +331,12 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     (placeCache ??= db
       .prepare("SELECT * FROM places")
       .all()
-      .map((p) => ({ ...parse(p.data), archived: !!p.archived })));
+      .map(row => {
+        const place = parse(row.data);
+        if (place.kind === "vocabulary" && place.source === "Migs Geo vocabulary")
+          place.source = "Bunny Geo vocabulary";
+        return { ...place, archived: !!row.archived };
+      }));
   function enabledPlace(p, s) {
     if (p.kind === "population") return !p.archived && s.activeDeck === "populations";
     if (p.kind === "vocabulary") return !p.archived && s.activeDeck === "vocabulary";
@@ -833,7 +838,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
   }
   const continents = continentGame(db, tx, places, checkAnswer);
   const exportData = () => ({
-    format: "migs-geo",
+    format: "bunny-geo",
     schemaVersion,
     version: 2,
     exportedAt: clock().toISOString(),
@@ -847,13 +852,13 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
   });
   function restore(data) {
     if (
-      data?.format !== "migs-geo" ||
+      !["bunny-geo", "migs-geo"].includes(data?.format) ||
       ![1, 2].includes(data.version) ||
       !Array.isArray(data.cards) ||
       !Array.isArray(data.places) ||
       !Array.isArray(data.reviews)
     )
-      throw Error("This is not a supported Migs Geo backup.");
+      throw Error("This is not a supported Bunny Geo backup.");
     const restoredSettings = validateSettings(data.settings);
     const ids = new Set(data.places.map((p) => p.id));
     if (ids.size !== data.places.length) throw Error("Duplicate place IDs.");

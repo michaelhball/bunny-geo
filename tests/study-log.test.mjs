@@ -109,6 +109,7 @@ test("v2 backups retain the full log, reject invalid links atomically, and accep
   s.review(q.token, 3);
   const backup = s.exportData();
   assert.equal(backup.version, 2);
+  assert.equal(backup.format, "bunny-geo");
   const restored = createStore(":memory:");
   restored.restore(backup);
   assert.deepEqual(restored.studyLog(), s.studyLog());
@@ -118,6 +119,10 @@ test("v2 backups retain the full log, reject invalid links atomically, and accep
   assert.deepEqual(restored.studyLog(), s.studyLog());
   assert.equal(restored.stats().reviews, 1);
   const legacy = structuredClone(backup);
+  legacy.format = "migs-geo";
+  restored.restore(legacy);
+  assert.deepEqual(restored.studyLog(), s.studyLog());
+  assert.equal(restored.exportData().format, "bunny-geo");
   legacy.version = 1;
   delete legacy.studyLog;
   restored.restore(legacy);

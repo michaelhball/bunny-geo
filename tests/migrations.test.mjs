@@ -58,7 +58,7 @@ test("a failed migration rolls back both schema changes and the version", () => 
 });
 
 test("v1 collections migrate with review history and scheduling intact", () => {
-  const dir = mkdtempSync(path.join(tmpdir(), "migs-geo-v1-"));
+  const dir = mkdtempSync(path.join(tmpdir(), "bunny-geo-v1-"));
   try {
     const original = createStore(":memory:", [
       {
@@ -144,7 +144,7 @@ test("opening a newer database with an older app fails explicitly", () => {
 });
 
 test("adopting an existing on-disk database keeps a pre-migration snapshot", () => {
-  const dir = mkdtempSync(path.join(tmpdir(), "migs-geo-migrate-"));
+  const dir = mkdtempSync(path.join(tmpdir(), "bunny-geo-migrate-"));
   try {
     const file = path.join(dir, "geography.sqlite");
     let s = createStore(file);
