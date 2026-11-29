@@ -27,13 +27,14 @@ function Round({region,api}: {region:Region;api:Api}) {
       .catch(e => {if (active) setError(e.message);});
     return () => {active=false;};
   },[route,api,reload]);
-  function pick(id:string) {
+  function pick(id:string, overlaps=false) {
     if (!game || lock.current || game.solved.some(country=>country.id===id)) return;
     if (revealed) {
       setHint(revealed.find(country=>country.id===id) ?? null);
       return;
     }
-    setHint(null);setSelected(id);setText("");setMessage("");setError("");
+    setHint(null);setSelected(id);setText("");setError("");
+    setMessage(overlaps ? "Click the same spot again to select another place." : "");
     input.current?.focus({preventScroll:true});
   }
   function findGap() {
@@ -44,7 +45,7 @@ function Round({region,api}: {region:Region;api:Api}) {
     if (!choices.length) return;
     const country = choices[Math.floor(Math.random()*choices.length)];
     pick(country.id);
-    setHint({id:country.id, name:"Name this country"});
+    setHint({id:country.id, name:"Name this place"});
   }
   async function reveal() {
     if (!game || lock.current) return;
@@ -83,14 +84,14 @@ function Round({region,api}: {region:Region;api:Api}) {
       <div className="continent-count" aria-live="polite">{game.solved.length} of {game.total} named</div>
       {game.complete ? <><h2>Region complete</h2><button className="primary" disabled={busy} onClick={()=>submit(true)}>Play again</button></>
         : revealed ? <section className="remaining-countries">
-          <h2>Remaining countries</h2>
+          <h2>Remaining places</h2>
           <ul className="continent-list">{revealed.map(country=><li key={country.id}>
             <button aria-pressed={hint?.id===country.id} onClick={()=>setHint({...country})}>{country.name}</button>
           </li>)}</ul>
         </section> : <form onSubmit={e=>{e.preventDefault();submit();}}>
-          <label htmlFor="continent-answer">{selected ? "Name the highlighted country" : "Select a country on the map"}</label>
+          <label htmlFor="continent-answer">{selected ? "Name the highlighted place" : "Select a country or territory"}</label>
           <input ref={input} id="continent-answer" readOnly={!selected} autoComplete="off" spellCheck={false}
-            placeholder="Country name" value={text} onChange={e=>{setText(e.target.value);setMessage("");}} />
+            placeholder="Place name" value={text} onChange={e=>{setText(e.target.value);setMessage("");}} />
           <button className="primary" disabled={busy || !selected || !text.trim()}>Check answer</button>
         </form>}
       <div aria-live="polite">{message}</div>
@@ -101,7 +102,7 @@ function Round({region,api}: {region:Region;api:Api}) {
         </button>
       </div>}
       {error && <p role="alert">{error} <button onClick={()=>{setHint(null);setRevealed(null);setSelected(null);setText("");setReload(n=>n+1);}}>Reload round</button></p>}
-      {!revealed && game.solved.length>0 && <ul className="continent-list" aria-label="Named countries">
+      {!revealed && game.solved.length>0 && <ul className="continent-list" aria-label="Named places">
         {game.solved.map(country=><li key={country.id}>{country.name}</li>)}
       </ul>}
     </aside>
