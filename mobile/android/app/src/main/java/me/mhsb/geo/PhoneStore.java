@@ -78,7 +78,7 @@ final class PhoneStore extends SQLiteOpenHelper {
     void clearSession() {
         getWritableDatabase().delete("state", "id='session'", null);
     }
-    private HttpURLConnection connect(String route, JSONObject body) throws IOException {
+    private HttpURLConnection connect(String route, String method, JSONObject body) throws IOException {
         HttpURLConnection c =
             (HttpURLConnection) new URL(BuildConfig.API_URL + route).openConnection();
         if (hosted()) {
@@ -90,7 +90,7 @@ final class PhoneStore extends SQLiteOpenHelper {
         c.setReadTimeout(20000);
         c.setInstanceFollowRedirects(false);
         if (body != null) {
-            c.setRequestMethod("POST");
+            c.setRequestMethod(method);
             c.setDoOutput(true);
             c.setRequestProperty("Content-Type", "application/json");
             try (OutputStream out = c.getOutputStream()) {
@@ -100,7 +100,10 @@ final class PhoneStore extends SQLiteOpenHelper {
         return c;
     }
     JSONObject api(String route, JSONObject body) throws IOException, JSONException {
-        HttpURLConnection c = connect(route, body);
+        return request(route, body == null ? "GET" : "POST", body);
+    }
+    JSONObject request(String route, String method, JSONObject body) throws IOException, JSONException {
+        HttpURLConnection c = connect(route, method, body);
         try {
             int status = c.getResponseCode();
             if (hosted() && (status == 401 || status == 403)) {
@@ -114,7 +117,9 @@ final class PhoneStore extends SQLiteOpenHelper {
                     : new JSONObject(read(error)).optString("error", "Request failed");
                 throw new IOException(message);
             }
-            return new JSONObject(read(c.getInputStream()));
+            String response = read(c.getInputStream());
+            if (response.startsWith("[")) return new JSONObject().put("items", new JSONArray(response));
+            return new JSONObject(response);
         } finally {
             c.disconnect();
         }
@@ -160,7 +165,7 @@ final class PhoneStore extends SQLiteOpenHelper {
         return text.toString();
     }
     int syncPlaces() throws IOException {
-        HttpURLConnection c = connect("places?geometry=true", null);
+        HttpURLConnection c = connect("places?geometry=true", "GET", null);
         try (JsonReader in =
                  new JsonReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
             SQLiteDatabase db = getWritableDatabase();

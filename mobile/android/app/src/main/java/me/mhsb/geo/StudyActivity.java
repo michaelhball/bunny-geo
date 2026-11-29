@@ -27,7 +27,9 @@ public final class StudyActivity extends Activity {
     private static final ExecutorService io = Executors.newSingleThreadExecutor();
     private final String shuffle = UUID.randomUUID().toString();
     private PhoneStore db;
-    private LinearLayout page, panel, tabs;
+    private LinearLayout page, tabs;
+    LinearLayout panel;
+    private SettingsScreen settingsScreen;
     private AtlasView map;
     private TextView notice;
     private EditText entry;
@@ -44,6 +46,10 @@ public final class StudyActivity extends Activity {
         }
         @Override
         protected void onMeasure(int width, int height) {
+            if (map != null && map.getVisibility() == View.GONE) {
+                super.onMeasure(width, height);
+                return;
+            }
             int cap = Math.max(dp(112), (page.getHeight() - tabs.getHeight()) / 2);
             super.onMeasure(width, MeasureSpec.makeMeasureSpec(cap, MeasureSpec.AT_MOST));
         }
@@ -73,15 +79,20 @@ public final class StudyActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
             | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
         getWindow().setStatusBarColor(Color.TRANSPARENT);
+        LinearLayout header = row();
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(16), 0, dp(8), 0);
+        header.addView(label("bunny geo", 20, true), weight());
+        if (PhoneStore.hosted()) button(header, "Sign in", this::signIn);
+        page.addView(header);
         tabs = row();
-        tabs.setGravity(Gravity.CENTER_VERTICAL);
-        tabs.setPadding(dp(12), 0, dp(8), 0);
         page.addView(tabs);
-        TextView title = label("bunny geo", 20, true);
-        tabs.addView(title, weight());
-        button(tabs, "study", () -> switchTo("study"));
-        button(tabs, "browse", () -> switchTo("browse"));
-        if (PhoneStore.hosted()) button(tabs, "Sign in", this::signIn);
+        for (String dest : new String[]{"study", "browse", "settings"}) {
+            Button nav = button(tabs, dest, () -> switchTo(dest));
+            nav.setPadding(0, 0, 0, 0);
+            nav.setLayoutParams(weight());
+        }
+        settingsScreen = new SettingsScreen(this);
         map = new AtlasView(this);
         page.addView(map, new LinearLayout.LayoutParams(-1, 0, 1.25f));
         scroll = new StudyPanel();
@@ -112,8 +123,8 @@ public final class StudyActivity extends Activity {
                 });
             },
             () -> {
-                if (tab.equals("browse"))
-                    browse();
+                if (!tab.equals("study"))
+                    openTab();
                 else if (session.has("rating"))
                     sendRating();
                 else if (session.has("pendingCheck") && !session.has("result"))
@@ -138,7 +149,7 @@ public final class StudyActivity extends Activity {
         super.onDestroy();
         io.execute(() -> db.close());
     }
-    private int dp(float n) {
+    int dp(float n) {
         return Math.round(n * getResources().getDisplayMetrics().density);
     }
     private LinearLayout column() {
@@ -146,7 +157,7 @@ public final class StudyActivity extends Activity {
         x.setOrientation(LinearLayout.VERTICAL);
         return x;
     }
-    private LinearLayout row() {
+    LinearLayout row() {
         LinearLayout x = new LinearLayout(this);
         x.setOrientation(LinearLayout.HORIZONTAL);
         return x;
@@ -154,7 +165,7 @@ public final class StudyActivity extends Activity {
     private LinearLayout.LayoutParams weight() {
         return new LinearLayout.LayoutParams(0, -2, 1);
     }
-    private TextView label(String text, int size, boolean bold) {
+    TextView label(String text, int size, boolean bold) {
         TextView v = new TextView(this);
         v.setText(text);
         v.setTextSize(size);
@@ -163,7 +174,7 @@ public final class StudyActivity extends Activity {
             v.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         return v;
     }
-    private Button button(LinearLayout parent, String name, Runnable click) {
+    Button button(LinearLayout parent, String name, Runnable click) {
         Button v = new Button(this, null, android.R.attr.borderlessButtonStyle);
         v.setText(name);
         v.setAllCaps(false);
@@ -183,7 +194,7 @@ public final class StudyActivity extends Activity {
         b.setBackgroundColor(0xff37634c);
         b.setTextColor(Color.WHITE);
     }
-    private void message(String t) {
+    void message(String t) {
         notice.setText(t);
         notice.setVisibility(t.isEmpty() ? View.GONE : View.VISIBLE);
     }
@@ -221,7 +232,7 @@ public final class StudyActivity extends Activity {
             }
         });
     }
-    private static JSONObject obj(Object... values) {
+    static JSONObject obj(Object... values) {
         JSONObject o = new JSONObject();
         try {
             for (int i = 0; i < values.length; i += 2) o.put((String) values[i], values[i + 1]);
@@ -241,27 +252,35 @@ public final class StudyActivity extends Activity {
                 .hideSoftInputFromWindow(v.getWindowToken(), 0);
     }
     private void switchTo(String dest) {
-        if (tab.equals(dest))
-            return;
+        if (tab.equals(dest) && (dest.equals("study") || dest.equals("browse"))) return;
         rememberDraft();
         keyboardOff();
         tab = dest;
         message("");
-        if (dest.equals("browse"))
+        openTab();
+    }
+    private void openTab() {
+        resetPanel();
+        map.setVisibility(tab.equals("settings") ? View.GONE : View.VISIBLE);
+        if (tab.equals("settings")) settingsScreen.open();
+        else if (tab.equals("browse"))
             browse();
         else if (session.has("card"))
             renderStudy(true);
         else
             refresh();
     }
-    private void resetPanel() {
+    void resetPanel() {
         panel.removeAllViews();
         entry = null;
         check = null;
         map.onTap = null;
         scroll.scrollTo(0, 0);
-        for (int i = 1; i < tabs.getChildCount(); i++)
-            tabs.getChildAt(i).setSelected(((Button) tabs.getChildAt(i)).getText().equals(tab));
+        for (int i = 0; i < tabs.getChildCount(); i++) {
+            Button b = (Button) tabs.getChildAt(i);
+            b.setTypeface(Typeface.DEFAULT, b.getText().equals(tab) ? Typeface.BOLD : Typeface.NORMAL);
+            b.setSelected(b.getText().equals(tab));
+        }
     }
     private void geometry(JSONObject g, JSONArray center, int tone) {
         try {
@@ -279,13 +298,24 @@ public final class StudyActivity extends Activity {
         GoogleSignIn.start(this, io, token -> ui(() -> {
             busy = false;
             db.googleIdToken = token;
-            if (tab.equals("browse")) browse();
+            if (!tab.equals("study")) openTab();
             else if (session.has("rating")) sendRating();
             else if (session.has("pendingCheck") && !session.has("result")) syncAnswer();
             else if (session.has("card")) renderStudy(true);
             else refresh();
         }), error -> ui(() -> { busy = false; message(error); }));
     }
+    void request(String route, String method, JSONObject body, java.util.function.Consumer<JSONObject> done) {
+        JSONObject[] response = new JSONObject[1];
+        work(() -> response[0] = db.request(route, method, body), () -> done.accept(response[0]));
+    }
+
+    void retry(String title, Runnable reload) {
+        resetPanel();
+        panel.addView(label(title, 22, true));
+        button(panel, "Reload", reload);
+    }
+
     private void refresh() {
         renderStudy(true);
         message("Syncing…");
@@ -325,6 +355,7 @@ public final class StudyActivity extends Activity {
         resetPanel();
         JSONObject card = session.optJSONObject("card"), result = session.optJSONObject("result");
         if (card == null) {
+            map.setVisibility(View.VISIBLE);
             geometry(null, null, AtlasView.GREEN);
             map.setPins(new JSONArray());
             if (frame)
@@ -347,6 +378,7 @@ public final class StudyActivity extends Activity {
         String mode = card.optString("mode");
         boolean locating = mode.equals("locate"), identify = mode.equals("identify");
         boolean trace = card.optBoolean("trace");
+        map.setVisibility(locating || identify ? View.VISIBLE : View.GONE);
         JSONObject place = result == null ? card : result.optJSONObject("place");
         geometry(place.optJSONObject("geometry"), place.optJSONArray("center"),
             result == null || result.optBoolean("selfGrade") || result.optBoolean("correct") ? AtlasView.GREEN : AtlasView.RED);
@@ -376,7 +408,15 @@ public final class StudyActivity extends Activity {
             return;
         }
         if (result != null) {
-            panel.addView(label(place.optString("name"), 23, true));
+            JSONObject facts = result.optJSONObject("facts"), population = result.optJSONObject("population");
+            String answerName = population != null ? "About " + population.optString("label") + " people"
+                : mode.equals("capital") && facts != null ? facts.optString("capital") : place.optString("name");
+            panel.addView(label(answerName, 23, true));
+            if (mode.equals("outline")) panel.addView(DeckVisuals.outline(this,card.optJSONObject("geometry")), -1, dp(200));
+            if (facts != null && (mode.equals("flag") || mode.equals("fromFlag")))
+                panel.addView(DeckVisuals.flag(this,facts.optString("flag"),"Correct flag"),-1,dp(120));
+            if (mode.equals("define") || mode.equals("term")) panel.addView(label(place.optString("info"),16,false));
+            if (population != null) panel.addView(label(population.optString("cue"),16,false));
             panel.addView(label(result.optString("message"), 16, false));
             JSONObject fact = result.optJSONObject("placeFact");
             if (fact != null)
@@ -396,16 +436,51 @@ public final class StudyActivity extends Activity {
             }
             return;
         }
-        if (!locating && !identify) {
-            panel.addView(label("This deck is available on the website", 20, true));
-            panel.addView(label(
-                "Choose Geography in the website’s study deck selector to study maps on this phone.", 15,
-                false));
-            button(panel, "Back to study", this::end);
-            return;
+        String prompt = "Name the highlighted place";
+        switch (mode) {
+            case "locate": prompt = card.optString("name"); break;
+            case "outline":
+                panel.addView(DeckVisuals.outline(this,card.optJSONObject("geometry")),-1,dp(260));
+                prompt = "Which country is this?"; break;
+            case "capital": prompt = "What is the capital of " + card.optString("name") + "?"; break;
+            case "fromCapital": prompt = "Which place has " + card.optString("capital") + " as its capital?"; break;
+            case "fromFlag":
+                panel.addView(DeckVisuals.flag(this,card.optString("flag"),"Flag to identify"),-1,dp(180));
+                prompt = "Which place uses this flag?"; break;
+            case "flag": prompt = "Choose the flag of " + card.optString("name"); break;
+            case "term": prompt = card.optString("definition"); break;
+            case "define": prompt = "Which definition fits " + card.optString("name") + "?"; break;
+            case "population": prompt = "About how many people lived in " + card.optString("name") +
+                ", " + card.optString("country") + "?"; break;
         }
-        panel.addView(label(locating ? card.optString("name") : "Name the highlighted place", 22, true));
-        if (locating) {
+        panel.addView(label(prompt, 22, true));
+        if (mode.equals("population"))
+            panel.addView(label(card.optString("area") + " · " + card.optInt("year") + " · Within 25% counts",16,false));
+        if (!card.optString("hint").isEmpty()) panel.addView(label(card.optString("hint"),16,false));
+        boolean choice = mode.equals("flag") || mode.equals("define");
+        if (choice) {
+            JSONArray options = card.optJSONArray(mode.equals("flag") ? "choices" : "definitions");
+            RadioGroup group = new RadioGroup(this);
+            panel.addView(group);
+            for (int i=0;i<options.length();i++) {
+                RadioButton option = new RadioButton(this);
+                String value;
+                if (mode.equals("flag")) {
+                    JSONObject flag = options.optJSONObject(i);
+                    value = flag.optString("id");
+                    ImageView image = DeckVisuals.flag(this,flag.optString("flag"),"Flag " + (i+1));
+                    group.addView(image,-1,dp(64));
+                    image.setOnClickListener(v->option.setChecked(true));
+                    option.setText("Flag " + (i+1));
+                } else {
+                    value = options.optString(i);
+                    option.setText(value);
+                }
+                group.addView(option);
+                option.setChecked(value.equals(draft));
+                option.setOnCheckedChangeListener((b,on)->{ if (on) draft=value; });
+            }
+        } else if (locating) {
             panel.addView(label(
                 trace ? "Tap points along the feature." : "Tap the map to place your pin.", 15, false));
             map.onTap = (x, y) -> {
@@ -426,7 +501,7 @@ public final class StudyActivity extends Activity {
         } else {
             entry = new EditText(this);
             entry.setSingleLine(true);
-            entry.setHint("Place name");
+            entry.setHint(mode.equals("population") ? "Population, e.g. 250k" : mode.equals("term") ? "Word" : mode.equals("capital") ? "Capital" : "Place name");
             entry.setText(draft);
             entry.setImeOptions(EditorInfo.IME_ACTION_DONE);
             panel.addView(entry);
