@@ -2,13 +2,12 @@ import http from "node:http";
 import {
   readFileSync,
   existsSync,
-  mkdirSync,
   statSync,
   createReadStream,
-  chmodSync,
 } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { prepareStorage } from "./private-storage.mjs";
 import { createStore } from "./store.mjs";
 import { studyDay } from "./study-day.mjs";
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url))),
@@ -33,8 +32,7 @@ if (
 const runtime = process.env.GEO_DATA_DIR || path.join(root, "data/local");
 // SQLite sidecars and backup snapshots contain the same private study data.
 process.umask(process.umask() | 0o077);
-mkdirSync(path.join(runtime, "backups"), { recursive: true });
-if (!process.env.GEO_DATA_DIR) chmodSync(runtime, 0o700);
+prepareStorage(runtime, !process.env.GEO_DATA_DIR);
 const store = createStore(
   path.join(runtime, "geography.sqlite"),
   JSON.parse(readFileSync(path.join(root, "data/places.json"), "utf8")),
