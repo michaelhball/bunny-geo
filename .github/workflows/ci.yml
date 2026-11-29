@@ -63,6 +63,8 @@ jobs:
         run: docker build --tag migs-geo:ci .
       - name: Check health, SQLite, persistence, and backups
         run: node scripts/container-smoke.mjs migs-geo:ci
+      - name: Verify private HTTPS routes require sign-in
+        run: scripts/private-host-smoke.sh
       - name: Export image for OS vulnerability scanning
         run: |
           docker save migs-geo:ci > "${{ runner.temp }}/migs-geo.tar"

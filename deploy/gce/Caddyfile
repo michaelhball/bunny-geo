@@ -1,0 +1,11 @@
+geo.mhsb.me {
+    encode zstd gzip
+    # Android verifies this public signing association before using a full-screen tab.
+    handle /.well-known/assetlinks.json {
+        root * /srv/migs-geo
+        file_server
+    }
+    handle {
+        reverse_proxy 127.0.0.1:4180
+    }
+}

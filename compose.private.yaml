@@ -1,0 +1,41 @@
+# Overlay for one private learner on a VM. The host's Caddy serves public HTTPS.
+services:
+  geo:
+    image: migs-geo:private
+    environment:
+      GEO_ORIGIN: https://geo.mhsb.me
+      TZ: Europe/Berlin
+
+  login:
+    image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6@sha256:c3415e8660af553f5e18f5d90db050614c02493c0ac6260ac59442f6d9b12048
+    depends_on:
+      geo:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    ports:
+      - "127.0.0.1:4180:4180"
+    env_file: "${GEO_DEPLOY_CONFIG:-/etc/migs-geo}/oauth.env"
+    volumes:
+      - type: bind
+        source: "${GEO_DEPLOY_CONFIG:-/etc/migs-geo}/allowed-emails"
+        target: /config/allowed-emails
+        read_only: true
+        bind:
+          create_host_path: false
+    command:
+      - --provider=google
+      - --http-address=0.0.0.0:4180
+      - --upstream=http://geo:4387/
+      - --redirect-url=https://geo.mhsb.me/oauth2/callback
+      - --reverse-proxy=true
+      - --authenticated-emails-file=/config/allowed-emails
+      - --cookie-name=__Host-migs_geo
+      - --cookie-secure=true
+      - --cookie-httponly=true
+      - --cookie-samesite=lax
+      - --code-challenge-method=S256
+      - --skip-provider-button=true
+      - --request-logging=false
