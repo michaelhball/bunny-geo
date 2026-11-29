@@ -115,6 +115,8 @@ public final class StudyActivity extends Activity {
                     browse();
                 else if (session.has("rating"))
                     sendRating();
+                else if (session.has("pendingCheck") && !session.has("result"))
+                    syncAnswer();
                 else if (session.has("card"))
                     renderStudy(true);
                 else
@@ -282,12 +284,12 @@ public final class StudyActivity extends Activity {
         work(
             ()
                 -> {
-                JSONObject q = PhoneStore.api("study/next", obj("shuffle", shuffle));
+                JSONObject q = PhoneStore.api("study/next", obj("shuffle", shuffle, "offline", true));
                 if (q.optJSONObject("card") == null) {
                     db.clearSession();
                     q = new JSONObject();
                 } else
-                    db.save("session", q);
+                    db.save("session", q.put("receivedAt", System.currentTimeMillis()));
                 JSONObject loaded = q;
                 ui(() -> {
                     session = loaded;
@@ -330,7 +332,7 @@ public final class StudyActivity extends Activity {
         boolean trace = card.optBoolean("trace");
         JSONObject place = result == null ? card : result.optJSONObject("place");
         geometry(place.optJSONObject("geometry"), place.optJSONArray("center"),
-            result == null || result.optBoolean("correct") ? AtlasView.GREEN : AtlasView.RED);
+            result == null || result.optBoolean("selfGrade") || result.optBoolean("correct") ? AtlasView.GREEN : AtlasView.RED);
         if (frame)
             map.frame(card.optJSONArray("center"), card.optJSONArray("mapBounds"));
         map.setPins(pins);
@@ -346,6 +348,16 @@ public final class StudyActivity extends Activity {
                         .show());
             return;
         }
+        if (session.has("pendingCheck") && result == null) {
+            panel.addView(label("Answer saved on this phone", 20, true));
+            button(panel, "Sync answer", this::syncAnswer);
+            if (session.has("offlinePlace"))
+                button(panel, "Show saved solution", this::showOfflineSolution);
+            button(panel, "End session", () -> new AlertDialog.Builder(this)
+                .setMessage("Discard this unsynced answer?").setNegativeButton("Keep answer", null)
+                .setPositiveButton("Discard", (d,w) -> end()).show());
+            return;
+        }
         if (result != null) {
             panel.addView(label(place.optString("name"), 23, true));
             panel.addView(label(result.optString("message"), 16, false));
@@ -358,9 +370,9 @@ public final class StudyActivity extends Activity {
             JSONArray intervals = result.optJSONArray("intervals");
             for (int i = 0; i < 4; i++) {
                 int grade = i + 1;
-                JSONObject interval = intervals.optJSONObject(i);
+                JSONObject interval = intervals == null ? null : intervals.optJSONObject(i);
                 Button b =
-                    button(ratings, names[i] + "\n" + formatInterval(interval), () -> rate(grade));
+                    button(ratings, interval == null ? names[i] : names[i] + "\n" + formatInterval(interval), () -> rate(grade));
                 b.setPadding(0, 0, 0, 0);
                 b.setTextSize(14);
                 b.setLayoutParams(weight());
@@ -444,15 +456,37 @@ public final class StudyActivity extends Activity {
             }
             answer = obj("text", draft);
         }
-        message("Checking…");
+        long elapsed = Math.max(0L, System.currentTimeMillis() - session.optLong("receivedAt", System.currentTimeMillis()));
         work(() -> {
-            JSONObject result = PhoneStore.api(
-                "study/check", obj("token", session.getString("token"), "answer", answer));
-            JSONObject checked =
-                new JSONObject(session.toString()).put("result", result).put("pins", pins);
-            db.save("session", checked);
-            ui(() -> session = checked);
+            JSONObject request = obj("token", session.getString("token"), "answer", answer,
+                "checkId", UUID.randomUUID().toString());
+            if (session.has("receivedAt")) request.put("elapsedMs", elapsed);
+            JSONObject pending = new JSONObject(session.toString()).put("pendingCheck", request).put("pins", pins);
+            db.save("session", pending);
+            ui(() -> session = pending);
+        }, this::syncAnswer);
+    }
+    private void showOfflineSolution() {
+        work(() -> {
+            JSONObject answer = session.getJSONObject("pendingCheck").getJSONObject("answer");
+            String feedback = answer.has("text") ? "Your answer was " + answer.getString("text") + ". " : "";
+            JSONObject result = obj("selfGrade", true, "place", session.getJSONObject("offlinePlace"),
+                "message", feedback + "Rate your recall. Your answer will be checked when you sync.");
+            JSONObject revealed = new JSONObject(session.toString()).put("result", result);
+            db.save("session", revealed);
+            ui(() -> session = revealed);
         }, () -> renderStudy(false));
+    }
+    private void uploadAnswer() throws Exception {
+        JSONObject result = PhoneStore.api("study/check", session.getJSONObject("pendingCheck"));
+        JSONObject checked = new JSONObject(session.toString()).put("result", result);
+        checked.remove("pendingCheck");
+        db.save("session", checked);
+        ui(() -> session = checked);
+    }
+    private void syncAnswer() {
+        message("Checking…");
+        work(this::uploadAnswer, () -> renderStudy(false));
     }
     private void rate(int grade) {
         work(() -> {
@@ -465,6 +499,7 @@ public final class StudyActivity extends Activity {
         renderStudy(false);
         message("Syncing rating…");
         work(() -> {
+            if (session.has("pendingCheck")) uploadAnswer();
             PhoneStore.api("study/rate",
                 obj("token", session.getString("token"), "rating", session.getInt("rating")));
             db.clearSession();

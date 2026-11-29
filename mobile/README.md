@@ -24,4 +24,4 @@ GEO_ORIGIN=http://127.0.0.1:4387 PORT=4391 GEO_DATA_DIR="$(mktemp -d)" npm start
 
 ## Current scope
 
-Starting a new question and checking an answer require the server. Fully offline scheduled study and authenticated cloud sync are future work. Games, settings, statistics and the optional non-map decks are currently available on the website. Build an unsigned release bundle with `mobile/android/gradlew -p mobile/android :app:bundleRelease`.
+Starting a new question requires the server. If you disconnect mid-card, submit your answer and tap **Show saved solution** to rate it offline. Reconnect and sync the rating to check the original answer and update the shared schedule. Fully offline scheduled study and authenticated cloud sync are future work. Games, settings, statistics and the optional non-map decks are currently available on the website. Build an unsigned release bundle with `mobile/android/gradlew -p mobile/android :app:bundleRelease`.
