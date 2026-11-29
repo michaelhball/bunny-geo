@@ -34,7 +34,7 @@ const subdivisionBounds = {
 const vocabularyModes = ["term", "define"];
 const vocabularyPlaces = vocabulary.map(({term, definition, group, aliases = []}) => ({
   id: "vocab-" + term.replaceAll(" ", "-"), kind: "vocabulary", name: term, info: definition,
-  region: group, aliases, tags: [], source: "Bunny Geo vocabulary", geometry: null, center: null,
+  region: group, aliases, tags: [], source: "bunny geo vocabulary", geometry: null, center: null,
   approximate: false, small: false, archived: false,
 }));
 const optionalModes = { capital: "capital", fromCapital: "capital", flag: "flag", fromFlag: "flag" };
@@ -333,8 +333,8 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
       .all()
       .map(row => {
         const place = parse(row.data);
-        if (place.kind === "vocabulary" && place.source === "Migs Geo vocabulary")
-          place.source = "Bunny Geo vocabulary";
+        if (place.kind === "vocabulary" && ["Migs Geo vocabulary", "Bunny Geo vocabulary"].includes(place.source))
+          place.source = "bunny geo vocabulary";
         return { ...place, archived: !!row.archived };
       }));
   function enabledPlace(p, s) {

@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Bunny Geo local API",
+    "title": "bunny geo local API",
     "version": "1.1.0",
     "description": "Local collection, spaced repetition, review history, and backups. No Anki or browser dependency. Operations marked x-owner-socket-only require the local CLI. All mutations require application/json. See API.md for semantics."
   },

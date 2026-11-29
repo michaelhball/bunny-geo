@@ -294,7 +294,7 @@ function App() {
           }}
         >
           <Globe2 size={25} strokeWidth={1.6} />
-          <span>Bunny Geo</span>
+          <span>bunny geo</span>
         </a>
         <nav aria-label="Main navigation">
           {["study", "games", "browse", "settings"].map((t) => (
@@ -307,7 +307,7 @@ function App() {
                 setError("");
               }}
             >
-              {t[0].toUpperCase() + t.slice(1)}
+              {t}
             </button>
           ))}
         </nav>
@@ -346,7 +346,7 @@ function App() {
             <main className="study-page">
               <div className="page-heading">
                 <div>
-                  <h1>Study</h1>
+                  <h1>study</h1>
                   <span className="subtle">{stats.today} reviewed today</span>
                 </div>
                 <div className="counts">
@@ -700,7 +700,7 @@ function App() {
           )}
           {tab === "games" && (
             <main>
-              <div className="page-heading"><h1>Games</h1></div>
+              <div className="page-heading"><h1>games</h1></div>
               <a className="game-link" href={pagePaths.continents} onClick={e=>{
                 if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
                 e.preventDefault();navigate("continents");
@@ -720,7 +720,7 @@ function App() {
             <main className="browse-page">
               <div className="page-heading">
                 <div>
-                  <h1>Browse</h1>
+                  <h1>browse</h1>
                   <span className="subtle">
                     {places.length} places · {placeCardCount} cards
                   </span>
@@ -890,14 +890,14 @@ function App() {
             <main className="settings-page">
               <div className="page-heading">
                 <div>
-                  <h1>Settings</h1>
+                  <h1>settings</h1>
                   <span className="subtle">
                     Changes are saved automatically.
                   </span>
                 </div>
               </div>
               <section className="settings-section">
-                <h2>Study</h2>
+                <h2>study</h2>
                 <p>
                   Each study day starts at 4am ({stats.timeZone}). Reviews before
                   4am count toward the previous day.
