@@ -229,9 +229,9 @@ function App() {
       if (result && ["1", "2", "3", "4"].includes(e.key)) {
         e.preventDefault();
         rate(Number(e.key));
-      } else if (e.key === "Enter" && !result && hasAnswer) {
+      } else if (e.key === "Enter" && !result && !(e.target as HTMLElement).closest("button,a")) {
         e.preventDefault();
-        check();
+        check(!hasAnswer);
       }
     };
     window.addEventListener("keydown", key);
@@ -613,7 +613,7 @@ function App() {
                               <form
                                 onSubmit={(e) => {
                                   e.preventDefault();
-                                  check();
+                                  check(!hasAnswer);
                                 }}
                               >
                                 <label className="sr-only" htmlFor="answer">
@@ -652,14 +652,14 @@ function App() {
                               disabled={busy || !hasAnswer}
                               onClick={() => check()}
                             >
-                              Check answer <span className="shortcut">↵</span>
+                              Check answer {hasAnswer && <span className="shortcut">↵</span>}
                             </button>
                             <button
                               className="text-button reveal"
                               disabled={busy}
                               onClick={() => check(true)}
                             >
-                              I don’t know · show answer
+                              I don’t know · show answer {!hasAnswer && <span aria-hidden="true">↵</span>}
                             </button>
                           </>
                         ) : (
