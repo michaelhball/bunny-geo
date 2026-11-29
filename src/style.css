@@ -1321,3 +1321,48 @@ kbd {
   background: white;
   font-size: 0.8rem;
 }
+
+@media (min-width: 721px) {
+  .app:has(> .study-page, > .browse-page) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 440px;
+  }
+  .app:has(> .study-page, > .browse-page) > header {
+    flex: none;
+    height: 56px;
+    padding-inline: 20px;
+  }
+  main.study-page, main.browse-page {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+  :is(.study-page, .browse-page) > .page-heading {
+    flex: none;
+    min-height: 54px;
+    margin: 0;
+    padding: 6px 20px;
+  }
+  :is(.study-page, .browse-page) > .page-heading > div:first-child {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .study-page > label { margin: 0 20px 8px; }
+  :is(.study-page, .browse-page) > :is(.study-layout, .browse-layout) {
+    flex: 1;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    border-width: 1px 0 0;
+    border-radius: 0;
+  }
+}
