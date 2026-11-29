@@ -6,6 +6,9 @@
 .continent-panel input { width: 100%; }
 .continent-round-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .continent-count { color: #596a60; font-variant-numeric: tabular-nums; }
+.continent-restart { margin-block: 12px; }
+.continent-restart p { margin: 0 0 8px; }
+.continent-restart button + button { margin-inline-start: 8px; }
 .continent-list { list-style: none; padding: 0; margin: 18px 0 0; }
 .continent-list li { padding: 6px 0; border-top: 1px solid var(--line); }
 .continent-region { display: inline-flex; align-items: center; gap: 10px; }

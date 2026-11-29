@@ -17,6 +17,7 @@ function Round({region,api}: {region:Region;api:Api}) {
   const [message,setMessage] = useState("");
   const [error,setError] = useState("");
   const [busy,setBusy] = useState(false);
+  const [confirmingRestart,setConfirmingRestart] = useState(false);
   const [reload,setReload] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const lock = useRef(false);
@@ -61,11 +62,13 @@ function Round({region,api}: {region:Region;api:Api}) {
   }
   async function submit(restart=false) {
     if (!game || lock.current || (!restart && (!selected || !text.trim()))) return;
-    if (restart && game.solved.length && !window.confirm(`Clear all named places in ${region.name} and restart this round?`)) return;
     lock.current=true;setBusy(true);setError("");
     try {
       const next = await api(route+(restart?"/restart":"/answer"),"POST",restart ? {round:game.round} : {round:game.round,countryId:selected,text});
-      if (restart) setRevealed(null);
+      if (restart) {
+        setConfirmingRestart(false);
+        setRevealed(null);
+      }
       setGame({...game,...next});
       if (restart || next.correct || next.solved.some((p:{id:string})=>p.id===selected)) {
         setHint(null);setSelected(null);setText("");setMessage("");
@@ -85,8 +88,16 @@ function Round({region,api}: {region:Region;api:Api}) {
     <aside className="study-panel continent-panel">
       <div className="continent-round-controls">
         <span className="continent-count" aria-live="polite">{game.solved.length} of {game.total} named</span>
-        <button className="text-button" disabled={busy} onClick={()=>submit(true)}>Restart round</button>
+        {!confirmingRestart && <button className="text-button" disabled={busy} onClick={()=>{
+          if (game.solved.length) setConfirmingRestart(true);
+          else submit(true);
+        }}>Restart</button>}
       </div>
+      {confirmingRestart && <div className="continent-restart" role="group" aria-labelledby="restart-prompt">
+        <p id="restart-prompt">Clear your named places in {region.name}?</p>
+        <button autoFocus disabled={busy} onClick={()=>setConfirmingRestart(false)}>Cancel</button>
+        <button disabled={busy} onClick={()=>submit(true)}>Restart</button>
+      </div>}
       {game.complete ? <h2>Region complete</h2>
         : revealed ? <section className="remaining-countries">
           <h2>Remaining places</h2>
