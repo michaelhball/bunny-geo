@@ -2,7 +2,7 @@
     <queries>
         <intent><action android:name="android.support.customtabs.action.CustomTabsService" /></intent>
     </queries>
-    <application android:label="Migs Geo" android:allowBackup="false"
+    <application android:label="Bunny Geo" android:allowBackup="false"
         android:icon="@drawable/globe" android:theme="@style/Theme.AppCompat.Light.NoActionBar">
         <activity android:name=".StudyActivity" android:exported="true">
             <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL"

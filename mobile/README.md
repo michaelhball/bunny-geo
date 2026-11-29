@@ -1,10 +1,10 @@
-# Migs Geo for Android
+# Bunny Geo for Android
 
-The Android app opens the existing map, cards and games in the user's browser session. Installing it creates a Migs Geo launcher icon. On a verified production domain it opens as a full-screen Trusted Web Activity. Before verification it opens as a Custom Tab. Google sign-in stays in the browser, and ratings go straight to the same server as desktop reviews. This first version requires a connection to the server.
+The Android app opens the existing map, cards and games in the user's browser session. Installing it creates a Bunny Geo launcher icon. On a verified production domain it opens as a full-screen Trusted Web Activity. Before verification it opens as a Custom Tab. Google sign-in stays in the browser, and ratings go straight to the same server as desktop reviews. This first version requires a connection to the server.
 
 ## Try it on a phone or emulator
 
-1. Run the local Migs Geo server on the computer. Enable USB debugging on your phone, or start an Android emulator with Chrome. Use `adb devices` to see the target.
+1. Run the local Bunny Geo server on the computer. Enable USB debugging on your phone, or start an Android emulator with Chrome. Use `adb devices` to see the target.
 2. Open `mobile/android/` in Android Studio, or use the included Gradle wrapper with JDK 17+ and Android SDK 36.
 3. With one device connected, run these commands from the repository root.
 
@@ -19,7 +19,7 @@ The debug app opens `http://127.0.0.1:4387/` on the device. USB forwarding works
 
 ## Hosted build
 
-The release variant opens `https://geo.mhsb.me/`. Build an unsigned bundle with `mobile/android/gradlew -p mobile/android :app:bundleRelease`. Keep signing keys outside Git. The launch screen works in browser-tab mode once the hosted site exists. For full-screen verification, publish the following as `/srv/migs-geo/.well-known/assetlinks.json` on the host. Replace the example fingerprint with the SHA-256 fingerprint of the certificate used to sign the installed app. For Play App Signing, use the app signing certificate from Play Console. The HTTPS proxy serves just this association publicly.
+The release variant opens `https://geo.mhsb.me/`. Build an unsigned bundle with `mobile/android/gradlew -p mobile/android :app:bundleRelease`. Keep signing keys outside Git. The launch screen works in browser-tab mode once the hosted site exists. For full-screen verification, publish the following as `/srv/bunny-geo/.well-known/assetlinks.json` on the host. Replace the example fingerprint with the SHA-256 fingerprint of the certificate used to sign the installed app. For Play App Signing, use the app signing certificate from Play Console. The HTTPS proxy serves just this association publicly.
 
 ```json
 [{
