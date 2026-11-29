@@ -83,7 +83,7 @@ export function ContinentGame({api}: {api:Api}) {
   const chosen = regions.find(r=>r.id===region) ?? regions[0];
   return <main className="study-page">
     <div className="page-heading"><h1>Countries by continent</h1>
-      {chosen && <label>Region <select value={chosen.id} onChange={e=>{
+      {chosen && <label className="continent-region">Region <select value={chosen.id} onChange={e=>{
         history.pushState(null,"","?region="+e.target.value);setRegion(e.target.value);
       }}>{regions.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>}
     </div>
