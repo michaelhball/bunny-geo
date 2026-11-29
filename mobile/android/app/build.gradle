@@ -4,7 +4,13 @@ plugins {
     id 'com.android.application' version '8.13.2'
 }
 
+def webClientId = providers.gradleProperty('bunnyGeoWebClientId').getOrElse('')
+if (webClientId && !(webClientId ==~ /[0-9]+-[a-zA-Z0-9-]+\.apps\.googleusercontent\.com/)) {
+    throw new GradleException("Invalid Google web client ID")
+}
+
 android {
+    buildFeatures { buildConfig true }
     namespace 'me.mhsb.geo'
     compileSdk 36
     compileOptions {
@@ -15,11 +21,21 @@ android {
         applicationId 'me.mhsb.geo'
         minSdk 24
         targetSdk 36
-        versionCode 2
-        versionName '0.2'
+        buildConfigField 'String', 'API_URL', '"https://bunny-geo-myv3zj5mra-ew.a.run.app/api/"'
+        buildConfigField 'String', 'WEB_CLIENT_ID', '"' + webClientId + '"'
+        versionCode 3
+        versionName '0.3'
     }
     buildTypes {
-        debug { applicationIdSuffix '.debug' }
+        debug {
+            applicationIdSuffix '.debug'
+            buildConfigField 'String', 'API_URL', '"http://127.0.0.1:4387/api/"'
+        }
+        hosted {
+            initWith release
+            applicationIdSuffix '.preview'
+            signingConfig signingConfigs.debug
+        }
     }
 }
 
@@ -66,3 +82,10 @@ def packAtlas = tasks.register('packAtlas') {
 }
 android.sourceSets.main.assets.srcDir(atlasAssets)
 tasks.named('preBuild').configure { dependsOn(packAtlas) }
+
+
+dependencies {
+    implementation 'androidx.credentials:credentials:1.6.0'
+    implementation 'androidx.credentials:credentials-play-services-auth:1.6.0'
+    implementation 'com.google.android.libraries.identity.googleid:googleid:1.2.1'
+}

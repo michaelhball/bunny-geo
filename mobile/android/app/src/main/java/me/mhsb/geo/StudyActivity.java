@@ -81,6 +81,7 @@ public final class StudyActivity extends Activity {
         tabs.addView(title, weight());
         button(tabs, "study", () -> switchTo("study"));
         button(tabs, "browse", () -> switchTo("browse"));
+        if (PhoneStore.hosted()) button(tabs, "Sign in", this::signIn);
         map = new AtlasView(this);
         page.addView(map, new LinearLayout.LayoutParams(-1, 0, 1.25f));
         scroll = new StudyPanel();
@@ -214,7 +215,7 @@ public final class StudyActivity extends Activity {
                         renderStudy(false);
                     message(e instanceof java.net.ConnectException
                                 || e instanceof java.net.SocketTimeoutException
-                            ? "Offline · reconnect USB to sync"
+                            ? (PhoneStore.hosted() ? "Offline · reconnect to sync" : "Offline · reconnect USB to sync")
                             : String.valueOf(e.getMessage()));
                 });
             }
@@ -269,11 +270,27 @@ public final class StudyActivity extends Activity {
             message("Could not draw this shape.");
         }
     }
+    private void signIn() {
+        if (BuildConfig.WEB_CLIENT_ID.isEmpty()) {
+            message("This build still needs its Google sign-in client ID.");
+            return;
+        }
+        busy = true;
+        GoogleSignIn.start(this, io, token -> ui(() -> {
+            busy = false;
+            db.googleIdToken = token;
+            if (tab.equals("browse")) browse();
+            else if (session.has("rating")) sendRating();
+            else if (session.has("pendingCheck") && !session.has("result")) syncAnswer();
+            else if (session.has("card")) renderStudy(true);
+            else refresh();
+        }), error -> ui(() -> { busy = false; message(error); }));
+    }
     private void refresh() {
         renderStudy(true);
         message("Syncing…");
         work(() -> {
-            JSONObject response = PhoneStore.api("stats", null);
+            JSONObject response = db.api("stats", null);
             db.save("stats", response);
             ui(() -> stats = response);
         }, () -> renderStudy(false));
@@ -284,7 +301,7 @@ public final class StudyActivity extends Activity {
         work(
             ()
                 -> {
-                JSONObject q = PhoneStore.api("study/next", obj("shuffle", shuffle, "offline", true));
+                JSONObject q = db.api("study/next", obj("shuffle", shuffle, "offline", true));
                 if (q.optJSONObject("card") == null) {
                     db.clearSession();
                     q = new JSONObject();
@@ -478,7 +495,7 @@ public final class StudyActivity extends Activity {
         }, () -> renderStudy(false));
     }
     private void uploadAnswer() throws Exception {
-        JSONObject result = PhoneStore.api("study/check", session.getJSONObject("pendingCheck"));
+        JSONObject result = db.api("study/check", session.getJSONObject("pendingCheck"));
         JSONObject checked = new JSONObject(session.toString()).put("result", result);
         checked.remove("pendingCheck");
         db.save("session", checked);
@@ -500,7 +517,7 @@ public final class StudyActivity extends Activity {
         message("Syncing rating…");
         work(() -> {
             if (session.has("pendingCheck")) uploadAnswer();
-            PhoneStore.api("study/rate",
+            db.api("study/rate",
                 obj("token", session.getString("token"), "rating", session.getInt("rating")));
             db.clearSession();
             ui(() -> {

@@ -25,6 +25,9 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 final class PhoneStore extends SQLiteOpenHelper {
+    volatile String googleIdToken;
+    static boolean hosted() { return BuildConfig.API_URL.startsWith("https://"); }
+
     PhoneStore(Context context) {
         super(context, "bunny-geo.db", null, 1);
         setWriteAheadLoggingEnabled(true);
@@ -75,10 +78,15 @@ final class PhoneStore extends SQLiteOpenHelper {
     void clearSession() {
         getWritableDatabase().delete("state", "id='session'", null);
     }
-    private static HttpURLConnection connect(String route, JSONObject body) throws IOException {
+    private HttpURLConnection connect(String route, JSONObject body) throws IOException {
         HttpURLConnection c =
-            (HttpURLConnection) new URL("http://127.0.0.1:4387/api/" + route).openConnection();
-        c.setConnectTimeout(3500);
+            (HttpURLConnection) new URL(BuildConfig.API_URL + route).openConnection();
+        if (hosted()) {
+            String token = googleIdToken;
+            if (token == null) throw new IOException("Sign in to sync with the private server.");
+            c.setRequestProperty("Authorization", "Bearer " + token);
+        }
+        c.setConnectTimeout(hosted() ? 15000 : 3500);
         c.setReadTimeout(20000);
         c.setInstanceFollowRedirects(false);
         if (body != null) {
@@ -91,10 +99,15 @@ final class PhoneStore extends SQLiteOpenHelper {
         }
         return c;
     }
-    static JSONObject api(String route, JSONObject body) throws IOException, JSONException {
+    JSONObject api(String route, JSONObject body) throws IOException, JSONException {
         HttpURLConnection c = connect(route, body);
         try {
-            if (c.getResponseCode() != 200) {
+            int status = c.getResponseCode();
+            if (hosted() && (status == 401 || status == 403)) {
+                googleIdToken = null;
+                throw new IOException("Sign in with the Google account allowed to use bunny geo.");
+            }
+            if (status != 200) {
                 InputStream error = c.getErrorStream();
                 String message = error == null
                     ? "Request failed"

@@ -16,7 +16,7 @@ adb reverse tcp:4387 tcp:4387
 adb shell am start -n me.mhsb.geo.debug/me.mhsb.geo.StudyActivity
 ```
 
-With several devices connected, use `adb -s SERIAL` for each device command. Forward the port again after reconnecting USB. Both builds currently connect to the desktop API through device loopback. Reviews count toward the connected collection. To test a separate collection, run the following in a separate terminal and use `adb reverse tcp:4387 tcp:4391` on the test emulator.
+With several devices connected, use `adb -s SERIAL` for each device command. Forward the port again after reconnecting USB. The debug build connects to the desktop API through device loopback. Reviews count toward the connected collection. To test a separate collection, run the following in a separate terminal and use `adb reverse tcp:4387 tcp:4391` on the test emulator.
 
 ```sh
 GEO_ORIGIN=http://127.0.0.1:4387 PORT=4391 GEO_DATA_DIR="$(mktemp -d)" npm start
@@ -24,4 +24,10 @@ GEO_ORIGIN=http://127.0.0.1:4387 PORT=4391 GEO_DATA_DIR="$(mktemp -d)" npm start
 
 ## Current scope
 
-Starting a new question requires the server. If you disconnect mid-card, submit your answer and tap **Show saved solution** to rate it offline. Reconnect and sync the rating to check the original answer and update the shared schedule. Fully offline scheduled study and authenticated cloud sync are future work. Games, settings, statistics and the optional non-map decks are currently available on the website. Build an unsigned release bundle with `mobile/android/gradlew -p mobile/android :app:bundleRelease`.
+Starting a new question requires the server. If you disconnect mid-card, submit your answer and tap **Show saved solution** to rate it offline. Reconnect and sync the rating to check the original answer and update the shared schedule. Fully offline sessions spanning multiple cards are future work. Games, settings, statistics and the optional non-map decks are currently available on the website. Build an unsigned release bundle with `mobile/android/gradlew -p mobile/android :app:bundleRelease`.
+
+## Internet build
+
+The hosted preview and release variants connect to the private bunny geo Cloud Run URL over HTTPS. They use Android Credential Manager for Google sign-in. The Google ID token stays in memory and is sent only to that fixed endpoint. The USB debug build uses its own package and local database.
+
+To build the preview, set `bunnyGeoWebClientId` in your local Gradle properties to the app's Google web OAuth client ID, then run `mobile/android/gradlew -p mobile/android :app:assembleHosted`. Google also needs the Android OAuth registration for the installed package (`me.mhsb.geo.preview` for the preview) and its signing certificate. The service must accept the web client ID as a Cloud Run custom audience and grant your account invocation access. Google sign-in and live reviews require a configured client and an initialized cloud collection.
