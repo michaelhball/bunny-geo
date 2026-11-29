@@ -266,7 +266,6 @@ function App() {
   const enabledDecks = studyDecks.filter(deck => deck.modes.some(mode => settings?.modes.includes(mode)));
   const activeSubject = studyDecks.find(deck => deck.id === settings?.activeDeck);
   const vocabularyDeck = activeSubject?.id === "vocabulary";
-  const activeCardCount = cards.filter(c => (activeSubject?.modes ?? mapModes).includes(c.mode)).length;
   const placeCardCount = cards.filter(c => c.mode !== "population" && !vocabularyModes.includes(c.mode)).length;
   const populationQuestion = question?.card?.mode === "population";
   const answerLabel = populationQuestion ? "Population" : question?.card?.mode === "term" ? "Word"
@@ -456,7 +455,9 @@ function App() {
                       </div>
                       <div className="panel-foot">
                         <span>
-                          {activeSubject ? `${activeCardCount} cards` : `${places.length} places · ${activeCardCount} cards`}
+                          {stats.studyPool && (activeSubject
+                            ? `${stats.studyPool.cards} cards in rotation`
+                            : `${stats.studyPool.places} places · ${stats.studyPool.cards} cards in rotation`)}
                         </span>
                         <button
                           className="text-button"

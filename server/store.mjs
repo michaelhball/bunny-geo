@@ -517,16 +517,13 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     const reviewRemaining = Math.max(0, s.reviewsPerDay - reviewed);
     const ps = new Map(places().map((p) => [p.id, p]));
     const allCards = cards();
-    const eligible = allCards.filter((c) => {
-      const p = ps.get(c.place_id);
-      return (
-        !c.suspended &&
-        enabledPlace(p, s) &&
-        s.modes.includes(c.mode) &&
-        cardDeck(c.mode) === s.activeDeck &&
-        (!s.burySiblings || !seenPlaces.has(c.place_id) || seenCards.has(c.id))
-      );
-    });
+    const pool = allCards.filter(c =>
+      !c.suspended && s.modes.includes(c.mode) && cardDeck(c.mode) === s.activeDeck &&
+      enabledPlace(ps.get(c.place_id), s)
+    );
+    const eligible = s.burySiblings
+      ? pool.filter(c => !seenPlaces.has(c.place_id) || seenCards.has(c.id))
+      : pool;
     const learning = eligible
       .filter((c) => [1, 3].includes(c.state) && c.due <= +now)
       .sort((a, b) => a.due - b.due);
@@ -587,6 +584,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
       remaining && nextNew ? nextNew : nextDue || mixedDirection(early, true);
     return {
       next,
+      studyPool: {places: new Set(pool.map(c => c.place_id)).size, cards: pool.length},
       studyDay: day,
       nextDayAt: end.toISOString(),
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,

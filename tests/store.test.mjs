@@ -734,6 +734,7 @@ test("multiple city countries share the geography queue and round-trip through b
     assert.equal(activeCities().length, 20);
     s.setSettings({cityCountries:["DE"]});
     assert.equal(activeCities().length, 10);
+    assert.deepEqual(s.stats().studyPool, {places:10, cards:20});
     assert.ok(activeCities().every(p => s.place(p.id).countryCode === "DE"));
     const legacy = s.exportData();
     delete legacy.settings.cityCountries;
@@ -741,6 +742,7 @@ test("multiple city countries share the geography queue and round-trip through b
     assert.deepEqual(s.settings().cityCountries, ["DE"]);
     s.setSettings({cityCountries:[]});
     assert.equal(s.question().card, null);
+    assert.deepEqual(s.stats().studyPool, {places:0, cards:0});
     assert.equal(s.cards().length, 40);
   } finally {
     s.db.close();
