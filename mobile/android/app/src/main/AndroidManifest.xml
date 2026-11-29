@@ -1,15 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <queries>
-        <intent><action android:name="android.support.customtabs.action.CustomTabsService" /></intent>
-    </queries>
-    <application android:label="Bunny Geo" android:allowBackup="false"
-        android:icon="@drawable/globe" android:theme="@style/Theme.AppCompat.Light.NoActionBar">
-        <activity android:name=".StudyActivity" android:exported="true">
-            <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL"
-                android:value="https://geo.mhsb.me/" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application android:label="bunny geo" android:allowBackup="false"
+        android:networkSecurityConfig="@xml/network_security"
+        android:icon="@drawable/globe" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <activity android:name=".StudyActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
             <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
     </application>

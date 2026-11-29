@@ -1,3 +1,5 @@
+import groovy.json.JsonSlurper
+
 plugins {
     id 'com.android.application' version '8.13.2'
 }
@@ -5,18 +7,62 @@ plugins {
 android {
     namespace 'me.mhsb.geo'
     compileSdk 36
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
     defaultConfig {
         applicationId 'me.mhsb.geo'
         minSdk 24
         targetSdk 36
-        versionCode 1
-        versionName '0.1'
+        versionCode 2
+        versionName '0.2'
     }
     buildTypes {
         debug { applicationIdSuffix '.debug' }
     }
 }
 
-dependencies {
-    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+// Pack the same polygons as the desktop map, without parsing GeoJSON on the phone.
+def atlasSource = rootProject.file('../../public/data/world.json')
+def atlasAssets = layout.buildDirectory.dir('generated/atlas')
+def packAtlas = tasks.register('packAtlas') {
+    inputs.file(atlasSource)
+    outputs.dir(atlasAssets)
+    doLast {
+        def world = new JsonSlurper().parse(atlasSource)
+        def output = atlasAssets.get().file('world.bin').asFile
+        output.parentFile.mkdirs()
+        output.withDataOutputStream { stream ->
+            def polygon = { int style, int minZoom, rings ->
+                stream.writeByte(style)
+                stream.writeByte(minZoom)
+                stream.writeInt(rings.size())
+                rings.each { ring ->
+                    stream.writeInt(ring.size())
+                    ring.each { pt ->
+                        stream.writeFloat(pt[0].floatValue())
+                        stream.writeFloat(-pt[1].floatValue())
+                    }
+                }
+            }
+            def grouped = world.boundaries.collectMany { it.members } as Set
+            world.features.eachWithIndex { feature, index ->
+                feature.geometry.coordinates.each { polygon(grouped.contains(index) ? 1 : 0, 0, it) }
+            }
+            world.boundaries.each { boundary ->
+                boundary.outer.each { polygon(2, 0, [it]) }
+                boundary.inner.each { polygon(3, 0, [it]) }
+            }
+            world.lakes.each { band ->
+                band.geometry.coordinates.each { polygon(4, band.minZoom as int, it) }
+            }
+            world.subdivisionBorders.values().each { lines ->
+                lines.each { polygon(3, 3, [it]) }
+            }
+            stream.writeByte(255)
+        }
+    }
 }
+android.sourceSets.main.assets.srcDir(atlasAssets)
+tasks.named('preBuild').configure { dependsOn(packAtlas) }

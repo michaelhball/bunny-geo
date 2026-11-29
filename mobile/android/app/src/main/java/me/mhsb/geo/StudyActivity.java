@@ -1,0 +1,537 @@
+package me.mhsb.geo;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.database.Cursor;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+public final class StudyActivity extends Activity {
+    private static final int INK = 0xff243b30, MUTED = 0xff57695e;
+    private static final ExecutorService io = Executors.newSingleThreadExecutor();
+    private final String shuffle = UUID.randomUUID().toString();
+    private PhoneStore db;
+    private LinearLayout page, panel, tabs;
+    private AtlasView map;
+    private TextView notice;
+    private EditText entry;
+    private Button check;
+    private JSONObject session = new JSONObject(), stats = new JSONObject();
+    private JSONArray pins = new JSONArray();
+    private String tab = "study", draft = "", query = "";
+    private boolean busy;
+    private ScrollView scroll;
+    // Short prompts give the map the rest of the screen. Long prompts can scroll.
+    private final class StudyPanel extends ScrollView {
+        StudyPanel() {
+            super(StudyActivity.this);
+        }
+        @Override
+        protected void onMeasure(int width, int height) {
+            int cap = Math.max(dp(112), (page.getHeight() - tabs.getHeight()) / 2);
+            super.onMeasure(width, MeasureSpec.makeMeasureSpec(cap, MeasureSpec.AT_MOST));
+        }
+    }
+
+    @Override
+    public void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        db = new PhoneStore(getApplicationContext());
+        if (saved != null) {
+            draft = saved.getString("draft", "");
+            tab = saved.getString("tab", "study");
+            query = saved.getString("query", "");
+            try {
+                pins = new JSONArray(saved.getString("pins", "[]"));
+            } catch (JSONException ignored) {
+            }
+        }
+        page = column();
+        page.setBackgroundColor(Color.WHITE);
+        setContentView(page);
+        page.setOnApplyWindowInsetsListener((v, insets) -> {
+            v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            return insets;
+        });
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        tabs = row();
+        tabs.setGravity(Gravity.CENTER_VERTICAL);
+        tabs.setPadding(dp(12), 0, dp(8), 0);
+        page.addView(tabs);
+        TextView title = label("bunny geo", 20, true);
+        tabs.addView(title, weight());
+        button(tabs, "study", () -> switchTo("study"));
+        button(tabs, "browse", () -> switchTo("browse"));
+        map = new AtlasView(this);
+        page.addView(map, new LinearLayout.LayoutParams(-1, 0, 1.25f));
+        scroll = new StudyPanel();
+        scroll.setFillViewport(false);
+        page.addView(scroll, new LinearLayout.LayoutParams(-1, -2));
+        page.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (b - t != ob - ot)
+                scroll.post(scroll::requestLayout);
+        });
+        panel = column();
+        panel.setPadding(dp(16), dp(10), dp(16), dp(12));
+        scroll.addView(panel);
+        notice = label("", 14, false);
+        notice.setPadding(dp(16), dp(4), dp(16), dp(4));
+        page.addView(notice);
+        message("Loading map…");
+        work(
+            ()
+                -> {
+                List<AtlasView.Shape> atlas = AtlasView.load(this);
+                JSONObject stored = db.state("session"), totals = db.state("stats");
+                ui(() -> {
+                    map.setAtlas(atlas);
+                    session = stored;
+                    stats = totals;
+                    if (stored.has("pins"))
+                        pins = stored.optJSONArray("pins");
+                });
+            },
+            () -> {
+                if (tab.equals("browse"))
+                    browse();
+                else if (session.has("rating"))
+                    sendRating();
+                else if (session.has("card"))
+                    renderStudy(true);
+                else
+                    refresh();
+            });
+    }
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        rememberDraft();
+        state.putString("draft", draft);
+        state.putString("tab", tab);
+        state.putString("pins", pins.toString());
+        state.putString("query", query);
+    }
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        io.execute(() -> db.close());
+    }
+    private int dp(float n) {
+        return Math.round(n * getResources().getDisplayMetrics().density);
+    }
+    private LinearLayout column() {
+        LinearLayout x = new LinearLayout(this);
+        x.setOrientation(LinearLayout.VERTICAL);
+        return x;
+    }
+    private LinearLayout row() {
+        LinearLayout x = new LinearLayout(this);
+        x.setOrientation(LinearLayout.HORIZONTAL);
+        return x;
+    }
+    private LinearLayout.LayoutParams weight() {
+        return new LinearLayout.LayoutParams(0, -2, 1);
+    }
+    private TextView label(String text, int size, boolean bold) {
+        TextView v = new TextView(this);
+        v.setText(text);
+        v.setTextSize(size);
+        v.setTextColor(bold ? INK : MUTED);
+        if (bold)
+            v.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        return v;
+    }
+    private Button button(LinearLayout parent, String name, Runnable click) {
+        Button v = new Button(this, null, android.R.attr.borderlessButtonStyle);
+        v.setText(name);
+        v.setAllCaps(false);
+        v.setMinWidth(0);
+        v.setMinimumWidth(0);
+        v.setTextColor(INK);
+        v.setTextSize(15);
+        v.setOnClickListener(w -> {
+            if (!busy)
+                click.run();
+        });
+        parent.addView(v);
+        return v;
+    }
+    private void primary(Button b) {
+        b.setBackgroundTintList(ColorStateList.valueOf(0xff37634c));
+        b.setBackgroundColor(0xff37634c);
+        b.setTextColor(Color.WHITE);
+    }
+    private void message(String t) {
+        notice.setText(t);
+        notice.setVisibility(t.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+    private void ui(Runnable r) {
+        runOnUiThread(() -> {
+            if (!isFinishing() && !isDestroyed())
+                r.run();
+        });
+    }
+    interface Job {
+        void run() throws Exception;
+    }
+    private void work(Job task, Runnable done) {
+        if (busy)
+            return;
+        busy = true;
+        io.execute(() -> {
+            try {
+                task.run();
+                ui(() -> {
+                    busy = false;
+                    message("");
+                    done.run();
+                });
+            } catch (Exception e) {
+                ui(() -> {
+                    busy = false;
+                    if (tab.equals("study"))
+                        renderStudy(false);
+                    message(e instanceof java.net.ConnectException
+                                || e instanceof java.net.SocketTimeoutException
+                            ? "Offline · reconnect USB to sync"
+                            : String.valueOf(e.getMessage()));
+                });
+            }
+        });
+    }
+    private static JSONObject obj(Object... values) {
+        JSONObject o = new JSONObject();
+        try {
+            for (int i = 0; i < values.length; i += 2) o.put((String) values[i], values[i + 1]);
+        } catch (JSONException e) {
+            throw new IllegalArgumentException(e);
+        }
+        return o;
+    }
+    private void rememberDraft() {
+        if (entry != null)
+            draft = entry.getText().toString();
+    }
+    private void keyboardOff() {
+        View v = getCurrentFocus();
+        if (v != null)
+            ((InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE))
+                .hideSoftInputFromWindow(v.getWindowToken(), 0);
+    }
+    private void switchTo(String dest) {
+        if (tab.equals(dest))
+            return;
+        rememberDraft();
+        keyboardOff();
+        tab = dest;
+        message("");
+        if (dest.equals("browse"))
+            browse();
+        else if (session.has("card"))
+            renderStudy(true);
+        else
+            refresh();
+    }
+    private void resetPanel() {
+        panel.removeAllViews();
+        entry = null;
+        check = null;
+        map.onTap = null;
+        scroll.scrollTo(0, 0);
+        for (int i = 1; i < tabs.getChildCount(); i++)
+            tabs.getChildAt(i).setSelected(((Button) tabs.getChildAt(i)).getText().equals(tab));
+    }
+    private void geometry(JSONObject g, JSONArray center, int tone) {
+        try {
+            map.highlight(g, center, tone);
+        } catch (JSONException e) {
+            message("Could not draw this shape.");
+        }
+    }
+    private void refresh() {
+        renderStudy(true);
+        message("Syncing…");
+        work(() -> {
+            JSONObject response = PhoneStore.api("stats", null);
+            db.save("stats", response);
+            ui(() -> stats = response);
+        }, () -> renderStudy(false));
+    }
+    private void next() {
+        keyboardOff();
+        message("Loading card…");
+        work(
+            ()
+                -> {
+                JSONObject q = PhoneStore.api("study/next", obj("shuffle", shuffle));
+                if (q.optJSONObject("card") == null) {
+                    db.clearSession();
+                    q = new JSONObject();
+                } else
+                    db.save("session", q);
+                JSONObject loaded = q;
+                ui(() -> {
+                    session = loaded;
+                    draft = "";
+                    pins = new JSONArray();
+                });
+            },
+            () -> {
+                if (session.has("card"))
+                    renderStudy(true);
+                else
+                    refresh();
+            });
+    }
+    private void renderStudy(boolean frame) {
+        resetPanel();
+        JSONObject card = session.optJSONObject("card"), result = session.optJSONObject("result");
+        if (card == null) {
+            geometry(null, null, AtlasView.GREEN);
+            map.setPins(new JSONArray());
+            if (frame)
+                map.frame(null, null);
+            panel.addView(label("study", 23, true));
+            JSONObject counts = stats.optJSONObject("counts");
+            if (counts != null)
+                panel.addView(label(stats.optInt("today") + " reviewed today · " + counts.optInt("new")
+                        + " new · " + counts.optInt("learning") + " learning · "
+                        + counts.optInt("review") + " due",
+                    15, false));
+            if (counts == null
+                || counts.optInt("new") + counts.optInt("learning") + counts.optInt("review") > 0)
+                primary(button(panel, "Start studying", this::next));
+            else
+                panel.addView(label("All caught up", 19, true));
+            button(panel, "Sync", this::refresh);
+            return;
+        }
+        String mode = card.optString("mode");
+        boolean locating = mode.equals("locate"), identify = mode.equals("identify");
+        boolean trace = card.optBoolean("trace");
+        JSONObject place = result == null ? card : result.optJSONObject("place");
+        geometry(place.optJSONObject("geometry"), place.optJSONArray("center"),
+            result == null || result.optBoolean("correct") ? AtlasView.GREEN : AtlasView.RED);
+        if (frame)
+            map.frame(card.optJSONArray("center"), card.optJSONArray("mapBounds"));
+        map.setPins(pins);
+        if (session.has("rating")) {
+            panel.addView(label("Rating saved on this phone", 20, true));
+            button(panel, "Sync rating", this::sendRating);
+            button(panel, "Discard unsynced rating",
+                ()
+                    -> new AlertDialog.Builder(this)
+                        .setMessage("Discard this rating from this phone?")
+                        .setNegativeButton("Keep rating", null)
+                        .setPositiveButton("Discard", (dialog, which) -> end())
+                        .show());
+            return;
+        }
+        if (result != null) {
+            panel.addView(label(place.optString("name"), 23, true));
+            panel.addView(label(result.optString("message"), 16, false));
+            JSONObject fact = result.optJSONObject("placeFact");
+            if (fact != null)
+                panel.addView(label(fact.optString("text"), 16, false));
+            LinearLayout ratings = row();
+            panel.addView(ratings);
+            String[] names = {"Again", "Hard", "Good", "Easy"};
+            JSONArray intervals = result.optJSONArray("intervals");
+            for (int i = 0; i < 4; i++) {
+                int grade = i + 1;
+                JSONObject interval = intervals.optJSONObject(i);
+                Button b =
+                    button(ratings, names[i] + "\n" + formatInterval(interval), () -> rate(grade));
+                b.setPadding(0, 0, 0, 0);
+                b.setTextSize(14);
+                b.setLayoutParams(weight());
+            }
+            return;
+        }
+        if (!locating && !identify) {
+            panel.addView(label("This deck is available on the website", 20, true));
+            panel.addView(label(
+                "Choose Geography in the website’s study deck selector to study maps on this phone.", 15,
+                false));
+            button(panel, "Back to study", this::end);
+            return;
+        }
+        panel.addView(label(locating ? card.optString("name") : "Name the highlighted place", 22, true));
+        if (locating) {
+            panel.addView(label(
+                trace ? "Tap points along the feature." : "Tap the map to place your pin.", 15, false));
+            map.onTap = (x, y) -> {
+                if (busy)
+                    return;
+                if (!trace)
+                    pins = new JSONArray();
+                pins.put(new JSONArray(java.util.Arrays.asList(x, y)));
+                map.setPins(pins);
+                check.setEnabled(pins.length() >= (trace ? 2 : 1));
+            };
+            if (trace)
+                button(panel, "Clear trace", () -> {
+                    pins = new JSONArray();
+                    map.setPins(pins);
+                    check.setEnabled(false);
+                });
+        } else {
+            entry = new EditText(this);
+            entry.setSingleLine(true);
+            entry.setHint("Place name");
+            entry.setText(draft);
+            entry.setImeOptions(EditorInfo.IME_ACTION_DONE);
+            panel.addView(entry);
+            entry.setOnEditorActionListener((v, action, e) -> {
+                if (!busy)
+                    check(entry.getText().toString().trim().isEmpty());
+                return true;
+            });
+        }
+        check = button(panel, "Check answer", () -> check(false));
+        primary(check);
+        if (locating)
+            check.setEnabled(pins.length() >= (trace ? 2 : 1));
+        button(panel, "Show answer", () -> check(true));
+        button(panel, "End session", this::end);
+    }
+    private String formatInterval(JSONObject i) {
+        if (!i.isNull("days"))
+            return i.optInt("days") + " d";
+        int seconds = i.optInt("seconds");
+        return seconds < 60 ? seconds + " s" : Math.round(seconds / 60f) + " min";
+    }
+    private void end() {
+        work(() -> db.clearSession(), () -> {
+            session = new JSONObject();
+            pins = new JSONArray();
+            draft = "";
+            refresh();
+        });
+    }
+    private void check(boolean reveal) {
+        rememberDraft();
+        keyboardOff();
+        JSONObject card = session.optJSONObject("card");
+        JSONObject answer;
+        if (reveal)
+            answer = obj("reveal", true);
+        else if (card.optString("mode").equals("locate"))
+            answer = card.optBoolean("trace") ? obj("path", pins) : obj("point", pins.optJSONArray(0));
+        else {
+            if (draft.trim().isEmpty()) {
+                message("Enter a name or show the answer.");
+                return;
+            }
+            answer = obj("text", draft);
+        }
+        message("Checking…");
+        work(() -> {
+            JSONObject result = PhoneStore.api(
+                "study/check", obj("token", session.getString("token"), "answer", answer));
+            JSONObject checked =
+                new JSONObject(session.toString()).put("result", result).put("pins", pins);
+            db.save("session", checked);
+            ui(() -> session = checked);
+        }, () -> renderStudy(false));
+    }
+    private void rate(int grade) {
+        work(() -> {
+            JSONObject pending = new JSONObject(session.toString()).put("rating", grade);
+            db.save("session", pending);
+            ui(() -> session = pending);
+        }, this::sendRating);
+    }
+    private void sendRating() {
+        renderStudy(false);
+        message("Syncing rating…");
+        work(() -> {
+            PhoneStore.api("study/rate",
+                obj("token", session.getString("token"), "rating", session.getInt("rating")));
+            db.clearSession();
+            ui(() -> {
+                session = new JSONObject();
+                pins = new JSONArray();
+                draft = "";
+            });
+        }, this::next);
+    }
+    private void browse() {
+        resetPanel();
+        map.setPins(new JSONArray());
+        geometry(null, null, AtlasView.GREEN);
+        map.frame(null, null);
+        LinearLayout tools = row();
+        panel.addView(tools);
+        EditText search = new EditText(this);
+        search.setHint("Search places");
+        search.setSingleLine(true);
+        search.setText(query);
+        tools.addView(search, weight());
+        button(tools, "Sync places", () -> {
+            keyboardOff();
+            message("Downloading places…");
+            work(() -> db.syncPlaces(), () -> {
+                browse();
+                message("Places saved on this phone");
+            });
+        });
+        ListView list = new ListView(this);
+        // ScrollView owns the study panel; the browse list gets its own scroll viewport.
+        int available = (page.getHeight() - tabs.getHeight()) / 2 - dp(84);
+        panel.addView(list, new LinearLayout.LayoutParams(-1, Math.max(dp(96), available)));
+        Runnable filter = () -> {
+            query = search.getText().toString();
+            List<String> ids = new ArrayList<>(), names = new ArrayList<>();
+            try (Cursor c = db.names(query)) {
+                while (c.moveToNext()) {
+                    ids.add(c.getString(0));
+                    names.add(c.getString(1));
+                }
+            }
+            list.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, names));
+            list.setOnItemClickListener((parent, v, pos, id) -> {
+                if (busy)
+                    return;
+                keyboardOff();
+                work(() -> {
+                    JSONObject place = db.place(ids.get(pos));
+                    ui(() -> {
+                        JSONArray center = place.optJSONArray("center");
+                        geometry(place.optJSONObject("geometry"), center, AtlasView.GREEN);
+                        map.fitPlace(center);
+                    });
+                }, () -> message(names.get(pos)));
+            });
+        };
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            public void afterTextChanged(android.text.Editable e) {
+                filter.run();
+            }
+            public void onTextChanged(CharSequence s, int start, int before, int count) {}
+        });
+        filter.run();
+        if (list.getCount() == 0 && query.isEmpty())
+            message("Tap Sync places to download your catalog.");
+    }
+}
