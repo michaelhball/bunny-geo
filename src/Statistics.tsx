@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Download } from "lucide-react";
+import { Download } from "lucide-react";
 import "./statistics.css";
 
 type Metrics = {
@@ -213,12 +213,14 @@ function DailyChart({ rows }: { rows: Group[] }) {
 export function Statistics({
   api,
   studyDay,
-  onBack,
+  reviewCards,
+  learningCards,
   onOpenPlace,
 }: {
   api: (route: string) => Promise<any>;
   studyDay: string;
-  onBack: () => void;
+  reviewCards: number;
+  learningCards: number;
   onOpenPlace: (id: string) => void;
 }) {
   const [data, setData] = useState<Report | null>(null),
@@ -280,16 +282,10 @@ export function Statistics({
   const cards = showAll ? filtered : filtered.slice(0, 10);
   return (
     <main className="analytics-page" aria-busy={loading}>
-      <div className="analytics-back">
-        <button className="text-button" onClick={onBack}>
-          <ArrowLeft size={16} />
-          Back to study
-        </button>
-      </div>
       <div className="page-heading">
         <div>
-          <h1>Statistics</h1>
-          <span className="subtle">Saved study progress</span>
+          <h1>stats</h1>
+          <span className="subtle">{reviewCards} review cards · {learningCards} learning cards</span>
         </div>
         <div className="analytics-controls">
           <label>
@@ -334,7 +330,7 @@ export function Statistics({
         <>
           <div className="analytics-totals">
             <div>
-              <span>Reviews</span>
+              <span>{range ? "Reviews in period" : "Total reviews"}</span>
               <strong>{data.summary.reviews}</strong>
               <small>{data.summary.introduced} new cards introduced</small>
             </div>

@@ -66,11 +66,12 @@ function plain(s: string) {
   return s.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&");
 }
 const pagePaths: Record<string, string> = {
-  study: "/", browse: "/browse", settings: "/settings", statistics: "/statistics", games: "/games", continents: "/games/continents",
+  study: "/", browse: "/browse", settings: "/settings", stats: "/stats", games: "/games", continents: "/games/continents",
 };
 
 function currentTab() {
   const path = location.pathname.replace(/\/+$/, "") || "/";
+  if (path === "/statistics") return "stats";
   if (path === "/study/continents") return "continents";
   return Object.keys(pagePaths).find(tab => pagePaths[tab] === path) ?? "study";
 }
@@ -89,7 +90,7 @@ function navigate(tab: string) {
 
 function App() {
   const tab = useSyncExternalStore(subscribeNavigation, currentTab);
-  const section = tab === "continents" ? "games" : tab === "statistics" ? "study" : tab;
+  const section = tab === "continents" ? "games" : tab;
   const [stats, setStats] = useState<any>(null),
     [settings, setSettings] = useState<any>(null),
     [places, setPlaces] = useState<any[]>([]),
@@ -296,7 +297,7 @@ function App() {
           <span>bunny geo</span>
         </a>
         <nav aria-label="Main navigation">
-          {["study", "games", "browse", "settings"].map((t) => (
+          {["study", "games", "browse", "stats", "settings"].map((t) => (
             <button
               key={t}
               aria-current={section === t ? "page" : undefined}
@@ -349,12 +350,6 @@ function App() {
                   <span className="subtle">{stats.today} reviewed today</span>
                 </div>
                 <div className="counts">
-                  <button
-                    className="statistics-button"
-                    onClick={() => navigate("statistics")}
-                  >
-                    Statistics
-                  </button>
                   <span>
                     <i className="dot new" />
                     {question?.counts?.new ?? stats.counts.new} new
@@ -709,11 +704,12 @@ function App() {
             </main>
           )}
           {tab === "continents" && <ContinentGame api={api} />}
-          {tab === "statistics" && (
+          {tab === "stats" && (
             <Statistics
               api={api}
               studyDay={stats.studyDay}
-              onBack={() => navigate("study")}
+              reviewCards={stats.learned}
+              learningCards={stats.learning}
               onOpenPlace={openPlace}
             />
           )}
@@ -1075,47 +1071,6 @@ function App() {
                   ))}
                 </div>
                 <a className="vocabulary-list-link" href="/vocabulary.html">View words and definitions</a>
-              </section>
-              <section className="settings-section">
-                <h2>Progress</h2>
-                <button
-                  className="text-button"
-                  onClick={() => navigate("statistics")}
-                >
-                  View statistics
-                </button>
-                <div className="progress-stats">
-                  <div>
-                    <strong>{stats.reviews}</strong>
-                    <span>Total reviews</span>
-                  </div>
-                  <div>
-                    <strong>{stats.learned}</strong>
-                    <span>Review cards</span>
-                  </div>
-                  <div>
-                    <strong>{stats.learning}</strong>
-                    <span>Learning cards</span>
-                  </div>
-                </div>
-                {stats.history.length > 0 && (
-                  <div className="history-table">
-                    <div>
-                      <strong>Date</strong>
-                      <strong>Reviews</strong>
-                      <strong>Recalled</strong>
-                    </div>
-                    {stats.history.slice(0, 14).map((day: any) => (
-                      <div key={day.day}>
-                        <span>{day.day}</span>
-                        <span>{day.count}</span>
-                        <span>
-                          {Math.round((day.recalled / day.count) * 100)}%
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
               </section>
               <section className="settings-section">
                 <h2>Data</h2>

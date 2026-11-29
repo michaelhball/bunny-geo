@@ -2,9 +2,6 @@
   max-width: 1500px;
   padding-bottom: 48px;
 }
-.analytics-back {
-  margin-bottom: 14px;
-}
 .analytics-controls,
 .analytics-section-heading {
   display: flex;
@@ -214,15 +211,6 @@
   background: #fbefec;
   border-radius: 7px;
   margin-bottom: 20px;
-}
-.counts .statistics-button {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: #315f4b;
-  font-size: 13px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 @media (max-width: 1050px) {
   .analytics-two-column {
