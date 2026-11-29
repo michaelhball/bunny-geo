@@ -46,6 +46,8 @@ jobs:
       - name: Build and lint the Android client
         working-directory: mobile/android
         run: JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew --no-daemon :app:assembleDebug :app:assembleHosted :app:bundleRelease :app:lintDebug
+      - name: Verify packaged Android study assets
+        run: python3 scripts/check-android-assets.py
   container:
     needs: test
     runs-on: ubuntu-latest
