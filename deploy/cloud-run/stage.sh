@@ -12,6 +12,6 @@ gcloud builds submit "$source_dir" --project="$PROJECT_ID" --region="$region" --
 gcloud run deploy bunny-geo --project="$PROJECT_ID" --region="$region" \
   --image="$image" --service-account="bunny-geo@$PROJECT_ID.iam.gserviceaccount.com" \
   --no-allow-unauthenticated --min=0 --max=1 --concurrency=8 --cpu-throttling --memory=1Gi \
-  --update-env-vars="TZ=Europe/Berlin${FIRESTORE_PROJECT:+,GEO_FIRESTORE_PROJECT=$FIRESTORE_PROJECT}" --quiet
+  --update-env-vars="TZ=Europe/Berlin${FIRESTORE_PROJECT:+,GEO_FIRESTORE_PROJECT=$FIRESTORE_PROJECT,GEO_DESKTOP_PROXY_PORT=4388}" --quiet
 url=$(gcloud run services describe bunny-geo --project="$PROJECT_ID" --region="$region" --format='value(status.url)')
 gcloud run services update bunny-geo --project="$PROJECT_ID" --region="$region" --update-env-vars="GEO_ORIGIN=$url" --quiet

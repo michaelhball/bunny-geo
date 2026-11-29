@@ -266,7 +266,9 @@ const server = http.createServer({ headersTimeout: 15000, requestTimeout: 60000 
     const hosts = origins.map((origin) => new URL(origin).host);
     if (!hosts.includes(req.headers.host))
       return json(res, { error: "Unrecognized host. Check GEO_ORIGIN." }, 403);
-    if (req.headers.origin && !origins.includes(req.headers.origin))
+    const browserOrigins = cloud && process.env.GEO_DESKTOP_PROXY_PORT === "4388"
+      ? [...origins, "http://127.0.0.1:4388", "http://localhost:4388"] : origins;
+    if (req.headers.origin && !browserOrigins.includes(req.headers.origin))
       return json(
         res,
         { error: "Cross-origin requests are not allowed." },
