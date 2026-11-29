@@ -30,6 +30,7 @@ public final class StudyActivity extends Activity {
     private LinearLayout page, tabs;
     LinearLayout panel;
     private SettingsScreen settingsScreen;
+    private StatsScreen statsScreen;
     private AtlasView map;
     private TextView notice;
     private EditText entry;
@@ -87,12 +88,13 @@ public final class StudyActivity extends Activity {
         page.addView(header);
         tabs = row();
         page.addView(tabs);
-        for (String dest : new String[]{"study", "browse", "settings"}) {
+        for (String dest : new String[]{"study", "browse", "stats", "settings"}) {
             Button nav = button(tabs, dest, () -> switchTo(dest));
             nav.setPadding(0, 0, 0, 0);
             nav.setLayoutParams(weight());
         }
         settingsScreen = new SettingsScreen(this);
+        statsScreen = new StatsScreen(this);
         map = new AtlasView(this);
         page.addView(map, new LinearLayout.LayoutParams(-1, 0, 1.25f));
         scroll = new StudyPanel();
@@ -143,6 +145,12 @@ public final class StudyActivity extends Activity {
         state.putString("tab", tab);
         state.putString("pins", pins.toString());
         state.putString("query", query);
+    }
+    @Override
+    protected void onActivityResult(int request, int result, android.content.Intent data) {
+        super.onActivityResult(request,result,data);
+        if (request == StatsScreen.EXPORT && result == RESULT_OK && data != null)
+            statsScreen.export(data.getData());
     }
     @Override
     protected void onDestroy() {
@@ -207,7 +215,7 @@ public final class StudyActivity extends Activity {
     interface Job {
         void run() throws Exception;
     }
-    private void work(Job task, Runnable done) {
+    void work(Job task, Runnable done) {
         if (busy)
             return;
         busy = true;
@@ -261,8 +269,9 @@ public final class StudyActivity extends Activity {
     }
     private void openTab() {
         resetPanel();
-        map.setVisibility(tab.equals("settings") ? View.GONE : View.VISIBLE);
+        map.setVisibility((tab.equals("settings") || tab.equals("stats")) ? View.GONE : View.VISIBLE);
         if (tab.equals("settings")) settingsScreen.open();
+        else if (tab.equals("stats")) statsScreen.open();
         else if (tab.equals("browse"))
             browse();
         else if (session.has("card"))
