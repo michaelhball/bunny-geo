@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useRef, useState, type ReactNode} from "react";
 import {ContinentMap, type GameCountry} from "./ContinentMap";
 import "./continent-game.css";
 
@@ -8,7 +8,7 @@ type Progress = {round:string; solved:NamedCountry[]; total:number; complete:boo
 type Game = Progress & {countries:GameCountry[]};
 type Api = (route:string, method?:string, body?:unknown) => Promise<any>;
 
-function Round({region,api}: {region:Region;api:Api}) {
+function Round({region,api,children}: {region:Region;api:Api;children:ReactNode}) {
   const [game,setGame] = useState<Game | null>(null);
   const [selected,setSelected] = useState<string | null>(null);
   const [revealed,setRevealed] = useState<NamedCountry[] | null>(null);
@@ -82,10 +82,13 @@ function Round({region,api}: {region:Region;api:Api}) {
     } catch(e) {setError((e as Error).message);}
     finally {lock.current=false;setBusy(false);}
   }
-  if (!game) return error ? <p role="alert">{error} <button onClick={()=>setReload(n=>n+1)}>Retry</button></p> : <p>Loading map…</p>;
+  if (!game) return <div className="continent-panel">{children}
+    {error ? <p role="alert">{error} <button onClick={()=>setReload(n=>n+1)}>Retry</button></p> : <p>Loading map…</p>}
+  </div>;
   return <div className="study-layout continent-layout">
     <ContinentMap region={region.id} countries={game.countries} selected={revealed ? hint?.id ?? null : selected} revealing={!!revealed} hint={hint} solved={game.solved} onSelect={pick} />
     <aside className="study-panel continent-panel">
+      {children}
       <div className="continent-round-controls">
         <span className="continent-count" aria-live="polite">{game.solved.length} of {game.total} named</span>
         {!confirmingRestart && <button className="text-button" disabled={busy} onClick={()=>{
@@ -143,13 +146,13 @@ export function ContinentGame({api}: {api:Api}) {
   },[]);
   const chosen = regions.find(r=>r.id===region) ?? regions[0];
   return <main className="study-page">
-    <div className="page-heading"><h1>Countries by continent</h1>
-      {chosen && <label className="continent-region">Region <select value={chosen.id} onChange={e=>{
-        history.pushState(null,"","?region="+e.target.value);setRegion(e.target.value);
-      }}>{regions.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>}
-    </div>
+    <h1 className="sr-only">Countries by continent</h1>
     {error && <p role="alert">{error} <button onClick={()=>setReload(n=>n+1)}>Retry</button></p>}
     {!error && !chosen && <p>Loading regions…</p>}
-    {chosen && <Round key={chosen.id} region={chosen} api={api}/>}
+    {chosen && <Round key={chosen.id} region={chosen} api={api}>
+      <label className="continent-region">Region <select value={chosen.id} onChange={e=>{
+        history.pushState(null,"","?region="+e.target.value);setRegion(e.target.value);
+      }}>{regions.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
+    </Round>}
   </main>;
 }

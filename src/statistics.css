@@ -9,6 +9,7 @@
   justify-content: space-between;
   gap: 16px;
 }
+.analytics-controls { justify-content: flex-end; flex-wrap: wrap; margin-bottom: 14px; }
 .analytics-controls .secondary {
   display: inline-flex;
   align-items: center;
@@ -221,11 +222,7 @@
   }
 }
 @media (max-width: 650px) {
-  .analytics-page .page-heading {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-  .analytics-controls,
+
   .analytics-section-heading {
     align-items: flex-start;
     flex-direction: column;

@@ -344,33 +344,7 @@ function App() {
         <>
           {tab === "study" && (
             <main className="study-page">
-              <div className="page-heading">
-                <div>
-                  <h1>study</h1>
-                  <span className="subtle">{stats.today} reviewed today</span>
-                </div>
-                <div className="counts">
-                  <span>
-                    <i className="dot new" />
-                    {question?.counts?.new ?? stats.counts.new} new
-                  </span>
-                  <span>
-                    <i className="dot learning" />
-                    {question?.counts?.learning ?? stats.counts.learning}{" "}
-                    learning
-                  </span>
-                  <span>
-                    <i className="dot due" />
-                    {question?.counts?.review ?? stats.counts.review} due
-                  </span>
-                </div>
-              </div>
-              {enabledDecks.length > 0 ? (
-                <label>Study deck <select value={settings.activeDeck} disabled={busy} onChange={e => saveSettings({activeDeck:e.target.value})}>
-                  <option value="geography">Geography</option>
-                  {enabledDecks.map(deck => <option key={deck.id} value={deck.id}>{deck.name}</option>)}
-                </select></label>
-              ) : null}
+              <h1 className="sr-only">study</h1>
               <div className="study-layout">
                 {vocabularyDeck && !question?.card ? <div className="fact-display"><a href="/vocabulary.html">Geography vocabulary list</a></div>
                 : activeSubject && ["populations", "outlines"].includes(activeSubject.id) && !question?.card ? (
@@ -414,6 +388,30 @@ function App() {
                   resetKey={question?.token || "home"}
                 />}
                 <aside className="study-panel">
+                  <div className="study-status">
+                    <span>{stats.today} reviewed today</span>
+                    <div className="counts">
+                      <span>
+                        <i className="dot new" />
+                        {question?.counts?.new ?? stats.counts.new} new
+                      </span>
+                      <span>
+                        <i className="dot learning" />
+                        {question?.counts?.learning ?? stats.counts.learning}{" "}
+                        learning
+                      </span>
+                      <span>
+                        <i className="dot due" />
+                        {question?.counts?.review ?? stats.counts.review} due
+                      </span>
+                    </div>
+                    {enabledDecks.length > 0 ? (
+                      <label>Study deck <select value={settings.activeDeck} disabled={busy} onChange={e => saveSettings({activeDeck:e.target.value})}>
+                        <option value="geography">Geography</option>
+                        {enabledDecks.map(deck => <option key={deck.id} value={deck.id}>{deck.name}</option>)}
+                      </select></label>
+                    ) : null}
+                  </div>
                   {!question ? (
                     <>
                       <div className="panel-content">
@@ -696,7 +694,7 @@ function App() {
           )}
           {tab === "games" && (
             <main className="games-page">
-              <div className="page-heading"><h1>games</h1></div>
+              <h1 className="sr-only">games</h1>
               <div className="page-content">
               <a className="game-link" href={pagePaths.continents} onClick={e=>{
                 if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -717,14 +715,7 @@ function App() {
           )}
           {tab === "browse" && (
             <main className="browse-page">
-              <div className="page-heading">
-                <div>
-                  <h1>browse</h1>
-                  <span className="subtle">
-                    {places.length} places · {placeCardCount} cards
-                  </span>
-                </div>
-              </div>
+              <h1 className="sr-only">browse</h1>
               <div className="browse-layout">
                 <div className="place-list">
                   <div className="list-filters">
@@ -750,7 +741,11 @@ function App() {
                       ))}
                     </select>
                   </div>
-                  <div className="list-count">{filtered.length} places</div>
+                  <div className="list-count">
+                    {filtered.length === places.length
+                      ? `${places.length} places · ${placeCardCount} cards`
+                      : `${filtered.length} of ${places.length} places`}
+                  </div>
                   <div className="list-scroll">
                     {filtered.map((p) => {
                       const cs = cards.filter((c) => c.place_id === p.id),
@@ -887,14 +882,7 @@ function App() {
           )}
           {tab === "settings" && settings && (
             <main className="settings-page">
-              <div className="page-heading">
-                <div>
-                  <h1>settings</h1>
-                  <span className="subtle">
-                    Changes are saved automatically.
-                  </span>
-                </div>
-              </div>
+              <h1 className="sr-only">settings</h1>
               <div className="page-content">
               <section className="settings-section">
                 <h2>study</h2>

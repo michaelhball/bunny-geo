@@ -282,11 +282,8 @@ export function Statistics({
   const cards = showAll ? filtered : filtered.slice(0, 10);
   return (
     <main className="analytics-page" aria-busy={loading}>
-      <div className="page-heading">
-        <div>
-          <h1>stats</h1>
-          <span className="subtle">{reviewCards} review cards · {learningCards} learning cards</span>
-        </div>
+      <h1 className="sr-only">stats</h1>
+      <div className="page-content">
         <div className="analytics-controls">
           <label>
             <span className="sr-only">Statistics period</span>
@@ -312,8 +309,6 @@ export function Statistics({
             Export statistics
           </a>
         </div>
-      </div>
-      <div className="page-content">
       {error && (
         <div className="analytics-error" role="alert">
           {error}{" "}
@@ -334,6 +329,7 @@ export function Statistics({
               <span>{range ? "Reviews in period" : "Total reviews"}</span>
               <strong>{data.summary.reviews}</strong>
               <small>{data.summary.introduced} new cards introduced</small>
+              <small>{reviewCards} review cards · {learningCards} learning cards</small>
             </div>
             <div>
               <span>First-try recall</span>
