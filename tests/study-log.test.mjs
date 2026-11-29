@@ -131,3 +131,26 @@ test("v2 backups retain the full log, reject invalid links atomically, and accep
   restored.db.close();
   s.db.close();
 });
+
+test("offline map solutions and retried answer checks preserve the original response time", () => {
+  const { s, advance } = setup();
+  assert.equal(s.question().offlinePlace, undefined);
+  const q = s.question({offline:true});
+  const place = s.place("alpha");
+  assert.deepEqual(q.offlinePlace, {name:place.name, center:place.center, geometry:place.geometry});
+  const answer = {text:place.name};
+  const options = {checkId:"phone-1", elapsedMs:1500};
+  advance(60000);
+  assert.equal(s.check(q.token, answer, options).correct, true);
+  const restored = createStore(":memory:");
+  restored.restore(s.exportData());
+  assert.equal(restored.check(q.token, answer, options).correct, true);
+  assert.throws(() => restored.check(q.token, {reveal:true}, options), /different answer/);
+  assert.equal(restored.studyLog().items[0].checks.length, 1);
+  assert.equal(restored.studyLog().items[0].checks[0].response_ms, 1500);
+  assert.throws(() => restored.review(q.token, 3), /changed in another session/);
+  s.review(q.token, 3);
+  assert.equal(s.stats().reviews, 1);
+  restored.db.close();
+  s.db.close();
+});

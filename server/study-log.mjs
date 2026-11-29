@@ -41,7 +41,7 @@ export function createStudyLog(db, clock) {
         null,
       );
     },
-    check(id, answer, result) {
+    check(id, answer, result, checkId = randomUUID(), elapsedMs) {
       const now = clock();
       const attempt = db
         .prepare("SELECT started_at FROM study_attempts WHERE id=?")
@@ -57,13 +57,13 @@ export function createStudyLog(db, clock) {
           ? { text: answer.text }
           : answer.path ? {path:answer.path} : { point: answer.point };
       insertCheck.run(
-        randomUUID(),
+        checkId,
         id,
         sequence,
         now.toISOString(),
         encode(submitted),
         encode(result),
-        Math.max(0, +now - +new Date(attempt.started_at)),
+        Math.min(elapsedMs ?? Infinity, Math.max(0, +now - +new Date(attempt.started_at))),
       );
     },
     rate(id, rating, reviewId = null) {

@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync, existsSync } from "node:fs";
 import path from "node:path";
@@ -607,7 +608,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
   }
   const attempts = new Map();
   const studyLog = createStudyLog(db, clock);
-  function question({ practice = false, placeId, mode, shuffle = "" } = {}) {
+  function question({ practice = false, placeId, mode, shuffle = "", offline = false } = {}) {
     if (typeof shuffle !== "string" || shuffle.length > 128) throw Error("Invalid shuffle key.");
     let card;
     if (practice) {
@@ -642,6 +643,9 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     return {
       token,
       practice,
+      ...(offline === true && ["identify", "locate"].includes(card.mode) && {
+        offlinePlace: {name:p.name, geometry:p.geometry, center:p.center},
+      }),
       card: {
         id: card.id,
         mode: card.mode,
@@ -690,14 +694,10 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     }
     return attempt;
   }
-  function check(token, answer) {
-    const a = loadAttempt(token);
-    if (!a) throw Error("Question expired. Load a new card.");
-    if (a.saved) throw Error("This question has already been rated.");
-    const p = place(a.card.place_id);
-    a.result = checkAnswer(p, a.card.mode, answer);
-    if (a.card.mode === "population") a.result.population = populationFeedback(p, places());
-    if (a.card.mode === "locate" && a.result.correct === false && !answer.reveal) {
+  function evaluate(a, p, answer) {
+    const result = checkAnswer(p, a.card.mode, answer);
+    if (a.card.mode === "population") result.population = populationFeedback(p, places());
+    if (a.card.mode === "locate" && result.correct === false && !answer.reveal) {
       const pack = subdivisionKind(p);
       const matches = places().filter(candidate =>
         !candidate.archived && !textOnly(candidate.kind) && !candidate.approximate && candidate.geometry.type !== "Point" &&
@@ -708,11 +708,26 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
       const states = pack ? matches.filter(candidate => subdivisionKind(candidate) === pack) : [];
       const candidates = states.length ? states : lakes.length ? lakes : land.length ? land : matches;
       const names = candidates.map(candidate => candidate.name);
-      if (names.length) a.result.message = `Your pin is in ${names.join(" / ")}.`;
+      if (names.length) result.message = `Your pin is in ${names.join(" / ")}.`;
     }
-    const now = clock(),
-      next = scheduler().repeat(hydrate(a.card.memory), now);
-    studyLog.check(token, answer, a.result);
+    return result;
+  }
+  function check(token, answer, {checkId, elapsedMs} = {}) {
+    const a = loadAttempt(token);
+    if (!a) throw Error("Question expired. Load a new card.");
+    if (a.saved) throw Error("This question has already been rated.");
+    const p = place(a.card.place_id);
+    if (checkId !== undefined && (typeof checkId !== "string" || !/^[a-z0-9-]{1,64}$/i.test(checkId)))
+      throw Error("Invalid check ID.");
+    if (elapsedMs !== undefined && (!Number.isSafeInteger(elapsedMs) || elapsedMs < 0))
+      throw Error("Invalid answer duration.");
+    const id = checkId && token + "/" + checkId;
+    const prior = id && db.prepare("SELECT answer,result FROM study_checks WHERE id=?").get(id);
+    if (prior && !isDeepStrictEqual(parse(prior.answer), answer))
+      throw Error("This check ID was already used for a different answer.");
+    a.result = prior ? parse(prior.result) : evaluate(a, p, answer);
+    const now = clock(), next = scheduler().repeat(hydrate(a.card.memory), now);
+    if (!prior) studyLog.check(token, answer, a.result, id, elapsedMs);
     a.checked = true;
     const fact = editorial.current(p.id);
     const legacyFact = approvedFacts[p.id];

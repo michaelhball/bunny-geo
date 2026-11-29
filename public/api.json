@@ -607,6 +607,7 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "offline": {"type":"boolean","description":"Include offlinePlace for self-rating a map question while disconnected."},
                   "shuffle": { "type": "string", "maxLength": 128, "description": "Page-specific order for eligible due cards" },
                   "practice": {
                     "type": "boolean"
@@ -660,6 +661,8 @@
                   "token": {
                     "type": "string"
                   },
+                  "checkId": {"type":"string","pattern":"^[a-zA-Z0-9-]{1,64}$","description":"Reuse this ID and identical answer to retry this check before rating."},
+                  "elapsedMs": {"type":"integer","minimum":0,"description":"Device response time before sync, capped at the age of the attempt."},
                   "answer": {
                     "type": "object",
                     "properties": {
