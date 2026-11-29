@@ -490,6 +490,7 @@ function App() {
                   onSelect={p => question?.card?.trace ? setTrace(prev => [...prev,p]) : setPoint(p)}
                   name={result?.place.name}
                   kind={question?.card?.kind}
+                  small={question?.card?.small}
                   studyBounds={question?.card?.mapBounds}
                   revealed={!!result}
                   correct={result?.correct}
@@ -989,6 +990,7 @@ function App() {
                         center={selected?.center}
                         name={selected?.name}
                         kind={selected?.kind}
+                        small={selected?.small}
                         explore
                         resetKey={selected?.id}
                       />}

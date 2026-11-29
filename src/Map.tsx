@@ -8,6 +8,7 @@ import {
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { trackpadZoom } from "./trackpadZoom";
+import { answerParts, answerRings } from "./answerRings";
 import { countryFrame } from "./countryFrame";
 import { indexCountryBoundaries, type CountryBoundary } from "./mapBoundaries";
 import { worldDetail } from "./worldDetail";
@@ -24,6 +25,7 @@ type Props = {
   onSelect?: (point: number[]) => void;
   active?: boolean;
   explore?: boolean;
+  small?: boolean;
   name?: string;
   kind?: string;
   studyBounds?: [number, number, number, number];
@@ -324,7 +326,7 @@ export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
       const split = [-180, 180].every(lon => polygons.some(poly =>
         poly[0].some((a, i, ring) => i > 0 && a[0] === lon && seam(a, ring[i - 1]))
       ));
-      const highlights = worldOffsets.map(offset => L.geoJSON(props.geometry, {
+      worldOffsets.forEach(offset => L.geoJSON(props.geometry, {
         coordsToLatLng: shiftCoordinates(offset),
         pane: "answers",
         interactive: false,
@@ -365,31 +367,28 @@ export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
       // replacing their actual outline or forcing the map to zoom closer.
       const m = map.current;
       if (m && props.geometry.type !== "Point") {
-        const bounds = highlights[1].getBounds();
-        const halo = L.circleMarker(bounds.getCenter(), {
-          pane: "answers",
-          radius: 8,
-          color,
-          weight: 2,
-          fill: false,
-          interactive: false,
-        });
-        const updateHalo = () => {
-          const size = m
-            .latLngToContainerPoint(bounds.getNorthEast())
-            .subtract(m.latLngToContainerPoint(bounds.getSouthWest()));
-          if (Math.abs(size.x) < 12 && Math.abs(size.y) < 12)
-            group.addLayer(halo);
-          else group.removeLayer(halo);
+        const g = props.geometry;
+        const lines = g.type === "MultiPolygon" ? polygons.map(polygon => polygon[0])
+          : g.type === "Polygon" ? [g.coordinates[0]] : [g.coordinates.flat()];
+        const parts = answerParts(lines);
+        const rings = L.layerGroup().addTo(group);
+        const updateRings = () => {
+          rings.clearLayers();
+          const pixelsPerDegree = m.project([0,1]).x - m.project([0,0]).x;
+          for (const target of answerRings(parts, pixelsPerDegree, !!props.small)) {
+            for (const offset of worldOffsets) {
+              L.circleMarker([target.lat, target.lon + offset], {
+                pane: "answers", radius: 7, color, weight: 2, fill: false, interactive: false,
+              }).addTo(rings);
+            }
+          }
         };
-        updateHalo();
-        m.on("zoomend", updateHalo);
-        return () => {
-          m.off("zoomend", updateHalo);
-        };
+        updateRings();
+        m.on("zoomend", updateRings);
+        return () => { m.off("zoomend", updateRings); };
       }
     }
-  }, [props.geometry, tone, relief, ready]);
+  }, [props.geometry, props.small, tone, relief, ready]);
   useEffect(() => {
     // Reveal only adds the answer overlay. Preserve the user's exact viewport
     // and selection; the focus control remains available for deliberate zooming.
