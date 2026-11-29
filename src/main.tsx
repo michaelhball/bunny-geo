@@ -18,6 +18,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import cityCountries from "./cityCountries.json";
+import { CountryOutline } from "./CountryOutline";
 import { Atlas } from "./Map";
 import { Statistics } from "./Statistics";
 import "./style.css";
@@ -34,13 +35,14 @@ async function api(route: string, method = "GET", data?: any) {
 const reviewShuffle = crypto.randomUUID();
 const modeNames: Record<string,string> = {
   locate: "Place → map", identify: "Map → place", capital: "Place → capital",
-  population:"City → population", term:"Definition → word", define:"Word → definition",
+  outline:"Outline → country", population:"City → population", term:"Definition → word", define:"Word → definition",
   fromCapital: "Capital → place", flag: "Place → flag", fromFlag: "Flag → place",
 };
 const mapModes = ["locate", "identify"];
 const mapDeck = {id: "geography", name: "Geography", modes: mapModes};
 const vocabularyModes = ["term", "define"];
 const studyDecks = [
+  { id: "outlines", name: "Country outlines", modes: ["outline"] },
   { id: "flags", name: "Flags", modes: ["flag", "fromFlag"] },
   { id: "capitals", name: "Capitals", modes: ["capital", "fromCapital"] },
   { id: "populations", name: "City populations", modes: ["population"] },
@@ -337,7 +339,7 @@ function App() {
   const placeCardCount = cards.filter(c => c.mode !== "population" && !vocabularyModes.includes(c.mode)).length;
   const populationQuestion = question?.card?.mode === "population";
   const answerLabel = populationQuestion ? "Population" : question?.card?.mode === "term" ? "Word"
-    : question?.card?.mode === "capital" ? "Capital" : "Place name";
+    : question?.card?.mode === "outline" ? "Country name" : question?.card?.mode === "capital" ? "Capital" : "Place name";
   const totalDue = stats
     ? stats.counts.new + stats.counts.review + stats.counts.learning
     : 0;
@@ -454,8 +456,10 @@ function App() {
               ) : null}
               <div className="study-layout">
                 {vocabularyDeck && !question?.card ? <div className="fact-display"><a href="/vocabulary.html">Geography vocabulary list</a></div>
-                : activeSubject?.id === "populations" && !question?.card ? (
-                  <div className="fact-display"><strong>City populations</strong></div>
+                : activeSubject && ["populations", "outlines"].includes(activeSubject.id) && !question?.card ? (
+                  <div className="fact-display"><strong>{activeSubject.name}</strong></div>
+                ) : question?.card?.mode === "outline" ? (
+                  <CountryOutline key={question.token} geometry={question.card.geometry} correct={result?.correct} />
                 ) : question?.card && !["locate","identify"].includes(question.card.mode) ? (
                   <div className="fact-display">
                     {populationQuestion ? <>
@@ -579,6 +583,7 @@ function App() {
                             <h2>
                               {question.card.mode === "locate"
                                 ? `Find ${question.card.name}`
+                                : question.card.mode === "outline" ? "Which country is this?"
                                 : populationQuestion ? "About how many people lived here?"
                                 : question.card.mode === "term" ? "What is the word?"
                                 : question.card.mode === "define" ? "Which definition fits?"
@@ -591,7 +596,7 @@ function App() {
                                 : question.card.kind === "australiaState" ? "Name the highlighted state or territory"
                                 : "Name the highlighted place"}
                             </h2>
-                            {!vocabularyModes.includes(question.card.mode) && <p>
+                            {!vocabularyModes.includes(question.card.mode) && question.card.mode !== "outline" && <p>
                               {question.card.mode === "locate"
                                 ? question.card.trace ? "Click successive points along the river, then check your trace." : "Click the map to select your answer. Drag to move and scroll to zoom."
                                 : populationQuestion ? "An estimate within 25% counts. You can enter 250k or 1.5 million."

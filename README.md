@@ -105,3 +105,5 @@ Browse → Terrain shows offline hillshade on the atlas as you pan and zoom. New
 For local development, use the LTS release in `.nvmrc`. On macOS and Linux, `npm start` and `npm run dev` also recognize a Node distribution installed in `.runtime/` at the project root.
 
 **City populations** is an optional deck under Settings → Other study decks. Estimate how many people live in a city using the year and boundary on the card. Answers within 25% count. After answering, you see a rounded population, a comparison to help remember it, and the source.
+
+**Country outlines** is an optional deck under Settings → Other study decks. Select it on the Study page to name a country from its silhouette. Each shape is shown north-up and fitted to the available space, with a **Show full extent** control when small, remote islands fall outside the initial view.
