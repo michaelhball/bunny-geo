@@ -372,23 +372,40 @@ export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
           : g.type === "Polygon" ? [g.coordinates[0]] : [g.coordinates.flat()];
         const parts = answerParts(lines);
         const rings = L.layerGroup().addTo(group);
+        const labelText = document.createElement("strong");
+        labelText.textContent = props.name ?? "";
+        const label = L.tooltip({direction: "auto", offset: [9, 0], opacity: 1, className: "answer-label"})
+          .setContent(labelText);
+        let anchors: L.LatLng[] = [];
+        const positionLabel = () => {
+          if (!props.revealed || !props.name) return;
+          const bounds = m.getBounds();
+          const anchor = anchors.find(point => bounds.contains(point));
+          if (anchor) label.setLatLng(anchor).addTo(group);
+          else group.removeLayer(label);
+        };
         const updateRings = () => {
           rings.clearLayers();
+          anchors = [];
           const pixelsPerDegree = m.project([0,1]).x - m.project([0,0]).x;
           for (const target of answerRings(parts, pixelsPerDegree, !!props.small)) {
             for (const offset of worldOffsets) {
-              L.circleMarker([target.lat, target.lon + offset], {
+              const anchor = L.latLng(target.lat, target.lon + offset);
+              anchors.push(anchor);
+              L.circleMarker(anchor, {
                 pane: "answers", radius: 7, color, weight: 2, fill: false, interactive: false,
               }).addTo(rings);
             }
           }
+          positionLabel();
         };
         updateRings();
         m.on("zoomend", updateRings);
-        return () => { m.off("zoomend", updateRings); };
+        m.on("moveend", positionLabel);
+        return () => { m.off("zoomend", updateRings); m.off("moveend", positionLabel); };
       }
     }
-  }, [props.geometry, props.small, tone, relief, ready]);
+  }, [props.geometry, props.small, props.name, props.revealed, tone, relief, ready]);
   useEffect(() => {
     // Reveal only adds the answer overlay. Preserve the user's exact viewport
     // and selection; the focus control remains available for deliberate zooming.
@@ -501,6 +518,9 @@ export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
           }
         />
         {props.geometry ? props.name || "Highlighted place" : "Unlabeled map"}
+        {props.revealed && props.geometry && (
+          <button className="legend-focus" onClick={focus}>Show on map</button>
+        )}
         {props.point && (
           <>
             <span className="legend-pin" />

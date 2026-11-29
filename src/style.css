@@ -339,6 +339,22 @@ main {
   background: #bd673f;
   margin-left: 7px;
 }
+.leaflet-tooltip.answer-label {
+  color: #27392e;
+  padding: 4px 8px;
+  line-height: 1.35;
+  font-family: inherit;
+  font-size: 13px;
+}
+.legend-focus {
+  background: transparent;
+  border: 0;
+  padding: 2px 4px;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  color: #315842;
+}
 .attribution {
   position: absolute;
   bottom: 2px;
