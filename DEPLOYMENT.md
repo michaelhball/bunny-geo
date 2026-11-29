@@ -53,7 +53,16 @@ To move from the local Node app to a container, export the current collection, s
 | `TZ` | Host timezone; image uses `UTC` | Local timezone for the 04:00 study-day boundary |
 | `GEO_ORIGIN` | Unset | One exact additional HTTP(S) origin accepted behind a reverse proxy |
 
-The app is currently a single-user service without login. For internet hosting, put it behind an authenticated HTTPS reverse proxy, set `GEO_ORIGIN=https://your-domain.example`, preserve the incoming Host header, and attach a persistent disk at `/data`. The default Compose setup remains local. No public deployment or registry publishing is performed by this repository's CI.
+## Path to hosted study and Android
+
+**Today.** One server owns one collection, with one set of settings and review history. Anyone who can reach the study service can act as that learner. The production server binds to loopback by default. Collection editing and full backups require filesystem access to the local owner socket. Keep that socket private in every deployment.
+
+1. **Personal HTTPS access.** Put a maintained identity-aware HTTPS proxy in front of the production server. Require your single allowlisted identity on the entire site, including every API path. Keep the backend on a private interface, preserve the incoming Host, and set `GEO_ORIGIN` to the exact HTTPS origin. Set the study timezone explicitly. One server with SQLite on an encrypted persistent disk is sufficient. Keep encrypted off-host backups and rehearse restoring them into an isolated instance.
+2. **Distinct learners.** Give the catalog and the learner different lifecycles. Publish versioned catalog updates from the owner's machine using stable place and card IDs. Apply additions, corrections and retirements without replacing learner schedules. Put an account ID on settings, schedules, reviews, attempts and game rounds, deriving it from the verified session on every request. Store the learner's timezone so 04:00 continues to mean their local time. Test two users with the same card IDs, including reads, writes and exports. A single persistent SQLite instance can support an initial release. Revisit PostgreSQL if concurrent writes or multiple server instances justify it.
+3. **Android with online study.** Keep an ordinary `android/` Gradle project in this repository so API contracts, compatibility tests and client changes can ship together. Have web and Android call the same authenticated API and let the server schedule reviews. For native sign-in, use the system browser and authorization code flow with PKCE. A previously released Android client must keep working while the server moves forward. [OAuth for native apps](https://datatracker.ietf.org/doc/html/rfc8252)
+4. **Offline Android study.** Cache the published catalog and due cards in Room. Queue review events with a device-generated unique ID, card revision and answer time. Use WorkManager to retry uploads, and fetch changes with a per-user cursor, including retirements. Deduplicate retries on the server and explicitly reconcile competing reviews of one card before updating its FSRS state. Test airplane mode, process death, retry after a lost response and reviews from two devices. [Android offline-first guidance](https://developer.android.com/topic/architecture/data-layer/offline-first)
+
+Full JSON restores replace a collection. Sync individual changes through the API and keep the live SQLite database and its WAL together on the server. [SQLite WAL](https://sqlite.org/wal.html)
 
 ## Continuous integration
 
