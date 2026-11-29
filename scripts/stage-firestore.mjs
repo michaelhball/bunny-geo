@@ -1,5 +1,6 @@
 import {execFileSync} from "node:child_process";
 import {parseArgs} from "node:util";
+import {createStore} from "../server/store.mjs";
 import {localApi} from "./local-api.mjs";
 import {prepareImport, stageImport} from "../server/firestore-import.mjs";
 
@@ -13,7 +14,19 @@ if (upload && (!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(project ?? "") ||
   throw Error("For upload specify --project, --configuration and optionally --database.");
 const res = await localApi("/api/backup");
 if (!res.ok) throw Error("Could not read the local owner export: HTTP " + res.status);
-const copy = prepareImport(await res.json());
+const backup = await res.json();
+const copy = prepareImport(backup);
+const rehearsal = createStore(":memory:");
+try {
+  rehearsal.restore(backup);
+  for (const table of ["places", "cards", "reviews", "study_attempts", "study_checks"]) {
+    const key = table.replace("study_", "");
+    const {n} = rehearsal.db.prepare("SELECT count(*) AS n FROM " + table).get();
+    if (n !== copy.counts[key]) throw Error("Restore count mismatch for " + table);
+  }
+} finally {
+  rehearsal.db.close();
+}
 console.log("Local collection:", copy.counts, "compressed chunks:", copy.chunks.length);
 if (upload) {
   const db = "projects/" + project + "/databases/" + database;
