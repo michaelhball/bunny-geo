@@ -53,6 +53,12 @@ final class StatsScreen {
         app.panel.addView(app.label("First-try recall   "+percent(s,"firstAccuracy")+"   ("+s.optInt("firstCorrect")+"/"+s.optInt("firstAssessed")+")",17,false));
         app.panel.addView(app.label("Rated recall   "+percent(s,"ratedRecall")+"   ·   "+s.optInt("again")+" Again",17,false));
         app.panel.addView(app.label("Median answer time   "+time(s,"medianResponseMs"),17,false));
+        JSONArray daily = report.optJSONArray("daily");
+        if (daily != null && daily.length() > 0) {
+            app.panel.addView(app.label("Daily reviews",19,true));
+            app.panel.addView(new DailyReviewsView(app,daily),-1,app.dp(145));
+            app.panel.addView(app.label("Dark green · new cards     Light green · repeats",14,false));
+        }
         action("Reviews by day",()->rows("Reviews by day","daily"));
         action("Recall after an interval",()->rows("Recall after an interval","intervals"));
         String[] patterns={"Question direction","Place type","Part of the world","Learning stage","Tag"};
