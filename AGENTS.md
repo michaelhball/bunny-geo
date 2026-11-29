@@ -2,7 +2,7 @@
 
 This is a local-only app. Use the JSON API or CLI for collection management and testing; browser control is only needed for visual/interaction checks. See `API.md` and `GET /api/docs`. Do not read or modify the user's Anki installation; the app is independent.
 
-The user prefers a simple functional interface with plain labels. Keep the primary navigation to study, games, browse, stats, and settings. Avoid marketing copy, unnecessary dashboards, and external services.
+The user prefers a simple functional interface with plain labels. Keep the primary navigation to study, browse, games, stats, and settings. Avoid marketing copy, unnecessary dashboards, and external services.
 
 The interface should offer only scheduled study that saves progress. Keep unscheduled practice controls hidden unless the user asks to restore them.
 

@@ -297,7 +297,7 @@ function App() {
           <span>bunny geo</span>
         </a>
         <nav aria-label="Main navigation">
-          {["study", "games", "browse", "stats", "settings"].map((t) => (
+          {["study", "browse", "games", "stats", "settings"].map((t) => (
             <button
               key={t}
               aria-current={section === t ? "page" : undefined}
