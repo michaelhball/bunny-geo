@@ -3,9 +3,9 @@ import { execFileSync } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 
 // All resources belong to this test run. It never mounts a user's data directory
-// or binds a host port, so an existing local Migs Geo server can keep running.
-const image = process.argv[2] || "migs-geo:ci";
-const name = `migs-geo-test-${process.pid}-${Date.now()}`;
+// or binds a host port, so an existing local Bunny Geo server can keep running.
+const image = process.argv[2] || "bunny-geo:ci";
+const name = `bunny-geo-test-${process.pid}-${Date.now()}`;
 const volume = `${name}-data`;
 const docker = (args, options = {}) =>
   execFileSync("docker", args, { encoding: "utf8", ...options })?.trim() || "";

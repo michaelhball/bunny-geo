@@ -1,7 +1,7 @@
 # Overlay for one private learner on a VM. The host's Caddy serves public HTTPS.
 services:
   geo:
-    image: migs-geo:private
+    image: bunny-geo:private
     environment:
       GEO_ORIGIN: https://geo.mhsb.me
       TZ: Europe/Berlin
@@ -17,10 +17,10 @@ services:
     security_opt: [no-new-privileges:true]
     ports:
       - "127.0.0.1:4180:4180"
-    env_file: "${GEO_DEPLOY_CONFIG:-/etc/migs-geo}/oauth.env"
+    env_file: "${GEO_DEPLOY_CONFIG:-/etc/bunny-geo}/oauth.env"
     volumes:
       - type: bind
-        source: "${GEO_DEPLOY_CONFIG:-/etc/migs-geo}/allowed-emails"
+        source: "${GEO_DEPLOY_CONFIG:-/etc/bunny-geo}/allowed-emails"
         target: /config/allowed-emails
         read_only: true
         bind:
@@ -32,7 +32,7 @@ services:
       - --redirect-url=https://geo.mhsb.me/oauth2/callback
       - --reverse-proxy=true
       - --authenticated-emails-file=/config/allowed-emails
-      - --cookie-name=__Host-migs_geo
+      - --cookie-name=__Host-bunny_geo
       - --cookie-secure=true
       - --cookie-httponly=true
       - --cookie-samesite=lax

@@ -2,7 +2,7 @@ geo.mhsb.me {
     encode zstd gzip
     # Android verifies this public signing association before using a full-screen tab.
     handle /.well-known/assetlinks.json {
-        root * /srv/migs-geo
+        root * /srv/bunny-geo
         file_server
     }
     handle {

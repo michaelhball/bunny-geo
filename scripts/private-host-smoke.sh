@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run from the repository root after building migs-geo:ci.
+# Run from the repository root after building bunny-geo:ci.
 set -euo pipefail
 export GEO_DEPLOY_CONFIG
 GEO_DEPLOY_CONFIG=$(mktemp -d)
@@ -23,7 +23,7 @@ sed '/^geo\.mhsb\.me {/a\
 cat > "$GEO_DEPLOY_CONFIG/test.yaml" <<'YAML'
 services:
   geo:
-    image: migs-geo:ci
+    image: bunny-geo:ci
     ports: !reset []
   login:
     ports: !reset []

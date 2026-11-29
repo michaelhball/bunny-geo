@@ -1,8 +1,10 @@
-# Running and deploying Migs Geo
+# Running and deploying Bunny Geo
 
 The infrastructure is one Node.js process and one SQLite database. There is no separate database server, Redis, background worker, or cloud account to configure.
 
 ## Run with Docker Compose
+
+If you already ran Compose from the old `migs-geo` directory, set `COMPOSE_PROJECT_NAME=migs-geo` in the new checkout’s local `.env` before starting Compose. This reuses the existing project and its SQLite volume. If you used a custom Compose project name, keep that value.
 
 ```sh
 docker compose up --build -d --wait
@@ -68,7 +70,7 @@ Full JSON restores replace a collection. Sync individual changes through the API
 
 ## Continuous integration
 
-[GitHub Actions](https://github.com/michaelhball/migs-geo/actions) runs for every push to `main`, every pull request, and manual dispatch:
+[GitHub Actions](https://github.com/michaelhball/bunny-geo/actions) runs for every push to `main`, every pull request, and manual dispatch:
 
 1. On Node.js 24 and 26: clean install, scheduler/collection/HTTP API/migration tests, TypeScript checking, and production build.
 2. Build the actual production Docker image and validate Compose.
@@ -81,6 +83,6 @@ Full JSON restores replace a collection. Sync individual changes through the API
 The container test never mounts real user data or binds a host port. It removes only its own uniquely named container and test volume. The frontend build is kept as a short-lived workflow artifact. Run the same smoke check locally, with Docker running:
 
 ```sh
-docker build -t migs-geo:ci .
-node scripts/container-smoke.mjs migs-geo:ci
+docker build -t bunny-geo:ci .
+node scripts/container-smoke.mjs bunny-geo:ci
 ```
