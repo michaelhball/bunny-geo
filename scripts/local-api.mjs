@@ -10,15 +10,18 @@ export async function localApi(route, options = {}, env = process.env) {
   if (base.protocol !== "http:" || !["localhost", "127.0.0.1", "[::1]"].includes(base.hostname))
     throw Error("Manage the collection on the server computer using its local data directory.");
   const socketPath = ownerSocket(env.GEO_DATA_DIR || defaultDataDir, base.port || "80");
+  const headers = { ...options.headers };
+  if (options.body !== undefined) headers["Content-Length"] = Buffer.byteLength(options.body);
   return new Promise((resolve, reject) => {
-    const req = request({ socketPath, path: url.pathname + url.search, method,
-      headers: options.headers, signal: options.signal }, res => {
+    const failed = cause => reject(new Error(`${method} ${url.pathname}: ${cause.message}`, { cause }));
+    const req = request({ socketPath, agent: false, path: url.pathname + url.search, method,
+      headers, signal: options.signal }, res => {
       const chunks = [];
-      res.on("error", reject);
+      res.on("error", failed);
       res.on("data", chunk => chunks.push(chunk));
       res.on("end", () => resolve(new Response(Buffer.concat(chunks), { status: res.statusCode })));
     });
-    req.on("error", reject);
+    req.on("error", failed);
     req.end(options.body);
   });
 }

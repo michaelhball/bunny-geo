@@ -79,7 +79,7 @@ test(
     const split = payload.indexOf(Buffer.from("é")) + 1;
     const unicode = await new Promise((resolve, reject) => {
       const req = httpRequest(
-        { socketPath: ownerSocket(dir, new URL(base).port), path: "/api/places", method: "POST", headers: { "Content-Type": "application/json" } },
+        { socketPath: ownerSocket(dir, new URL(base).port), agent: false, path: "/api/places", method: "POST", headers: { "Content-Type": "application/json" } },
         (res) => {
           let result = "";
           res.setEncoding("utf8");
