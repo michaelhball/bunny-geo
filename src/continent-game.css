@@ -12,7 +12,14 @@
 @media (max-width: 720px) {
   .continent-panel { overflow: visible; padding: 18px; }
 }
-@media (max-width: 720px) {
-  .study-page .page-heading:has(.counts) { flex-wrap: wrap; }
-  .study-page .counts { flex-wrap: wrap; align-items: center; }
+.game-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 24px;
+  padding: 14px 18px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  text-decoration: none;
 }
+.game-link:hover { background: #f1f5ef; }

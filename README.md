@@ -108,4 +108,4 @@ For local development, use the LTS release in `.nvmrc`. On macOS and Linux, `npm
 
 **Country outlines** is an optional deck under Settings → Other study decks. Select it on the Study page to name a country from its silhouette. Each shape is shown north-up and fitted to the available space, with a **Show full extent** control when small, remote islands fall outside the initial view.
 
-**Countries by continent** opens from Study. Pick the Americas, Europe, Africa, Asia or the Pacific, select any country on the unlabeled map, then type its name. Correct countries turn green and join the alphabetical list. Each region resumes where you left off. A completed region can be played again.
+**Countries by continent** opens from Games in the top navigation. Pick the Americas, Europe, Africa, Asia or the Pacific, select any country on the unlabeled map, then type its name. Correct countries turn green and join the alphabetical list. Each region resumes where you left off. A completed region can be played again.

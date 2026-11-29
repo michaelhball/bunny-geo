@@ -69,11 +69,12 @@ function plain(s: string) {
   return s.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&");
 }
 const pagePaths: Record<string, string> = {
-  study: "/", browse: "/browse", settings: "/settings", statistics: "/statistics", continents: "/study/continents",
+  study: "/", browse: "/browse", settings: "/settings", statistics: "/statistics", games: "/games", continents: "/games/continents",
 };
 
 function currentTab() {
   const path = location.pathname.replace(/\/+$/, "") || "/";
+  if (path === "/study/continents") return "continents";
   return Object.keys(pagePaths).find(tab => pagePaths[tab] === path) ?? "study";
 }
 
@@ -91,6 +92,7 @@ function navigate(tab: string) {
 
 function App() {
   const tab = useSyncExternalStore(subscribeNavigation, currentTab);
+  const section = tab === "continents" ? "games" : tab === "statistics" ? "study" : tab;
   const [stats, setStats] = useState<any>(null),
     [settings, setSettings] = useState<any>(null),
     [places, setPlaces] = useState<any[]>([]),
@@ -359,19 +361,11 @@ function App() {
           <span>Migs Geo</span>
         </a>
         <nav aria-label="Main navigation">
-          {["study", "browse", "settings"].map((t) => (
+          {["study", "games", "browse", "settings"].map((t) => (
             <button
               key={t}
-              aria-current={
-                tab === t || (["statistics","continents"].includes(tab) && t === "study")
-                  ? "page"
-                  : undefined
-              }
-              className={
-                tab === t || (["statistics","continents"].includes(tab) && t === "study")
-                  ? "active"
-                  : ""
-              }
+              aria-current={section === t ? "page" : undefined}
+              className={section === t ? "active" : ""}
               onClick={() => {
                 navigate(t);
                 setError("");
@@ -420,7 +414,6 @@ function App() {
                   <span className="subtle">{stats.today} reviewed today</span>
                 </div>
                 <div className="counts">
-                  <button className="statistics-button" onClick={() => navigate("continents")}>Countries by continent</button>
                   <button
                     className="statistics-button"
                     onClick={() => navigate("statistics")}
@@ -767,6 +760,15 @@ function App() {
                   )}
                 </aside>
               </div>
+            </main>
+          )}
+          {tab === "games" && (
+            <main>
+              <div className="page-heading"><h1>Games</h1></div>
+              <a className="game-link" href={pagePaths.continents} onClick={e=>{
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();navigate("continents");
+              }}>Countries by continent <ArrowRight size={17} aria-hidden="true" /></a>
             </main>
           )}
           {tab === "continents" && <ContinentGame api={api} />}
