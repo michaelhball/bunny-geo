@@ -107,3 +107,5 @@ For local development, use the LTS release in `.nvmrc`. On macOS and Linux, `npm
 **City populations** is an optional deck under Settings → Other study decks. Estimate how many people live in a city using the year and boundary on the card. Answers within 25% count. After answering, you see a rounded population, a comparison to help remember it, and the source.
 
 **Country outlines** is an optional deck under Settings → Other study decks. Select it on the Study page to name a country from its silhouette. Each shape is shown north-up and fitted to the available space, with a **Show full extent** control when small, remote islands fall outside the initial view.
+
+**Countries by continent** opens from Study. Pick the Americas, Europe, Africa, Asia or the Pacific, select any country on the unlabeled map, then type its name. Correct countries turn green and join the alphabetical list. Each region resumes where you left off. A completed region can be played again.

@@ -86,6 +86,13 @@ test(
     assert.equal(places.length, 321);
     assert.equal(places[0].geometry, undefined);
     assert.equal((await call("/docs")).body.openapi, "3.1.0");
+    const regions = await call("/continent-game");
+    assert.equal(regions.status,200);
+    assert.equal(regions.body.length,5);
+    const pacific = (await call("/continent-game/pacific")).body;
+    assert.ok(pacific.countries.some(p => p.id === "new-zealand"));
+    const named = await call("/continent-game/pacific/answer","POST",{round:pacific.round,countryId:"new-zealand",text:"New Zealand"});
+    assert.deepEqual(named.body.solved,[{id:"new-zealand",name:"New Zealand"}]);
     const practice = (
       await call("/study/next", "POST", {
         practice: true,

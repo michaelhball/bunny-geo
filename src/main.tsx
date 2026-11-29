@@ -18,6 +18,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import cityCountries from "./cityCountries.json";
+import { ContinentGame } from "./ContinentGame";
 import { CountryOutline } from "./CountryOutline";
 import { Atlas } from "./Map";
 import { Statistics } from "./Statistics";
@@ -69,7 +70,7 @@ function plain(s: string) {
   return s.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&");
 }
 const pagePaths: Record<string, string> = {
-  study: "/", browse: "/browse", settings: "/settings", statistics: "/statistics",
+  study: "/", browse: "/browse", settings: "/settings", statistics: "/statistics", continents: "/study/continents",
 };
 
 function currentTab() {
@@ -370,12 +371,12 @@ function App() {
             <button
               key={t}
               aria-current={
-                tab === t || (tab === "statistics" && t === "study")
+                tab === t || (["statistics","continents"].includes(tab) && t === "study")
                   ? "page"
                   : undefined
               }
               className={
-                tab === t || (tab === "statistics" && t === "study")
+                tab === t || (["statistics","continents"].includes(tab) && t === "study")
                   ? "active"
                   : ""
               }
@@ -427,6 +428,7 @@ function App() {
                   <span className="subtle">{stats.today} reviewed today</span>
                 </div>
                 <div className="counts">
+                  <button className="statistics-button" onClick={() => navigate("continents")}>Countries by continent</button>
                   <button
                     className="statistics-button"
                     onClick={() => navigate("statistics")}
@@ -786,6 +788,7 @@ function App() {
               </div>
             </main>
           )}
+          {tab === "continents" && <ContinentGame api={api} />}
           {tab === "statistics" && (
             <Statistics
               api={api}

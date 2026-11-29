@@ -1,0 +1,94 @@
+import {useEffect, useRef, useState} from "react";
+import {ContinentMap, type GameCountry} from "./ContinentMap";
+import "./continent-game.css";
+
+type Region = {id:string; name:string; total:number};
+type Progress = {round:string; solved:{id:string;name:string}[]; total:number; complete:boolean};
+type Game = Progress & {countries:GameCountry[]};
+type Api = (route:string, method?:string, body?:unknown) => Promise<any>;
+
+function Round({region,api}: {region:Region;api:Api}) {
+  const [game,setGame] = useState<Game | null>(null);
+  const [selected,setSelected] = useState<string | null>(null);
+  const [text,setText] = useState("");
+  const [message,setMessage] = useState("");
+  const [error,setError] = useState("");
+  const [busy,setBusy] = useState(false);
+  const [reload,setReload] = useState(0);
+  const input = useRef<HTMLInputElement>(null);
+  const lock = useRef(false);
+  const route = "/continent-game/"+region.id;
+  useEffect(() => {
+    let active = true;
+    api(route).then(data => {if (active) {setGame(data);setError("");}})
+      .catch(e => {if (active) setError(e.message);});
+    return () => {active=false;};
+  },[route,api,reload]);
+  function pick(id:string) {
+    if (!game || lock.current || game.solved.some(country=>country.id===id)) return;
+    setSelected(id);setText("");setMessage("");setError("");
+    input.current?.focus({preventScroll:true});
+  }
+  async function submit(restart=false) {
+    if (!game || lock.current || (!restart && (!selected || !text.trim()))) return;
+    lock.current=true;setBusy(true);setError("");
+    try {
+      const next = await api(route+(restart?"/restart":"/answer"),"POST",{round:game.round,countryId:selected,text});
+      setGame({...game,...next});
+      if (restart || next.correct || next.solved.some((p:{id:string})=>p.id===selected)) {
+        setSelected(null);setText("");setMessage("");
+      } else {
+        setMessage("Try another name.");input.current?.select();
+      }
+    } catch(e) {setError((e as Error).message);}
+    finally {lock.current=false;setBusy(false);}
+  }
+  if (!game) return error ? <p role="alert">{error} <button onClick={()=>setReload(n=>n+1)}>Retry</button></p> : <p>Loading map…</p>;
+  return <div className="study-layout continent-layout">
+    <ContinentMap region={region.id} countries={game.countries} selected={selected} solved={game.solved} onSelect={pick} />
+    <aside className="study-panel continent-panel">
+      <div className="continent-count" aria-live="polite">{game.solved.length} of {game.total} named</div>
+      {game.complete ? <><h2>Region complete</h2><button className="primary" disabled={busy} onClick={()=>submit(true)}>Play again</button></>
+        : <form onSubmit={e=>{e.preventDefault();submit();}}>
+          <label htmlFor="continent-answer">{selected ? "Name the highlighted country" : "Select a country on the map"}</label>
+          <input ref={input} id="continent-answer" readOnly={!selected} autoComplete="off" spellCheck={false}
+            placeholder="Country name" value={text} onChange={e=>{setText(e.target.value);setMessage("");}} />
+          <button className="primary" disabled={busy || !selected || !text.trim()}>Check answer</button>
+        </form>}
+      <div aria-live="polite">{message}</div>
+      {error && <p role="alert">{error} <button onClick={()=>{setSelected(null);setText("");setReload(n=>n+1);}}>Reload round</button></p>}
+      {game.solved.length>0 && <ul className="continent-list" aria-label="Named countries">
+        {game.solved.map(country=><li key={country.id}>{country.name}</li>)}
+      </ul>}
+    </aside>
+  </div>;
+}
+
+export function ContinentGame({api}: {api:Api}) {
+  const [regions,setRegions] = useState<Region[]>([]);
+  const [reload,setReload] = useState(0);
+  const [region,setRegion] = useState(()=>new URLSearchParams(location.search).get("region") || "americas");
+  const [error,setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    setError("");
+    api("/continent-game").then(data=>{if (active) setRegions(data);}).catch(e=>{if (active) setError(e.message);});
+    return ()=>{active=false;};
+  },[api,reload]);
+  useEffect(() => {
+    const read = () => setRegion(new URLSearchParams(location.search).get("region") || "americas");
+    window.addEventListener("popstate",read);
+    return ()=>window.removeEventListener("popstate",read);
+  },[]);
+  const chosen = regions.find(r=>r.id===region) ?? regions[0];
+  return <main className="study-page">
+    <div className="page-heading"><h1>Countries by continent</h1>
+      {chosen && <label>Region <select value={chosen.id} onChange={e=>{
+        history.pushState(null,"","?region="+e.target.value);setRegion(e.target.value);
+      }}>{regions.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>}
+    </div>
+    {error && <p role="alert">{error} <button onClick={()=>setReload(n=>n+1)}>Retry</button></p>}
+    {!error && !chosen && <p>Loading regions…</p>}
+    {chosen && <Round key={chosen.id} region={chosen} api={api}/>}
+  </main>;
+}
