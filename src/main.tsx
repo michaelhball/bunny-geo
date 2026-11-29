@@ -544,7 +544,7 @@ function App() {
                                 </label>
                                 <input
                                   id="answer"
-                                  autoFocus
+                                  autoFocus={window.matchMedia("(hover: hover) and (pointer: fine)").matches}
                                   autoComplete="off"
                                   placeholder={answerLabel}
                                   value={text}
