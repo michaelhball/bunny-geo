@@ -114,10 +114,11 @@ async function api(req, res, url) {
       ["GET", "PATCH"].includes(m) ? 200 : 405,
     );
   if (p === "/api/continent-game" && m === "GET") return json(res, store.continents.regions());
-  const game = p.match(/^\/api\/continent-game\/([a-z]+)(?:\/(answer|restart))?$/);
+  const game = p.match(/^\/api\/continent-game\/([a-z]+)(?:\/(answer|restart|remaining))?$/);
   if (game) {
     if (m === "GET" && !game[2]) return json(res, store.continents.open(game[1]));
-    if (m === "POST" && game[2]) return json(res, store.continents[game[2]](game[1], input));
+    if (m === "GET" && game[2] === "remaining") return json(res, store.continents.remaining(game[1]));
+    if (m === "POST" && (game[2] === "answer" || game[2] === "restart")) return json(res, store.continents[game[2]](game[1], input));
   }
   if (p === "/api/populations" && m === "GET") return json(res, store.populations());
   if (p === "/api/vocabulary" && m === "GET") return json(res, store.vocabulary());

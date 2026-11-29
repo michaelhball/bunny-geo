@@ -58,6 +58,14 @@ export function continentGame(db, tx, places, checkAnswer) {
       const countries = roster(region);
       return {...progress(countries,read(region)), countries:countries.map(({id,geometry,center}) => ({id,geometry,center}))};
     },
+    remaining(region) {
+      const countries = roster(region);
+      const state = read(region);
+      const found = new Set(state.solved);
+      const remaining = countries.filter(p => !found.has(p.id)).map(({id,name}) => ({id,name}))
+        .sort((a,b) => a.name.localeCompare(b.name,"en"));
+      return {...progress(countries,state), remaining};
+    },
     answer: (region,input) => change(region,input,false),
     restart: (region,input) => change(region,input,true),
     backup: () => [...regions.keys()].filter(region => get.get(key(region))).map(region => ({region,...read(region)})),

@@ -3,13 +3,16 @@ import {ContinentMap, type GameCountry} from "./ContinentMap";
 import "./continent-game.css";
 
 type Region = {id:string; name:string; total:number};
-type Progress = {round:string; solved:{id:string;name:string}[]; total:number; complete:boolean};
+type NamedCountry = {id:string; name:string};
+type Progress = {round:string; solved:NamedCountry[]; total:number; complete:boolean};
 type Game = Progress & {countries:GameCountry[]};
 type Api = (route:string, method?:string, body?:unknown) => Promise<any>;
 
 function Round({region,api}: {region:Region;api:Api}) {
   const [game,setGame] = useState<Game | null>(null);
   const [selected,setSelected] = useState<string | null>(null);
+  const [revealed,setRevealed] = useState<NamedCountry[] | null>(null);
+  const [hint,setHint] = useState<NamedCountry | null>(null);
   const [text,setText] = useState("");
   const [message,setMessage] = useState("");
   const [error,setError] = useState("");
@@ -26,8 +29,34 @@ function Round({region,api}: {region:Region;api:Api}) {
   },[route,api,reload]);
   function pick(id:string) {
     if (!game || lock.current || game.solved.some(country=>country.id===id)) return;
-    setSelected(id);setText("");setMessage("");setError("");
+    if (revealed) {
+      setHint(revealed.find(country=>country.id===id) ?? null);
+      return;
+    }
+    setHint(null);setSelected(id);setText("");setMessage("");setError("");
     input.current?.focus({preventScroll:true});
+  }
+  function findGap() {
+    if (!game) return;
+    const found = new Set(game.solved.map(country=>country.id));
+    const missing = game.countries.filter(country=>!found.has(country.id));
+    const choices = missing.length>1 ? missing.filter(country=>country.id!==selected) : missing;
+    if (!choices.length) return;
+    const country = choices[Math.floor(Math.random()*choices.length)];
+    pick(country.id);
+    setHint({id:country.id, name:"Name this country"});
+  }
+  async function reveal() {
+    if (!game || lock.current) return;
+    if (revealed) { setRevealed(null);setHint(null);return; }
+    lock.current=true;setBusy(true);setError("");
+    try {
+      const {remaining,...progress} = await api(route+"/remaining");
+      setGame({...game,...progress});
+      setSelected(null);setText("");setHint(null);setMessage("");
+      setRevealed(remaining.length ? remaining : null);
+    } catch(e) {setError((e as Error).message);}
+    finally {lock.current=false;setBusy(false);}
   }
   async function submit(restart=false) {
     if (!game || lock.current || (!restart && (!selected || !text.trim()))) return;
@@ -36,7 +65,7 @@ function Round({region,api}: {region:Region;api:Api}) {
       const next = await api(route+(restart?"/restart":"/answer"),"POST",{round:game.round,countryId:selected,text});
       setGame({...game,...next});
       if (restart || next.correct || next.solved.some((p:{id:string})=>p.id===selected)) {
-        setSelected(null);setText("");setMessage("");
+        setHint(null);setSelected(null);setText("");setMessage("");
       } else {
         setMessage("Try another name.");input.current?.select();
       }
@@ -45,19 +74,30 @@ function Round({region,api}: {region:Region;api:Api}) {
   }
   if (!game) return error ? <p role="alert">{error} <button onClick={()=>setReload(n=>n+1)}>Retry</button></p> : <p>Loading map…</p>;
   return <div className="study-layout continent-layout">
-    <ContinentMap region={region.id} countries={game.countries} selected={selected} solved={game.solved} onSelect={pick} />
+    <ContinentMap region={region.id} countries={game.countries} selected={revealed ? hint?.id ?? null : selected} revealing={!!revealed} hint={hint} solved={game.solved} onSelect={pick} />
     <aside className="study-panel continent-panel">
       <div className="continent-count" aria-live="polite">{game.solved.length} of {game.total} named</div>
       {game.complete ? <><h2>Region complete</h2><button className="primary" disabled={busy} onClick={()=>submit(true)}>Play again</button></>
-        : <form onSubmit={e=>{e.preventDefault();submit();}}>
+        : revealed ? <section className="remaining-countries">
+          <h2>Remaining countries</h2>
+          <ul className="continent-list">{revealed.map(country=><li key={country.id}>
+            <button aria-pressed={hint?.id===country.id} onClick={()=>setHint({...country})}>{country.name}</button>
+          </li>)}</ul>
+        </section> : <form onSubmit={e=>{e.preventDefault();submit();}}>
           <label htmlFor="continent-answer">{selected ? "Name the highlighted country" : "Select a country on the map"}</label>
           <input ref={input} id="continent-answer" readOnly={!selected} autoComplete="off" spellCheck={false}
             placeholder="Country name" value={text} onChange={e=>{setText(e.target.value);setMessage("");}} />
           <button className="primary" disabled={busy || !selected || !text.trim()}>Check answer</button>
         </form>}
       <div aria-live="polite">{message}</div>
-      {error && <p role="alert">{error} <button onClick={()=>{setSelected(null);setText("");setReload(n=>n+1);}}>Reload round</button></p>}
-      {game.solved.length>0 && <ul className="continent-list" aria-label="Named countries">
+      {!game.complete && game.total>0 && <div className="continent-hints">
+        {!revealed && <button className="text-button" disabled={busy} onClick={findGap}>Find a gap</button>}
+        <button className="text-button" disabled={busy} aria-expanded={!!revealed} onClick={reveal}>
+          {revealed ? "Hide answers" : "Reveal remaining"}
+        </button>
+      </div>}
+      {error && <p role="alert">{error} <button onClick={()=>{setHint(null);setRevealed(null);setSelected(null);setText("");setReload(n=>n+1);}}>Reload round</button></p>}
+      {!revealed && game.solved.length>0 && <ul className="continent-list" aria-label="Named countries">
         {game.solved.map(country=><li key={country.id}>{country.name}</li>)}
       </ul>}
     </aside>

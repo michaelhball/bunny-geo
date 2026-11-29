@@ -23,3 +23,12 @@
   text-decoration: none;
 }
 .game-link:hover { background: #f1f5ef; }
+.continent-hints { display: flex; gap: 16px; flex-wrap: wrap; margin-block: 8px; }
+.remaining-countries h2 { font-size: 17px; margin-top: 16px; }
+.remaining-countries .continent-list { margin-top: 8px; }
+.remaining-countries li { padding: 0; }
+.remaining-countries button {
+  width: 100%; text-align: left; padding: 8px 4px; background: none; border: 0;
+  color: var(--green); text-decoration: underline; text-underline-offset: 3px;
+}
+.remaining-countries button[aria-pressed="true"] { background: #f7eddb; }

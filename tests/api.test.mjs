@@ -91,8 +91,15 @@ test(
     assert.equal(regions.body.length,5);
     const pacific = (await call("/continent-game/pacific")).body;
     assert.ok(pacific.countries.some(p => p.id === "new-zealand"));
+    const missingBefore = (await call("/continent-game/pacific/remaining")).body;
+    assert.equal(missingBefore.remaining.length,pacific.total);
+    assert.deepEqual(missingBefore.solved,[]);
     const named = await call("/continent-game/pacific/answer","POST",{round:pacific.round,countryId:"new-zealand",text:"New Zealand"});
     assert.deepEqual(named.body.solved,[{id:"new-zealand",name:"New Zealand"}]);
+    const remaining = (await call("/continent-game/pacific/remaining")).body;
+    assert.ok(!remaining.remaining.some(p=>p.id==="new-zealand"));
+    assert.deepEqual(remaining.solved,named.body.solved);
+    assert.equal(remaining.remaining.length,pacific.total-1);
     const practice = (
       await call("/study/next", "POST", {
         practice: true,

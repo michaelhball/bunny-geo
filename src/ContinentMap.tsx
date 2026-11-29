@@ -5,7 +5,7 @@ import type {Geometry} from "geojson";
 import {trackpadZoom} from "./trackpadZoom";
 import {answerParts, answerRings} from "./answerRings";
 
-export type GameCountry = {id:string; geometry:Extract<Geometry, {type:"Polygon" | "MultiPolygon"}>};
+export type GameCountry = {id:string; center:[number,number]; geometry:Extract<Geometry, {type:"Polygon" | "MultiPolygon"}>};
 const frames: Record<string,[L.LatLngTuple,L.LatLngTuple]> = {
   americas:[[-56,-169],[76,-34]], europe:[[34,-25],[72,55]], africa:[[-36,-26],[38,64]],
   asia:[[-12,25],[56,146]], pacific:[[-49,110],[24,212]],
@@ -15,17 +15,19 @@ const selectedStyle = {color:"#976325", fillColor:"#edca85", weight:2, fillOpaci
 const solvedStyle = {color:"#4d7761", fillColor:"#9bc0a7", weight:1.2, fillOpacity:1};
 
 type CountryLayer = {id:string; shape:L.GeoJSON; dots:L.LayerGroup; parts:ReturnType<typeof answerParts>};
-export function ContinentMap({region,countries,selected,solved,onSelect}: {
+export function ContinentMap({region,countries,selected,solved,onSelect,revealing,hint}: {
+  revealing:boolean; hint:{id:string; name:string} | null;
   region:string; countries:GameCountry[]; selected:string | null; solved:{id:string}[]; onSelect:(id:string)=>void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layers = useRef<CountryLayer[]>([]);
-  const current = useRef({selected,solved,onSelect});
-  current.current = {selected,solved,onSelect};
+  const current = useRef({selected,solved,onSelect,revealing});
+  current.current = {selected,solved,onSelect,revealing};
   function style(id:string) {
     if (current.current.solved.some(p => p.id === id)) return solvedStyle;
-    return current.current.selected === id ? selectedStyle : neutral;
+    if (current.current.selected === id) return selectedStyle;
+    return current.current.revealing ? {color:"#996a3b",fillColor:"#f2ddb8",weight:1.5,fillOpacity:1} : neutral;
   }
   function fit() {
     map.current?.fitBounds(frames[region], {padding:[16,16],animate:false});
@@ -70,7 +72,21 @@ export function ContinentMap({region,countries,selected,solved,onSelect}: {
       shape.setStyle(style(id));
       dots.eachLayer(dot => (dot as L.CircleMarker).setStyle(style(id)));
     }
-  },[selected,solved]);
+  },[selected,solved,revealing]);
+  useEffect(() => {
+    const m = map.current;
+    const country = hint && countries.find(p=>p.id===hint.id);
+    if (!m || !country || !hint) return;
+    const [lon,lat] = country.center;
+    const meridian = L.latLngBounds(frames[region]).getCenter().lng;
+    const anchor = L.latLng(lat,lon+360*Math.round((meridian-lon)/360));
+    m.panInside(anchor,{padding:[65,35],animate:false});
+    const name = document.createElement("strong");
+    name.textContent = hint.name;
+    const label = L.tooltip({direction:"auto",offset:[6,0],opacity:1,className:"answer-label"})
+      .setLatLng(anchor).setContent(name).addTo(m);
+    return () => {label.remove();};
+  },[hint,countries,region]);
   return <div className="atlas continent-map">
     <div className="map-canvas" ref={host} aria-label="Unlabeled country map" />
     <div className="map-tools">
