@@ -186,17 +186,19 @@ final class PhoneStore extends SQLiteOpenHelper {
                                 row.put(key, in.nextString());
                                 break;
                             case "center":
-                                row.put(key, json(in));
+                                if (in.peek() == android.util.JsonToken.NULL) in.nextNull();
+                                else row.put(key, json(in));
                                 break;
                             case "geometry":
-                                row.put(key, pack(json(in)));
+                                if (in.peek() == android.util.JsonToken.NULL) in.nextNull();
+                                else row.put(key, pack(json(in)));
                                 break;
                             default:
                                 in.skipValue();
                         }
                     }
                     in.endObject();
-                    if (!"null".equals(row.getAsString("center"))) {
+                    if (row.containsKey("center") && row.containsKey("geometry")) {
                         db.insertOrThrow("places", null, row);
                         count++;
                     }
