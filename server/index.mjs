@@ -3,10 +3,14 @@ import {
   readFileSync,
   existsSync,
   statSync,
+  lstatSync,
+  mkdirSync,
+  unlinkSync,
   createReadStream,
 } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { defaultDataDir, ownerOperation, ownerSocket } from "./owner-access.mjs";
 import { prepareStorage } from "./private-storage.mjs";
 import { createStore } from "./store.mjs";
 import { studyDay } from "./study-day.mjs";
@@ -29,7 +33,7 @@ if (
     "GEO_ORIGIN must be an exact HTTP(S) origin, for example https://geo.example.com.",
   );
 }
-const runtime = process.env.GEO_DATA_DIR || path.join(root, "data/local");
+const runtime = process.env.GEO_DATA_DIR || defaultDataDir;
 // SQLite sidecars and backup snapshots contain the same private study data.
 process.umask(process.umask() | 0o077);
 prepareStorage(runtime, !process.env.GEO_DATA_DIR);
@@ -68,9 +72,40 @@ async function body(req, limit) {
   }
   return raw ? JSON.parse(raw) : {};
 }
-async function api(req, res, url) {
+function ownerApi(res, p, m, input) {
+  if (p === "/api/fact-review" && m === "GET") return json(res, store.editorial.list());
+  if (p === "/api/fact-review/publish" && m === "POST") return json(res, store.editorial.publish());
+  const factPlace = p.match(/^\/api\/fact-review\/([\w-]+)$/);
+  if (factPlace && m === "PUT") return json(res, store.editorial.save(factPlace[1], input));
+  if (p === "/api/places" && m === "POST")
+    return json(res, store.createPlace(input), 201);
+  const pm = p.match(/^\/api\/places\/([\w-]+)$/);
+  if (pm) {
+    const id = pm[1];
+    if (m === "PATCH") return json(res, store.updatePlace(id, input));
+    if (m === "DELETE")
+      return json(res, store.updatePlace(id, { archived: true }));
+  }
+  if (p === "/api/backup" && m === "GET") {
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="migs-geo-${studyDay()}.json"`,
+    );
+    return json(res, store.exportData());
+  }
+  if (p === "/api/restore" && m === "POST") {
+    store.backup(
+      path.join(runtime, "backups", `${Date.now()}-before-restore.sqlite`),
+    );
+    return json(res, store.restore(input));
+  }
+  return json(res, { error: "Unknown owner operation." }, 404);
+}
+async function api(req, res, url, owner = false) {
   const p = url.pathname,
     m = req.method;
+  if (!owner && ownerOperation(m, p))
+    return json(res, { error: "This operation requires the local owner CLI." }, 403);
   if (
     !["GET", "HEAD"].includes(m) &&
     req.headers["content-type"]?.split(";")[0].trim().toLowerCase() !== "application/json"
@@ -79,11 +114,8 @@ async function api(req, res, url) {
   const largeInput = p === "/api/restore" || p === "/api/places" || p.startsWith("/api/places/");
   const limit = largeInput ? 40 * 1024 * 1024 : 256 * 1024;
   const input = ["POST", "PATCH", "PUT"].includes(m) ? await body(req, limit) : {};
+  if (owner) return ownerApi(res, p, m, input);
   if (p === "/api/lake-review" && m === "GET") return json(res, store.lakeReview());
-  if (p === "/api/fact-review" && m === "GET") return json(res, store.editorial.list());
-  if (p === "/api/fact-review/publish" && m === "POST") return json(res, store.editorial.publish());
-  const factPlace = p.match(/^\/api\/fact-review\/([\w-]+)$/);
-  if (factPlace && m === "PUT") return json(res, store.editorial.save(factPlace[1], input));
   if (p === "/api/health" && m === "GET")
     return json(res, {
       ok: true,
@@ -132,15 +164,10 @@ async function api(req, res, url) {
           url.searchParams.get("geometry") === "true" ? { ...p, geometry } : p,
         ),
     );
-  if (p === "/api/places" && m === "POST")
-    return json(res, store.createPlace(input), 201);
   const pm = p.match(/^\/api\/places\/([\w-]+)$/);
   if (pm) {
     const id = pm[1];
     if (m === "GET") return json(res, store.place(id));
-    if (m === "PATCH") return json(res, store.updatePlace(id, input));
-    if (m === "DELETE")
-      return json(res, store.updatePlace(id, { archived: true }));
   }
   if (p === "/api/cards" && m === "GET")
     return json(
@@ -187,19 +214,6 @@ async function api(req, res, url) {
     );
   if (p === "/api/reviews" && m === "GET") return json(res, store.history());
   if (p === "/api/reviews/undo" && m === "POST") return json(res, store.undo());
-  if (p === "/api/backup" && m === "GET") {
-    res.setHeader(
-      "Content-Disposition",
-      `attachment; filename="migs-geo-${studyDay()}.json"`,
-    );
-    return json(res, store.exportData());
-  }
-  if (p === "/api/restore" && m === "POST") {
-    store.backup(
-      path.join(runtime, "backups", `${Date.now()}-before-restore.sqlite`),
-    );
-    return json(res, store.restore(input));
-  }
   if (p === "/api/docs" && m === "GET")
     return json(
       res,
@@ -294,16 +308,41 @@ server.on("error", (error) => {
   store.db.close();
   process.exit(1);
 });
+// Collection tools connect through a private filesystem socket. Only the study
+// listener binds a TCP port, including when it runs behind a reverse proxy.
+const ownerServer = http.createServer(async (req, res) => {
+  try {
+    await api(req, res, new URL(req.url, "http://localhost"), true);
+  } catch (error) {
+    json(res, { error: error.message }, [409, 413].includes(error.status) ? error.status : 400);
+  }
+});
 server.listen(port, host, () => {
   port = server.address().port;
-  console.log(
+  const ready = () => console.log(
     `Migs Geo is running at http://${host}:${port}\nLocal database: ${runtime}/geography.sqlite`,
   );
+  if (process.platform === "win32") return ready();
+  if (statSync(runtime).mode & 0o022)
+    throw Error("Use a GEO_DATA_DIR writable only by the server account.");
+  const directory = path.join(runtime, "owner");
+  mkdirSync(directory, { recursive: true, mode: 0o700 });
+  const dir = lstatSync(directory);
+  if (!dir.isDirectory() || dir.uid !== process.getuid() || (dir.mode & 0o077))
+    throw Error("The owner socket directory must be private to the server account.");
+  const socket = ownerSocket(runtime, port);
+  // The TCP bind above reserves this instance's port before removing a stale socket.
+  const previous = lstatSync(socket, { throwIfNoEntry: false });
+  if (previous) {
+    if (!previous.isSocket()) throw Error("Unexpected file at the owner socket path.");
+    unlinkSync(socket);
+  }
+  ownerServer.listen(socket, ready);
 });
 for (const signal of ["SIGTERM", "SIGINT"])
-  process.on(signal, () =>
-    server.close(() => {
-      store.db.close();
-      process.exit(0);
-    }),
-  );
+  process.once(signal, async () => {
+    await Promise.all([server, ownerServer].filter(s => s.listening).map(s =>
+      new Promise(resolve => s.close(resolve))));
+    store.db.close();
+    process.exit(0);
+  });

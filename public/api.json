@@ -3,7 +3,7 @@
   "info": {
     "title": "Migs Geo local API",
     "version": "1.1.0",
-    "description": "Local collection, spaced repetition, review history, and backups. No Anki or browser dependency. All mutations require application/json. See API.md for semantics."
+    "description": "Local collection, spaced repetition, review history, and backups. No Anki or browser dependency. Operations marked x-owner-socket-only require the local CLI. All mutations require application/json. See API.md for semantics."
   },
   "servers": [
     {
@@ -18,9 +18,9 @@
     "/api/continent-game/{region}/restart": {"post":{"summary":"Start a fresh round in a completed region","responses":{"200":{"description":"Success"}},"parameters":[{"in":"path","name":"region","required":true,"schema":{"type":"string","enum":["americas","europe","africa","asia","pacific"]}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["round"],"properties":{"round":{"type":"string"}}}}}}}},
     "/api/populations": {"get":{"summary":"List city population references, including year, boundary and source","responses":{"200":{"description":"Success"}}}},
     "/api/vocabulary": {"get":{"summary":"List geography terms, definitions and accepted aliases","responses":{"200":{"description":"Success"}}}},
-    "/api/fact-review": {"get": {"summary": "List all collection places, sourced candidates and private decisions", "responses": {"200": {"description": "Success"}}}},
-    "/api/fact-review/{id}": {"put": {"summary": "Save a decision with its current revision, choice ID, comment, hold flag and optional reviewedAlternative candidate ID", "responses": {"200": {"description": "Success"}}, "parameters": [{"in": "path", "name": "id", "required": true, "schema": {"type": "string"}}]}},
-    "/api/fact-review/publish": {"post": {"summary": "Publish selected facts except those held for edits", "responses": {"200": {"description": "Success"}}}},
+    "/api/fact-review": {"get": {"x-owner-socket-only": true, "summary": "List all collection places, sourced candidates and private decisions", "responses": {"200": {"description": "Success"}}}},
+    "/api/fact-review/{id}": {"put": {"x-owner-socket-only": true, "summary": "Save a decision with its current revision, choice ID, comment, hold flag and optional reviewedAlternative candidate ID", "responses": {"200": {"description": "Success"}}, "parameters": [{"in": "path", "name": "id", "required": true, "schema": {"type": "string"}}]}},
+    "/api/fact-review/publish": {"post": {"x-owner-socket-only": true, "summary": "Publish selected facts except those held for edits", "responses": {"200": {"description": "Success"}}}},
     "/api/lake-review": {"get": {"summary": "List lake area estimates, country hints and current study cutoff", "responses": {"200": {"description": "Success"}}}},
     "/api/health": {
       "get": {
@@ -231,6 +231,7 @@
         ]
       },
       "post": {
+        "x-owner-socket-only": true,
         "operationId": "createPlace",
         "summary": "Create a place and both direction cards",
         "responses": {
@@ -301,6 +302,7 @@
         ]
       },
       "patch": {
+        "x-owner-socket-only": true,
         "operationId": "updatePlace",
         "summary": "Edit a place without resetting its schedule",
         "responses": {
@@ -409,6 +411,7 @@
         ]
       },
       "delete": {
+        "x-owner-socket-only": true,
         "operationId": "archivePlace",
         "summary": "Archive a place, preserving all data",
         "responses": {
@@ -800,6 +803,7 @@
     },
     "/api/backup": {
       "get": {
+        "x-owner-socket-only": true,
         "operationId": "exportBackup",
         "summary": "Version 2 export of collection, settings, cards, reviews, and complete study log",
         "responses": {
@@ -826,6 +830,7 @@
     },
     "/api/restore": {
       "post": {
+        "x-owner-socket-only": true,
         "operationId": "restoreBackup",
         "summary": "Atomically restore an export after making a local snapshot",
         "responses": {

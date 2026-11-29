@@ -29,9 +29,10 @@ const apiHelpers = `
   import seed from './data/places.json' with { type: 'json' };
   import { readdirSync } from 'node:fs';
   import { schemaVersion } from './server/migrations.mjs';
+  import {localApi} from './scripts/local-api.mjs';
   const base='http://127.0.0.1:4387';
   async function api(route,method='GET',body){
-    const r=await fetch(base+'/api'+route,{method,headers:{'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
+    const r=await localApi('/api'+route,{method,headers:{'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
     const data=await r.json();assert.equal(r.ok,true,JSON.stringify(data));return data;
   }
   assert.notEqual(process.getuid(),0,'The production container should not run as root.');
@@ -77,6 +78,7 @@ try {
     assert.deepEqual((await api('/places')).map(p=>p.id).sort(),seed.map(p=>p.id).sort());
     assert.equal((await api('/cards')).length,seed.length*2);
     await api('/settings','PATCH',{newPerDay:7});
+    assert.equal((await fetch(base+'/api/places',{method:'POST'})).status,403);
     await api('/places','POST',{id:'container-test',name:'Container test point',geometry:{type:'Point',coordinates:[10,20]}});
     const question=await api('/study/next','POST',{});await api('/study/check','POST',{token:question.token,answer:{reveal:true}});
     const result=await api('/study/rate','POST',{token:question.token,rating:1});

@@ -32,7 +32,14 @@ The initial migration also adopts databases created by the first unversioned rel
 
 ## Back up or move the collection
 
-Use Settings → Export backup or `GET /api/backup`. Restore with Settings → Restore backup or `POST /api/restore`, using that JSON file as the body. Restoring replaces the collection atomically and first preserves a snapshot of the existing database.
+Use the owner CLI on the computer running the server. Keep exported files private.
+
+```sh
+(umask 077 && node scripts/geo.mjs GET /api/backup > backup.json)
+node scripts/geo.mjs POST /api/restore @backup.json
+```
+
+With Compose, use `docker compose exec -T geo node scripts/geo.mjs GET /api/backup` for export and `docker compose exec -T geo node scripts/geo.mjs POST /api/restore @- < backup.json` for restore. Restoring replaces the collection atomically and first preserves a snapshot of the existing database.
 
 To move from the local Node app to a container, export the current collection, start Compose, and restore the export. Do not copy only a live `.sqlite` file while ignoring its WAL; use the built-in export/snapshot or stop the app before copying the entire data directory. Keep an additional backup outside the container host.
 
@@ -56,7 +63,7 @@ The app is currently a single-user service without login. For internet hosting, 
 2. Build the actual production Docker image and validate Compose.
 3. Start the image with a new disposable SQLite volume and wait for its health check.
 4. Verify the served frontend, map data, database schema, seed collection, and non-root user.
-5. Create a place, change settings, and record a review through HTTP.
+5. Change settings and record a review through HTTP. The owner CLI creates the test place.
 6. Restart the container and verify those values and FSRS memory persisted.
 7. Exercise backup/restore and check SQLite integrity and foreign keys.
 

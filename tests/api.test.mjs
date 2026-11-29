@@ -6,6 +6,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { request as httpRequest } from "node:http";
+import { localApi } from "../scripts/local-api.mjs";
+import { ownerSocket } from "../server/owner-access.mjs";
 import { schemaVersion } from "../server/migrations.mjs";
 
 test(
@@ -39,14 +41,24 @@ test(
         reject(Error(`Server exited ${code}: ${stderr}`)),
       );
     });
+    const cliEnv = { ...process.env, GEO_URL: base, GEO_DATA_DIR: dir };
     async function call(route, method = "GET", data, extraHeaders = {}) {
-      const response = await fetch(base + "/api" + route, {
+      const response = await localApi("/api" + route, {
         method,
         headers: { "Content-Type": "application/json", ...extraHeaders },
         ...(data === undefined ? {} : { body: JSON.stringify(data) }),
-      });
+      }, cliEnv);
       return { status: response.status, body: await response.json() };
     }
+    for (const [method, route] of [
+      ["POST", "/places"], ["PATCH", "/places/france"], ["DELETE", "/places/france"],
+      ["POST", "/restore"], ["GET", "/backup"], ["GET", "/fact-review"],
+      ["PUT", "/fact-review/france"], ["POST", "/fact-review/publish"],
+    ]) {
+      const response = await fetch(base + "/api" + route, { method });
+      assert.equal(response.status, 403, method + " " + route);
+    }
+    assert.ok(Array.isArray((await call("/fact-review")).body));
     assert.equal((await call("/health")).body.ok, true);
     assert.equal((await call("/health")).body.database, "ok");
     assert.equal((await call("/health")).body.schemaVersion, schemaVersion);
@@ -67,8 +79,7 @@ test(
     const split = payload.indexOf(Buffer.from("é")) + 1;
     const unicode = await new Promise((resolve, reject) => {
       const req = httpRequest(
-        base + "/api/places",
-        { method: "POST", headers: { "Content-Type": "application/json" } },
+        { socketPath: ownerSocket(dir, new URL(base).port), path: "/api/places", method: "POST", headers: { "Content-Type": "application/json" } },
         (res) => {
           let result = "";
           res.setEncoding("utf8");

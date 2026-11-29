@@ -1,8 +1,10 @@
 # Migs Geo API
 
-The UI, CLI, and agents use the same API at `http://127.0.0.1:4387/api`. It binds to loopback by default; there is no cloud service, Anki dependency, or browser requirement. `GET /api/docs` returns the machine-readable OpenAPI contract. Requests that change data use `Content-Type: application/json`. Errors return a non-2xx status and `{ "error": "…" }`. Docker and future hosting configuration are described in [DEPLOYMENT.md](DEPLOYMENT.md).
+The web study API is available at `http://127.0.0.1:4387/api`. It binds to loopback by default; there is no cloud service, Anki dependency, or browser requirement. `GET /api/docs` returns the machine-readable OpenAPI contract. Requests that change data use `Content-Type: application/json`. Errors return a non-2xx status and `{ "error": "…" }`. Docker and future hosting configuration are described in [DEPLOYMENT.md](DEPLOYMENT.md).
 
 The server accepts same-origin browser API requests and local CLI clients. JSON bodies have a 256 KiB limit, or 40 MiB for place geometry and backup restores. Oversized requests return HTTP 413.
+
+The catalog is read-only over the web. Creating, updating or archiving places, reading or changing editorial decisions, publishing facts, and full backup export/restore require the local owner socket. TCP requests to these operations return HTTP 403. The CLI selects the transport automatically. The OpenAPI contract marks these operations with `x-owner-socket-only`. Web clients can record reviews, play games, pause cards and choose bundled packs.
 
 ## CLI
 
@@ -16,7 +18,7 @@ node scripts/geo.mjs POST /api/places @new-place.json
 node scripts/geo.mjs GET /api/backup > backup.json
 ```
 
-Set `GEO_URL` for another local port. IDs are stable slugs in the bundled collection; custom places receive UUIDs unless you supply an ID. Never infer an ID from a display name—query the collection first.
+Set `GEO_URL` for another local port and `GEO_DATA_DIR` for a custom database directory. On macOS and Linux the owner socket lives at `GEO_DATA_DIR/owner/<port>.sock` inside a directory accessible only to the server account. In Docker run the CLI with `docker compose exec -T geo node scripts/geo.mjs`. Use the Linux container for owner operations on Windows. IDs are stable slugs in the bundled collection; custom places receive UUIDs unless you supply an ID. Never infer an ID from a display name—query the collection first.
 
 ## Collection and cards
 
@@ -121,11 +123,9 @@ For places with an entry in `data/approved-facts.json`, a correct study check in
 
 ## Fact review
 
-Open `/fact-review.html?scope=rivers` to review the bundled rivers before enabling them for study. Use `/fact-review.html?scope=held` to review held selections that differ from the fact on the card. Requests still awaiting new options stay hidden. Clearing the hold makes the selected fact eligible for the next publication. Choosing a review scope only filters the editor.
+Use the local CLI with `GET /api/fact-review` for every unarchived collection place and every researched shortlist, including optional places with candidates. Entries awaiting research have an empty `options` array and accept comments. The `studying` field follows enabled place types, lake thresholds, regions, modes, deck and card suspension. Update one place with `PUT /api/fact-review/:id` and its current `revision`, candidate `choice` ID (or null), `comment` and boolean `hold`. A request for replacement facts hides the place from the review list. Holding an unselected place, writing “please try again”, or sending `requestNewOptions: true` records the candidate IDs the reviewer saw (optional `seenOptions`). The API keeps the comments and options available for research. It returns `awaitingSuggestions: true` until three fresh options replace the old set, then returns `newSuggestions: true` and releases the hold. Conflicting draft revisions return 409. An edit can still save if only publication occurred since the editor read its draft. `POST /api/fact-review/publish {}` atomically publishes selected, unheld changes to SQLite. Repeating publication is safe. Comments stay in the review record. Full collection backups include the private decisions. Add researched candidates to `server/fact-candidates.json`; changed wording receives a new choice ID and requires reselection before publication.
 
-Open `/fact-review.html` or use `GET /api/fact-review` for every unarchived collection place and every researched shortlist, including optional places with candidates. Entries awaiting research have an empty `options` array and accept comments. The `studying` field follows enabled place types, lake thresholds, regions, modes, deck and card suspension. The review page prioritizes researched places in current study settings and groups saved selections in Already chosen. Whole collection includes other places. Update one place with `PUT /api/fact-review/:id` and its current `revision`, candidate `choice` ID (or null), `comment` and boolean `hold`. A request for replacement facts hides the place from the review list. Holding an unselected place, writing “please try again”, or sending `requestNewOptions: true` records the candidate IDs the reviewer saw (optional `seenOptions`). The API keeps the comments and options available for research. It returns `awaitingSuggestions: true` until three fresh options replace the old set, then returns `newSuggestions: true` and releases the hold. Conflicting draft revisions return 409. An edit can still save if only publication occurred since the editor read its draft. `POST /api/fact-review/publish {}` atomically publishes selected, unheld changes to SQLite. Repeating publication is safe. Comments stay in the review record. Full collection backups include the private decisions. Add researched candidates to `server/fact-candidates.json`; changed wording receives a new choice ID and requires reselection before publication.
-
-The review page offers a comparison for every saved A, B or C choice with an unreviewed fourth candidate. Places on hold stay out of the comparison queue. To acknowledge the offer, include the fourth candidate's ID as `reviewedAlternative` in the usual PUT. Keep the same `choice` to dismiss it, or set `choice` to D to switch drafts. Omitting `reviewedAlternative` preserves any previous acknowledgement. A replacement D has a new ID and can be offered again. Publication remains explicit.
+A saved A, B or C choice can be compared with a new fourth candidate. To acknowledge the offer, include the fourth candidate's ID as `reviewedAlternative` in the usual PUT. Keep the same `choice` to dismiss it, or set `choice` to D to switch drafts. Omitting `reviewedAlternative` preserves any previous acknowledgement. A replacement D has a new ID and can be offered again. Publication remains explicit.
 
 ## Lake review
 

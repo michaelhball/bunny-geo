@@ -3,6 +3,8 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { localApi } from "./local-api.mjs";
+
 const base = new URL(process.env.GEO_URL || "http://127.0.0.1:4387");
 if (base.protocol !== "http:" || !["127.0.0.1", "[::1]", "localhost"].includes(base.hostname)) {
   throw new Error("Fact collection requires a local Migs Geo server.");
@@ -10,7 +12,7 @@ if (base.protocol !== "http:" || !["127.0.0.1", "[::1]", "localhost"].includes(b
 const directory = resolve(process.env.GEO_DATA_DIR || fileURLToPath(new URL("../data/local/", import.meta.url)));
 
 async function api(route, options) {
-  const res = await fetch(new URL(route, base), {
+  const res = await localApi(route, {
     redirect: "error",
     signal: AbortSignal.timeout(15000),
     ...options,

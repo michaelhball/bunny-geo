@@ -16,3 +16,7 @@ data/**
 
 !data/approved-facts.json
 !data/vocabulary.json
+
+!scripts/
+!scripts/geo.mjs
+!scripts/local-api.mjs

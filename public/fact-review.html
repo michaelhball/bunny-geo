@@ -1,13 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fact review · Migs Geo</title><link rel="stylesheet" href="/review.css"><script type="module" src="/fact-review.js"></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fact review · Migs Geo</title><link rel="stylesheet" href="/review.css"></head>
 <body><main><a href="/settings">← Settings</a><h1>Fact review</h1>
-<p>Choose a fact to show after a correct answer. Choices and comments save on this computer. Hold a choice to request edits before publication.</p>
-<div class="controls"><label>Find a place<input id="search" type="search"></label>
-<label>Places<select id="scope"><option value="studying">Current study settings</option><option value="held">Held choices to review</option><option value="rivers">River collection</option><option value="all">Whole collection</option></select></label>
-<a href="/api/fact-review" download="fact-decisions.json">Download review JSON</a></div>
-<p id="summary" role="status">Loading…</p>
-<section><h2>Choose a fact</h2><div id="pending"></div></section>
-<details><summary id="research-heading">Awaiting research</summary><div id="research"></div></details>
-<section id="alternatives-section" hidden><h2>Keep your fact or switch to D?</h2><div id="alternatives"></div></section>
-<section><h2 id="chosen-heading">Already chosen</h2><div id="chosen"></div></section>
-</main></body></html>
+<p>Fact choices and editorial comments are private. Open them on the server computer with the local CLI.</p>
+<pre>node scripts/geo.mjs GET /api/fact-review</pre></main></body></html>

@@ -8,11 +8,8 @@ import {
   Search,
   Pause,
   Play,
-  Download,
-  Upload,
   SlidersHorizontal,
   MapPin,
-  ArrowLeft,
   ExternalLink,
   CheckCircle2,
 } from "lucide-react";
@@ -107,12 +104,8 @@ function App() {
     [notice, setNotice] = useState("");
   const [search, setSearch] = useState(""),
     [kind, setKind] = useState("all"),
-    [selected, setSelected] = useState<any>(null),
-    [editing, setEditing] = useState(false),
-    [draft, setDraft] = useState<any>(null),
-    [pendingBackup, setPendingBackup] = useState<any>(null);
-  const lock = useRef(false),
-    fileInput = useRef<HTMLInputElement>(null);
+    [selected, setSelected] = useState<any>(null);
+  const lock = useRef(false);
   async function refresh() {
     const [s, c, p, k] = await Promise.all([
       api("/stats"),
@@ -242,7 +235,6 @@ function App() {
   const openPlace = (id: string) =>
     run(async () => {
       setSelected(await api("/places/" + id));
-      setEditing(false);
       navigate("browse");
     });
   const saveSettings = (patch: any) =>
@@ -259,62 +251,6 @@ function App() {
         await api("/cards/" + c.id, "PATCH", { suspended: pause });
       await refresh();
       setNotice(pause ? "Place paused." : "Place resumed.");
-    });
-  const createDraft = () => {
-    setSelected(null);
-    setDraft({
-      name: "",
-      kind: "territory",
-      region: "World",
-      info: "",
-      aliases: "",
-      lat: "",
-      lon: "",
-    });
-    setEditing(true);
-  };
-  const editPlace = () => {
-    setDraft({
-      ...selected,
-      aliases: selected.aliases.join(", "),
-      lon: selected.center[0],
-      lat: selected.center[1],
-    });
-    setEditing(true);
-  };
-  const savePlace = () =>
-    run(async () => {
-      const data = {
-        name: draft.name,
-        kind: draft.kind,
-        region: draft.region,
-        info: draft.info,
-        aliases: draft.aliases
-          .split(",")
-          .map((s: string) => s.trim())
-          .filter(Boolean),
-        ...(!selected
-          ? {
-              geometry: {
-                type: "Point",
-                coordinates: [Number(draft.lon), Number(draft.lat)],
-              },
-              approximate: true,
-            }
-          : {}),
-      };
-      if (!selected && (draft.lat === "" || draft.lon === ""))
-        throw Error("Enter latitude and longitude.");
-      setSelected(
-        await api(
-          selected ? "/places/" + selected.id : "/places",
-          selected ? "PATCH" : "POST",
-          data,
-        ),
-      );
-      setEditing(false);
-      await refresh();
-      setNotice("Place saved.");
     });
   const filtered = places
     .filter(
@@ -789,9 +725,6 @@ function App() {
                     {places.length} places · {placeCardCount} cards
                   </span>
                 </div>
-                <button className="secondary" onClick={createDraft}>
-                  Add place
-                </button>
               </div>
               <div className="browse-layout">
                 <div className="place-list">
@@ -856,115 +789,6 @@ function App() {
                   </div>
                 </div>
                 <section className="browse-detail">
-                  {editing ? (
-                    <div className="edit-form">
-                      <button
-                        className="text-button"
-                        onClick={() => setEditing(false)}
-                      >
-                        <ArrowLeft size={16} />
-                        Cancel
-                      </button>
-                      <h2>{selected ? "Edit place" : "Add place"}</h2>
-                      <label>
-                        Name
-                        <input
-                          value={draft.name}
-                          onChange={(e) =>
-                            setDraft({ ...draft, name: e.target.value })
-                          }
-                        />
-                      </label>
-                      <div className="form-grid">
-                        <label>
-                          Type
-                          <select
-                            value={draft.kind}
-                            onChange={(e) =>
-                              setDraft({ ...draft, kind: e.target.value })
-                            }
-                          >
-                            {Object.entries(kindNames).map(([key, label]) => (
-                              <option key={key} value={key}>
-                                {String(label)}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        <label>
-                          Region
-                          <input
-                            value={draft.region}
-                            onChange={(e) =>
-                              setDraft({ ...draft, region: e.target.value })
-                            }
-                          />
-                        </label>
-                      </div>
-                      <label>
-                        Notes
-                        <textarea
-                          rows={3}
-                          value={draft.info}
-                          onChange={(e) =>
-                            setDraft({ ...draft, info: e.target.value })
-                          }
-                        />
-                      </label>
-                      <label>
-                        Accepted names, separated by commas
-                        <input
-                          value={draft.aliases}
-                          onChange={(e) =>
-                            setDraft({ ...draft, aliases: e.target.value })
-                          }
-                        />
-                      </label>
-                      {!selected && (
-                        <>
-                          <div className="form-grid">
-                            <label>
-                              Latitude
-                              <input
-                                type="number"
-                                min="-90"
-                                max="90"
-                                value={draft.lat}
-                                onChange={(e) =>
-                                  setDraft({ ...draft, lat: e.target.value })
-                                }
-                              />
-                            </label>
-                            <label>
-                              Longitude
-                              <input
-                                type="number"
-                                min="-180"
-                                max="180"
-                                value={draft.lon}
-                                onChange={(e) =>
-                                  setDraft({ ...draft, lon: e.target.value })
-                                }
-                              />
-                            </label>
-                          </div>
-                          <p className="small-note">
-                            This adds a self-graded point location and two
-                            cards. For exact area selection, add a GeoJSON
-                            polygon through the API.
-                          </p>
-                        </>
-                      )}
-                      <button
-                        className="primary"
-                        disabled={busy}
-                        onClick={savePlace}
-                      >
-                        Save place
-                      </button>
-                    </div>
-                  ) : (
-                    <>
                       {selected?.kind === "population" ? (
                         <div className="fact-display">
                           <strong>{selected.population.people.toLocaleString("en")}</strong>
@@ -990,9 +814,6 @@ function App() {
                                 </span>
                                 <h2>{selected.name}</h2>
                               </div>
-                              {selected.center && <button className="secondary" onClick={editPlace}>
-                                Edit
-                              </button>}
                             </div>
                             <details key={selected.id}><summary>Details and cards</summary>
                             {selected.info && <p>{plain(selected.info)}</p>}
@@ -1061,8 +882,6 @@ function App() {
                           <p>Select a place to view its map and cards.</p>
                         )}
                       </div>
-                    </>
-                  )}
                 </section>
               </div>
             </main>
@@ -1299,86 +1118,13 @@ function App() {
               </section>
               <section className="settings-section">
                 <h2>Data</h2>
-                <p><a href="/fact-review.html">Review facts</a> · <a href="/lake-review.html">Review lake sizes and cutoff</a></p>
-                <p>
-                  Your collection and progress are saved in a SQLite database on
-                  this computer. A database backup is made at the first launch
-                  each day and before a restore.
-                </p>
-                <div className="detail-actions">
-                  <a className="secondary" href="/api/backup" download>
-                    <Download size={16} />
-                    Export backup
-                  </a>
-                  <button
-                    className="secondary"
-                    onClick={() => fileInput.current?.click()}
-                  >
-                    <Upload size={16} />
-                    Restore backup
-                  </button>
-                  <input
-                    ref={fileInput}
-                    className="sr-only"
-                    type="file"
-                    accept=".json"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f)
-                        run(async () => {
-                          const b = JSON.parse(await f.text());
-                          if (
-                            b.format !== "migs-geo" ||
-                            ![1, 2].includes(b.version) ||
-                            !Array.isArray(b.places) ||
-                            !Array.isArray(b.cards)
-                          )
-                            throw Error("Choose a Migs Geo backup file.");
-                          setPendingBackup(b);
-                        });
-                      e.target.value = "";
-                    }}
-                  />
-                </div>
-                {pendingBackup && (
-                  <div className="restore-confirm">
-                    <p>
-                      Restore {pendingBackup.places.length} places and{" "}
-                      {pendingBackup.cards.length} cards from{" "}
-                      {new Date(pendingBackup.exportedAt).toLocaleString()}?
-                      This replaces the current collection and progress. A
-                      backup of the current database will be kept.
-                    </p>
-                    <button
-                      className="primary"
-                      disabled={busy}
-                      onClick={() =>
-                        run(async () => {
-                          await api("/restore", "POST", pendingBackup);
-                          setPendingBackup(null);
-                          setQuestion(null);
-                          setSelected(null);
-                          await refresh();
-                          setNotice("Backup restored.");
-                        })
-                      }
-                    >
-                      Restore this backup
-                    </button>
-                    <button
-                      className="secondary"
-                      onClick={() => setPendingBackup(null)}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                )}
+                <p><a href="/lake-review.html">Review lake sizes and cutoff</a></p>
+                <p>Your progress is saved in SQLite. The server takes a snapshot on the first launch of each study day.</p>
               </section>
               <section className="settings-section">
                 <h2>API access</h2>
                 <p>
-                  All app features are available through the local JSON API. No
-                  Anki connection is needed.
+                  The JSON API supports study and browsing. Use the local CLI to edit the collection and manage backups.
                 </p>
                 <code>http://127.0.0.1:4387/api</code>
                 <a

@@ -35,7 +35,7 @@ Docker is also supported: `docker compose up --build -d --wait`. See [DEPLOYMENT
 - Trackpad scrolling and pinch gestures zoom continuously around the pointer.
 - The background map uses cached levels of detail for faster rendering; question outlines and answer checking retain their original geometry.
 - All study sessions in the interface save progress. Unscheduled practice controls are hidden.
-- Search, edit, add, pause, and resume places. Exact polygon editing is available through the API; the UI can add self-graded point locations.
+- Browse places and pause or resume their study cards. Edit names, facts and map geometry through the local owner CLI.
 - SQLite persistence, automatic daily startup snapshots, JSON export, and atomic restore.
 - Persistent study logs preserve first answers, later checks, reveals, timings, ratings, and the context of each attempt. Logs stay in the private local database and are included in backups.
 - Statistics show first-try recall by actual elapsed interval, daily activity, patterns by direction and geography, difficult cards, and individual review history. Earlier reviews retain their ratings without guessing missing first answers.
@@ -52,11 +52,11 @@ node scripts/geo.mjs PATCH /api/settings '{"newPerDay":20}'
 node scripts/geo.mjs POST /api/places @new-place.json
 ```
 
-The UI uses the same endpoints. An agent can manage the full collection, settings, cards, reviews, and backups without browser automation. The machine-readable reference is `GET /api/docs`.
+The browser uses the study API. Collection management and full backups use a private local socket. An agent can manage the full collection, settings, cards, reviews, and backups without browser automation. The machine-readable reference is `GET /api/docs`.
 
 ## Data and backups
 
-Personal data is in `data/local/geography.sqlite`, ignored by Git. Backups are under `data/local/backups/`; one SQLite snapshot is created at the first launch each day and before restoring a JSON export. Export a portable backup from Settings or `GET /api/backup`. Keep exports outside the repository or in an ignored `backups/` directory.
+Personal data is in `data/local/geography.sqlite`, ignored by Git. Backups are under `data/local/backups/`; one SQLite snapshot is created at the first launch each day and before restoring a JSON export. Export a portable backup with `node scripts/geo.mjs GET /api/backup`. Keep exports outside the repository or in an ignored `backups/` directory.
 
 A new installation starts with its own study history and settings. The public repository contains the prepared data for the starting atlas and the optional packs. Only rebuilding the underlying maps requires separate source downloads.
 

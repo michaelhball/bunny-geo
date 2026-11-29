@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
+import { localApi } from "./local-api.mjs";
 const [method = "GET", route = "/api/stats", input] = process.argv.slice(2);
 if (method === "--help") {
   console.log(
@@ -8,8 +9,8 @@ if (method === "--help") {
   process.exit(0);
 }
 try {
-  const response = await fetch(
-    `${process.env.GEO_URL || "http://127.0.0.1:4387"}${route}`,
+  const response = await localApi(
+    route,
     {
       method,
       headers: { "Content-Type": "application/json" },
@@ -17,7 +18,7 @@ try {
         ? {
             body: input
               ? input.startsWith("@")
-                ? readFileSync(input.slice(1), "utf8")
+                ? readFileSync(input === "@-" ? 0 : input.slice(1), "utf8")
                 : input
               : "{}",
           }
