@@ -23,6 +23,26 @@ final class SettingsScreen {
         app.request("settings", "GET", null, this::render);
     }
 
+    void pickDeck(Runnable changed) {
+        app.request("settings","GET",null,data->{
+            settings=data;
+            List<Integer> enabled=new ArrayList<>();
+            Set<String> modes=selections("modes");
+            for (int i=0;i<DECKS.length;i++)
+                if (!Collections.disjoint(modes,Arrays.asList(DIRECTIONS[i]))) enabled.add(i);
+            String[] labels=new String[enabled.size()];
+            int selected=-1;
+            for (int i=0;i<labels.length;i++) {
+                int index=enabled.get(i);
+                labels[i]=TITLES[index];
+                if (DECKS[index].equals(settings.optString("activeDeck"))) selected=i;
+            }
+            new AlertDialog.Builder(app).setTitle("Study deck").setSingleChoiceItems(labels,selected,(dialog,i)->{
+                dialog.dismiss();
+                app.request("settings","PATCH",StudyActivity.obj("activeDeck",DECKS[enabled.get(i)]),ignored->changed.run());
+            }).setNegativeButton("Cancel",null).show();
+        });
+    }
     private void save(String key, Object value) {
         app.request("settings", "PATCH", StudyActivity.obj(key,value), this::render);
     }

@@ -388,6 +388,7 @@ public final class StudyActivity extends Activity {
                 primary(button(panel, "Start studying", this::next));
             else
                 panel.addView(label("All caught up", 19, true));
+            button(panel, "Study deck", () -> settingsScreen.pickDeck(this::refresh));
             button(panel, "Sync", this::refresh);
             return;
         }
