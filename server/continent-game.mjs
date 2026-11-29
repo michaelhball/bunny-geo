@@ -8,7 +8,9 @@ const regions = new Map([
   ["pacific", ["Pacific", ["Oceania"]]],
 ]);
 
-export function continentGame(db, tx, places, hasCountryOutline, checkAnswer) {
+const ukNations = new Set(["england", "scotland", "wales", "northern-ireland"]);
+
+export function continentGame(db, tx, places, checkAnswer) {
   const key = region => "continent-game/" + region;
   const get = db.prepare("SELECT value FROM meta WHERE key=?");
   const put = db.prepare("INSERT OR REPLACE INTO meta(key,value) VALUES(?,?)");
@@ -19,7 +21,9 @@ export function continentGame(db, tx, places, hasCountryOutline, checkAnswer) {
   function roster(region) {
     const entry = regions.get(region);
     if (!entry) throw Error("Unknown game region.");
-    return places().filter(p => !p.archived && hasCountryOutline(p) && entry[1].includes(p.region));
+    return places().filter(p => !p.archived && entry[1].includes(p.region) &&
+      ["Polygon", "MultiPolygon"].includes(p.geometry?.type) && p.id !== "united-kingdom" &&
+      (p.kind === "country" || (region === "europe" && ukNations.has(p.id))));
   }
   function progress(countries, state) {
     const found = new Set(state.solved);

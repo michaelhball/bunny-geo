@@ -840,7 +840,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
       next: undefined,
     };
   }
-  const continents = continentGame(db, tx, places, hasCountryOutline, checkAnswer);
+  const continents = continentGame(db, tx, places, checkAnswer);
   const exportData = () => ({
     format: "migs-geo",
     schemaVersion,

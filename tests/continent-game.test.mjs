@@ -37,3 +37,29 @@ test("continent rounds select by country, persist and replay independently of st
     assert.deepEqual(game.open("americas").solved,[]);
   } finally {store.db.close();}
 });
+
+test("Europe replaces a previously solved UK with four independently named countries", () => {
+  const names = ["United Kingdom","England","Scotland","Wales","Northern Ireland","Ireland","Jersey"];
+  const seed = names.map(name => ({
+    id:name.toLowerCase().replaceAll(" ","-"),name,region:"Europe",
+    kind:["United Kingdom","Ireland"].includes(name) ? "country" : "territory",
+    geometry:{type:"Polygon",coordinates:[[[0,0],[1,0],[0,1],[0,0]]]},
+  }));
+  const store = createStore(":memory:",seed);
+  try {
+    const save = store.exportData();
+    save.continentGame = [{region:"europe",round:"existing",solved:["ireland","united-kingdom"]}];
+    store.restore(save);
+    const cardsBeforePlaying = store.cards();
+    const game = store.continents.open("europe");
+    assert.deepEqual(game.countries.map(p=>p.id),["england","scotland","wales","northern-ireland","ireland"]);
+    assert.deepEqual(game.solved,[{id:"ireland",name:"Ireland"}]);
+    const answer = (countryId,text) => store.continents.answer("europe",{round:game.round,countryId,text});
+    assert.equal(answer("scotland","Wales").correct,false);
+    assert.equal(answer("wales","United Kingdom").correct,false);
+    for (const name of ["Wales","England","Northern Ireland","Scotland"])
+      assert.equal(answer(name.toLowerCase().replaceAll(" ","-"),name).correct,true);
+    assert.equal(store.continents.open("europe").complete,true);
+    assert.deepEqual(store.cards(),cardsBeforePlaying);
+  } finally {store.db.close();}
+});
