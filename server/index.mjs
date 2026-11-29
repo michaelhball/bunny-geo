@@ -104,6 +104,10 @@ function ownerApi(res, p, m, input) {
 async function api(req, res, url, owner = false) {
   const p = url.pathname,
     m = req.method;
+  // A fresh Cloud Run instance has an ephemeral filesystem. Keep study closed until
+  // the durable backend and the owner's imported collection are ready.
+  if (process.env.K_SERVICE && p !== "/api/health")
+    return json(res, { error: "Hosted study is awaiting durable storage and collection import." }, 503);
   if (!owner && ownerOperation(m, p))
     return json(res, { error: "This operation requires the local owner CLI." }, 403);
   if (

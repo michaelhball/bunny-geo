@@ -20,7 +20,7 @@ Open **http://127.0.0.1:4387**. For development, use `npm run dev`. All map asse
 
 On macOS, double-click **Start Bunny Geo.command** after installing dependencies. Keep that terminal window open while studying. `Ctrl+C` stops the server. `PORT` changes the local port; `GEO_DATA_DIR` changes the database location.
 
-Docker is also supported: `docker compose up --build -d --wait`. See [DEPLOYMENT.md](DEPLOYMENT.md) for persistent SQLite storage, schema migrations, backups, and the tested hosting setup.
+Docker is also supported: `docker compose up --build -d --wait`. The Compose volume persists the local SQLite database across container restarts.
 
 The Android client can connect to this server over USB. [Android setup](mobile/README.md)
 
@@ -94,7 +94,7 @@ npx tsc --noEmit
 npm run build
 ```
 
-Tests cover scheduling, daily limits, practice isolation, stale/duplicate submissions, undo, import rollback, persistence, map matching, collection editing, and SQLite migrations. Tests use temporary databases, never personal study data. GitHub Actions also builds and starts the production Docker image and verifies database persistence across a restart. See [deployment checks](DEPLOYMENT.md#continuous-integration).
+Tests cover scheduling, daily limits, practice isolation, stale/duplicate submissions, undo, import rollback, persistence, map matching, collection editing, and SQLite migrations. Tests use temporary databases, never personal study data. GitHub Actions also builds and starts the production Docker image and verifies database persistence across a restart.
 
 ## Sources and licenses
 
