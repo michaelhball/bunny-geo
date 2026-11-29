@@ -9,6 +9,9 @@ const regions = new Map([
   ["pacific", ["Pacific", ["Oceania"]]],
 ]);
 
+// Each of these areas is already covered by separately playable constituent places.
+const coveredByOtherTargets = new Set(["united-kingdom", "hispaniola"]);
+
 export function continentGame(db, tx, places, checkAnswer) {
   const key = region => "continent-game/" + region;
   const get = db.prepare("SELECT value FROM meta WHERE key=?");
@@ -21,7 +24,7 @@ export function continentGame(db, tx, places, checkAnswer) {
     const entry = regions.get(region);
     if (!entry) throw Error("Unknown game region.");
     return places().filter(p => !p.archived && entry[1].includes(p.region) &&
-      ["Polygon", "MultiPolygon"].includes(p.geometry?.type) && p.id !== "united-kingdom" &&
+      ["Polygon", "MultiPolygon"].includes(p.geometry?.type) && !coveredByOtherTargets.has(p.id) &&
       (p.kind === "country" || p.kind === "territory"));
   }
   function progress(countries, state) {

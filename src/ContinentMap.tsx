@@ -99,7 +99,7 @@ export function ContinentMap({region,countries,selected,solved,onSelect,revealin
       shape.setStyle(style(id));
       dots.eachLayer(dot => (dot as L.CircleMarker).setStyle(style(id)));
     }
-    // Trace the selection above overlapping land (e.g. Hispaniola above Haiti and the DR).
+    // Trace the selection above overlapping land.
     // Keep the overlay click-through so the next click can still select either country.
     const entry = layers.current.find(e=>e.id===selected);
     if (!map.current || !entry) return;

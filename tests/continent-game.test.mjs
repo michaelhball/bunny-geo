@@ -87,15 +87,15 @@ test("misspellings get a retry cue without credit or disclosure; another real co
   } finally {store.db.close();}
 });
 
-test("the five game maps cover every seeded country and territory exactly once, with the UK split", () => {
+test("the five game maps cover every seeded country and territory exactly once, excluding areas covered by their constituents", () => {
   const seed=JSON.parse(readFileSync(new URL("../data/places.json",import.meta.url)));
   const store=createStore(":memory:",seed);
   try {
     const game=store.continents;
     const rosters=Object.fromEntries(game.regions().map(r=>[r.id, game.open(r.id).countries.map(c=>c.id)]));
-    const expected=seed.filter(p=>["country","territory"].includes(p.kind) && p.id!=="united-kingdom").map(p=>p.id);
+    const expected=seed.filter(p=>["country","territory"].includes(p.kind) && !["united-kingdom","hispaniola"].includes(p.id)).map(p=>p.id);
     assert.deepEqual(Object.values(rosters).flat().sort(),expected.sort());
-    for(const id of ["aruba","curacao","saint-martin","sint-maarten","french-guiana","hispaniola"])
+    for(const id of ["aruba","curacao","saint-martin","sint-maarten","french-guiana","haiti","dominican-republic"])
       assert.ok(rosters.americas.includes(id),id);
     for(const id of ["guam","northern-mariana-islands","new-caledonia","french-polynesia"])
       assert.ok(rosters.pacific.includes(id),id);
