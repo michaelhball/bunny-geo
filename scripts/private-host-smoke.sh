@@ -41,12 +41,10 @@ for _ in {1..15}; do
     if "${compose[@]}" cp edge:/data/caddy/pki/authorities/local/root.crt "$GEO_DEPLOY_CONFIG/root.crt" >/dev/null 2>&1; then break; fi
     sleep 1
 done
-"${compose[@]}" cp "$GEO_DEPLOY_CONFIG/root.crt" geo:/tmp/test-ca.crt
-"${compose[@]}" exec -T geo node --input-type=module <<'JS'
+"${compose[@]}" exec -T -e "TEST_CA=$(cat "$GEO_DEPLOY_CONFIG/root.crt")" geo node --input-type=module <<'JS'
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {get} from 'node:https';
-const ca = readFileSync('/tmp/test-ca.crt');
+const ca = process.env.TEST_CA;
 for (const path of ['/', '/browse', '/api/stats', '/api/backup', '/assets/test.js']) {
     const res = await new Promise((resolve, reject) => {
         get({ hostname: 'login', path, servername: 'geo.mhsb.me', ca,
