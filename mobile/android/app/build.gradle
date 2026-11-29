@@ -1,0 +1,22 @@
+plugins {
+    id 'com.android.application' version '8.13.2'
+}
+
+android {
+    namespace 'me.mhsb.geo'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'me.mhsb.geo'
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName '0.1'
+    }
+    buildTypes {
+        debug { applicationIdSuffix '.debug' }
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

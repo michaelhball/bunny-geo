@@ -36,6 +36,16 @@ jobs:
           name: frontend
           path: dist/
           retention-days: 7
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and lint the Android client
+        working-directory: mobile/android
+        run: JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew --no-daemon :app:assembleDebug :app:bundleRelease :app:lintDebug
   container:
     needs: test
     runs-on: ubuntu-latest

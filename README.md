@@ -22,6 +22,8 @@ On macOS, double-click **Start Migs Geo.command** after installing dependencies.
 
 Docker is also supported: `docker compose up --build -d --wait`. See [DEPLOYMENT.md](DEPLOYMENT.md) for persistent SQLite storage, schema migrations, backups, and the tested hosting setup.
 
+The Android client can connect to this server over USB. [Android setup](mobile/README.md)
+
 ## Features
 
 - 321 places in the starting atlas, with independent place → map and map → place cards.
