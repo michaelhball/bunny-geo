@@ -24,7 +24,7 @@ GEO_ORIGIN=http://127.0.0.1:4387 PORT=4391 GEO_DATA_DIR="$(mktemp -d)" npm start
 
 ## Current scope
 
-Starting a new question requires the server. If you disconnect mid-card, submit your answer and tap **Show saved solution** to rate it offline. Reconnect and sync the rating to check the original answer and update the shared schedule. Fully offline sessions spanning multiple cards are future work. Games, settings, statistics and the optional non-map decks are currently available on the website. Build an unsigned release bundle with `mobile/android/gradlew -p mobile/android :app:bundleRelease`.
+Starting a new question requires the server. If you disconnect mid-card, submit your answer and tap **Show saved solution** to rate it offline. Reconnect and sync the rating to check the original answer and update the shared schedule. Fully offline sessions spanning multiple cards are future work. The native app includes the continent game, settings, statistics and all scheduled study decks. Under settings, enable the directions you want and choose the active study deck. Games and settings use the connected server. Stats includes period filters, per-card history and a JSON export. Build an unsigned release bundle with `mobile/android/gradlew -p mobile/android :app:bundleRelease`.
 
 ## Internet build
 

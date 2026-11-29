@@ -5,6 +5,8 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
+import java.util.Set;
+import java.util.Collections;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
@@ -67,6 +69,17 @@ final class AtlasView extends View {
 
     private List<Shape> atlas = new ArrayList<>();
     private final List<Shape> target = new ArrayList<>();
+    private static final class Country {
+        String id;
+        JSONArray center;
+        float span;
+        final List<Shape> shapes = new ArrayList<>();
+        final JSONArray polygons = new JSONArray();
+    }
+    private final List<Country> countries = new ArrayList<>();
+    private Set<String> solved = Collections.emptySet();
+    private String selected = "";
+    private boolean reveal;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float dp;
     private float lon = 0, south = -10, zoom = 1;
@@ -227,10 +240,13 @@ final class AtlasView extends View {
         invalidate();
     }
     private void addPolygon(JSONArray rings) throws JSONException {
+        target.add(polygon(rings));
+    }
+    private static Shape polygon(JSONArray rings) throws JSONException {
         Shape area = new Shape(0, 0);
         for (int i = 0; i < rings.length(); i++) ring(area, rings.getJSONArray(i), true);
         area.finish();
-        target.add(area);
+        return area;
     }
     private static void ring(Shape shape, JSONArray coords, boolean closed) throws JSONException {
         for (int i = 0; i < coords.length(); i++) {
@@ -243,6 +259,75 @@ final class AtlasView extends View {
         }
         if (closed)
             shape.path.close();
+    }
+    void clearGame() {
+        countries.clear();
+        solved = Collections.emptySet();
+        selected = "";
+        invalidate();
+    }
+    void setCountries(JSONArray places) throws JSONException {
+        clearGame();
+        for (int i=0;i<places.length();i++) {
+            JSONObject place = places.getJSONObject(i), geo = place.getJSONObject("geometry");
+            Country country = new Country();
+            country.id = place.getString("id");
+            country.center = place.getJSONArray("center");
+            JSONArray coordinates = geo.getJSONArray("coordinates");
+            JSONArray polygons = geo.getString("type").equals("Polygon") ? new JSONArray().put(coordinates) : coordinates;
+            for(int j=0;j<polygons.length();j++) {
+                Shape shape = polygon(polygons.getJSONArray(j));
+                country.shapes.add(shape);
+                country.span = Math.max(country.span,Math.max(shape.bounds.width(),shape.bounds.height()));
+                country.polygons.put(polygons.getJSONArray(j));
+            }
+            countries.add(country);
+        }
+        countries.sort((a,b)->Float.compare(b.span,a.span));
+    }
+    void gameProgress(Set<String> ids,String current,boolean revealing) {
+        solved=ids; selected=current; reveal=revealing; invalidate();
+    }
+    String pickCountry(double x,double y) {
+        List<String> matches = new ArrayList<>();
+        for(int i=countries.size()-1;i>=0;i--) {
+            Country c=countries.get(i);
+            if(solved.contains(c.id)) continue;
+            double dx=wrap((float)(x-c.center.optDouble(0))),dy=y-c.center.optDouble(1);
+            boolean hit=c.span*scale()<12*dp && Math.hypot(dx,dy)*scale()<=10*dp;
+            if(!hit) for(int j=0;j<c.shapes.size();j++) {
+                if (!c.shapes.get(j).bounds.contains((float)x,(float)-y)) continue;
+                JSONArray rings=c.polygons.optJSONArray(j);
+                boolean inside=false;
+                for(int k=0;k<rings.length();k++) if(insideRing(rings.optJSONArray(k),x,y)) inside=!inside;
+                if(inside) {hit=true;break;}
+            }
+            if(hit) matches.add(c.id);
+        }
+        return matches.isEmpty() ? null : matches.get((matches.indexOf(selected)+1)%matches.size());
+    }
+    private static boolean insideRing(JSONArray ring,double x,double y) {
+        boolean inside=false;
+        for(int i=0,j=ring.length()-1;i<ring.length();j=i++) {
+            JSONArray a=ring.optJSONArray(i),b=ring.optJSONArray(j);
+            double ay=a.optDouble(1),by=b.optDouble(1);
+            if((ay>y)!=(by>y) && x<(b.optDouble(0)-a.optDouble(0))*(y-ay)/(by-ay)+a.optDouble(0))
+                inside=!inside;
+        }
+        return inside;
+    }
+    void centerOn(JSONArray point) {
+        lon=wrap((float)point.optDouble(0)); south=-(float)point.optDouble(1); invalidate();
+    }
+    private void drawCountry(Canvas c,Country country,float s) {
+        boolean current=country.id.equals(selected), named=solved.contains(country.id);
+        int edge=current?0xff995e21:named?GREEN:EDGE;
+        int fill=current?0xffedca85:named?0xff9bc0a7:reveal?0xfff1dcb8:LAND;
+        for(Shape shape:country.shapes) {
+            if (!RectF.intersects(visible,shape.bounds)) continue;
+            path(c,shape,fill,true,0); path(c,shape,edge,false,current?2:.8f);
+        }
+        if(country.span*s<12*dp) dot(c,country.center,edge,current?6:4);
     }
     private void path(Canvas c, Shape item, int color, boolean fill, float width) {
         paint.setColor(color);
@@ -284,6 +369,12 @@ final class AtlasView extends View {
                     path(c, item, item.style == 3 ? 0xffbbc4bd : EDGE, false,
                         item.style == 3 ? .5f : .7f);
             }
+            Country active = null;
+            for(Country country:countries) {
+                if(country.id.equals(selected)) active=country;
+                else drawCountry(c,country,s);
+            }
+            if(active!=null) drawCountry(c,active,s);
             boolean large = false;
             for (Shape item : target) {
                 if (item.style != 2)

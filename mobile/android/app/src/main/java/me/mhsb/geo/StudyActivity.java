@@ -31,6 +31,7 @@ public final class StudyActivity extends Activity {
     LinearLayout panel;
     private SettingsScreen settingsScreen;
     private StatsScreen statsScreen;
+    private ContinentScreen games;
     private AtlasView map;
     private TextView notice;
     private EditText entry;
@@ -88,7 +89,7 @@ public final class StudyActivity extends Activity {
         page.addView(header);
         tabs = row();
         page.addView(tabs);
-        for (String dest : new String[]{"study", "browse", "stats", "settings"}) {
+        for (String dest : new String[]{"study", "browse", "games", "stats", "settings"}) {
             Button nav = button(tabs, dest, () -> switchTo(dest));
             nav.setPadding(0, 0, 0, 0);
             nav.setLayoutParams(weight());
@@ -96,6 +97,7 @@ public final class StudyActivity extends Activity {
         settingsScreen = new SettingsScreen(this);
         statsScreen = new StatsScreen(this);
         map = new AtlasView(this);
+        games = new ContinentScreen(this,map);
         page.addView(map, new LinearLayout.LayoutParams(-1, 0, 1.25f));
         scroll = new StudyPanel();
         scroll.setFillViewport(false);
@@ -253,7 +255,8 @@ public final class StudyActivity extends Activity {
         if (entry != null)
             draft = entry.getText().toString();
     }
-    private void keyboardOff() {
+    boolean isWorking() { return busy; }
+    void keyboardOff() {
         View v = getCurrentFocus();
         if (v != null)
             ((InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE))
@@ -270,7 +273,11 @@ public final class StudyActivity extends Activity {
     private void openTab() {
         resetPanel();
         map.setVisibility((tab.equals("settings") || tab.equals("stats")) ? View.GONE : View.VISIBLE);
-        if (tab.equals("settings")) settingsScreen.open();
+        map.clearGame();
+        geometry(null,null,AtlasView.GREEN);
+        map.setPins(new JSONArray());
+        if (tab.equals("games")) games.open();
+        else if (tab.equals("settings")) settingsScreen.open();
         else if (tab.equals("stats")) statsScreen.open();
         else if (tab.equals("browse"))
             browse();
