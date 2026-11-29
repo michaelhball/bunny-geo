@@ -12,6 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defaultDataDir, ownerOperation, ownerSocket } from "./owner-access.mjs";
 import { prepareStorage } from "./private-storage.mjs";
+import {cloudCollection, firestoreDocuments, runtimeIdentity} from "./firestore-state.mjs";
 import { createStore } from "./store.mjs";
 import { studyDay } from "./study-day.mjs";
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url))),
@@ -37,17 +38,21 @@ const runtime = process.env.GEO_DATA_DIR || defaultDataDir;
 // SQLite sidecars and backup snapshots contain the same private study data.
 process.umask(process.umask() | 0o077);
 prepareStorage(runtime, !process.env.GEO_DATA_DIR);
-const store = createStore(
+const cloud = process.env.K_SERVICE && process.env.GEO_FIRESTORE_PROJECT
+  ? cloudCollection(firestoreDocuments(process.env.GEO_FIRESTORE_PROJECT, runtimeIdentity()), runtime)
+  : null;
+const localStore = cloud ? null : createStore(
   path.join(runtime, "geography.sqlite"),
   JSON.parse(readFileSync(path.join(root, "data/places.json"), "utf8")),
 );
-store.backup(path.join(runtime, "backups", `${studyDay()}-startup.sqlite`));
+localStore?.backup(path.join(runtime, "backups", `${studyDay()}-startup.sqlite`));
 const vite = process.argv.includes("--dev")
   ? await (
       await import("vite")
     ).createServer({ root, server: { middlewareMode: true }, appType: "spa" })
   : null;
 const json = (res, data, status = 200) => {
+  if (res.capture) { res.reply = {data,status}; return; }
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
@@ -73,6 +78,7 @@ async function body(req, limit) {
   return raw ? JSON.parse(raw) : {};
 }
 function ownerApi(res, p, m, input) {
+  const store = localStore;
   if (p === "/api/fact-review" && m === "GET") return json(res, store.editorial.list());
   if (p === "/api/fact-review/publish" && m === "POST") return json(res, store.editorial.publish());
   const factPlace = p.match(/^\/api\/fact-review\/([\w-]+)$/);
@@ -101,12 +107,12 @@ function ownerApi(res, p, m, input) {
   }
   return json(res, { error: "Unknown owner operation." }, 404);
 }
-async function api(req, res, url, owner = false) {
+async function api(req, res, url, owner = false, store = localStore) {
   const p = url.pathname,
     m = req.method;
   // A fresh Cloud Run instance has an ephemeral filesystem. Keep study closed until
   // the durable backend and the owner's imported collection are ready.
-  if (process.env.K_SERVICE && p !== "/api/health")
+  if (process.env.K_SERVICE && !cloud && p !== "/api/health")
     return json(res, { error: "Hosted study is awaiting durable storage and collection import." }, 503);
   if (!owner && ownerOperation(m, p))
     return json(res, { error: "This operation requires the local owner CLI." }, 403);
@@ -270,6 +276,14 @@ const server = http.createServer({ headersTimeout: 15000, requestTimeout: 60000 
     if (url.pathname.startsWith("/api/")) {
       if (req.headers["sec-fetch-site"] === "cross-site")
         return json(res, { error: "Cross-site API access is disabled." }, 403);
+      if (cloud) {
+        const reply = await cloud.run(async store => {
+          const captured = {capture:true};
+          await api(req,captured,url,false,store);
+          return captured.reply;
+        });
+        return json(res,reply.data,reply.status);
+      }
       return await api(req, res, url);
     }
     if (vite)
@@ -309,7 +323,7 @@ server.on("error", (error) => {
       ? `Port ${port} is already in use. Open http://${host}:${port} if Bunny Geo is already running, or choose another PORT.`
       : error.message,
   );
-  store.db.close();
+  localStore?.db.close();
   process.exit(1);
 });
 // Collection tools connect through a private filesystem socket. Only the study
@@ -326,7 +340,7 @@ server.listen(port, host, () => {
   const ready = () => console.log(
     `Bunny Geo is running at http://${host}:${port}\nLocal database: ${runtime}/geography.sqlite`,
   );
-  if (process.platform === "win32") return ready();
+  if (cloud || process.platform === "win32") return ready();
   if (statSync(runtime).mode & 0o022)
     throw Error("Use a GEO_DATA_DIR writable only by the server account.");
   const directory = path.join(runtime, "owner");
@@ -347,6 +361,7 @@ for (const signal of ["SIGTERM", "SIGINT"])
   process.once(signal, async () => {
     await Promise.all([server, ownerServer].filter(s => s.listening).map(s =>
       new Promise(resolve => s.close(resolve))));
-    store.db.close();
+    localStore?.db.close();
+    await cloud?.close();
     process.exit(0);
   });

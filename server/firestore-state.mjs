@@ -1,0 +1,163 @@
+// The live manifest points to a consistent SQLite image. A revision acknowledges a
+// write only after Firestore atomically advances that manifest. Most study requests
+// change a few blocks. The immutable migration export remains available separately.
+import {createHash, randomUUID} from "node:crypto";
+import {mkdtempSync, readFileSync, writeFileSync, rmSync} from "node:fs";
+import {join} from "node:path";
+import {gzipSync, gunzipSync} from "node:zlib";
+import {createStore} from "./store.mjs";
+
+const live = "bunnyGeoState/live";
+const initial = "bunnyGeoMigrations/initial";
+const blockSize = 128 * 1024;
+const digest = data => createHash("sha256").update(data).digest("hex");
+const unavailable = message => Object.assign(Error(message), {status:503});
+
+export function firestoreDocuments(project, token) {
+  if (!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(project)) throw Error("Invalid Firestore project.");
+  const root = "projects/"+project+"/databases/(default)/documents";
+  async function request(path, options = {}) {
+    const result = await fetch("https://firestore.googleapis.com/v1/"+root+path, {
+      ...options, headers:{Authorization:"Bearer "+await token(), "Content-Type":"application/json"},
+      signal:AbortSignal.timeout(30000), redirect:"error",
+    });
+    if (result.status === 404 && !options.method) return null;
+    if (!result.ok) {
+      const code = (await result.json()).error?.status;
+      throw unavailable("Firestore could not confirm the operation ("+result.status+" "+code+"). Retry.");
+    }
+    return result.json();
+  }
+  return {
+    get: path => request("/"+path),
+    async commit(writes) {
+      const result = await request(":commit",{method:"POST",body:JSON.stringify({
+        writes:writes.map(({path,fields,condition}) => fields ? {
+          update:{name:root+"/"+path,fields}, ...(condition && {currentDocument:condition}),
+        } : {delete:root+"/"+path}),
+      })});
+      return result.writeResults;
+    },
+  };
+}
+
+export function runtimeIdentity() {
+  let token, expires = 0;
+  return async () => {
+    if (Date.now() < expires) return token;
+    const r = await fetch("http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token", {
+      headers:{"Metadata-Flavor":"Google"}, signal:AbortSignal.timeout(5000),redirect:"error",
+    });
+    if (!r.ok || r.headers.get("metadata-flavor") !== "Google") throw unavailable("Cloud identity unavailable.");
+    const credentials = await r.json();
+    token = credentials.access_token;
+    expires = Date.now()+(credentials.expires_in-60)*1000;
+    return token;
+  };
+}
+
+async function readChunks(documents, paths) {
+  const buffers = [];
+  for (let start=0;start<paths.length;start+=8) {
+    const docs = await Promise.all(paths.slice(start,start+8).map(p=>documents.get(p)));
+    for (const doc of docs) {
+      if (!doc?.fields.payload?.bytesValue) throw unavailable("Cloud snapshot changed or is incomplete. Retry.");
+      buffers.push(Buffer.from(doc.fields.payload.bytesValue,"base64"));
+    }
+  }
+  return buffers;
+}
+
+export function cloudCollection(documents, directory) {
+  let store, workspace, filename, version, blocks = [], tail = Promise.resolve();
+  function discard() {
+    store?.db.close();
+    store = undefined;
+    if (workspace) rmSync(workspace,{recursive:true,force:true});
+    workspace = undefined;
+    version = undefined;
+    blocks = [];
+  }
+  async function save() {
+    const checkpoint = store.db.prepare("PRAGMA wal_checkpoint(TRUNCATE)").get();
+    if (checkpoint.busy) throw unavailable("Could not checkpoint the active review.");
+    const bytes = readFileSync(filename);
+    const next = [], changed = [], retired = [];
+    const generation = randomUUID();
+    for (let offset=0;offset<bytes.length;offset+=blockSize) {
+      const index = next.length;
+      const part = bytes.subarray(offset,offset+blockSize);
+      const hash = digest(part);
+      if (blocks[index]?.hash === hash) {next.push(blocks[index]);continue;}
+      const id = generation+"-"+index;
+      next.push({id,hash});
+      changed.push({path:live+"/blocks/"+id, fields:{payload:{bytesValue:gzipSync(part).toString("base64")}}});
+    }
+    for (const [i,old] of blocks.entries()) if (next[i]?.id!==old.id) retired.push({path:live+"/blocks/"+old.id});
+    if (changed.length===0 && !retired.length) return;
+    const manifest = {path:live,fields:{layout:{stringValue:JSON.stringify(next)}},
+      condition:version ? {updateTime:version} : {exists:false}};
+    // Stage unusually large revisions under unique IDs before the compare-and-swap.
+    // Interruption can leave unreferenced blocks but cannot replace a verified head.
+    if (changed.length+retired.length>400 || changed.reduce((n,b)=>n+b.fields.payload.bytesValue.length,0)>6_000_000) {
+      for (let i=0;i<changed.length;i+=24) await documents.commit(changed.slice(i,i+24));
+      changed.length=0;
+    }
+    const atomicDeletes = retired.length+changed.length<450 ? retired.splice(0) : [];
+    const result = await documents.commit([...changed,...atomicDeletes,manifest]);
+    version = result.at(-1).updateTime;
+    blocks = next;
+    for (let i=0;i<retired.length;i+=200) await documents.commit(retired.slice(i,i+200));
+  }
+  async function open() {
+    const head = await documents.get(live);
+    if (store && version === head?.updateTime) return;
+    discard();
+    workspace = mkdtempSync(join(directory,"cloud-"));
+    filename = join(workspace,"projection.sqlite");
+    if (head) {
+      blocks = JSON.parse(head.fields.layout.stringValue);
+      const chunks = await readChunks(documents,blocks.map(b=>live+"/blocks/"+b.id));
+      const clear = chunks.map((chunk,i)=>{
+        const bytes=gunzipSync(chunk);
+        if (digest(bytes)!==blocks[i].hash) throw unavailable("Cloud block checksum mismatch.");
+        return bytes;
+      });
+      writeFileSync(filename,Buffer.concat(clear),{mode:0o600});
+      version=head.updateTime;
+      store=createStore(filename);
+      // Persist any startup migrations before acknowledging reads.
+      await save();
+    } else {
+      const source = (await documents.get(initial))?.fields;
+      if (!source) throw unavailable("The cloud collection has not been imported.");
+      const hash = source.sha256.stringValue;
+      const paths=Array.from({length:Number(source.count.integerValue)},(_,i)=>initial+"/chunks/"+hash+"-"+i);
+      const raw=gunzipSync(Buffer.concat(await readChunks(documents,paths)));
+      if (digest(raw)!==hash) throw unavailable("Import checksum mismatch.");
+      store=createStore(filename);
+      store.restore(JSON.parse(raw));
+      await save();
+    }
+  }
+  return {
+    run(action) {
+      const pending = tail.then(async()=>{
+        try {
+          await open();
+          const changes = store.db.prepare("SELECT total_changes() AS n");
+          const before = changes.get().n;
+          const result = await action(store);
+          if (changes.get().n!==before) await save();
+          return result;
+        } catch(error) {
+          discard();
+          throw error;
+        }
+      });
+      tail = pending.catch(()=>{});
+      return pending;
+    },
+    close:async()=>{await tail;discard();},
+  };
+}
