@@ -45,7 +45,7 @@ done
 import assert from 'node:assert/strict';
 import {get} from 'node:https';
 const ca = process.env.TEST_CA;
-for (const path of ['/', '/browse', '/api/stats', '/api/backup', '/assets/test.js']) {
+for (const path of ['/', '/browse', '/api/stats', '/.well-known/assetlinks.json', '/api/backup', '/assets/test.js']) {
     const res = await new Promise((resolve, reject) => {
         get({ hostname: 'login', path, servername: 'geo.mhsb.me', ca,
             headers: {Host: 'geo.mhsb.me', Accept: 'text/html'} }, resolve).on('error', reject);

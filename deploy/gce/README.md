@@ -76,7 +76,7 @@ sudo systemctl enable --now caddy
 sudo systemctl reload caddy
 ```
 
-This Caddyfile is for a dedicated Geo VM. DNS must resolve to the VM and ports 80 and 443 must be reachable for automatic certificates. App and proxy ports 4387 and 4180 bind only to loopback. The public Android signing-association file is optional. [Android setup](../../mobile/README.md)
+This Caddyfile is for a dedicated Geo VM. DNS must resolve to the VM and ports 80 and 443 must be reachable for automatic certificates. App and proxy ports 4387 and 4180 bind only to loopback.
 
 ## 4. Verify access and bring your history across
 
