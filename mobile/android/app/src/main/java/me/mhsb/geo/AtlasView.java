@@ -31,10 +31,10 @@ final class AtlasView extends View {
         final Path path = new Path();
         final RectF bounds = new RectF();
         final int style;
-        final float minimumScale;
+        final int minZoom;
         Shape(int style, int minZoom) {
             this.style = style;
-            this.minimumScale = (float) Math.pow(2, minZoom - 1);
+            this.minZoom = minZoom;
             path.setFillType(Path.FillType.EVEN_ODD);
         }
         void finish() {
@@ -67,7 +67,7 @@ final class AtlasView extends View {
         return shapes;
     }
 
-    private List<Shape> atlas = new ArrayList<>();
+    private AtlasTiles tiles;
     private final List<Shape> target = new ArrayList<>();
     private static final class Country {
         String id;
@@ -89,7 +89,7 @@ final class AtlasView extends View {
         if(enabled && reliefTiles==null) reliefTiles=new ReliefTiles(this);
         invalidate();
     }
-    void release() { if (reliefTiles!=null) reliefTiles.close(); }
+    void release() { if (reliefTiles!=null) reliefTiles.close(); if (tiles!=null) tiles.close(); }
     double[] viewport() { return new double[]{lon,-south,getWidth()/scale()}; }
     private float lon = 0, south = -10, zoom = 1;
     private int tone = GREEN;
@@ -177,7 +177,8 @@ final class AtlasView extends View {
         invalidate();
     }
     void setAtlas(List<Shape> shapes) {
-        atlas = shapes;
+        if (tiles != null) tiles.close();
+        tiles = new AtlasTiles(this, shapes, dp);
         invalidate();
     }
     void setPins(JSONArray values) {
@@ -369,15 +370,7 @@ final class AtlasView extends View {
             c.translate(world * 360, 0);
             visible.set(lon - halfWidth - world * 360, south - halfHeight, lon + halfWidth - world * 360,
                 south + halfHeight);
-            for (Shape item : atlas) {
-                if (!RectF.intersects(visible, item.bounds) || zoom + 0.01 < item.minimumScale)
-                    continue;
-                if (item.style == 0 || item.style == 1 || item.style == 4)
-                    path(c, item, item.style == 4 ? OCEAN : LAND, true, 0);
-                if (item.style != 1)
-                    path(c, item, item.style == 3 ? 0xffbbc4bd : EDGE, false,
-                        item.style == 3 ? .5f : .7f);
-            }
+            if (tiles != null) tiles.draw(c, visible, s, zoom);
             if (reliefVisible) reliefTiles.draw(c,visible,s);
             Country active = null;
             for(Country country:countries) {
@@ -409,5 +402,6 @@ final class AtlasView extends View {
             }
             c.restore();
         }
+        if (tiles != null) tiles.finishFrame();
     }
 }
