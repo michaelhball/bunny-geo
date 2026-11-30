@@ -68,6 +68,8 @@ node scripts/geo.mjs POST /api/study/check '{"token":"TOKEN","answer":{"point":[
 node scripts/geo.mjs POST /api/study/rate '{"token":"TOKEN","rating":3}'
 ```
 
+Web clients may request a read-only `prepared` prompt by sending `previewShuffle` on check. Its token becomes usable only if the rating commits and returns it as `next.token`. Keep the prior result until confirmation. Discard a preview if the confirmed question differs. A client with the current question geometry may supply `questionGeometryVersion` on check, or `preparedToken` on rate for the prepared geometry. Reattach the cached geometry when the response sets `reuseQuestionGeometry` or `next.reusePreparedGeometry`, respectively.
+
 For a naming question, use `"answer":{"text":"France"}`. To reveal, use `"answer":{"reveal":true}`. For a missed map answer, the feedback message names the mapped country, territory or water containing the pin when available. Approximate map markers return `correct:null`. Duplicate rating requests using the same token return the original result without another review. A stale card version rejects the rating. Question tokens survive a server restart. An open study tab can continue checking or rating the same question.
 
 | Method | Path | Behavior |

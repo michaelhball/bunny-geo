@@ -498,7 +498,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
         c.version,
         c.id,
       );
-  function queue(shuffle = "") {
+  function queue(shuffle = "", finishing) {
     const now = clock(),
       s = settings(),
       day = studyDay(now),
@@ -507,8 +507,11 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
         .prepare(
           "SELECT card_id,place_id,is_new,json_extract(before_card,'$.state') AS previous_state FROM reviews WHERE day=? AND undone=0 ORDER BY rowid",
         )
-        .all(day).filter(r => cardDeck(r.card_id.split(":").at(-1)) === s.activeDeck),
-      seenPlaces = new Set(today.map((r) => r.place_id)),
+        .all(day).filter(r => cardDeck(r.card_id.split(":").at(-1)) === s.activeDeck);
+    if (finishing && cardDeck(finishing.mode) === s.activeDeck) {
+      today.push({place_id:finishing.place_id, card_id:finishing.id, is_new:finishing.state === 0, previous_state:finishing.state});
+    }
+    const seenPlaces = new Set(today.map((r) => r.place_id)),
       seenCards = new Set(today.map((r) => r.card_id));
     // Count long-term review cards once. New cards and short learning or
     // relearning steps do not use this allowance, including after a lapse.
@@ -519,7 +522,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     const ps = new Map(places().map((p) => [p.id, p]));
     const allCards = db.prepare("SELECT id,place_id,mode,due,state,suspended FROM cards").all();
     const pool = allCards.filter(c =>
-      !c.suspended && s.modes.includes(c.mode) && cardDeck(c.mode) === s.activeDeck &&
+      c.id !== finishing?.id && !c.suspended && s.modes.includes(c.mode) && cardDeck(c.mode) === s.activeDeck &&
       enabledPlace(ps.get(c.place_id), s)
     );
     const eligible = s.burySiblings
@@ -605,7 +608,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
   }
   const attempts = new Map();
   const studyLog = createStudyLog(db, clock);
-  function question({ practice = false, placeId, mode, shuffle = "", offline = false } = {}, queued, previousToken) {
+  function question({ practice = false, placeId, mode, shuffle = "", offline = false } = {}, queued, previousToken, preview = false) {
     if (typeof shuffle !== "string" || shuffle.length > 128) throw Error("Invalid shuffle key.");
     queued ??= queue(shuffle);
     let card;
@@ -637,7 +640,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     const config = settings();
     const pack = subdivisionKind(p);
     const studyPlace = pack && p.kind !== pack && config.kinds.includes(pack) ? {...p, kind:pack} : p;
-    if (!previousToken || !db.prepare("SELECT 1 FROM study_attempts WHERE id=?").get(token)) {
+    if (!preview && (!previousToken || !db.prepare("SELECT 1 FROM study_attempts WHERE id=?").get(token))) {
       studyLog.start(token, card, studyPlace, config, practice);
       attempts.set(token, { card, practice, started: +clock(), checked: false });
     }
@@ -714,7 +717,9 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     }
     return result;
   }
-  function check(token, answer, {checkId, elapsedMs} = {}) {
+  function check(token, answer, {checkId, elapsedMs, previewShuffle, questionGeometryVersion} = {}) {
+    if (previewShuffle !== undefined && (typeof previewShuffle !== "string" || previewShuffle.length > 128))
+      throw Error("Invalid preview shuffle.");
     const a = loadAttempt(token);
     if (!a) throw Error("Question expired. Load a new card.");
     if (a.saved) throw Error("This question has already been rated.");
@@ -736,10 +741,25 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     // Earlier collections appended these facts to notes on both correct and missed answers.
     const answerPlace = legacyFact?.text && p.info.endsWith(legacyFact.text)
       ? { ...p, info: p.info.slice(0, -legacyFact.text.length).trimEnd() } : p;
+    let prepared;
+    if (!a.practice && previewShuffle !== undefined) {
+      const queued = queue(previewShuffle, a.card);
+      // The current card can compete for an early repeat with a grade-dependent due time.
+      // Only offer another new or already-due card. Reselect against live state at commit.
+      if (queued.next && queued.next.mode !== "define" &&
+          (queued.next.state === 0 || queued.next.state === 2 || queued.next.due <= +now)) {
+        const {token:nextToken, card} = question({shuffle:previewShuffle}, queued, token, true);
+        prepared = {token:nextToken, card};
+      }
+    }
+    const reuseGeometry = questionGeometryVersion === a.card.version && ["identify","outline"].includes(a.card.mode)
+      && getCard(a.card.id).version === a.card.version;
     return {
       ...a.result,
+      ...(prepared && {prepared}),
+      ...(reuseGeometry && {reuseQuestionGeometry:true}),
       ...(Object.hasOwn(optionalModes, a.card.mode) && { facts: facts[p.id] }),
-      place: answerPlace,
+      place: reuseGeometry ? {...answerPlace, geometry:undefined} : answerPlace,
       ...(a.result.correct === true && fact && { placeFact: fact }),
       intervals: [1, 2, 3, 4].map((r) => {
         const card = scheduleStudyDay(next[r].card, now);

@@ -22,6 +22,7 @@ import "./style.css";
 async function api(route: string, method = "GET", data?: any) {
   const r = await fetch("/api" + route, {
     method,
+    ...(route === "/study/rate" && {keepalive:true}),
     headers: { "Content-Type": "application/json" },
     ...(data === undefined ? {} : { body: JSON.stringify(data) }),
   });
@@ -96,14 +97,18 @@ function App() {
     [regions, setRegions] = useState<string[]>([]),
     [places, setPlaces] = useState<any[]>([]),
     [cards, setCards] = useState<any[]>([]);
-  const [question, setQuestion] = useState<any>(null),
-    [result, setResult] = useState<any>(null),
+  const [savedQuestion, setQuestion] = useState<any>(null),
+    [savedResult, setResult] = useState<any>(null),
     [trace, setTrace] = useState<number[][]>([]),
     [point, setPoint] = useState<number[] | null>(null),
     [text, setText] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
+  const [prepared, setPrepared] = useState<any>(null);
+  const [savingRating, setSavingRating] = useState(0);
+  const question = prepared ?? savedQuestion;
+  const result = prepared ? null : savedResult;
   const [search, setSearch] = useState(""),
     [kind, setKind] = useState("all"),
     [selected, setSelected] = useState<any>(null);
@@ -209,27 +214,44 @@ function App() {
     : Boolean(text.trim());
   const check = (reveal = false) =>
     run(async () => {
-      setResult(
-        await api("/study/check", "POST", {
-          token: question.token,
-          answer: reveal
-            ? { reveal: true }
-            : question.card.mode === "locate"
-              ? question.card.trace ? {path:trace} : { point }
-              : { text },
-        }),
-      );
+      const checked = await api("/study/check", "POST", {
+        token: question.token, previewShuffle: reviewShuffle,
+        ...(question.card.geometry && {questionGeometryVersion:question.card.version}),
+        answer: reveal ? {reveal:true} : question.card.mode === "locate"
+          ? question.card.trace ? {path:trace} : {point} : {text},
+      });
+      if (checked.reuseQuestionGeometry) checked.place.geometry = question.card.geometry;
+      setResult(checked);
     });
   const rate = (rating: number) =>
     run(async () => {
-      const saved = await api("/study/rate", "POST", { token: question.token, rating, nextShuffle: reviewShuffle });
-      if (saved.next && saved.stats) {
-        showQuestion(saved.next);
-        setStats(saved.stats);
-      } else {
-        // An older server can still be serving an open browser tab during rollout.
-        await next();
-        setStats(await api("/stats"));
+      const preview = result.prepared;
+      setSavingRating(rating);
+      if (preview) { setPrepared(preview); setText(""); setTrace([]); setPoint(null); }
+      try {
+        const saved = await api("/study/rate", "POST", {
+          token: question.token, rating, nextShuffle: reviewShuffle, preparedToken:preview?.token,
+        });
+        if (saved.next && saved.stats) {
+          if (preview && preview.token === saved.next.token) {
+            if (saved.next.reusePreparedGeometry) saved.next.card.geometry = preview.card.geometry;
+            setQuestion(saved.next);
+            setResult(null);
+          } else {
+            showQuestion(saved.next);
+            if (preview) setNotice("The study queue changed. Showing the current question.");
+          }
+          setStats(saved.stats);
+        } else {
+          await next();
+          setStats(await api("/stats"));
+        }
+      } catch (e) {
+        setText(text); setTrace(trace); setPoint(point);
+        throw e;
+      } finally {
+        setPrepared(null);
+        setSavingRating(0);
       }
     });
   useEffect(() => {
@@ -417,7 +439,7 @@ function App() {
                 />}
                 <aside className="study-panel">
                   <div className="study-status">
-                    <span>{stats.today} reviewed today</span>
+                    <span role="status">{savingRating ? "Saving rating…" : `${stats.today} reviewed today`}</span>
                     <div className="counts">
                       <span>
                         <i className="dot new" />
@@ -669,7 +691,7 @@ function App() {
                               {["Again", "Hard", "Good", "Easy"].map(
                                 (label, i) => (
                                   <button
-                                    className={"rate rate-" + i}
+                                    className={"rate rate-" + i + (savingRating === i + 1 ? " saving" : "")}
                                     disabled={busy}
                                     key={label}
                                     onClick={() => rate(i + 1)}
@@ -704,6 +726,7 @@ function App() {
                         )}
                         <button
                           className="text-button"
+                          disabled={busy}
                           onClick={() => {
                             setQuestion(null);
                             setResult(null);

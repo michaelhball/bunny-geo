@@ -223,6 +223,9 @@ async function api(req, res, url, owner = false, store = localStore, readBody = 
     const saved = input.nextShuffle === undefined
       ? store.review(input.token, input.rating)
       : store.advance(input.token, input.rating, input.nextShuffle);
+    if (saved.next?.card?.geometry && saved.next.token === input.preparedToken) {
+      saved.next = {...saved.next, card:{...saved.next.card, geometry:undefined}, reusePreparedGeometry:true};
+    }
     return json(res, saved.card ? { ...saved, card: cardResponse(saved.card) } : saved);
   }
   if (p === "/api/study/log" && m === "GET")

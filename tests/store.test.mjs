@@ -56,6 +56,38 @@ function answer(s, rating = 3) {
   return { q, result: s.review(q.token, rating) };
 }
 
+test("a prepared ordinary question is read-only and matches the live scheduler for all four grades", () => {
+  for (const grade of [1,2,3,4]) {
+    const {store:s} = setup();
+    try {
+      s.setSettings({modes:["identify"]});
+      const q = s.question({shuffle:"session"});
+      const checked = s.check(q.token,{reveal:true},{previewShuffle:"session",questionGeometryVersion:q.card.version});
+      assert.equal(checked.reuseQuestionGeometry,true);
+      assert.equal(checked.place.geometry,undefined);
+      assert.ok(checked.prepared.card.geometry);
+      assert.equal(s.stats().reviews,0);
+      assert.equal(s.studyLog({}).total,1);
+      assert.throws(()=>s.check(checked.prepared.token,{reveal:true}),/expired/);
+      const saved = s.advance(q.token,grade,"session");
+      assert.deepEqual(saved.next.card,checked.prepared.card);
+      assert.equal(saved.next.token,checked.prepared.token);
+      assert.equal(s.stats().reviews,1);
+    } finally {s.db.close();}
+  }
+});
+test("a paused preview is replaced and a lone learning card waits for its real grade", () => {
+  const {store:s} = setup(2);
+  try {
+    s.setSettings({modes:["identify"]});
+    const q=s.question(), preview=s.check(q.token,{reveal:true},{previewShuffle:"session"}).prepared;
+    s.updateCard(preview.card.id,{suspended:true});
+    const next=s.advance(q.token,1,"session").next;
+    assert.notEqual(next.token,preview.token);
+    assert.equal(next.card.id,q.card.id);
+    assert.equal(s.check(next.token,{reveal:true},{previewShuffle:"session"}).prepared,undefined);
+  } finally {s.db.close();}
+});
 test("learning steps, next-day reviews, and daily new limits persist in the queue", () => {
   const { store: s, advance, setTime } = setup(2);
   s.setSettings({ newPerDay: 1, modes: ["locate"] });
