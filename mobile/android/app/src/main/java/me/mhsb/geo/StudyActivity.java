@@ -54,6 +54,7 @@ public final class StudyActivity extends Activity {
     private long previewShownAt;
     private JSONArray pins = new JSONArray();
     private String tab = "study", draft = "", query = "", browseKind = "", selectedPlace = "";
+    private String requestedTab;
     private List<PhoneStore.PlaceName> placeNames;
     private ArrayAdapter<PhoneStore.PlaceName> placeResults;
     private JSONObject browsePlace;
@@ -117,7 +118,7 @@ public final class StudyActivity extends Activity {
         rule.setBackgroundColor(LINE);
         page.addView(rule, -1, dp(1));
         for (String dest : new String[]{"study", "browse", "games", "stats", "settings"}) {
-            Button nav = button(tabs, dest, () -> switchTo(dest));
+            Button nav = immediateButton(tabs, dest, () -> requestTab(dest));
             nav.setLayoutParams(new LinearLayout.LayoutParams(0, -1, 1));
             nav.setPadding(0, 0, 0, 0);
             nav.setBackground(new RippleDrawable(ColorStateList.valueOf(0x20315f4b), null, new ColorDrawable(PAPER)));
@@ -234,6 +235,7 @@ public final class StudyActivity extends Activity {
         super.onStop();
     }
     private void syncWhenReady() {
+        openRequestedTab();
         if (!ready || !started || busy || !syncRequested) return;
         syncRequested = false;
         if (PhoneStore.hosted() && !db.hasFreshCredential()) {
@@ -291,6 +293,9 @@ public final class StudyActivity extends Activity {
         return v;
     }
     Button button(LinearLayout parent, String name, Runnable click) {
+        return immediateButton(parent, name, () -> { if (!busy) click.run(); });
+    }
+    private Button immediateButton(LinearLayout parent, String name, Runnable click) {
         Button v = new Button(this, null, android.R.attr.borderlessButtonStyle);
         v.setText(name);
         v.setAllCaps(false);
@@ -303,10 +308,7 @@ public final class StudyActivity extends Activity {
         v.setLetterSpacing(0);
         v.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         styleButton(v,PAPER,LINE,INK);
-        v.setOnClickListener(w -> {
-            if (!busy)
-                click.run();
-        });
+        v.setOnClickListener(w -> click.run());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(parent.getOrientation()==LinearLayout.VERTICAL ? -1 : -2,-2);
         if (parent.getOrientation()==LinearLayout.VERTICAL) lp.topMargin=dp(6);
         else lp.setMarginStart(dp(4));
@@ -453,7 +455,16 @@ public final class StudyActivity extends Activity {
             ((InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE))
                 .hideSoftInputFromWindow(v.getWindowToken(), 0);
     }
-    private void switchTo(String dest) {
+    private void requestTab(String dest) {
+        requestedTab = dest;
+        queuedCheck = null;
+        if (busy && !tab.equals(dest)) message("Opening " + dest + "…");
+        openRequestedTab();
+    }
+    private void openRequestedTab() {
+        if (requestedTab == null || busy || !ready || !started) return;
+        String dest = requestedTab;
+        requestedTab = null;
         if (tab.equals(dest) && (dest.equals("study") || dest.equals("browse"))) return;
         rememberDraft();
         keyboardOff();
@@ -539,6 +550,7 @@ public final class StudyActivity extends Activity {
             busy = signingIn = false;
             updateAccount();
             message(returningAccount ? "Sign in to sync with the private server." : error);
+            openRequestedTab();
         }));
     }
     private void syncStudy() {
@@ -767,7 +779,7 @@ public final class StudyActivity extends Activity {
                 check.setEnabled(pins.length() >= (trace ? 2 : 1));
             };
             if (trace)
-                button(panel, "Clear trace", () -> {
+                immediateButton(panel, "Clear trace", () -> {
                     if (queuedCheck != null || (busy && preview == null)) return;
                     pins = new JSONArray();
                     map.setPins(pins);
@@ -786,13 +798,13 @@ public final class StudyActivity extends Activity {
                 return true;
             });
         }
-        check = button(panel, "Check answer", () -> check(false));
+        check = immediateButton(panel, "Check answer", () -> check(false));
         primary(check);
         if (locating)
             check.setEnabled(pins.length() >= (trace ? 2 : 1));
         LinearLayout actions = row();
         panel.addView(actions);
-        button(actions, "Show answer", () -> check(true));
+        immediateButton(actions, "Show answer", () -> check(true));
         button(actions, "End session", this::end);
     }
     private String formatInterval(JSONObject i) {
