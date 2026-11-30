@@ -91,6 +91,7 @@ final class AtlasView extends View {
     void release() { if (reliefTiles!=null) reliefTiles.close(); if (tiles!=null) tiles.close(); }
     double[] viewport() { return new double[]{lon,-south,getWidth()/scale()}; }
     private float lon = 0, south = -10, zoom = 1;
+    private float scaleBeforeResize;
     private int tone = GREEN;
     private JSONArray center, pins = new JSONArray();
     private final RectF visible = new RectF();
@@ -167,6 +168,16 @@ final class AtlasView extends View {
     }
     private float scale() {
         return Math.max(.01f, Math.min(getWidth() / 360f, getHeight() / 180f)) * zoom;
+    }
+    void preserveDetailOnResize() {
+        // Keep the overview fitted. For a zoomed map, reveal more area at the same detail.
+        scaleBeforeResize = zoom > 1 ? scale() : 0;
+    }
+    @Override protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
+        super.onSizeChanged(width, height, oldWidth, oldHeight);
+        if (scaleBeforeResize > 0 && width > 0 && height > 0)
+            zoom = limit(scaleBeforeResize / Math.min(width / 360f, height / 180f), 1, 2048);
+        scaleBeforeResize = 0;
     }
     void zoomAt(float factor, float x, float y) {
         float before = scale();

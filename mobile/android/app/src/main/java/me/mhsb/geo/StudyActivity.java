@@ -39,6 +39,10 @@ public final class StudyActivity extends Activity {
     private PhoneStore db;
     private LinearLayout page, header, identity, tabs, body, side;
     private FrameLayout mapPane;
+    private View headerRule;
+    private Button sidebarToggle;
+    private boolean sidebarHidden;
+    private android.window.OnBackInvokedCallback mapOnlyBack;
     private boolean wide;
     private ListView browseList;
     LinearLayout panel;
@@ -83,6 +87,7 @@ public final class StudyActivity extends Activity {
             draft = saved.getString("draft", "");
             tab = saved.getString("tab", "study");
             query = saved.getString("query", "");
+            sidebarHidden = saved.getBoolean("sidebarHidden");
             try {
                 pins = new JSONArray(saved.getString("pins", "[]"));
             } catch (JSONException ignored) {
@@ -117,9 +122,9 @@ public final class StudyActivity extends Activity {
         tabs = row();
         header.addView(tabs);
         page.addView(header);
-        View rule = new View(this);
-        rule.setBackgroundColor(LINE);
-        page.addView(rule, -1, dp(1));
+        headerRule = new View(this);
+        headerRule.setBackgroundColor(LINE);
+        page.addView(headerRule, -1, dp(1));
         for (String dest : new String[]{"study", "browse", "games", "stats", "settings"}) {
             Button nav = immediateButton(tabs, dest, () -> requestTab(dest));
             nav.setLayoutParams(new LinearLayout.LayoutParams(0, -1, 1));
@@ -193,11 +198,27 @@ public final class StudyActivity extends Activity {
         mapPane.setLayoutParams(wide ? new LinearLayout.LayoutParams(0, -1, 1)
             : new LinearLayout.LayoutParams(-1, 0, 1));
         boolean mapped = mapPane.getVisibility() == View.VISIBLE;
-        int sideWidth = Math.min(dp(344), dp(config.screenWidthDp * .42f));
+        boolean mapOnly = wide && mapped && sidebarHidden;
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            if (mapOnly && mapOnlyBack == null) {
+                mapOnlyBack = this::toggleSidebar;
+                getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, mapOnlyBack);
+            } else if (!mapOnly && mapOnlyBack != null) {
+                getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(mapOnlyBack);
+                mapOnlyBack = null;
+            }
+        }
+        header.setVisibility(mapOnly ? View.GONE : View.VISIBLE);
+        headerRule.setVisibility(header.getVisibility());
+        side.setVisibility(mapOnly ? View.GONE : View.VISIBLE);
+        sidebarToggle.setVisibility(wide && mapped ? View.VISIBLE : View.GONE);
+        sidebarToggle.setText(mapOnly ? "Show sidebar" : "Hide sidebar");
+        int sideWidth = Math.min(dp(256), dp(config.screenWidthDp * .38f));
         side.setLayoutParams(new LinearLayout.LayoutParams(wide && mapped ? sideWidth : -1,
             !wide && mapped ? -2 : -1));
         side.setBackgroundColor(mapped ? PAPER : BACK);
-        int gutter = mapped ? dp(16) : Math.max(dp(16), dp((config.screenWidthDp - 680) / 2f));
+        int gutter = mapped ? dp(wide ? 10 : 16) : Math.max(dp(16), dp((config.screenWidthDp - 680) / 2f));
         panel.setPadding(gutter, dp(12), gutter, dp(12));
         scroll.setLayoutParams(new LinearLayout.LayoutParams(-1, tab.equals("browse") ? -2 : -1));
     }
@@ -222,6 +243,24 @@ public final class StudyActivity extends Activity {
         FrameLayout.LayoutParams pos = new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.START);
         pos.setMargins(dp(10),dp(10),dp(10),0);
         mapPane.addView(controls,pos);
+
+        LinearLayout corner = row();
+        sidebarToggle = immediateButton(corner, "Hide sidebar", this::toggleSidebar);
+        FrameLayout.LayoutParams togglePos = new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.END);
+        togglePos.setMargins(dp(10),dp(10),dp(10),0);
+        mapPane.addView(corner,togglePos);
+    }
+    private void toggleSidebar() {
+        map.preserveDetailOnResize();
+        keyboardOff();
+        sidebarHidden = !sidebarHidden;
+        adaptLayout();
+    }
+    // API 24–32 deliver Back here. Newer releases use the scoped callback in adaptLayout.
+    @android.annotation.SuppressLint("GestureBackNavigation")
+    @Override public void onBackPressed() {
+        if (wide && sidebarHidden && mapPane.getVisibility() == View.VISIBLE) toggleSidebar();
+        else super.onBackPressed();
     }
 
     @Override
@@ -252,6 +291,7 @@ public final class StudyActivity extends Activity {
         rememberDraft();
         state.putString("draft", draft);
         state.putString("tab", tab);
+        state.putBoolean("sidebarHidden", sidebarHidden);
         state.putString("pins", pins.toString());
         state.putString("query", query);
     }
@@ -468,6 +508,7 @@ public final class StudyActivity extends Activity {
         String dest = requestedTab;
         requestedTab = null;
         if (tab.equals(dest) && (dest.equals("study") || dest.equals("browse"))) return;
+        if (!tab.equals(dest)) sidebarHidden = false;
         rememberDraft();
         keyboardOff();
         queuedCheck = null;
@@ -1023,7 +1064,7 @@ public final class StudyActivity extends Activity {
         });
         LinearLayout filters=row();
         panel.addView(filters);
-        button(filters,browseKind.isEmpty()?"All types":browseKind,()->{
+        Button typeFilter=button(filters,browseKind.isEmpty()?"All types":browseKind,()->{
             TreeSet<String> types = new TreeSet<>();
             if (placeNames != null) for (var place : placeNames) types.add(place.kind());
             List<String> kinds = new ArrayList<>(types);
@@ -1032,8 +1073,11 @@ public final class StudyActivity extends Activity {
                 browseKind=i==0?"":kinds.get(i); selectedPlace=""; browsePlace=null; browse();
             }).show();
         });
+        typeFilter.setLayoutParams(weight());
+        typeFilter.setSingleLine();
+        typeFilter.setEllipsize(android.text.TextUtils.TruncateAt.END);
         Button terrain=button(filters,"Terrain",()->{});
-        Button surface=button(filters,"3D terrain",this::regionalTerrain);
+        Button surface=button(panel,"3D terrain",this::regionalTerrain);
         surface.setVisibility(relief?View.VISIBLE:View.GONE);
         terrain.setText(relief?"Hide terrain":"Terrain");
         terrain.setOnClickListener(v->{ if(!busy) {
