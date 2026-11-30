@@ -1145,11 +1145,11 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     upcoming,
     check,
     review,
-    advance(token, rating, shuffle) {
+    advance(token, rating, shuffle, offline = false) {
       if (typeof shuffle !== "string" || shuffle.length > 128) throw Error("Invalid shuffle key.");
       const saved = recordRating(token, rating);
       const queued = queue(shuffle);
-      return {...saved, ...(!saved.practice && {counts:queued.counts}), next: question({shuffle}, queued, token), stats: stats(queued)};
+      return {...saved, ...(!saved.practice && {counts:queued.counts}), next: question({shuffle, offline}, queued, token), stats: stats(queued)};
     },
     undo,
     stats,

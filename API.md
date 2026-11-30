@@ -68,6 +68,8 @@ node scripts/geo.mjs POST /api/study/check '{"token":"TOKEN","answer":{"point":[
 node scripts/geo.mjs POST /api/study/rate '{"token":"TOKEN","rating":3}'
 ```
 
+On `POST /api/study/rate`, send `nextShuffle` and `offline: true` together to receive the next scheduled question, its offline map solution when applicable, and statistics in the rating response.
+
 During a question, `POST /api/study/upcoming` with its `token` and the session `shuffle` returns up to four potential prompts in order. This read-only operation creates no study attempts. Send the first buffered token as `preparedToken` on check. A matching `preparedToken` in the reply confirms the cached candidate for display while saving the rating. Short learning repeats and exhausted queues can produce an empty buffer.
 
 Web clients may request a read-only `prepared` prompt by sending `previewShuffle` on check. Its token becomes usable only if the rating commits and returns it as `next.token`. Keep the prior result until confirmation. Discard a preview if the confirmed question differs. A client with the current question geometry may supply `questionGeometryVersion` on check, or `preparedToken` on rate for the prepared geometry. Reattach the cached geometry when the response sets `reuseQuestionGeometry` or `next.reusePreparedGeometry`, respectively.

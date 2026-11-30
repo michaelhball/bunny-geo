@@ -94,6 +94,18 @@ final class PhoneStore extends SQLiteOpenHelper {
     void clearSession() {
         getWritableDatabase().delete("state", "id='session'", null);
     }
+    void saveAdvance(JSONObject next, JSONObject stats) throws IOException {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransactionNonExclusive();
+        try {
+            if (next.optJSONObject("card") == null) clearSession();
+            else save("session", next);
+            save("stats", stats);
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
     private HttpURLConnection connect(String route, String method, JSONObject body) throws IOException {
         HttpURLConnection c =
             (HttpURLConnection) new URL(BuildConfig.API_URL + route).openConnection();

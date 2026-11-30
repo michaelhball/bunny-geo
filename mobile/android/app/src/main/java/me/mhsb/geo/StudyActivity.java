@@ -534,11 +534,13 @@ public final class StudyActivity extends Activity {
         boolean pending = session.has("pendingCheck") || session.has("rating");
         work(() -> {
             if (session.has("rating")) uploadRating();
-            else if (session.has("pendingCheck")) uploadAnswer();
-            downloadStats();
+            else {
+                if (session.has("pendingCheck")) uploadAnswer();
+                downloadStats();
+            }
         }, () -> {
             if (tab.equals("study")) {
-                if (pending || !session.has("card")) renderStudy(false);
+                if (pending || !session.has("card")) renderStudy(pending && !session.has("result"));
             } else if (!tab.equals("browse")) {
                 openTab();
             }
@@ -844,22 +846,26 @@ public final class StudyActivity extends Activity {
     }
     private void rate(int grade) {
         work(() -> {
-            JSONObject pending = new JSONObject(session.toString()).put("rating", grade);
+            JSONObject pending = new JSONObject(session.toString()).put("rating", grade).put("nextShuffle", shuffle);
             db.save("session", pending);
             ui(() -> session = pending);
         }, this::sendRating);
     }
     private void sendRating() {
-        renderStudy(false);
         message("Syncing rating…");
-        work(this::uploadRating, this::next);
+        work(this::uploadRating, () -> { if (tab.equals("study")) renderStudy(true); });
     }
     private void uploadRating() throws Exception {
-        if (session.has("pendingCheck")) uploadAnswer();
-        db.api("study/rate", obj("token", session.getString("token"), "rating", session.getInt("rating")));
-        db.clearSession();
+        JSONObject rated = session;
+        if (rated.has("pendingCheck")) uploadAnswer();
+        JSONObject saved = db.api("study/rate", obj("token", rated.getString("token"),
+            "rating", rated.getInt("rating"), "nextShuffle", rated.optString("nextShuffle", shuffle), "offline", true));
+        JSONObject next = saved.getJSONObject("next"), totals = saved.getJSONObject("stats");
+        if (next.optJSONObject("card") != null) next.put("receivedAt", System.currentTimeMillis());
+        db.saveAdvance(next, totals);
         ui(() -> {
-            session = new JSONObject();
+            session = next;
+            stats = totals;
             pins = new JSONArray();
             draft = "";
         });

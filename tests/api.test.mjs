@@ -243,6 +243,11 @@ test(
     const firstAdvance = (await call("/study/rate", "POST", advance)).body;
     const retryAdvance = (await call("/study/rate", "POST", advance)).body;
     assert.ok(firstAdvance.next.token);
+    assert.equal(firstAdvance.next.offlinePlace, undefined);
+    const mobileAdvance = (await call("/study/rate", "POST", {...advance, offline:true})).body;
+    assert.equal(mobileAdvance.next.token, firstAdvance.next.token);
+    assert.ok(mobileAdvance.next.offlinePlace.geometry);
+    assert.ok(mobileAdvance.next.offlinePlace.name);
     assert.equal(firstAdvance.next.token, retryAdvance.next.token);
     assert.equal(firstAdvance.stats.reviews, 1);
     assert.deepEqual(firstAdvance.next.counts, firstAdvance.stats.counts);

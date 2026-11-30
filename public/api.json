@@ -733,6 +733,7 @@
                     "type": "string"
                   },
                   "preparedToken": {"type":"string","description":"When the prepared prompt matches, reuse its geometry."},
+                  "offline": {"type":"boolean","description":"Include the saved map solution for the next identify or locate question."},
                   "nextShuffle": {
                     "type": "string",
                     "maxLength": 128,

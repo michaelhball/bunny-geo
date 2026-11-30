@@ -237,7 +237,7 @@ async function api(req, res, url, owner = false, store = localStore, readBody = 
   if (p === "/api/study/rate" && m === "POST") {
     const saved = input.nextShuffle === undefined
       ? store.review(input.token, input.rating)
-      : store.advance(input.token, input.rating, input.nextShuffle);
+      : store.advance(input.token, input.rating, input.nextShuffle, input.offline);
     if (saved.next?.card?.geometry && saved.next.token === input.preparedToken) {
       saved.next = {...saved.next, card:{...saved.next.card, geometry:undefined}, reusePreparedGeometry:true};
     }
