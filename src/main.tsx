@@ -128,6 +128,7 @@ function navigate(tab: string) {
 function App() {
   const tab = useSyncExternalStore(subscribeNavigation, currentTab);
   const section = tab === "continents" ? "games" : tab;
+  const [storage, setStorage] = useState<"local" | "cloud" | null>(null);
   const [stats, setStats] = useState<any>(null),
     [settings, setSettings] = useState<any>(null),
     [regions, setRegions] = useState<string[]>([]),
@@ -151,6 +152,7 @@ function App() {
   const lock = useRef(false);
   async function refresh() {
     const overview = await api("/study/overview");
+    setStorage(overview.storage);
     setStats(overview.stats);
     setSettings(overview.settings);
     setRegions(overview.regions);
@@ -439,10 +441,10 @@ function App() {
             </button>
           ))}
         </nav>
-        <div className="local">
+        {storage && <div className="local" title={storage === "cloud" ? "Reviews sync with your signed-in phone." : "Reviews are saved on this computer."}>
           <i />
-          Local only
-        </div>
+          {storage === "cloud" ? "Cloud sync" : "Local only"}
+        </div>}
       </header>
       {error && (
         <div className="banner error" role="alert">

@@ -148,7 +148,7 @@ async function api(req, res, url, owner = false, store = localStore, readBody = 
     });
   if (p === "/api/study/overview" && m === "GET") {
     const regions = new Set(store.places().filter(p => !p.archived && !["population","vocabulary"].includes(p.kind)).map(p => p.region));
-    return json(res, {stats:store.stats(), settings:store.settings(), regions:[...regions].sort()});
+    return json(res, {storage:cloud ? "cloud" : "local", stats:store.stats(), settings:store.settings(), regions:[...regions].sort()});
   }
   if (p === "/api/browse" && m === "GET") {
     const places = store.places().filter(p => !p.archived && !["population","vocabulary"].includes(p.kind))

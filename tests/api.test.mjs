@@ -96,6 +96,7 @@ test(
     await call("/places/unicode-test", "DELETE", {});
     const places = (await call("/places")).body;
     const overview = (await call("/study/overview")).body;
+    assert.equal(overview.storage, "local");
     assert.deepEqual(overview.stats, (await call("/stats")).body);
     assert.deepEqual(overview.settings, (await call("/settings")).body);
     assert.deepEqual(overview.regions, [...new Set(places.map(p => p.region))].sort());
