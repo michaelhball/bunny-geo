@@ -50,6 +50,8 @@ public final class StudyActivity extends Activity {
     private EditText entry;
     private Button check, account;
     private JSONObject session = new JSONObject(), stats = new JSONObject();
+    private JSONObject preview, queuedCheck;
+    private long previewShownAt;
     private JSONArray pins = new JSONArray();
     private String tab = "study", draft = "", query = "", browseKind = "", selectedPlace = "";
     private List<PhoneStore.PlaceName> placeNames;
@@ -409,8 +411,13 @@ public final class StudyActivity extends Activity {
                 ui(() -> {
                     busy = false;
                     updateAccount();
+                    if (preview != null) {
+                        preview = queuedCheck = null;
+                        pins = session.optJSONArray("pins");
+                        if (pins == null) pins = new JSONArray();
+                        draft = "";
+                    } else if (tab.equals("study")) rememberDraft();
                     if (tab.equals("study")) {
-                        rememberDraft();
                         renderStudy(false);
                     }
                     message(e instanceof java.net.ConnectException
@@ -446,6 +453,7 @@ public final class StudyActivity extends Activity {
         if (tab.equals(dest) && (dest.equals("study") || dest.equals("browse"))) return;
         rememberDraft();
         keyboardOff();
+        queuedCheck = null;
         tab = dest;
         message("");
         openTab();
@@ -596,7 +604,8 @@ public final class StudyActivity extends Activity {
     }
     private void renderStudy(boolean frame) {
         resetPanel();
-        JSONObject card = session.optJSONObject("card"), result = session.optJSONObject("result");
+        JSONObject visible = preview == null ? session : preview;
+        JSONObject card = visible.optJSONObject("card"), result = visible.optJSONObject("result");
         if (card == null) {
             setMapVisible(true);
             geometry(null, null, AtlasView.GREEN);
@@ -637,7 +646,7 @@ public final class StudyActivity extends Activity {
         if (frame)
             map.frame(card.optJSONArray("center"), card.optJSONArray("mapBounds"));
         map.setPins(pins);
-        if (session.has("rating")) {
+        if (visible.has("rating")) {
             panel.addView(label("Rating saved on this phone", 20, true));
             button(panel, "Sync rating", this::sendRating);
             button(panel, "Discard unsynced rating",
@@ -649,10 +658,10 @@ public final class StudyActivity extends Activity {
                         .show());
             return;
         }
-        if (session.has("pendingCheck") && result == null) {
+        if (visible.has("pendingCheck") && result == null) {
             panel.addView(label("Answer saved on this phone", 20, true));
             button(panel, "Sync answer", this::syncAnswer);
-            if (session.has("offlinePlace"))
+            if (visible.has("offlinePlace"))
                 button(panel, "Show saved solution", this::showOfflineSolution);
             button(panel, "End session", () -> new AlertDialog.Builder(this)
                 .setMessage("Discard this unsynced answer?").setNegativeButton("Keep answer", null)
@@ -746,8 +755,7 @@ public final class StudyActivity extends Activity {
             panel.addView(label(
                 trace ? "Tap points along the feature." : "Tap the map to place your pin.", 15, false));
             map.onTap = (x, y) -> {
-                if (busy)
-                    return;
+                if ((busy && preview == null) || queuedCheck != null) return;
                 if (!trace)
                     pins = new JSONArray();
                 pins.put(new JSONArray(java.util.Arrays.asList(x, y)));
@@ -756,6 +764,7 @@ public final class StudyActivity extends Activity {
             };
             if (trace)
                 button(panel, "Clear trace", () -> {
+                    if (queuedCheck != null || (busy && preview == null)) return;
                     pins = new JSONArray();
                     map.setPins(pins);
                     check.setEnabled(false);
@@ -768,7 +777,7 @@ public final class StudyActivity extends Activity {
             entry.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
             panel.addView(entry);
             entry.setOnEditorActionListener((v, action, e) -> {
-                if (!busy)
+                if (!busy || preview != null)
                     check(entry.getText().toString().trim().isEmpty());
                 return true;
             });
@@ -797,9 +806,11 @@ public final class StudyActivity extends Activity {
         });
     }
     private void check(boolean reveal) {
+        if ((busy && preview == null) || queuedCheck != null) return;
+        JSONObject visible = preview == null ? session : preview;
         rememberDraft();
         keyboardOff();
-        JSONObject card = session.optJSONObject("card");
+        JSONObject card = visible.optJSONObject("card");
         JSONObject answer;
         if (reveal)
             answer = obj("reveal", true);
@@ -812,15 +823,33 @@ public final class StudyActivity extends Activity {
             }
             answer = obj("text", draft);
         }
-        long elapsed = Math.max(0L, System.currentTimeMillis() - session.optLong("receivedAt", System.currentTimeMillis()));
+        long now = System.currentTimeMillis();
+        long received = preview == null ? visible.optLong("receivedAt", now) : previewShownAt;
+        JSONObject request = obj("token", visible.optString("token"), "answer", answer,
+            "elapsedMs", Math.max(0L, now-received), "checkId", UUID.randomUUID().toString(),
+            "previewShuffle", shuffle);
+        if (preview != null) {
+            queuedCheck = request;
+            if (entry != null) entry.setEnabled(false);
+            if (check != null) check.setEnabled(false);
+            message("Answer queued…");
+        } else saveCheck(request);
+    }
+    private void saveCheck(JSONObject request) {
         work(() -> {
-            JSONObject request = obj("token", session.getString("token"), "answer", answer,
-                "checkId", UUID.randomUUID().toString());
-            if (session.has("receivedAt")) request.put("elapsedMs", elapsed);
-            JSONObject pending = new JSONObject(session.toString()).put("pendingCheck", request).put("pins", pins);
+            JSONObject pending = copySession().put("pendingCheck", request).put("pins", pins);
             db.save("session", pending);
             ui(() -> session = pending);
         }, this::syncAnswer);
+    }
+    // Session transitions replace top-level fields. The map geometry is immutable.
+    private JSONObject copySession() throws JSONException {
+        JSONObject copy = new JSONObject();
+        for (var keys = session.keys(); keys.hasNext();) {
+            String key = keys.next();
+            copy.put(key, session.get(key));
+        }
+        return copy;
     }
     private void showOfflineSolution() {
         work(() -> {
@@ -828,14 +857,14 @@ public final class StudyActivity extends Activity {
             String feedback = answer.has("text") ? "Your answer was " + answer.getString("text") + ". " : "";
             JSONObject result = obj("selfGrade", true, "place", session.getJSONObject("offlinePlace"),
                 "message", feedback + "Rate your recall. Your answer will be checked when you sync.");
-            JSONObject revealed = new JSONObject(session.toString()).put("result", result);
+            JSONObject revealed = copySession().put("result", result);
             db.save("session", revealed);
             ui(() -> session = revealed);
         }, () -> renderStudy(false));
     }
     private void uploadAnswer() throws Exception {
         JSONObject result = db.api("study/check", session.getJSONObject("pendingCheck"));
-        JSONObject checked = new JSONObject(session.toString()).put("result", result);
+        JSONObject checked = copySession().put("result", result);
         checked.remove("pendingCheck");
         db.save("session", checked);
         ui(() -> session = checked);
@@ -846,14 +875,30 @@ public final class StudyActivity extends Activity {
     }
     private void rate(int grade) {
         work(() -> {
-            JSONObject pending = new JSONObject(session.toString()).put("rating", grade).put("nextShuffle", shuffle);
+            JSONObject pending = copySession().put("rating", grade).put("nextShuffle", shuffle);
             db.save("session", pending);
             ui(() -> session = pending);
         }, this::sendRating);
     }
     private void sendRating() {
+        if (busy) return;
+        JSONObject result = session.optJSONObject("result");
+        preview = result == null || !tab.equals("study") ? null : result.optJSONObject("prepared");
+        if (preview != null) {
+            draft = "";
+            pins = new JSONArray();
+            previewShownAt = System.currentTimeMillis();
+            renderStudy(true);
+        }
         message("Syncing rating…");
-        work(this::uploadRating, () -> { if (tab.equals("study")) renderStudy(true); });
+        work(this::uploadRating, () -> {
+            boolean matched = preview != null && preview.optString("token").equals(session.optString("token"));
+            JSONObject early = queuedCheck;
+            preview = queuedCheck = null;
+            if (!tab.equals("study")) return;
+            if (!matched) renderStudy(true);
+            else if (early != null) saveCheck(early);
+        });
     }
     private void uploadRating() throws Exception {
         JSONObject rated = session;
@@ -861,13 +906,16 @@ public final class StudyActivity extends Activity {
         JSONObject saved = db.api("study/rate", obj("token", rated.getString("token"),
             "rating", rated.getInt("rating"), "nextShuffle", rated.optString("nextShuffle", shuffle), "offline", true));
         JSONObject next = saved.getJSONObject("next"), totals = saved.getJSONObject("stats");
-        if (next.optJSONObject("card") != null) next.put("receivedAt", System.currentTimeMillis());
+        boolean matched = preview != null && preview.optString("token").equals(next.optString("token"));
+        if (next.optJSONObject("card") != null) next.put("receivedAt", matched ? previewShownAt : System.currentTimeMillis());
         db.saveAdvance(next, totals);
         ui(() -> {
             session = next;
             stats = totals;
-            pins = new JSONArray();
-            draft = "";
+            if (!matched) {
+                pins = new JSONArray();
+                draft = "";
+            }
         });
     }
     private void downloadPlaces(boolean force) {
