@@ -109,7 +109,10 @@ public final class StudyActivity extends Activity {
         TextView brand = label("bunny geo", 20, true);
         brand.setPadding(dp(9), 0, dp(8), 0);
         identity.addView(brand, weight());
-        if (PhoneStore.hosted()) account = button(identity, "Sign in", this::signIn);
+        if (PhoneStore.hosted()) {
+            account = button(identity, "Sign in", this::signIn);
+            account.setVisibility(View.GONE);
+        }
         header.addView(identity);
         tabs = row();
         header.addView(tabs);
@@ -168,7 +171,6 @@ public final class StudyActivity extends Activity {
             },
             () -> {
                 ready = true;
-                updateAccount();
                 if (tab.equals("study")) renderStudy(true);
                 else if (tab.equals("browse")) openTab();
                 else retry(tab, this::openTab);
@@ -519,24 +521,20 @@ public final class StudyActivity extends Activity {
         }
     }
     private void updateAccount() {
-        if (account == null) return;
-        boolean signedIn = db.hasFreshCredential();
-        account.setText(signedIn ? "Signed in" : "Sign in");
-        account.setEnabled(!signedIn);
-        if (signedIn) {
-            account.setTextColor(GREEN);
-            account.setBackground(surface(PAPER, Color.TRANSPARENT, 0));
-        } else styleButton(account, PAPER, LINE, GREEN);
+        if (account != null)
+            account.setVisibility(signingIn || db.hasFreshCredential() ? View.GONE : View.VISIBLE);
     }
     private void signIn() {
         signIn(false);
     }
     private void signIn(boolean returningAccount) {
         if (BuildConfig.WEB_CLIENT_ID.isEmpty()) {
+            updateAccount();
             message("This build still needs its Google sign-in client ID.");
             return;
         }
         busy = signingIn = true;
+        updateAccount();
         GoogleSignIn.start(this, io, returningAccount, token -> {
             db.credentials.save(token);
             ui(() -> {
