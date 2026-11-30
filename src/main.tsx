@@ -240,6 +240,7 @@ function App() {
   async function next() {
     const q = await api("/study/next", "POST", { shuffle: reviewShuffle });
     showQuestion(q);
+    navigate("study");
   }
   function showQuestion(q: any) {
     setQuestion(q);
@@ -247,7 +248,6 @@ function App() {
     setPoint(null);
     setTrace([]);
     setText("");
-    navigate("study");
   }
   // Key each prompt by its predecessor. Candidates have no study attempt until a
   // rating is confirmed, and every check revalidates the head before displaying it.
@@ -274,8 +274,11 @@ function App() {
   const hasAnswer = question?.card?.mode === "locate"
     ? question.card.trace ? trace.length >= 2 : Boolean(point)
     : Boolean(text.trim());
-  const check = (reveal = false) =>
-    run(async () => {
+  const [heldAnswer, setHeldAnswer] = useState<{token:string; send:()=>Promise<void>} | null>(null);
+  const checkLocked = !!heldAnswer || (busy && !prepared);
+  function check(reveal = false) {
+    if (checkLocked) return;
+    const send = async () => {
       const cached = upcoming.current.get(question.token);
       const checked = await api("/study/check", "POST", {
         token: question.token, previewShuffle: reviewShuffle, preparedToken:cached?.token,
@@ -286,7 +289,15 @@ function App() {
       if (cached && checked.preparedToken === cached.token) checked.prepared = cached;
       if (checked.reuseQuestionGeometry) checked.place.geometry = question.card.geometry;
       setResult(checked);
-    });
+    };
+    if (prepared) setHeldAnswer(current => current ?? {token:question.token, send});
+    else run(send);
+  }
+  useEffect(() => {
+    if (!heldAnswer || (busy && tab === "study")) return;
+    setHeldAnswer(null);
+    if (question?.token === heldAnswer.token && !result && tab === "study") run(heldAnswer.send);
+  }, [heldAnswer,busy,question?.token,result,tab]);
   const rate = (rating: number) =>
     run(async () => {
       const preview = result.prepared;
@@ -326,7 +337,7 @@ function App() {
       if (
         (e.target as HTMLElement).matches("input,textarea,select") ||
         tab !== "study" ||
-        busy ||
+        checkLocked ||
         !question?.card
       )
         return;
@@ -340,7 +351,7 @@ function App() {
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [tab, busy, question, result, point, text, trace, hasAnswer]);
+  }, [tab, busy, checkLocked, question, result, point, text, trace, hasAnswer]);
   const openPlace = (id: string) =>
     run(async () => {
       setSelected(await api("/places/" + id));
@@ -478,7 +489,7 @@ function App() {
                     : question.card.mode === "define" ? <strong>{question.card.name}</strong>
                     : question.card.mode === "flag" && !result ? <div className="flag-choices">
                       {question.card.choices.map((choice:any, index:number) => <button key={choice.id}
-                        aria-label={`Flag ${index+1}`} aria-pressed={text===choice.id} onClick={() => setText(choice.id)}>
+                        aria-label={`Flag ${index+1}`} aria-pressed={text===choice.id} disabled={checkLocked} onClick={() => setText(choice.id)}>
                         <img src={choice.flag} alt="" /></button>)}
                     </div> : question.card.flag || result?.facts?.flag && question.card.mode === "flag"
                       ? <img className="flag-prompt" src={question.card.flag || result.facts.flag} alt="Flag" />
@@ -490,7 +501,7 @@ function App() {
                   center={center}
                   point={point}
                   active={
-                    !!question?.card &&
+                    !!question?.card && !checkLocked &&
                     !result &&
                     question.card.mode === "locate"
                   }
@@ -506,7 +517,7 @@ function App() {
                 />}
                 <aside className="study-panel">
                   <div className="study-status">
-                    <span role="status">{savingRating ? "Saving rating…" : `${stats.today} reviewed today`}</span>
+                    <span role="status">{heldAnswer ? "Answer queued…" : savingRating ? "Saving rating…" : `${stats.today} reviewed today`}</span>
                     <div className="counts">
                       <span>
                         <i className="dot new" />
@@ -639,7 +650,7 @@ function App() {
                             </p>}
                             {question.card.mode === "define" && <div className="definition-options">
                               {question.card.definitions.map((definition:string) => <label key={definition}>
-                                <input type="radio" name="definition" checked={text===definition} onChange={()=>setText(definition)} />
+                                <input type="radio" disabled={checkLocked} name="definition" checked={text===definition} onChange={()=>setText(definition)} />
                                 {definition}
                               </label>)}
                             </div>}
@@ -655,6 +666,7 @@ function App() {
                                 </label>
                                 <input
                                   id="answer"
+                                  readOnly={checkLocked}
                                   autoFocus={window.matchMedia("(hover: hover) and (pointer: fine)").matches}
                                   autoComplete="off"
                                   placeholder={answerLabel}
@@ -663,7 +675,7 @@ function App() {
                                 />
                               </form>
                             )}
-                            {question.card.trace && <button disabled={!trace.length} onClick={() => setTrace(t => t.slice(0,-1))}>Undo point ({trace.length})</button>}
+                            {question.card.trace && <button disabled={checkLocked || !trace.length} onClick={() => setTrace(t => t.slice(0,-1))}>Undo point ({trace.length})</button>}
                             {question.card.mode === "locate" && !question.card.trace && (
                               <div
                                 className={
@@ -683,14 +695,14 @@ function App() {
                             )}
                             <button
                               className="primary full"
-                              disabled={busy || !hasAnswer}
+                              disabled={checkLocked || !hasAnswer}
                               onClick={() => check()}
                             >
                               Check answer {hasAnswer && <span className="shortcut">↵</span>}
                             </button>
                             <button
                               className="text-button reveal"
-                              disabled={busy}
+                              disabled={checkLocked}
                               onClick={() => check(true)}
                             >
                               I don’t know · show answer {!hasAnswer && <span aria-hidden="true">↵</span>}
