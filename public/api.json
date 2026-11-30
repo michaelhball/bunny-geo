@@ -74,6 +74,7 @@
         }
       }
     },
+    "/api/study/upcoming": {"post":{"summary":"Prepare up to four unsaved upcoming prompts","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["token","shuffle"],"properties":{"token":{"type":"string"},"shuffle":{"type":"string","maxLength":128}}}}}},"responses":{"200":{"description":"Ordered potential prompts, possibly empty"}}}},
     "/api/study/overview": {"get":{"summary":"Study statistics, settings and available regions","responses":{"200":{"description":"Success"}}}},
     "/api/browse": {"get":{"summary":"Browse place summaries and card schedules","responses":{"200":{"description":"Success"}}}},
     "/api/stats": {
@@ -663,6 +664,7 @@
                   "token": {
                     "type": "string"
                   },
+                  "preparedToken": {"type":"string","description":"Send a buffered candidate token to avoid downloading it again when it matches."},
                   "previewShuffle": {"type":"string","maxLength":128,"description":"Return a read-only prepared prompt when the ordinary queue has another eligible card."},
                   "questionGeometryVersion": {"type":"integer","description":"Reuse geometry supplied with this question version when the place is unchanged."},
                   "checkId": {"type":"string","pattern":"^[a-zA-Z0-9-]{1,64}$","description":"Reuse this ID and identical answer to retry this check before rating."},

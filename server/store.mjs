@@ -465,11 +465,11 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
       }
     }
   }
-  function definitionChoices(p) {
+  function definitionChoices(p, token) {
     const entries = places().filter(term => term.kind === "vocabulary" && !term.archived && term.info !== p.info);
     function shuffle(values) {
       for (let i = values.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
+        const j = createHash("sha256").update(token + ":" + i).digest().readUInt32LE(0) % (i + 1);
         [values[i], values[j]] = [values[j], values[i]];
       }
       return values;
@@ -498,7 +498,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
         c.version,
         c.id,
       );
-  function queue(shuffle = "", finishing) {
+  function queue(shuffle = "", finishing = []) {
     const now = clock(),
       s = settings(),
       day = studyDay(now),
@@ -508,8 +508,10 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
           "SELECT card_id,place_id,is_new,json_extract(before_card,'$.state') AS previous_state FROM reviews WHERE day=? AND undone=0 ORDER BY rowid",
         )
         .all(day).filter(r => cardDeck(r.card_id.split(":").at(-1)) === s.activeDeck);
-    if (finishing && cardDeck(finishing.mode) === s.activeDeck) {
-      today.push({place_id:finishing.place_id, card_id:finishing.id, is_new:finishing.state === 0, previous_state:finishing.state});
+    const skipped = new Set(finishing.map(card => card.id));
+    for (const card of finishing) {
+      if (cardDeck(card.mode) === s.activeDeck)
+        today.push({place_id:card.place_id, card_id:card.id, is_new:card.state === 0, previous_state:card.state});
     }
     const seenPlaces = new Set(today.map((r) => r.place_id)),
       seenCards = new Set(today.map((r) => r.card_id));
@@ -522,7 +524,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     const ps = new Map(places().map((p) => [p.id, p]));
     const allCards = db.prepare("SELECT id,place_id,mode,due,state,suspended FROM cards").all();
     const pool = allCards.filter(c =>
-      c.id !== finishing?.id && !c.suspended && s.modes.includes(c.mode) && cardDeck(c.mode) === s.activeDeck &&
+      !skipped.has(c.id) && !c.suspended && s.modes.includes(c.mode) && cardDeck(c.mode) === s.activeDeck &&
       enabledPlace(ps.get(c.place_id), s)
     );
     const eligible = s.burySiblings
@@ -661,7 +663,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
         name: ["locate", "capital", "flag", "define", "population"].includes(card.mode) ? p.name : null,
         ...(card.mode === "population" && {country:p.region, year:p.population.year, area:p.population.area}),
         ...(card.mode === "term" && {definition:p.info}),
-        ...(card.mode === "define" && {definitions:definitionChoices(p)}),
+        ...(card.mode === "define" && {definitions:definitionChoices(p, token)}),
         ...(card.mode === "fromCapital" && { capital: facts[p.id].capital, hint: facts[p.id].capital_hint }),
         ...(card.mode === "fromFlag" && { flag: facts[p.id].flag }),
         ...(card.mode === "flag" && { choices: flagChoices(p.id, token) }),
@@ -717,7 +719,26 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     }
     return result;
   }
-  function check(token, answer, {checkId, elapsedMs, previewShuffle, questionGeometryVersion} = {}) {
+  function prepareUpcoming(token, card, shuffle, limit) {
+    if (typeof shuffle !== "string" || shuffle.length > 128) throw Error("Invalid preview shuffle.");
+    const prompts = [], finishing = [card];
+    while (prompts.length < limit) {
+      const queued = queue(shuffle, finishing), next = queued.next;
+      // The order of early repeats depends on grades and time spent answering.
+      if (!next || ([1,3].includes(next.state) && next.due > +clock())) break;
+      const prompt = question({shuffle}, queued, token, true);
+      prompts.push({token:prompt.token, card:prompt.card});
+      finishing.push(next);
+      token = prompt.token;
+    }
+    return prompts;
+  }
+  function upcoming(token, shuffle) {
+    const attempt = loadAttempt(token);
+    if (!attempt || attempt.practice || attempt.saved) return [];
+    return prepareUpcoming(token, attempt.card, shuffle, 4);
+  }
+  function check(token, answer, {checkId, elapsedMs, previewShuffle, preparedToken, questionGeometryVersion} = {}) {
     if (previewShuffle !== undefined && (typeof previewShuffle !== "string" || previewShuffle.length > 128))
       throw Error("Invalid preview shuffle.");
     const a = loadAttempt(token);
@@ -741,22 +762,13 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     // Earlier collections appended these facts to notes on both correct and missed answers.
     const answerPlace = legacyFact?.text && p.info.endsWith(legacyFact.text)
       ? { ...p, info: p.info.slice(0, -legacyFact.text.length).trimEnd() } : p;
-    let prepared;
-    if (!a.practice && previewShuffle !== undefined) {
-      const queued = queue(previewShuffle, a.card);
-      // The current card can compete for an early repeat with a grade-dependent due time.
-      // Only offer another new or already-due card. Reselect against live state at commit.
-      if (queued.next && queued.next.mode !== "define" &&
-          (queued.next.state === 0 || queued.next.state === 2 || queued.next.due <= +now)) {
-        const {token:nextToken, card} = question({shuffle:previewShuffle}, queued, token, true);
-        prepared = {token:nextToken, card};
-      }
-    }
+    const prepared = !a.practice && previewShuffle !== undefined
+      ? prepareUpcoming(token, a.card, previewShuffle, 1)[0] : null;
     const reuseGeometry = questionGeometryVersion === a.card.version && ["identify","outline"].includes(a.card.mode)
       && getCard(a.card.id).version === a.card.version;
     return {
       ...a.result,
-      ...(prepared && {prepared}),
+      ...(prepared && (prepared.token === preparedToken ? {preparedToken} : {prepared})),
       ...(reuseGeometry && {reuseQuestionGeometry:true}),
       ...(Object.hasOwn(optionalModes, a.card.mode) && { facts: facts[p.id] }),
       place: reuseGeometry ? {...answerPlace, geometry:undefined} : answerPlace,
@@ -1130,6 +1142,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     getCard,
     queue,
     question,
+    upcoming,
     check,
     review,
     advance(token, rating, shuffle) {

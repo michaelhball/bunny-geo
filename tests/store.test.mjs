@@ -76,6 +76,26 @@ test("a prepared ordinary question is read-only and matches the live scheduler f
     } finally {s.db.close();}
   }
 });
+test("the four-prompt buffer is read-only and follows mixed grades without duplicating questions", () => {
+  const {store:s} = setup();
+  try {
+    s.setSettings({modes:["identify"]});
+    let q=s.question({shuffle:"session"});
+    const batch=s.upcoming(q.token,"session");
+    assert.equal(batch.length,4);
+    assert.equal(new Set(batch.map(p=>p.card.id)).size,4);
+    assert.equal(s.studyLog({}).total,1);
+    for (const [i,prepared] of batch.entries()) {
+      const checked=s.check(q.token,{reveal:true},{previewShuffle:"session",preparedToken:prepared.token});
+      assert.equal(checked.preparedToken,prepared.token);
+      assert.equal(checked.prepared,undefined);
+      q=s.advance(q.token,i+1,"session").next;
+      assert.deepEqual(q.card,prepared.card);
+    }
+    assert.equal(s.stats().reviews,4);
+    assert.equal(s.studyLog({}).total,5);
+  } finally {s.db.close();}
+});
 test("a paused preview is replaced and a lone learning card waits for its real grade", () => {
   const {store:s} = setup(2);
   try {

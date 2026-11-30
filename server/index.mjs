@@ -1,4 +1,5 @@
 import http from "node:http";
+import {createGzip} from "node:zlib";
 import {
   readFileSync,
   existsSync,
@@ -51,13 +52,25 @@ const vite = process.argv.includes("--dev")
       await import("vite")
     ).createServer({ root, server: { middlewareMode: true }, appType: "spa" })
   : null;
+const acceptsGzip = req => (req?.headers["accept-encoding"] || "").split(",").some(entry => {
+  const [encoding, quality] = entry.trim().toLowerCase().split(/\s*;\s*q=/);
+  return encoding === "gzip" && (quality === undefined || Number(quality) > 0);
+});
 const json = (res, data, status = 200) => {
   if (res.capture) { res.reply = {data,status}; return; }
+  const body = JSON.stringify(data);
+  const compress = body.length >= 8192 && acceptsGzip(res.req) &&
+    /^\/api\/(study\/(upcoming|check|rate|next)|browse|places|cards|continent-game)([/?]|$)/.test(res.req.url);
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
+    ...(compress && {"Content-Encoding":"gzip", "Vary":"Accept-Encoding"}),
   });
-  res.end(JSON.stringify(data));
+  if (compress) {
+    const encoder = createGzip({level:1});
+    encoder.on("error", () => res.destroy()).pipe(res);
+    encoder.end(body);
+  } else res.end(body);
 };
 const cardResponse = (card) => ({
   ...card,
@@ -215,6 +228,8 @@ async function api(req, res, url, owner = false, store = localStore, readBody = 
       next: q.next ? { id: q.next.id, mode: q.next.mode } : null,
     });
   }
+  if (p === "/api/study/upcoming" && m === "POST")
+    return json(res, store.upcoming(input.token,input.shuffle));
   if (p === "/api/study/next" && m === "POST")
     return json(res, store.question(input));
   if (p === "/api/study/check" && m === "POST")
@@ -333,11 +348,7 @@ const server = http.createServer({ headersTimeout: 15000, requestTimeout: 60000 
     const versionedWorld = isWorld && worldVersion && url.searchParams.get("v") === worldVersion;
     const asset = file.startsWith(path.join(root, "dist/assets") + path.sep);
     const compressible = isWorld || (asset && /\.(js|css|svg)$/.test(file));
-    const acceptsGzip = (req.headers["accept-encoding"] || "").split(",").some(entry => {
-      const [encoding, quality] = entry.trim().toLowerCase().split(/\s*;\s*q=/);
-      return encoding === "gzip" && (quality === undefined || Number(quality) > 0);
-    });
-    const gzipped = compressible && acceptsGzip && existsSync(file + ".gz");
+    const gzipped = compressible && acceptsGzip(req) && existsSync(file + ".gz");
     const representation = gzipped ? file + ".gz" : file;
     const stat = statSync(representation);
     const etag = isWorld && worldVersion ? `W/"world-${worldVersion}"` : `W/"${stat.size}-${stat.mtimeMs}"`;

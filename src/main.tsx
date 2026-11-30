@@ -22,6 +22,7 @@ import "./style.css";
 async function api(route: string, method = "GET", data?: any) {
   const r = await fetch("/api" + route, {
     method,
+    ...(route === "/study/upcoming" && {priority:"low" as const}),
     ...(route === "/study/rate" && {keepalive:true}),
     headers: { "Content-Type": "application/json" },
     ...(data === undefined ? {} : { body: JSON.stringify(data) }),
@@ -208,18 +209,41 @@ function App() {
     setText("");
     navigate("study");
   }
+  // Key each prompt by its predecessor. Candidates have no study attempt until a
+  // rating is confirmed, and every check revalidates the head before displaying it.
+  const upcoming = useRef(new Map<string,any>());
+  useEffect(() => {
+    const token = savedQuestion?.token;
+    if (tab !== "study" || !token) return;
+    const buffer = upcoming.current;
+    const first = buffer.get(token), second = first && buffer.get(first.token);
+    if (second && buffer.has(second.token)) return;
+    let active = true;
+    api("/study/upcoming", "POST", {token,shuffle:reviewShuffle}).then(prompts => {
+      if (!active) return;
+      let previous = token;
+      for (const prompt of prompts) {
+        buffer.set(previous, prompt);
+        previous = prompt.token;
+      }
+      while (buffer.size > 12) buffer.delete(buffer.keys().next().value!);
+    }).catch(() => { /* The ordinary check and rating requests also supply the next card. */ });
+    return () => { active = false; };
+  }, [tab, savedQuestion?.token]);
   const start = () => run(() => next());
   const hasAnswer = question?.card?.mode === "locate"
     ? question.card.trace ? trace.length >= 2 : Boolean(point)
     : Boolean(text.trim());
   const check = (reveal = false) =>
     run(async () => {
+      const cached = upcoming.current.get(question.token);
       const checked = await api("/study/check", "POST", {
-        token: question.token, previewShuffle: reviewShuffle,
+        token: question.token, previewShuffle: reviewShuffle, preparedToken:cached?.token,
         ...(question.card.geometry && {questionGeometryVersion:question.card.version}),
         answer: reveal ? {reveal:true} : question.card.mode === "locate"
           ? question.card.trace ? {path:trace} : {point} : {text},
       });
+      if (cached && checked.preparedToken === cached.token) checked.prepared = cached;
       if (checked.reuseQuestionGeometry) checked.place.geometry = question.card.geometry;
       setResult(checked);
     });

@@ -100,6 +100,10 @@ test(
     assert.deepEqual(overview.settings, (await call("/settings")).body);
     assert.deepEqual(overview.regions, [...new Set(places.map(p => p.region))].sort());
     const browse = (await call("/browse")).body;
+    const compressed = await fetch(base + "/api/browse", {headers:{"Accept-Encoding":"gzip"}});
+    assert.equal(compressed.headers.get("content-encoding"),"gzip");
+    assert.equal(compressed.headers.get("cache-control"),"no-store");
+    assert.deepEqual(await compressed.json(),browse);
     assert.deepEqual(browse.places.map(p => p.id), places.map(p => p.id));
     assert.deepEqual(browse.cards, (await call("/cards")).body.map(({id,place_id,mode,suspended,state,due,dueDay}) =>
       ({id,place_id,mode,suspended,state,due,dueDay})));
@@ -219,6 +223,9 @@ test(
     );
     const q = (await call("/study/next", "POST", {})).body;
     assert.equal(q.card.mode, "locate");
+    const buffer = await call("/study/upcoming", "POST", {token:q.token, shuffle:"session"});
+    assert.equal(buffer.status, 200);
+    assert.deepEqual(buffer.body, [], "the daily limit leaves only a grade-dependent repeat");
     assert.equal(
       (await call("/study/rate", "POST", { token: q.token, rating: 3 })).status,
       400,
