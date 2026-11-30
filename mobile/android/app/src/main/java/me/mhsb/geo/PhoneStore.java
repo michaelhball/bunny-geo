@@ -28,6 +28,20 @@ final class PhoneStore extends SQLiteOpenHelper {
     volatile String googleIdToken;
     static boolean hosted() { return BuildConfig.API_URL.startsWith("https://"); }
 
+    boolean hasFreshCredential() {
+        String token = googleIdToken;
+        if (token == null) return false;
+        // Only a refresh hint. Cloud Run validates the token on each request.
+        try {
+            String claims = token.split("\\.")[1];
+            byte[] json = android.util.Base64.decode(claims, android.util.Base64.URL_SAFE);
+            return new JSONObject(new String(json, StandardCharsets.UTF_8)).getLong("exp")
+                > System.currentTimeMillis() / 1000 + 60;
+        } catch (JSONException | IllegalArgumentException | IndexOutOfBoundsException invalid) {
+            return false;
+        }
+    }
+
     PhoneStore(Context context) {
         super(context, "bunny-geo.db", null, 1);
         setWriteAheadLoggingEnabled(true);
@@ -169,7 +183,7 @@ final class PhoneStore extends SQLiteOpenHelper {
         try (JsonReader in =
                  new JsonReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
             SQLiteDatabase db = getWritableDatabase();
-            db.beginTransaction();
+            db.beginTransactionNonExclusive();
             int count = 0;
             try {
                 db.delete("places", null, null);

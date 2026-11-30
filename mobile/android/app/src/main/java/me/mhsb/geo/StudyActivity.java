@@ -40,7 +40,8 @@ public final class StudyActivity extends Activity {
     private JSONArray pins = new JSONArray();
     private String tab = "study", draft = "", query = "", browseKind = "", selectedPlace = "";
     private boolean relief;
-    private boolean busy;
+    private boolean busy, ready, started, syncRequested, signingIn, downloadingPlaces;
+    private static final ExecutorService catalogIO = Executors.newSingleThreadExecutor();
     private ScrollView scroll;
     // Short prompts give the map the rest of the screen. Long prompts can scroll.
     private final class StudyPanel extends ScrollView {
@@ -128,17 +129,33 @@ public final class StudyActivity extends Activity {
                 });
             },
             () -> {
-                if (!tab.equals("study"))
-                    openTab();
-                else if (session.has("rating"))
-                    sendRating();
-                else if (session.has("pendingCheck") && !session.has("result"))
-                    syncAnswer();
-                else if (session.has("card"))
-                    renderStudy(true);
-                else
-                    refresh();
+                ready = true;
+                if (tab.equals("study")) renderStudy(true);
+                else if (tab.equals("browse")) openTab();
+                else retry(tab, this::openTab);
+                syncWhenReady();
             });
+    }
+    @Override
+    protected void onStart() {
+        super.onStart();
+        started = true;
+        if (!signingIn) syncRequested = true;
+        syncWhenReady();
+    }
+    @Override
+    protected void onStop() {
+        started = false;
+        super.onStop();
+    }
+    private void syncWhenReady() {
+        if (!ready || !started || busy || !syncRequested) return;
+        syncRequested = false;
+        if (PhoneStore.hosted() && !db.hasFreshCredential()) {
+            signIn(true);
+            return;
+        }
+        syncStudy();
     }
     @Override
     protected void onSaveInstanceState(Bundle state) {
@@ -230,16 +247,20 @@ public final class StudyActivity extends Activity {
                     busy = false;
                     message("");
                     done.run();
+                    syncWhenReady();
                 });
             } catch (Exception e) {
                 ui(() -> {
                     busy = false;
-                    if (tab.equals("study"))
+                    if (tab.equals("study")) {
+                        rememberDraft();
                         renderStudy(false);
+                    }
                     message(e instanceof java.net.ConnectException
                                 || e instanceof java.net.SocketTimeoutException
                             ? (PhoneStore.hosted() ? "Offline · reconnect to sync" : "Offline · reconnect USB to sync")
                             : String.valueOf(e.getMessage()));
+                    syncWhenReady();
                 });
             }
         });
@@ -309,20 +330,39 @@ public final class StudyActivity extends Activity {
         }
     }
     private void signIn() {
+        signIn(false);
+    }
+    private void signIn(boolean returningAccount) {
         if (BuildConfig.WEB_CLIENT_ID.isEmpty()) {
             message("This build still needs its Google sign-in client ID.");
             return;
         }
-        busy = true;
-        GoogleSignIn.start(this, io, token -> ui(() -> {
-            busy = false;
+        busy = signingIn = true;
+        GoogleSignIn.start(this, io, returningAccount, token -> ui(() -> {
+            busy = signingIn = false;
             db.googleIdToken = token;
-            if (!tab.equals("study")) openTab();
-            else if (session.has("rating")) sendRating();
-            else if (session.has("pendingCheck") && !session.has("result")) syncAnswer();
-            else if (session.has("card")) renderStudy(true);
-            else refresh();
-        }), error -> ui(() -> { busy = false; message(error); }));
+            syncRequested = true;
+            syncWhenReady();
+        }), error -> ui(() -> {
+            busy = signingIn = false;
+            message(returningAccount ? "Sign in to sync with the private server." : error);
+        }));
+    }
+    private void syncStudy() {
+        message("Syncing…");
+        boolean pending = session.has("pendingCheck") || session.has("rating");
+        work(() -> {
+            if (session.has("rating")) uploadRating();
+            else if (session.has("pendingCheck")) uploadAnswer();
+            downloadStats();
+        }, () -> {
+            if (tab.equals("study")) {
+                if (pending || !session.has("card")) renderStudy(false);
+            } else if (!tab.equals("browse")) {
+                openTab();
+            }
+            downloadPlaces(false);
+        });
     }
     void request(String route, String method, JSONObject body, java.util.function.Consumer<JSONObject> done) {
         JSONObject[] response = new JSONObject[1];
@@ -338,11 +378,12 @@ public final class StudyActivity extends Activity {
     private void refresh() {
         renderStudy(true);
         message("Syncing…");
-        work(() -> {
-            JSONObject response = db.api("stats", null);
-            db.save("stats", response);
-            ui(() -> stats = response);
-        }, () -> renderStudy(false));
+        work(this::downloadStats, () -> renderStudy(false));
+    }
+    private void downloadStats() throws Exception {
+        JSONObject response = db.api("stats", null);
+        db.save("stats", response);
+        ui(() -> stats = response);
     }
     private void next() {
         keyboardOff();
@@ -392,7 +433,7 @@ public final class StudyActivity extends Activity {
             else
                 panel.addView(label("All caught up", 19, true));
             button(panel, "Study deck", () -> settingsScreen.pickDeck(this::refresh));
-            button(panel, "Sync", this::refresh);
+            button(panel, "Sync", () -> { syncRequested = true; syncWhenReady(); });
             return;
         }
         String mode = card.optString("mode");
@@ -610,17 +651,43 @@ public final class StudyActivity extends Activity {
     private void sendRating() {
         renderStudy(false);
         message("Syncing rating…");
-        work(() -> {
-            if (session.has("pendingCheck")) uploadAnswer();
-            db.api("study/rate",
-                obj("token", session.getString("token"), "rating", session.getInt("rating")));
-            db.clearSession();
-            ui(() -> {
-                session = new JSONObject();
-                pins = new JSONArray();
-                draft = "";
-            });
-        }, this::next);
+        work(this::uploadRating, this::next);
+    }
+    private void uploadRating() throws Exception {
+        if (session.has("pendingCheck")) uploadAnswer();
+        db.api("study/rate", obj("token", session.getString("token"), "rating", session.getInt("rating")));
+        db.clearSession();
+        ui(() -> {
+            session = new JSONObject();
+            pins = new JSONArray();
+            draft = "";
+        });
+    }
+    private void downloadPlaces(boolean force) {
+        if (downloadingPlaces) return;
+        downloadingPlaces = true;
+        String token = db.googleIdToken;
+        String day = stats.optString("studyDay");
+        int count = stats.optInt("places", -1);
+        catalogIO.execute(() -> {
+            try (PhoneStore store = new PhoneStore(getApplicationContext())) {
+                store.googleIdToken = token;
+                JSONObject previous = store.state("catalogSync");
+                if (!force && day.equals(previous.optString("day")) && count == previous.optInt("places", -2)) return;
+                store.syncPlaces();
+                store.save("catalogSync", obj("day", day, "places", count));
+                ui(() -> {
+                    if (tab.equals("browse")) {
+                        browse();
+                        message("Places saved on this phone");
+                    }
+                });
+            } catch (Exception e) {
+                ui(() -> { if (tab.equals("browse")) message("Could not download places. Tap Sync places to retry."); });
+            } finally {
+                ui(() -> downloadingPlaces = false);
+            }
+        });
     }
     private void regionalTerrain() {
         double[] view=map.viewport();
@@ -682,10 +749,7 @@ public final class StudyActivity extends Activity {
         button(tools, "Sync places", () -> {
             keyboardOff();
             message("Downloading places…");
-            work(() -> db.syncPlaces(), () -> {
-                browse();
-                message("Places saved on this phone");
-            });
+            downloadPlaces(true);
         });
         LinearLayout filters=row();
         panel.addView(filters);
@@ -744,6 +808,6 @@ public final class StudyActivity extends Activity {
         });
         filter.run();
         if (list.getCount() == 0 && query.isEmpty())
-            message("Tap Sync places to download your catalog.");
+            message(downloadingPlaces ? "Downloading places…" : "Sync places to download your catalog.");
     }
 }
