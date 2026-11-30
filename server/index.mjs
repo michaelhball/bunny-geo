@@ -52,15 +52,21 @@ const vite = process.argv.includes("--dev")
       await import("vite")
     ).createServer({ root, server: { middlewareMode: true }, appType: "spa" })
   : null;
-const acceptsGzip = req => (req?.headers["accept-encoding"] || "").split(",").some(entry => {
-  const [encoding, quality] = entry.trim().toLowerCase().split(/\s*;\s*q=/);
-  return encoding === "gzip" && (quality === undefined || Number(quality) > 0);
-});
+function encodingQuality(req, name) {
+  let wildcard = 0;
+  for (const entry of (req?.headers["accept-encoding"] || "").split(",")) {
+    const [encoding, q] = entry.trim().toLowerCase().split(/\s*;\s*q\s*=\s*/);
+    const quality = q === undefined ? 1 : Number(q);
+    if (encoding === name) return quality;
+    if (encoding === "*") wildcard = quality;
+  }
+  return wildcard;
+}
 const json = (res, data, status = 200) => {
   if (res.capture) { res.reply = {data,status}; return; }
   const body = JSON.stringify(data);
-  const compress = body.length >= 8192 && acceptsGzip(res.req) &&
-    /^\/api\/(study\/(upcoming|check|rate|next)|browse|places|cards|continent-game)([/?]|$)/.test(res.req.url);
+  const compress = body.length >= 8192 && encodingQuality(res.req,"gzip") > 0 &&
+    /^\/api\/(study\/(upcoming|check|rate|next|overview)|stats|analytics|browse|places|cards|continent-game)([/?]|$)/.test(res.req.url);
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
@@ -348,8 +354,15 @@ const server = http.createServer({ headersTimeout: 15000, requestTimeout: 60000 
     const versionedWorld = isWorld && worldVersion && url.searchParams.get("v") === worldVersion;
     const asset = file.startsWith(path.join(root, "dist/assets") + path.sep);
     const compressible = isWorld || (asset && /\.(js|css|svg|json)$/.test(file));
-    const gzipped = compressible && acceptsGzip(req) && existsSync(file + ".gz");
-    const representation = gzipped ? file + ".gz" : file;
+    let representation = file, encoding;
+    if (compressible) {
+      const brotli = encodingQuality(req,"br"), gzip = encodingQuality(req,"gzip");
+      if (brotli > 0 && brotli >= gzip && existsSync(file + ".br")) {
+        representation += ".br"; encoding = "br";
+      } else if (gzip > 0 && existsSync(file + ".gz")) {
+        representation += ".gz"; encoding = "gzip";
+      }
+    }
     const stat = statSync(representation);
     const etag = isWorld && worldVersion ? `W/"world-${worldVersion}"` : `W/"${stat.size}-${stat.mtimeMs}"`;
     res.setHeader("Cache-Control", asset || versionedWorld ? "public,max-age=31536000,immutable" : "no-cache");
@@ -362,7 +375,7 @@ const server = http.createServer({ headersTimeout: 15000, requestTimeout: 60000 
     res.writeHead(200, {
       "Content-Type": mime[path.extname(file)] || "application/octet-stream",
       "Content-Length": stat.size,
-      ...(gzipped && {"Content-Encoding":"gzip"}),
+      ...(encoding && {"Content-Encoding":encoding}),
     });
     if (req.method === "HEAD") res.end();
     else createReadStream(representation).on("error", () => res.destroy()).pipe(res);
