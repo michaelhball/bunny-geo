@@ -26,6 +26,7 @@ import org.json.JSONObject;
 
 final class PhoneStore extends SQLiteOpenHelper {
     volatile String googleIdToken;
+    final SavedSignIn credentials;
     static boolean hosted() { return BuildConfig.API_URL.startsWith("https://"); }
 
     boolean hasFreshCredential() {
@@ -44,6 +45,7 @@ final class PhoneStore extends SQLiteOpenHelper {
 
     PhoneStore(Context context) {
         super(context, "bunny-geo.db", null, 1);
+        credentials = new SavedSignIn(context);
         setWriteAheadLoggingEnabled(true);
     }
     @Override
@@ -122,6 +124,7 @@ final class PhoneStore extends SQLiteOpenHelper {
             int status = c.getResponseCode();
             if (hosted() && (status == 401 || status == 403)) {
                 googleIdToken = null;
+                credentials.clear();
                 throw new IOException("Sign in with the Google account allowed to use bunny geo.");
             }
             if (status != 200) {

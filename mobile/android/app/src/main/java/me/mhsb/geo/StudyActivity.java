@@ -35,7 +35,7 @@ public final class StudyActivity extends Activity {
     private AtlasView map;
     private TextView notice;
     private EditText entry;
-    private Button check;
+    private Button check, account;
     private JSONObject session = new JSONObject(), stats = new JSONObject();
     private JSONArray pins = new JSONArray();
     private String tab = "study", draft = "", query = "", browseKind = "", selectedPlace = "";
@@ -87,7 +87,7 @@ public final class StudyActivity extends Activity {
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(dp(16), 0, dp(8), 0);
         header.addView(label("bunny geo", 20, true), weight());
-        if (PhoneStore.hosted()) button(header, "Sign in", this::signIn);
+        if (PhoneStore.hosted()) account = button(header, "Sign in", this::signIn);
         page.addView(header);
         tabs = row();
         page.addView(tabs);
@@ -118,6 +118,7 @@ public final class StudyActivity extends Activity {
         work(
             ()
                 -> {
+                if (PhoneStore.hosted()) db.googleIdToken = db.credentials.restore();
                 List<AtlasView.Shape> atlas = AtlasView.load(this);
                 JSONObject stored = db.state("session"), totals = db.state("stats");
                 ui(() -> {
@@ -130,6 +131,7 @@ public final class StudyActivity extends Activity {
             },
             () -> {
                 ready = true;
+                updateAccount();
                 if (tab.equals("study")) renderStudy(true);
                 else if (tab.equals("browse")) openTab();
                 else retry(tab, this::openTab);
@@ -252,6 +254,7 @@ public final class StudyActivity extends Activity {
             } catch (Exception e) {
                 ui(() -> {
                     busy = false;
+                    updateAccount();
                     if (tab.equals("study")) {
                         rememberDraft();
                         renderStudy(false);
@@ -329,6 +332,12 @@ public final class StudyActivity extends Activity {
             message("Could not draw this shape.");
         }
     }
+    private void updateAccount() {
+        if (account == null) return;
+        boolean signedIn = db.hasFreshCredential();
+        account.setText(signedIn ? "Signed in" : "Sign in");
+        account.setEnabled(!signedIn);
+    }
     private void signIn() {
         signIn(false);
     }
@@ -338,13 +347,18 @@ public final class StudyActivity extends Activity {
             return;
         }
         busy = signingIn = true;
-        GoogleSignIn.start(this, io, returningAccount, token -> ui(() -> {
+        GoogleSignIn.start(this, io, returningAccount, token -> {
+            db.credentials.save(token);
+            ui(() -> {
+                busy = signingIn = false;
+                db.googleIdToken = token;
+                updateAccount();
+                syncRequested = true;
+                syncWhenReady();
+            });
+        }, error -> ui(() -> {
             busy = signingIn = false;
-            db.googleIdToken = token;
-            syncRequested = true;
-            syncWhenReady();
-        }), error -> ui(() -> {
-            busy = signingIn = false;
+            updateAccount();
             message(returningAccount ? "Sign in to sync with the private server." : error);
         }));
     }

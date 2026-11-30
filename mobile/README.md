@@ -28,6 +28,6 @@ Starting a new question requires the server. If you disconnect mid-card, submit 
 
 ## Internet build
 
-The hosted preview and release variants connect to the private bunny geo Cloud Run URL over HTTPS. They use Android Credential Manager for Google sign-in. The Google ID token stays in memory and is sent only to that fixed endpoint. The USB debug build uses its own package and local database.
+The hosted preview and release variants connect to the private bunny geo Cloud Run URL over HTTPS. They use Android Credential Manager for Google sign-in. The app stores the short-lived Google ID token encrypted with Android Keystore and sends it only to that fixed endpoint. It reuses a valid token after restart and requests a fresh credential from Google when needed. The USB debug build uses its own package and local database.
 
 Build the preview with `mobile/android/gradlew -p mobile/android :app:assembleHosted`. The project includes the public web client ID for bunny geo. To use another registration, override `bunnyGeoWebClientId` in your local Gradle properties. Google also needs the Android OAuth registration for the installed package (`me.mhsb.geo.preview` for the preview) and its signing certificate. The service must accept the web client ID as a Cloud Run custom audience and grant your account invocation access. Google sign-in and live reviews require a configured client and an initialized cloud collection.
