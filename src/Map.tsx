@@ -50,7 +50,19 @@ const shiftCoordinates = (offset: number) => (c: number[]) =>
   L.latLng(c[1], c[0] + offset);
 
 declare const __WORLD_URL__: string;
-let worldPromise: Promise<any> | undefined;
+declare const __OVERVIEW_URL__: string;
+const atlasFiles = new Map<string, Promise<any>>();
+function loadAtlas(url: string) {
+  let pending = atlasFiles.get(url);
+  if (!pending) {
+    pending = fetch(url).then(r => {
+      if (!r.ok) throw Error("Could not load the map. Reload to try again.");
+      return r.json();
+    }).catch(error => { atlasFiles.delete(url); throw error; });
+    atlasFiles.set(url, pending);
+  }
+  return pending;
+}
 export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
   const element = useRef<HTMLDivElement>(null),
     map = useRef<L.Map | null>(null),
@@ -216,98 +228,113 @@ export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
     answer.current = L.layerGroup().addTo(m);
     pin.current = L.layerGroup().addTo(m);
     let mounted = true;
-    worldPromise ??= fetch(__WORLD_URL__)
-      .then((r) => {
-        if (!r.ok) throw Error("Could not load the map. Reload to try again.");
-        return r.json();
-      })
-      .catch((e) => {
-        worldPromise = undefined;
-        throw e;
-      });
-    worldPromise
-      .then((world) => {
-        if (!mounted) return;
-        countryBoundary.current = indexCountryBoundaries(world);
-        const groups: CountryBoundary[] = world.boundaries;
-        const subdivisionBorders = Object.values<number[][][]>(world.subdivisionBorders).flat();
-        const grouped = new Set(groups.flatMap(group => group.members.map(i => world.features[i])));
-        const details: (() => void)[] = [];
-        // Update detail before the renderer projects the next settled view.
-        m.on("zoomend", () => details.forEach((update) => update()));
-        const drawn = new Set<number>();
-        const drawVisibleWorlds = () => {
-          const bounds = m.getBounds().pad(0.10);
-          for (const offset of worldOffsets) {
-            if (drawn.has(offset) || offset + 180 < bounds.getWest() || offset - 180 > bounds.getEast()) continue;
-            drawn.add(offset);
-            drawWorld(offset);
-          }
-        };
-        function drawWorld(offset: number) {
-          L.geoJSON(world, {
-            coordsToLatLng: shiftCoordinates(offset),
-            style: feature => ({
-              stroke: !grouped.has(feature),
-              color: "#8d9a93",
-              weight: 0.65,
-              fillColor: "#faf9f2",
-              fillOpacity: 1,
-            }),
-            onEachFeature: (feature, layer) => {
-              if (layer instanceof L.Polygon)
-                details.push(worldDetail(m, layer, feature, offset));
-              layer.on("mouseover", () => {
-                if (latest.current.explore) {
-                  (layer as L.Path).setStyle({ fillColor: "#dce4d9" });
-                  layer
-                    .bindTooltip(feature.properties.name, {
-                      sticky: true,
-                      className: "map-tooltip",
-                    })
-                    .openTooltip();
-                }
-              });
-              layer.on("mouseout", () => {
-                (layer as L.Path).setStyle({ fillColor: "#faf9f2" });
-                layer.unbindTooltip();
-              });
-            },
-          }).addTo(m);
-          for (const band of world.lakes) {
-            let lakeLayer: L.GeoJSON | undefined;
-            const updateLakes = () => {
-              if (m.getZoom() < band.minZoom) { lakeLayer?.remove(); return; }
-              lakeLayer ??= L.geoJSON(band.geometry, {
-              coordsToLatLng: shiftCoordinates(offset),
-              pane: "lakes", interactive: false,
-              style: { color: "#96abb0", weight: 0.65, fillColor: "#e5eff0", fillOpacity: 1 },
-              });
-              lakeLayer.addTo(m);
-            };
-            details.push(updateLakes);
-            updateLakes();
-          }
-          L.polyline(subdivisionBorders.map(line => line.map(shiftCoordinates(offset))), {
-            pane: "divisions", interactive: false, color: "#78857c",
-            weight: 0.9, opacity: 0.75, dashArray: "3 3",
-          }).addTo(m);
-          for (const boundary of groups) {
-            const project = shiftCoordinates(offset);
-            L.polyline(boundary.outer.map(line => line.map(project)), {
-              interactive: false, color: "#8d9a93", weight: 0.85,
-            }).addTo(m);
-            L.polyline(boundary.inner.map(line => line.map(project)), {
-              pane: "divisions", interactive: false, color: "#718078",
-              weight: 1, opacity: 0.65, dashArray: "3 4",
-            }).addTo(m);
-          }
+    let removeBase: (() => void) | undefined;
+    let full = false, upgrading = false;
+    const showWorld = (world: any, detailed: boolean) => {
+      removeBase?.();
+      const base = L.layerGroup().addTo(m);
+      countryBoundary.current = indexCountryBoundaries(world);
+      const groups: CountryBoundary[] = world.boundaries;
+      const subdivisionBorders = Object.values<number[][][]>(world.subdivisionBorders).flat();
+      const grouped = new Set(groups.flatMap(group => group.members.map(i => world.features[i])));
+      const details: (() => void)[] = [];
+      // Update detail before the renderer projects the next settled view.
+      const updateDetail = () => details.forEach(update => update());
+      m.on("zoomend", updateDetail);
+      const drawn = new Set<number>();
+      const drawVisibleWorlds = () => {
+        const bounds = m.getBounds().pad(0.10);
+        for (const offset of worldOffsets) {
+          if (drawn.has(offset) || offset + 180 < bounds.getWest() || offset - 180 > bounds.getEast()) continue;
+          drawn.add(offset);
+          drawWorld(offset);
         }
-        drawVisibleWorlds();
-        m.on("moveend", drawVisibleWorlds);
-        setReady(true);
-      })
-      .catch((e) => mounted && setError(e.message));
+      };
+      function drawWorld(offset: number) {
+        L.geoJSON(world, {
+          coordsToLatLng: shiftCoordinates(offset),
+          style: feature => ({
+            stroke: !grouped.has(feature),
+            color: "#8d9a93",
+            weight: 0.65,
+            fillColor: "#faf9f2",
+            fillOpacity: 1,
+          }),
+          onEachFeature: (feature, layer) => {
+            if (detailed && layer instanceof L.Polygon)
+              details.push(worldDetail(m, layer, feature, offset));
+            layer.on("mouseover", () => {
+              if (latest.current.explore) {
+                (layer as L.Path).setStyle({ fillColor: "#dce4d9" });
+                layer
+                  .bindTooltip(feature.properties.name, {
+                    sticky: true,
+                    className: "map-tooltip",
+                  })
+                  .openTooltip();
+              }
+            });
+            layer.on("mouseout", () => {
+              (layer as L.Path).setStyle({ fillColor: "#faf9f2" });
+              layer.unbindTooltip();
+            });
+          },
+        }).addTo(base);
+        for (const band of world.lakes) {
+          let lakeLayer: L.GeoJSON | undefined;
+          const updateLakes = () => {
+            if (m.getZoom() < band.minZoom) { if (lakeLayer) base.removeLayer(lakeLayer); return; }
+            lakeLayer ??= L.geoJSON(band.geometry, {
+            coordsToLatLng: shiftCoordinates(offset),
+            pane: "lakes", interactive: false,
+            style: { color: "#96abb0", weight: 0.65, fillColor: "#e5eff0", fillOpacity: 1 },
+            });
+            base.addLayer(lakeLayer);
+          };
+          details.push(updateLakes);
+          updateLakes();
+        }
+        L.polyline(subdivisionBorders.map(line => line.map(shiftCoordinates(offset))), {
+          pane: "divisions", interactive: false, color: "#78857c",
+          weight: 0.9, opacity: 0.75, dashArray: "3 3",
+        }).addTo(base);
+        for (const boundary of groups) {
+          const project = shiftCoordinates(offset);
+          L.polyline(boundary.outer.map(line => line.map(project)), {
+            interactive: false, color: "#8d9a93", weight: 0.85,
+          }).addTo(base);
+          L.polyline(boundary.inner.map(line => line.map(project)), {
+            pane: "divisions", interactive: false, color: "#718078",
+            weight: 1, opacity: 0.65, dashArray: "3 4",
+          }).addTo(base);
+        }
+      }
+      drawVisibleWorlds();
+      m.on("moveend", drawVisibleWorlds);
+      removeBase = () => {
+        m.off("zoomend", updateDetail);
+        m.off("moveend", drawVisibleWorlds);
+        base.remove();
+      };
+      setReady(true);
+    };
+    const loadDetail = () => {
+      if (!removeBase || full || upgrading || m.getZoom() <= 3) return;
+      upgrading = true;
+      loadAtlas(__WORLD_URL__).then(world => {
+        if (mounted) { showWorld(world, true); full = true; setError(""); }
+      }).catch(() => {
+        // Keep the overview interactive. A subsequent zoom retries the download.
+      }).finally(() => { upgrading = false; });
+    };
+    const first = atlasFiles.has(__WORLD_URL__) ? __WORLD_URL__ : __OVERVIEW_URL__;
+    loadAtlas(first).then(world => {
+      if (!mounted) return;
+      full = first === __WORLD_URL__;
+      showWorld(world, full);
+      loadDetail();
+    }).catch(e => mounted && setError(e.message));
+    m.on("zoomend", loadDetail);
     m.on("click", (event: L.LeafletMouseEvent) => {
       if (latest.current.active)
         latest.current.onSelect?.([
@@ -320,6 +347,7 @@ export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
     return () => {
       mounted = false;
       resize.disconnect();
+      removeBase?.();
       removeTrackpadZoom();
       m.remove();
       map.current = null;

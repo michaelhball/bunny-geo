@@ -60,3 +60,20 @@ test("Canadian and Australian card outlines use the permanent atlas borders", as
     }
   }
 });
+
+test("the first atlas tier preserves islands, holes, country matches and visible lake bands", async () => {
+  const {worldOverview} = await import("../src/worldOverview.ts");
+  const overview = worldOverview(world);
+  assert.deepEqual(overview.lakes.map(b => b.minZoom), world.lakes.filter(b => b.minZoom <= 3).map(b => b.minZoom));
+  assert.deepEqual(overview.features.map(f => f.properties), world.features.map(f => f.properties));
+  for (const [i, feature] of overview.features.entries()) {
+    const original = world.features[i].geometry.coordinates;
+    assert.deepEqual(feature.geometry.coordinates.map(p => p.length), original.map(p => p.length));
+    for (const polygon of feature.geometry.coordinates) for (const ring of polygon) {
+      assert.ok(ring.length >= 4);
+      assert.deepEqual(ring[0], ring.at(-1));
+    }
+  }
+  assert.ok(indexCountryBoundaries(overview)(places.find(p => p.id === "somalia").geometry.coordinates));
+  assert.ok(JSON.stringify(overview).length < JSON.stringify(world).length / 4);
+});
