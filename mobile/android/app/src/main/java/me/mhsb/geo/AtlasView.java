@@ -69,7 +69,7 @@ final class AtlasView extends View {
 
     private AtlasTiles tiles;
     private final List<Shape> target = new ArrayList<>();
-    private static final class Country {
+    static final class Country {
         String id;
         float span;
         double markerX, markerY;
@@ -284,8 +284,8 @@ final class AtlasView extends View {
         zoom = limit(pixelsPerDegree / Math.min(width/360, height/180),1,32);
         invalidate();
     }
-    void setCountries(JSONArray places) throws JSONException {
-        clearGame();
+    static List<Country> prepareCountries(JSONArray places) throws JSONException {
+        List<Country> countries = new ArrayList<>();
         for (int i=0;i<places.length();i++) {
             JSONObject place = places.getJSONObject(i), geo = place.getJSONObject("geometry");
             Country country = new Country();
@@ -306,6 +306,12 @@ final class AtlasView extends View {
             countries.add(country);
         }
         countries.sort((a,b)->Float.compare(b.span,a.span));
+        return countries;
+    }
+    void setCountries(List<Country> shapes) {
+        clearGame();
+        countries.addAll(shapes);
+        invalidate();
     }
     void gameProgress(Set<String> ids,String current) {
         solved=ids; selected=current; invalidate();

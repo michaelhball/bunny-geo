@@ -442,6 +442,10 @@ public final class StudyActivity extends Activity {
         if (entry != null)
             draft = entry.getText().toString();
     }
+    boolean showing(String name) { return tab.equals(name); }
+    JSONObject readRound(String region) throws Exception {
+        return db.api("continent-game?region="+android.net.Uri.encode(region), null);
+    }
     boolean isWorking() { return busy; }
     void keyboardOff() {
         View v = getCurrentFocus();

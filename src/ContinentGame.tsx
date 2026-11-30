@@ -8,8 +8,10 @@ type Progress = {round:string; solved:NamedCountry[]; total:number; complete:boo
 type Game = Progress & {countries:GameCountry[]};
 type Api = (route:string, method?:string, body?:unknown) => Promise<any>;
 
-function Round({region,api,children}: {region:Region;api:Api;children:ReactNode}) {
-  const [game,setGame] = useState<Game | null>(null);
+function Round({region,initial,api,onReload,children}: {
+  region:Region; initial:Game; api:Api; onReload:()=>void; children:ReactNode;
+}) {
+  const [game,setGame] = useState(initial);
   const [selected,setSelected] = useState<string | null>(null);
   const [revealed,setRevealed] = useState<NamedCountry[] | null>(null);
   const [hint,setHint] = useState<NamedCountry | null>(null);
@@ -18,18 +20,11 @@ function Round({region,api,children}: {region:Region;api:Api;children:ReactNode}
   const [error,setError] = useState("");
   const [busy,setBusy] = useState(false);
   const [confirmingRestart,setConfirmingRestart] = useState(false);
-  const [reload,setReload] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const lock = useRef(false);
   const route = "/continent-game/"+region.id;
-  useEffect(() => {
-    let active = true;
-    api(route).then(data => {if (active) {setGame(data);setError("");}})
-      .catch(e => {if (active) setError(e.message);});
-    return () => {active=false;};
-  },[route,api,reload]);
   function pick(id:string, overlaps=false) {
-    if (!game || lock.current || game.solved.some(country=>country.id===id)) return;
+    if (lock.current || game.solved.some(country=>country.id===id)) return;
     if (revealed) {
       setHint(revealed.find(country=>country.id===id) ?? null);
       return;
@@ -39,7 +34,6 @@ function Round({region,api,children}: {region:Region;api:Api;children:ReactNode}
     input.current?.focus({preventScroll:true});
   }
   function findGap() {
-    if (!game) return;
     const found = new Set(game.solved.map(country=>country.id));
     const missing = game.countries.filter(country=>!found.has(country.id));
     const choices = missing.length>1 ? missing.filter(country=>country.id!==selected) : missing;
@@ -49,7 +43,7 @@ function Round({region,api,children}: {region:Region;api:Api;children:ReactNode}
     setHint({id:country.id, name:"Name this place"});
   }
   async function reveal() {
-    if (!game || lock.current) return;
+    if (lock.current) return;
     if (revealed) { setRevealed(null);setHint(null);return; }
     lock.current=true;setBusy(true);setError("");
     try {
@@ -61,7 +55,7 @@ function Round({region,api,children}: {region:Region;api:Api;children:ReactNode}
     finally {lock.current=false;setBusy(false);}
   }
   async function submit(restart=false) {
-    if (!game || lock.current || (!restart && (!selected || !text.trim()))) return;
+    if (lock.current || (!restart && (!selected || !text.trim()))) return;
     lock.current=true;setBusy(true);setError("");
     try {
       const next = await api(route+(restart?"/restart":"/answer"),"POST",restart ? {round:game.round} : {round:game.round,countryId:selected,text});
@@ -82,9 +76,6 @@ function Round({region,api,children}: {region:Region;api:Api;children:ReactNode}
     } catch(e) {setError((e as Error).message);}
     finally {lock.current=false;setBusy(false);}
   }
-  if (!game) return <div className="continent-panel">{children}
-    {error ? <p role="alert">{error} <button onClick={()=>setReload(n=>n+1)}>Retry</button></p> : <p>Loading map…</p>}
-  </div>;
   return <div className="study-layout continent-layout">
     <ContinentMap region={region.id} countries={game.countries} selected={revealed ? hint?.id ?? null : selected} hint={hint} solved={game.solved} onSelect={pick} />
     <aside className="study-panel continent-panel">
@@ -120,7 +111,7 @@ function Round({region,api,children}: {region:Region;api:Api;children:ReactNode}
           {revealed ? "Hide answers" : "Reveal remaining"}
         </button>
       </div>}
-      {error && <p role="alert">{error} <button onClick={()=>{setHint(null);setRevealed(null);setSelected(null);setText("");setReload(n=>n+1);}}>Reload round</button></p>}
+      {error && <p role="alert">{error} <button onClick={()=>{setHint(null);setRevealed(null);setSelected(null);setText("");onReload();}}>Reload round</button></p>}
       {!revealed && game.solved.length>0 && <ul className="continent-list" aria-label="Named places">
         {game.solved.map(country=><li key={country.id}>{country.name}</li>)}
       </ul>}
@@ -129,30 +120,31 @@ function Round({region,api,children}: {region:Region;api:Api;children:ReactNode}
 }
 
 export function ContinentGame({api}: {api:Api}) {
-  const [regions,setRegions] = useState<Region[]>([]);
+  const [loaded,setLoaded] = useState<{region:Region; regions:Region[]; game:Game} | null>(null);
   const [reload,setReload] = useState(0);
   const [region,setRegion] = useState(()=>new URLSearchParams(location.search).get("region") || "americas");
   const [error,setError] = useState("");
   useEffect(() => {
     let active = true;
     setError("");
-    api("/continent-game").then(data=>{if (active) setRegions(data);}).catch(e=>{if (active) setError(e.message);});
+    setLoaded(null);
+    api("/continent-game?region="+encodeURIComponent(region)).then(data=>{if (active) setLoaded(data);}).catch(e=>{if (active) setError(e.message);});
     return ()=>{active=false;};
-  },[api,reload]);
+  },[api,reload,region]);
   useEffect(() => {
     const read = () => setRegion(new URLSearchParams(location.search).get("region") || "americas");
     window.addEventListener("popstate",read);
     return ()=>window.removeEventListener("popstate",read);
   },[]);
-  const chosen = regions.find(r=>r.id===region) ?? regions[0];
+  const chosen = loaded?.region;
   return <main className="study-page">
     <h1 className="sr-only">Countries by continent</h1>
     {error && <p role="alert">{error} <button onClick={()=>setReload(n=>n+1)}>Retry</button></p>}
     {!error && !chosen && <p>Loading regions…</p>}
-    {chosen && <Round key={chosen.id} region={chosen} api={api}>
+    {loaded && chosen && <Round key={chosen.id} initial={loaded.game} region={chosen} api={api} onReload={()=>setReload(n=>n+1)}>
       <label className="continent-region">Region <select value={chosen.id} onChange={e=>{
         history.pushState(null,"","?region="+e.target.value);setRegion(e.target.value);
-      }}>{regions.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
+      }}>{loaded.regions.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
     </Round>}
   </main>;
 }

@@ -9,7 +9,7 @@ import org.json.*;
 final class ContinentScreen {
     private final StudyActivity app;
     private final AtlasView map;
-    private JSONArray regions, countries, remaining;
+    private JSONArray regions, remaining;
     private JSONObject progress;
     private final Map<String,JSONObject> roster=new LinkedHashMap<>();
     private Set<String> solved=new HashSet<>();
@@ -26,19 +26,27 @@ final class ContinentScreen {
 
     ContinentScreen(StudyActivity app,AtlasView map) {this.app=app;this.map=map;}
     void open() {
-        app.retry("Countries by continent",this::open);
-        app.request("continent-game","GET",null,data->{
-            regions=data.optJSONArray("items"); loadRegion();
-        });
+        loadRegion();
     }
     private String route() {return "continent-game/"+region;}
     private void loadRegion() {
         app.retry("Countries by continent",this::loadRegion);
         map.clearGame();
-        app.request(route(),"GET",null,data->{
-            countries=data.optJSONArray("countries");
-            try {map.setCountries(countries);}
-            catch(JSONException e){app.message("Could not draw this region.");return;}
+        String requested = region;
+        record Loaded(JSONObject response, List<AtlasView.Country> shapes) {}
+        Loaded[] loaded = new Loaded[1];
+        app.work(() -> {
+            JSONObject response = app.readRound(requested);
+            JSONArray countries = response.getJSONObject("game").getJSONArray("countries");
+            loaded[0] = new Loaded(response, AtlasView.prepareCountries(countries));
+        }, () -> {
+            if (!app.showing("games")) return;
+            JSONObject response = loaded[0].response();
+            regions = response.optJSONArray("regions");
+            region = response.optJSONObject("region").optString("id");
+            JSONObject data = response.optJSONObject("game");
+            JSONArray countries = data.optJSONArray("countries");
+            map.setCountries(loaded[0].shapes());
             roster.clear();
             for(int i=0;i<countries.length();i++) {
                 JSONObject p=countries.optJSONObject(i); roster.put(p.optString("id"),p);

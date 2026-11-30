@@ -183,7 +183,12 @@ async function api(req, res, url, owner = false, store = localStore, readBody = 
           : { error: "Method not allowed" },
       ["GET", "PATCH"].includes(m) ? 200 : 405,
     );
-  if (p === "/api/continent-game" && m === "GET") return json(res, store.continents.regions());
+  if (p === "/api/continent-game" && m === "GET") {
+    const regions = store.continents.regions();
+    if (!url.searchParams.has("region")) return json(res, regions);
+    const region = regions.find(r => r.id === url.searchParams.get("region")) ?? regions[0];
+    return json(res, {regions, region, game:store.continents.open(region.id)});
+  }
   const game = p.match(/^\/api\/continent-game\/([a-z]+)(?:\/(answer|restart|remaining))?$/);
   if (game) {
     if (m === "GET" && !game[2]) return json(res, store.continents.open(game[1]));

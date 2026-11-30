@@ -116,6 +116,11 @@ test(
     assert.equal(regions.body.length,5);
     const pacific = (await call("/continent-game/pacific")).body;
     assert.ok(pacific.countries.some(p => p.id === "new-zealand"));
+    const opened = (await call("/continent-game?region=pacific")).body;
+    assert.deepEqual(opened.game, pacific);
+    assert.equal(opened.region.id, "pacific");
+    assert.deepEqual(opened.regions, (await call("/continent-game")).body);
+    assert.equal((await call("/continent-game?region=unknown")).body.region.id, "americas");
     const missingBefore = (await call("/continent-game/pacific/remaining")).body;
     assert.equal(missingBefore.remaining.length,pacific.total);
     assert.deepEqual(missingBefore.solved,[]);

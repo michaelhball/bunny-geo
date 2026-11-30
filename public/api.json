@@ -11,7 +11,7 @@
     }
   ],
   "paths": {
-    "/api/continent-game": {"get":{"summary":"List playable continent regions and country counts","responses":{"200":{"description":"Success"}}}},
+    "/api/continent-game": {"get":{"summary":"List playable regions. Supply a region to include its round and geometry.","parameters":[{"in":"query","name":"region","schema":{"type":"string"}}],"responses":{"200":{"description":"Success"}}}},
     "/api/continent-game/{region}": {"get":{"summary":"Get unlabeled country shapes and saved game progress","responses":{"200":{"description":"Success"}},"parameters":[{"in":"path","name":"region","required":true,"schema":{"type":"string","enum":["americas","europe","africa","asia","pacific"]}}]}},
     "/api/continent-game/{region}/remaining": {"get":{"summary":"Get alphabetized remaining country names and progress without changing the round","responses":{"200":{"description":"Success"}},"parameters":[{"in":"path","name":"region","required":true,"schema":{"type":"string","enum":["americas","europe","africa","asia","pacific"]}}]}},
     "/api/continent-game/{region}/answer": {"post":{"summary":"Name the selected country and return updated progress","responses":{"200":{"description":"Success"}},"parameters":[{"in":"path","name":"region","required":true,"schema":{"type":"string","enum":["americas","europe","africa","asia","pacific"]}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["round","countryId","text"],"properties":{"round":{"type":"string"},"countryId":{"type":"string"},"text":{"type":"string"}}}}}}}},
