@@ -53,6 +53,10 @@ test("hosted study survives restart, competing writers and a lost commit acknowl
   try {
     const q=await first.run(s=>s.question());
     const before = headReads;
+    const savedRevision = revision;
+    await first.run(s=>s.upcoming(q.token,"session"),{preview:true});
+    assert.equal(headReads,before,"a warm speculative prompt batch needs no Firestore read");
+    assert.equal(revision,savedRevision,"prefetch must not create an attempt or commit");
     await first.run(s=>s.check(q.token,{text:"Alpha"},{checkId:"first"}),warm);
     assert.equal(headReads,before,"a warm committed check needs no manifest read");
     await second.run(s=>s.check(q.token,{text:"Alpha"},{checkId:"phone"}),warm);

@@ -319,7 +319,7 @@ const server = http.createServer({ headersTimeout: 15000, requestTimeout: 60000 
           const captured = {capture:true};
           await api(req,captured,url,false,store,readBody);
           return captured.reply;
-        }, {conditionalWrite});
+        }, {conditionalWrite, preview:req.method === "POST" && url.pathname === "/api/study/upcoming"});
         return json(res,reply.data,reply.status);
       }
       return await api(req, res, url);

@@ -166,9 +166,12 @@ export function cloudCollection(documents, directory) {
     return (await apply(action)).result;
   }
   return {
-    run(action, {conditionalWrite = false} = {}) {
+    run(action, {conditionalWrite = false, preview = false} = {}) {
       const pending = tail.then(async () => {
         try {
+          // A prompt preview creates no attempt. The following check and rating
+          // independently validate it against the current durable revision.
+          if (preview && store && version) return await action(store);
           if (!conditionalWrite || !store || !version) return await runCurrent(action);
           // A successful manifest precondition confirms the exact version we read.
           // Only a no-op, a stale attempt, or a competing writer needs a separate read.
