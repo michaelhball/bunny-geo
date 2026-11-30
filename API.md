@@ -73,6 +73,8 @@ For a naming question, use `"answer":{"text":"France"}`. To reveal, use `"answer
 | Method | Path | Behavior |
 | --- | --- | --- |
 | GET | `/api/queue` | Current counts, next card ID, next learning time, `studyDay`, `nextDayAt`, server-local `timeZone`, and `reviewLimit` |
+| GET | `/api/study/overview` | Study statistics, settings and available region names in one snapshot |
+| GET | `/api/browse` | Lightweight place index and card status, mode and due date for the browser |
 | GET | `/api/stats` | Counts, daily review history, recall ratings |
 | GET | `/api/analytics` | First-try recall, actual interval buckets, daily activity, difficult cards, classifications, and wrong-answer patterns; optional `from`, `to` (inclusive YYYY-MM-DD study dates) and `cardId`. A `cardId` filter also returns chronological `history` with ratings, first answers, and actual/planned intervals, including legacy reviews with unknown first answers. |
 | GET | `/api/reviews` | Review history, including undone records |

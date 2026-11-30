@@ -74,6 +74,8 @@
         }
       }
     },
+    "/api/study/overview": {"get":{"summary":"Study statistics, settings and available regions","responses":{"200":{"description":"Success"}}}},
+    "/api/browse": {"get":{"summary":"Browse place summaries and card schedules","responses":{"200":{"description":"Success"}}}},
     "/api/stats": {
       "get": {
         "operationId": "statistics",

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Globe2,
@@ -93,6 +93,7 @@ function App() {
   const section = tab === "continents" ? "games" : tab;
   const [stats, setStats] = useState<any>(null),
     [settings, setSettings] = useState<any>(null),
+    [regions, setRegions] = useState<string[]>([]),
     [places, setPlaces] = useState<any[]>([]),
     [cards, setCards] = useState<any[]>([]);
   const [question, setQuestion] = useState<any>(null),
@@ -108,17 +109,27 @@ function App() {
     [selected, setSelected] = useState<any>(null);
   const lock = useRef(false);
   async function refresh() {
-    const [s, c, p, k] = await Promise.all([
-      api("/stats"),
-      api("/settings"),
-      api("/places"),
-      api("/cards"),
-    ]);
-    setStats(s);
-    setSettings(c);
-    setPlaces(p.filter((place:any) => !["vocabulary","population"].includes(place.kind)));
-    setCards(k);
+    const overview = await api("/study/overview");
+    setStats(overview.stats);
+    setSettings(overview.settings);
+    setRegions(overview.regions);
   }
+  const [catalogRevision, setCatalogRevision] = useState(0);
+  const [catalogStatus, setCatalogStatus] = useState("loading");
+  useEffect(() => {
+    if (tab !== "browse") return;
+    let active = true;
+    setCatalogStatus("loading");
+    api("/browse").then(catalog => {
+      if (!active) return;
+      setPlaces(catalog.places);
+      setCards(catalog.cards);
+      setCatalogStatus("ready");
+    }).catch(e => {
+      if (active) { setCatalogStatus("error"); setError(e.message); }
+    });
+    return () => { active = false; };
+  }, [tab, catalogRevision]);
   async function run(fn: () => Promise<void>) {
     if (lock.current) return;
     lock.current = true;
@@ -212,7 +223,6 @@ function App() {
   const rate = (rating: number) =>
     run(async () => {
       const saved = await api("/study/rate", "POST", { token: question.token, rating, nextShuffle: reviewShuffle });
-      setCards(previous => previous.map(card => card.id === saved.card.id ? saved.card : card));
       if (saved.next && saved.stats) {
         showQuestion(saved.next);
         setStats(saved.stats);
@@ -259,10 +269,19 @@ function App() {
     run(async () => {
       for (const c of cards.filter((c) => c.place_id === p.id))
         await api("/cards/" + c.id, "PATCH", { suspended: pause });
+      setCatalogRevision(n => n + 1);
       await refresh();
       setNotice(pause ? "Place paused." : "Place resumed.");
     });
-  const filtered = places
+  const cardsByPlace = useMemo(() => {
+    const byPlace = new Map<string,any[]>();
+    for (const card of cards) {
+      if (!byPlace.has(card.place_id)) byPlace.set(card.place_id, []);
+      byPlace.get(card.place_id)!.push(card);
+    }
+    return byPlace;
+  }, [cards]);
+  const filtered = useMemo(() => places
     .filter(
       (p) =>
         (kind === "all" || p.kind === kind ||
@@ -271,12 +290,12 @@ function App() {
           s.toLowerCase().includes(search.toLowerCase()),
         ),
     )
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => a.name.localeCompare(b.name)), [places, kind, search]);
   const selectedCityCountries: string[] = settings?.cityCountries ?? (settings?.cityCountry ? [settings.cityCountry] : []);
   const enabledDecks = studyDecks.filter(deck => deck.modes.some(mode => settings?.modes.includes(mode)));
   const activeSubject = studyDecks.find(deck => deck.id === settings?.activeDeck);
   const vocabularyDeck = activeSubject?.id === "vocabulary";
-  const placeCardCount = cards.filter(c => c.mode !== "population" && !vocabularyModes.includes(c.mode)).length;
+  const placeCardCount = useMemo(() => cards.filter(c => c.mode !== "population" && !vocabularyModes.includes(c.mode)).length, [cards]);
   const populationQuestion = question?.card?.mode === "population";
   const answerLabel = populationQuestion ? "Population" : question?.card?.mode === "term" ? "Word"
     : question?.card?.mode === "outline" ? "Country name" : question?.card?.mode === "capital" ? "Capital" : "Place name";
@@ -751,13 +770,14 @@ function App() {
                     </select>
                   </div>
                   <div className="list-count">
-                    {filtered.length === places.length
+                    {catalogStatus === "loading" ? "Loading places…" : catalogStatus === "error" ?
+                      <button onClick={() => setCatalogRevision(n => n + 1)}>Retry loading places</button> : filtered.length === places.length
                       ? `${places.length} places · ${placeCardCount} cards`
                       : `${filtered.length} of ${places.length} places`}
                   </div>
                   <div className="list-scroll">
                     {filtered.map((p) => {
-                      const cs = cards.filter((c) => c.place_id === p.id),
+                      const cs = cardsByPlace.get(p.id) ?? [],
                         paused = cs.every((c) => c.suspended);
                       return (
                         <button
@@ -786,7 +806,7 @@ function App() {
                         </button>
                       );
                     })}
-                    {!filtered.length && (
+                    {catalogStatus === "ready" && !filtered.length && (
                       <p className="no-results">No places match this search.</p>
                     )}
                   </div>
@@ -849,7 +869,7 @@ function App() {
                             <div className="detail-actions">
                               <button
                                 className="secondary"
-                                disabled={busy}
+                                disabled={busy || catalogStatus !== "ready"}
                                 onClick={() =>
                                   pausePlace(
                                     selected,
@@ -959,8 +979,7 @@ function App() {
                     <small>Leave empty to study the whole world.</small>
                   </span>
                   <div className="checkbox-stack">
-                    {[...new Set(places.map((p) => p.region))]
-                      .sort()
+                    {regions
                       .map((region) => (
                         <label key={region}>
                           <input

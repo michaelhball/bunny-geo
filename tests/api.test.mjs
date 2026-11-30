@@ -95,6 +95,14 @@ test(
     assert.equal(unicode.name, "Café 日本");
     await call("/places/unicode-test", "DELETE", {});
     const places = (await call("/places")).body;
+    const overview = (await call("/study/overview")).body;
+    assert.deepEqual(overview.stats, (await call("/stats")).body);
+    assert.deepEqual(overview.settings, (await call("/settings")).body);
+    assert.deepEqual(overview.regions, [...new Set(places.map(p => p.region))].sort());
+    const browse = (await call("/browse")).body;
+    assert.deepEqual(browse.places.map(p => p.id), places.map(p => p.id));
+    assert.deepEqual(browse.cards, (await call("/cards")).body.map(({id,place_id,mode,suspended,state,due,dueDay}) =>
+      ({id,place_id,mode,suspended,state,due,dueDay})));
     assert.equal(places.length, 321);
     assert.equal(places[0].geometry, undefined);
     assert.equal((await call("/docs")).body.openapi, "3.1.0");

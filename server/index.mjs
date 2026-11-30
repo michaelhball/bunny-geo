@@ -133,6 +133,17 @@ async function api(req, res, url, owner = false, store = localStore) {
       version: 1,
       ...store.health(),
     });
+  if (p === "/api/study/overview" && m === "GET") {
+    const regions = new Set(store.places().filter(p => !p.archived && !["population","vocabulary"].includes(p.kind)).map(p => p.region));
+    return json(res, {stats:store.stats(), settings:store.settings(), regions:[...regions].sort()});
+  }
+  if (p === "/api/browse" && m === "GET") {
+    const places = store.places().filter(p => !p.archived && !["population","vocabulary"].includes(p.kind))
+      .map(({id,name,kind,region,aliases}) => ({id,name,kind,region,aliases}));
+    const cards = store.db.prepare("SELECT id,place_id,mode,suspended,state,due FROM cards").all()
+      .map(card => cardResponse({...card, suspended:!!card.suspended}));
+    return json(res, {places,cards});
+  }
   if (p === "/api/stats" && m === "GET") return json(res, store.stats());
   if (p === "/api/analytics" && m === "GET")
     return json(
