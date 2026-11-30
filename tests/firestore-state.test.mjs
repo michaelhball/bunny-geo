@@ -9,13 +9,14 @@ import {createStore} from "../server/store.mjs";
 
 test("hosted study survives restart, competing writers and a lost commit acknowledgement", async () => {
   const docs=new Map();
-  let revision=0,loseAck=false;
+  let revision=0,loseAck=false,headReads=0;
+  const warm = {conditionalWrite:true};
   const documents={
-    get:async path=>docs.get(path),
+    get:async path=>{if(path==="bunnyGeoState/live")headReads++;return docs.get(path);},
     async commit(changes) {
       for (const {path,condition} of changes) {
         if (condition?.exists===false && docs.has(path)) throw Error("Already exists");
-        if (condition?.updateTime && docs.get(path)?.updateTime!==condition.updateTime) throw Error("Concurrent change");
+        if (condition?.updateTime && docs.get(path)?.updateTime!==condition.updateTime) throw Object.assign(Error("Concurrent change"),{conflict:true});
       }
       const updateTime=String(++revision);
       const result=changes.map(({path,fields})=>{
@@ -39,11 +40,16 @@ test("hosted study survives restart, competing writers and a lost commit acknowl
   const first=cloudCollection(documents,dir), second=cloudCollection(documents,dir);
   try {
     const q=await first.run(s=>s.question());
-    await second.run(s=>s.check(q.token,{text:"Alpha"},{checkId:"phone"}));
+    const before = headReads;
+    await first.run(s=>s.check(q.token,{text:"Alpha"},{checkId:"first"}),warm);
+    assert.equal(headReads,before,"a warm committed check needs no manifest read");
+    await second.run(s=>s.check(q.token,{text:"Alpha"},{checkId:"phone"}),warm);
+    await first.run(s=>s.check(q.token,{text:"Alpha"},{checkId:"desktop"}),warm);
+    assert.equal(await second.run(s=>s.studyLog({}).items[0].checks.length),3,"a competing write reloads and retries once");
     await first.run(s=>s.stats());
     loseAck=true;
-    await assert.rejects(first.run(s=>s.review(q.token,3)),/Connection lost/);
-    await second.run(s=>s.review(q.token,3));
+    await assert.rejects(first.run(s=>s.review(q.token,3),warm),/Connection lost/);
+    await second.run(s=>s.review(q.token,3),warm);
     assert.equal(await first.run(s=>s.stats().reviews),1);
     let unblock, entered;
     const gate=new Promise(r=>unblock=r), ready=new Promise(r=>entered=r);

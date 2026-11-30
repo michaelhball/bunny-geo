@@ -107,7 +107,7 @@ function ownerApi(res, p, m, input) {
   }
   return json(res, { error: "Unknown owner operation." }, 404);
 }
-async function api(req, res, url, owner = false, store = localStore) {
+async function api(req, res, url, owner = false, store = localStore, readBody = limit => body(req, limit)) {
   const p = url.pathname,
     m = req.method;
   // A fresh Cloud Run instance has an ephemeral filesystem. Keep study closed until
@@ -123,7 +123,7 @@ async function api(req, res, url, owner = false, store = localStore) {
     return json(res, { error: "Use Content-Type: application/json." }, 415);
   const largeInput = p === "/api/restore" || p === "/api/places" || p.startsWith("/api/places/");
   const limit = largeInput ? 40 * 1024 * 1024 : 256 * 1024;
-  const input = ["POST", "PATCH", "PUT"].includes(m) ? await body(req, limit) : {};
+  const input = ["POST", "PATCH", "PUT"].includes(m) ? await readBody(limit) : {};
   if (owner) return ownerApi(res, p, m, input);
   if (p === "/api/lake-review" && m === "GET") return json(res, store.lakeReview());
   if (p === "/api/health" && m === "GET")
@@ -294,11 +294,14 @@ const server = http.createServer({ headersTimeout: 15000, requestTimeout: 60000 
       if (req.headers["sec-fetch-site"] === "cross-site")
         return json(res, { error: "Cross-site API access is disabled." }, 403);
       if (cloud) {
+        let payload;
+        const readBody = limit => payload ??= body(req, limit);
+        const conditionalWrite = req.method === "POST" && ["/api/study/next","/api/study/check","/api/study/rate"].includes(url.pathname);
         const reply = await cloud.run(async store => {
           const captured = {capture:true};
-          await api(req,captured,url,false,store);
+          await api(req,captured,url,false,store,readBody);
           return captured.reply;
-        });
+        }, {conditionalWrite});
         return json(res,reply.data,reply.status);
       }
       return await api(req, res, url);
@@ -350,7 +353,7 @@ const server = http.createServer({ headersTimeout: 15000, requestTimeout: 60000 
     if (req.method === "HEAD") res.end();
     else createReadStream(representation).on("error", () => res.destroy()).pipe(res);
   } catch (e) {
-    json(res, { error: e.message }, [409,413].includes(e.status) ? e.status : 400);
+    json(res, { error: e.message }, [409,413,503].includes(e.status) ? e.status : 400);
   }
 });
 server.on("error", (error) => {

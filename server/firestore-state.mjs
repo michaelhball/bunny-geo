@@ -24,7 +24,9 @@ export function firestoreDocuments(project, token) {
     if (result.status === 404 && !options.method) return null;
     if (!result.ok) {
       const code = (await result.json()).error?.status;
-      throw unavailable("Firestore could not confirm the operation ("+result.status+" "+code+"). Retry.");
+      const error = unavailable("Firestore could not confirm the operation ("+result.status+" "+code+"). Retry.");
+      error.conflict = ["FAILED_PRECONDITION", "ABORTED", "ALREADY_EXISTS"].includes(code);
+      throw error;
     }
     return result.json();
   }
@@ -94,7 +96,7 @@ export function cloudCollection(documents, directory) {
       changed.push({path:live+"/blocks/"+id, fields:{payload:{bytesValue:gzipSync(part).toString("base64")}}});
     }
     for (const [i,old] of blocks.entries()) if (next[i]?.id!==old.id) retired.push({path:live+"/blocks/"+old.id});
-    if (changed.length===0 && !retired.length) return;
+    if (changed.length===0 && !retired.length) return false;
     const manifest = {path:live,fields:{layout:{stringValue:JSON.stringify(next)}},
       condition:version ? {updateTime:version} : {exists:false}};
     // Stage unusually large revisions under unique IDs before the compare-and-swap.
@@ -108,6 +110,7 @@ export function cloudCollection(documents, directory) {
     version = result.at(-1).updateTime;
     blocks = next;
     for (let i=0;i<retired.length;i+=200) await documents.commit(retired.slice(i,i+200));
+    return true;
   }
   async function open() {
     const head = await documents.get(live);
@@ -140,17 +143,42 @@ export function cloudCollection(documents, directory) {
       await save();
     }
   }
+  async function apply(action) {
+    const changes = store.db.prepare("SELECT total_changes() AS n");
+    const before = changes.get().n;
+    const result = await action(store);
+    let committed = false;
+    if (changes.get().n !== before) {
+      try { committed = await save(); }
+      catch (error) { error.persistenceFailure = true; throw error; }
+    }
+    return {result, committed};
+  }
+  async function runCurrent(action) {
+    await open();
+    return (await apply(action)).result;
+  }
   return {
-    run(action) {
-      const pending = tail.then(async()=>{
+    run(action, {conditionalWrite = false} = {}) {
+      const pending = tail.then(async () => {
         try {
-          await open();
-          const changes = store.db.prepare("SELECT total_changes() AS n");
-          const before = changes.get().n;
-          const result = await action(store);
-          if (changes.get().n!==before) await save();
-          return result;
-        } catch(error) {
+          if (!conditionalWrite || !store || !version) return await runCurrent(action);
+          // A successful manifest precondition confirms the exact version we read.
+          // Only a no-op, a stale attempt, or a competing writer needs a separate read.
+          let outcome;
+          try {
+            outcome = await apply(action);
+          } catch (error) {
+            // An uncertain commit must be surfaced. Replaying a lost acknowledgement
+            // here could duplicate a check or mint another question token.
+            if (error.persistenceFailure && !error.conflict) throw error;
+            if (!error.conflict && (await documents.get(live))?.updateTime === version) throw error;
+          }
+          if (outcome?.committed) return outcome.result;
+          if (outcome && (await documents.get(live))?.updateTime === version) return outcome.result;
+          discard();
+          return await runCurrent(action);
+        } catch (error) {
           discard();
           throw error;
         }
