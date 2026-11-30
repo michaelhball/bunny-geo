@@ -505,7 +505,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
       end = nextStudyDay(now);
     const today = db
         .prepare(
-          "SELECT * FROM reviews WHERE day=? AND undone=0 ORDER BY rowid",
+          "SELECT card_id,place_id,is_new,json_extract(before_card,'$.state') AS previous_state FROM reviews WHERE day=? AND undone=0 ORDER BY rowid",
         )
         .all(day).filter(r => cardDeck(r.card_id.split(":").at(-1)) === s.activeDeck),
       seenPlaces = new Set(today.map((r) => r.place_id)),
@@ -513,11 +513,11 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     // Count long-term review cards once. New cards and short learning or
     // relearning steps do not use this allowance, including after a lapse.
     const reviewed = new Set(
-      today.filter((r) => parse(r.before_card).state === 2).map((r) => r.card_id),
+      today.filter((r) => r.previous_state === 2).map((r) => r.card_id),
     ).size;
     const reviewRemaining = Math.max(0, s.reviewsPerDay - reviewed);
     const ps = new Map(places().map((p) => [p.id, p]));
-    const allCards = cards();
+    const allCards = db.prepare("SELECT id,place_id,mode,due,state,suspended FROM cards").all();
     const pool = allCards.filter(c =>
       !c.suspended && s.modes.includes(c.mode) && cardDeck(c.mode) === s.activeDeck &&
       enabledPlace(ps.get(c.place_id), s)
@@ -538,7 +538,8 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
       }))
       .sort((a, b) => a.rank.localeCompare(b.rank))
       .map(entry => entry.card);
-    const fresh = eligible
+    const remaining = Math.max(0, s.newPerDay - today.filter(r => r.is_new).length);
+    const fresh = !remaining ? [] : eligible
       .filter((c) => c.state === 0)
       .sort((a, b) =>
         shuffleRank(a.id, day).localeCompare(shuffleRank(b.id, day)),
@@ -562,11 +563,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     }
     const nextNew = mixedDirection(fresh),
       nextDue = mixedDirection(due);
-    const remaining = Math.max(
-        0,
-        s.newPerDay - today.filter((r) => r.is_new).length,
-      ),
-      newCount = s.burySiblings
+    const newCount = s.burySiblings
         ? new Set(fresh.map((c) => c.place_id)).size
         : fresh.length;
     const waiting = eligible
@@ -584,7 +581,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     const next =
       remaining && nextNew ? nextNew : nextDue || mixedDirection(early, true);
     return {
-      next,
+      next: next && getCard(next.id),
       studyPool: {places: new Set(pool.map(c => c.place_id)).size, cards: pool.length},
       studyDay: day,
       nextDayAt: end.toISOString(),
@@ -694,7 +691,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
       else {
         const review = db.prepare("SELECT after_card, undone FROM reviews WHERE id=?").get(row.review_id);
         if (!review || review.undone) throw Error("This review was undone. Load a new card.");
-        attempt.saved = { card: parse(review.after_card), counts: queue().counts };
+        attempt.saved = { card: parse(review.after_card) };
       }
     }
     return attempt;
@@ -755,7 +752,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
       }),
     };
   }
-  function review(token, grade) {
+  function recordRating(token, grade) {
     const a = loadAttempt(token);
     if (!a || !a.checked)
       throw Error("Check or reveal the answer before rating it.");
@@ -772,7 +769,11 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
       throw Error("This card changed in another session. Load it again.");
     if (current.suspended || place(current.place_id).archived)
       throw Error("This card is paused or archived.");
-    if (current.state === 2 && !queue().reviewLimit.remaining)
+    const config = settings();
+    const dailyReviewCount = () => db.prepare(`
+      SELECT DISTINCT card_id FROM reviews WHERE day=? AND undone=0 AND json_extract(before_card,'$.state')=2
+    `).all(studyDay(clock())).filter(r => cardDeck(r.card_id.split(":").at(-1)) === config.activeDeck).length;
+    if (current.state === 2 && dailyReviewCount() >= config.reviewsPerDay)
       throw Error("Daily review limit reached. Raise it in Settings or continue after 4am.");
     const now = clock(),
       r = scheduler().next(hydrate(current.memory), now, grade),
@@ -805,8 +806,12 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
       );
       studyLog.rate(token, grade, reviewId);
     });
-    a.saved = { card: getCard(current.id), counts: queue().counts };
+    a.saved = { card: getCard(current.id) };
     return a.saved;
+  }
+  function review(token, grade) {
+    const saved = recordRating(token, grade);
+    return saved.practice ? saved : {...saved, counts: queue().counts};
   }
   function undo() {
     const r = db
@@ -829,21 +834,21 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     return { card: getCard(r.card_id), place: place(r.place_id) };
   }
   function stats(queued = queue()) {
-    const cs = cards(),
-      ps = new Map(places().map((p) => [p.id, p])),
+    const totals = db.prepare(`
+      SELECT count(*) AS cards,
+        count(*) FILTER (WHERE c.state=2 AND c.suspended=0 AND p.archived=0) AS learned,
+        count(*) FILTER (WHERE c.state IN (1,3) AND c.suspended=0 AND p.archived=0) AS learning,
+        count(*) FILTER (WHERE c.state=0 AND c.suspended=0 AND p.archived=0) AS new
+      FROM cards c JOIN places p ON p.id=c.place_id`).get(),
       history = db
         .prepare(
           "SELECT day,count(*) AS count,sum(grade>1) AS recalled,sum(is_new) AS introduced FROM reviews WHERE undone=0 GROUP BY day ORDER BY day DESC",
         )
         .all(),
-      active = cs.filter((c) => !c.suspended && !ps.get(c.place_id)?.archived),
       today = history.find((d) => d.day === studyDay(clock()));
     return {
-      places: [...ps.values()].filter((p) => !p.archived).length,
-      cards: cs.length,
-      learned: active.filter((c) => c.state === 2).length,
-      learning: active.filter((c) => [1, 3].includes(c.state)).length,
-      new: active.filter((c) => c.state === 0).length,
+      places: places().filter(p => !p.archived).length,
+      ...totals,
       reviews: history.reduce((n, d) => n + d.count, 0),
       today: today?.count ?? 0,
       recall: today?.count
@@ -1109,9 +1114,9 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     review,
     advance(token, rating, shuffle) {
       if (typeof shuffle !== "string" || shuffle.length > 128) throw Error("Invalid shuffle key.");
-      const saved = review(token, rating);
+      const saved = recordRating(token, rating);
       const queued = queue(shuffle);
-      return {...saved, next: question({shuffle}, queued, token), stats: stats(queued)};
+      return {...saved, ...(!saved.practice && {counts:queued.counts}), next: question({shuffle}, queued, token), stats: stats(queued)};
     },
     undo,
     stats,
