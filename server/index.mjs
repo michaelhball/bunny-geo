@@ -329,7 +329,7 @@ const server = http.createServer({ headersTimeout: 15000, requestTimeout: 60000 
     const isWorld = url.pathname === "/data/world.json" && path.basename(file) === "world.json";
     const versionedWorld = isWorld && worldVersion && url.searchParams.get("v") === worldVersion;
     const asset = file.startsWith(path.join(root, "dist/assets") + path.sep);
-    const compressible = isWorld || (asset && /\.(js|css)$/.test(file));
+    const compressible = isWorld || (asset && /\.(js|css|svg)$/.test(file));
     const acceptsGzip = (req.headers["accept-encoding"] || "").split(",").some(entry => {
       const [encoding, quality] = entry.trim().toLowerCase().split(/\s*;\s*q=/);
       return encoding === "gzip" && (quality === undefined || Number(quality) > 0);

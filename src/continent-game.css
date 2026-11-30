@@ -36,3 +36,16 @@
   color: var(--green); text-decoration: underline; text-underline-offset: 3px;
 }
 .remaining-countries button[aria-pressed="true"] { background: #f7eddb; }
+
+.game-map-key {
+  position: absolute; z-index: 500; bottom: 12px; left: 12px; max-width: calc(100% - 24px);
+  display: flex; flex-wrap: wrap; gap: 5px 12px; padding: 6px 10px;
+  background: #fffffff2; border: 1px solid var(--line); border-radius: 6px;
+  color: #354a40; font-size: 12px; pointer-events: none;
+}
+.game-map-key span { display: inline-flex; align-items: center; gap: 5px; }
+.game-map-key i { width: 10px; height: 10px; border: 1.5px solid; border-radius: 50%; }
+.game-map-key .playable { background: #9bd3d9; border-color: #175c69; }
+.game-map-key .outside { background: #e1e4dc; border-color: #b8c2bb; }
+.game-map-key .picked { background: #f6c56a; border-color: #804b11; }
+.game-map-key .named { background: #a8bb98; border-color: #4e6d50; }

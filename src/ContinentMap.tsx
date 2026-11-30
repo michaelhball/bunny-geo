@@ -4,49 +4,60 @@ import {booleanPointInPolygon} from "@turf/boolean-point-in-polygon";
 import {Maximize, Minus, Plus} from "lucide-react";
 import type {Geometry} from "geojson";
 import {trackpadZoom} from "./trackpadZoom";
-import {answerParts, answerRings} from "./answerRings";
+import contextUrl from "./assets/game-context.svg?url";
+import {answerParts} from "./answerRings";
 
 export type GameCountry = {id:string; center:[number,number]; geometry:Extract<Geometry, {type:"Polygon" | "MultiPolygon"}>};
 const frames: Record<string,[L.LatLngTuple,L.LatLngTuple]> = {
   americas:[[-56,-169],[84,-12]], europe:[[34,-25],[72,55]], africa:[[-36,-26],[38,64]],
   asia:[[-12,25],[56,146]], pacific:[[-49,110],[29,227]],
 };
-const neutral = {color:"#80938b", fillColor:"#faf9f2", weight:1, fillOpacity:1};
-const selectedStyle = {color:"#976325", fillColor:"#edca85", weight:2, fillOpacity:1};
-const solvedStyle = {color:"#4d7761", fillColor:"#9bc0a7", weight:1.2, fillOpacity:1};
+const neutral = {color:"#175c69", fillColor:"#9bd3d9", weight:1.45, fillOpacity:1};
+const selectedStyle = {color:"#804b11", fillColor:"#f6c56a", weight:2.4, fillOpacity:1};
+const solvedStyle = {color:"#4e6d50", fillColor:"#a8bb98", weight:1.1, fillOpacity:1};
 
 type CountryLayer = {id:string; shape:L.GeoJSON; dots:L.LayerGroup; parts:ReturnType<typeof answerParts>};
-export function ContinentMap({region,countries,selected,solved,onSelect,revealing,hint}: {
-  revealing:boolean; hint:{id:string; name:string} | null;
+export function ContinentMap({region,countries,selected,solved,onSelect,hint}: {
+  hint:{id:string; name:string} | null;
   region:string; countries:GameCountry[]; selected:string | null; solved:{id:string}[]; onSelect:(id:string, overlaps:boolean)=>void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layers = useRef<CountryLayer[]>([]);
-  const current = useRef({selected,solved,onSelect,revealing});
-  current.current = {selected,solved,onSelect,revealing};
+  const current = useRef({selected,solved,onSelect});
+  current.current = {selected,solved,onSelect};
   function style(id:string) {
     if (current.current.solved.some(p => p.id === id)) return solvedStyle;
     if (current.current.selected === id) return selectedStyle;
-    return current.current.revealing ? {color:"#996a3b",fillColor:"#f2ddb8",weight:1.5,fillOpacity:1} : neutral;
+    return neutral;
   }
   function fit() {
     map.current?.fitBounds(frames[region], {padding:[16,16],animate:false});
   }
   useEffect(() => {
     if (!host.current) return;
-    const m = L.map(host.current,{crs:L.CRS.EPSG4326,preferCanvas:true,zoomControl:false,attributionControl:false,
+    const m = L.map(host.current,{crs:L.CRS.EPSG4326,renderer:L.canvas({tolerance:5}),zoomControl:false,attributionControl:false,
       scrollWheelZoom:false,zoomAnimation:false,zoomSnap:0,zoomDelta:0.75,minZoom:0,maxZoom:12});
     map.current=m;
     fit();
     const stopZoom = trackpadZoom(m);
     const center = L.latLngBounds(frames[region]).getCenter().lng;
     const wrap = (lon:number) => lon + 360*Math.round((center-lon)/360);
+    for (const shift of [-360, 0, 360]) {
+      L.imageOverlay(contextUrl, [[-90,-180+shift],[90,180+shift]], {pane:"tilePane", interactive:false}).addTo(m);
+    }
     const entries = countries.map(country => {
       const g = country.geometry;
       const polygons = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
       const parts = answerParts(polygons.map(p => p[0]));
-      const shape = L.geoJSON(g, {style:style(country.id), coordsToLatLng:([lon,lat]) => L.latLng(lat,wrap(lon))});
+      const shape = L.geoJSON();
+      for (const polygon of polygons) {
+        const firstLon = polygon[0][0][0];
+        const offset = wrap(firstLon) - firstLon;
+        L.geoJSON({type:"Polygon",coordinates:polygon} as Geometry, {
+          style:style(country.id), coordsToLatLng:([lon,lat]) => L.latLng(lat,lon + offset),
+        }).eachLayer(layer => shape.addLayer(layer));
+      }
       shape.on("click", (event:L.LeafletMouseEvent) => pickAt(country.id,event));
       return {id:country.id, geometry:g, shape, parts, dots:L.layerGroup()};
     }).sort((a,b) => b.parts[0].span - a.parts[0].span);
@@ -66,7 +77,7 @@ export function ContinentMap({region,countries,selected,solved,onSelect,revealin
         entry.dots.eachLayer(layer => {
           const dot = layer as L.CircleMarker;
           const distance = m.latLngToContainerPoint(dot.getLatLng()).distanceTo(pixel);
-          if (distance <= dot.getRadius()+1) markerHits.push({id:entry.id,distance});
+          if (distance <= dot.getRadius()+5) markerHits.push({id:entry.id,distance});
         });
       }
       for (const marker of markerHits.sort((a,b)=>a.distance-b.distance)) hits.add(marker.id);
@@ -82,8 +93,11 @@ export function ContinentMap({region,countries,selected,solved,onSelect,revealin
       const scale = m.project([0,1]).x - m.project([0,0]).x;
       for (const entry of entries) {
         entry.dots.clearLayers();
-        for (const part of answerRings(entry.parts,scale,false)) {
-          L.circleMarker([part.lat,wrap(part.lon)],{...style(entry.id),radius:5})
+        // One symbol per small target, anchored to its largest island.
+        const part = entry.parts[0];
+        if (part && part.span * scale < 19) {
+          const anchor = L.latLng(part.lat,wrap(part.lon));
+          L.circleMarker(anchor,{...style(entry.id),weight:2.2,radius:7})
             .on("click",(event:L.LeafletMouseEvent)=>pickAt(entry.id,event)).addTo(entry.dots);
         }
       }
@@ -97,7 +111,7 @@ export function ContinentMap({region,countries,selected,solved,onSelect,revealin
   useEffect(() => {
     for (const {id,shape,dots} of layers.current) {
       shape.setStyle(style(id));
-      dots.eachLayer(dot => (dot as L.CircleMarker).setStyle(style(id)));
+      dots.eachLayer(dot => (dot as L.CircleMarker).setStyle({...style(id), weight:id===selected ? 3 : 2.2}));
     }
     // Trace the selection above overlapping land.
     // Keep the overlay click-through so the next click can still select either country.
@@ -107,7 +121,7 @@ export function ContinentMap({region,countries,selected,solved,onSelect,revealin
       interactive:false, style:{color:selectedStyle.color, weight:2.5, fill:false},
     }).addTo(map.current);
     return () => {outline.remove();};
-  },[selected,solved,revealing,countries]);
+  },[selected,solved,countries]);
   useEffect(() => {
     const m = map.current;
     const country = hint && countries.find(p=>p.id===hint.id);
@@ -124,6 +138,11 @@ export function ContinentMap({region,countries,selected,solved,onSelect,revealin
   },[hint,countries,region]);
   return <div className="atlas continent-map">
     <div className="map-canvas" ref={host} aria-label="Unlabeled country map" />
+    <div className="game-map-key" aria-label="Map legend">
+      <span><i className="playable"/>To name</span><span><i className="outside"/>Outside round</span>
+      {selected && <span><i className="picked"/>Selected</span>}
+      {solved.length > 0 && <span><i className="named"/>Named</span>}
+    </div>
     <div className="map-tools">
       <button aria-label="Zoom in" onClick={()=>map.current?.zoomIn()}><Plus size={18}/></button>
       <button aria-label="Zoom out" onClick={()=>map.current?.zoomOut()}><Minus size={18}/></button>

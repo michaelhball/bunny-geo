@@ -17,7 +17,7 @@ export default defineConfig(({command}) => ({
       writeFileSync(map + ".gz", gzipSync(world, {level:9}));
       writeFileSync(map + ".version", worldHash);
       const assets = join(dir, "assets");
-      for (const name of readdirSync(assets).filter(name => /\.(js|css)$/.test(name))) {
+      for (const name of readdirSync(assets).filter(name => /\.(js|css|svg)$/.test(name))) {
         const path = join(assets, name);
         writeFileSync(path + ".gz", gzipSync(readFileSync(path), {level:9}));
       }

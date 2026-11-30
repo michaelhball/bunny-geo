@@ -86,7 +86,7 @@ function Round({region,api,children}: {region:Region;api:Api;children:ReactNode}
     {error ? <p role="alert">{error} <button onClick={()=>setReload(n=>n+1)}>Retry</button></p> : <p>Loading map…</p>}
   </div>;
   return <div className="study-layout continent-layout">
-    <ContinentMap region={region.id} countries={game.countries} selected={revealed ? hint?.id ?? null : selected} revealing={!!revealed} hint={hint} solved={game.solved} onSelect={pick} />
+    <ContinentMap region={region.id} countries={game.countries} selected={revealed ? hint?.id ?? null : selected} hint={hint} solved={game.solved} onSelect={pick} />
     <aside className="study-panel continent-panel">
       {children}
       <div className="continent-round-controls">

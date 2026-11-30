@@ -45,7 +45,7 @@ final class ContinentScreen {
             }
             selected=""; draft=""; remaining=null;
             int[] frame=FRAMES.get(region);
-            if(frame!=null) map.frame(null,new JSONArray(Arrays.asList(frame[0],frame[1],frame[2],frame[3])));
+            if(frame!=null) map.fitGameRegion(frame);
             update(data);
         });
     }
@@ -76,7 +76,7 @@ final class ContinentScreen {
     }
     private void render() {
         app.resetPanel(); app.message(""); answer=null;
-        map.gameProgress(solved,selected,remaining!=null);
+        map.gameProgress(solved,selected);
         map.onTap=(x,y)->{if(!app.isWorking()) choose(map.pickCountry(x,y),false);};
         String title=region;
         for(int i=0;i<regions.length();i++) {
@@ -85,9 +85,20 @@ final class ContinentScreen {
         }
         app.panel.addView(app.label("Countries by continent",22,true));
         app.button(app.panel,title+" · "+solved.size()+" of "+progress.optInt("total")+" named",this::regionMenu);
+        android.widget.TextView key=app.label("●  To name     ●  Selected     ●  Named",13,false);
+        android.text.SpannableString swatches=new android.text.SpannableString(key.getText());
+        int[] colors={0xff175c69,0xff945d11,0xff58744d};
+        int index=0;
+        for(int color:colors) {
+            index=swatches.toString().indexOf("●",index);
+            swatches.setSpan(new android.text.style.ForegroundColorSpan(color),index,index+1,0);
+            index++;
+        }
+        key.setText(swatches);
+        app.panel.addView(key);
         if(progress.optBoolean("complete")) app.panel.addView(app.label("Region complete",20,true));
         else if(remaining==null) {
-            if(selected.isEmpty()) app.panel.addView(app.label("Select a country or territory on the map.",16,false));
+            if(selected.isEmpty()) app.panel.addView(app.label("Tap teal land or an island circle.",16,false));
             else {
                 app.panel.addView(app.label("Name the highlighted place",18,true));
                 answer=app.field("Place name");answer.setText(draft);
