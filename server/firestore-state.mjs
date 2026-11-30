@@ -32,6 +32,13 @@ export function firestoreDocuments(project, token) {
   }
   return {
     get: path => request("/"+path),
+    async getMany(paths) {
+      const names = paths.map(path => root+"/"+path);
+      const rows = await request(":batchGet", {method:"POST",
+        body:JSON.stringify({documents:names, mask:{fieldPaths:["payload"]}})});
+      const byName = new Map(rows.filter(row => row.found).map(row => [row.found.name, row.found]));
+      return names.map(name => byName.get(name));
+    },
     async commit(writes) {
       const result = await request(":commit",{method:"POST",body:JSON.stringify({
         writes:writes.map(({path,fields,condition}) => fields ? {
@@ -60,8 +67,8 @@ export function runtimeIdentity() {
 
 async function readChunks(documents, paths) {
   const buffers = [];
-  for (let start=0;start<paths.length;start+=8) {
-    const docs = await Promise.all(paths.slice(start,start+8).map(p=>documents.get(p)));
+  for (let start=0;start<paths.length;start+=32) {
+    const docs = await documents.getMany(paths.slice(start,start+32));
     for (const doc of docs) {
       if (!doc?.fields.payload?.bytesValue) throw unavailable("Cloud snapshot changed or is incomplete. Retry.");
       buffers.push(Buffer.from(doc.fields.payload.bytesValue,"base64"));

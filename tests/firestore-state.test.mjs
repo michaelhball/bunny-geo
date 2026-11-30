@@ -3,9 +3,20 @@ import assert from "node:assert/strict";
 import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {cloudCollection} from "../server/firestore-state.mjs";
+import {cloudCollection,firestoreDocuments} from "../server/firestore-state.mjs";
 import {stageImport,prepareImport} from "../server/firestore-import.mjs";
 import {createStore} from "../server/store.mjs";
+
+test("batch reads restore manifest order and leave missing blocks detectable", async t => {
+  const root = "projects/test-geo/databases/(default)/documents";
+  const docs = firestoreDocuments("test-geo", async () => "test");
+  t.mock.method(globalThis, "fetch", async (url,options) => {
+    assert.equal(url, "https://firestore.googleapis.com/v1/"+root+":batchGet");
+    assert.deepEqual(JSON.parse(options.body).documents, ["a","b","c"].map(p=>root+"/"+p));
+    return Response.json([{found:{name:root+"/c"}},{missing:root+"/b"},{found:{name:root+"/a"}}]);
+  });
+  assert.deepEqual((await docs.getMany(["a","b","c"])).map(doc=>doc?.name),[root+"/a",undefined,root+"/c"]);
+});
 
 test("hosted study survives restart, competing writers and a lost commit acknowledgement", async () => {
   const docs=new Map();
@@ -13,6 +24,7 @@ test("hosted study survives restart, competing writers and a lost commit acknowl
   const warm = {conditionalWrite:true};
   const documents={
     get:async path=>{if(path==="bunnyGeoState/live")headReads++;return docs.get(path);},
+    getMany:async paths=>paths.map(path=>docs.get(path)),
     async commit(changes) {
       for (const {path,condition} of changes) {
         if (condition?.exists===false && docs.has(path)) throw Error("Already exists");
