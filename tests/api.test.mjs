@@ -223,7 +223,13 @@ test(
       (await call("/study/rate", "POST", { token: q.token, rating: 1 })).status,
       200,
     );
-    await call("/study/rate", "POST", { token: q.token, rating: 1 });
+    const advance = { token: q.token, rating: 1, nextShuffle: "study-session" };
+    const firstAdvance = (await call("/study/rate", "POST", advance)).body;
+    const retryAdvance = (await call("/study/rate", "POST", advance)).body;
+    assert.ok(firstAdvance.next.token);
+    assert.equal(firstAdvance.next.token, retryAdvance.next.token);
+    assert.equal(firstAdvance.stats.reviews, 1);
+    assert.deepEqual(firstAdvance.next.counts, firstAdvance.stats.counts);
     assert.equal((await call("/stats")).body.reviews, 1);
     assert.equal((await call("/queue")).body.counts.new, 0);
     const backup = (await call("/backup")).body;

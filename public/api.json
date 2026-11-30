@@ -726,6 +726,11 @@
                   "token": {
                     "type": "string"
                   },
+                  "nextShuffle": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "description": "Include the next scheduled question and updated stats in the same response."
+                  },
                   "rating": {
                     "type": "integer",
                     "minimum": 1,

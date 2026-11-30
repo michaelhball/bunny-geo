@@ -182,6 +182,9 @@ function App() {
   }, [question, tab]);
   async function next() {
     const q = await api("/study/next", "POST", { shuffle: reviewShuffle });
+    showQuestion(q);
+  }
+  function showQuestion(q: any) {
     setQuestion(q);
     setResult(null);
     setPoint(null);
@@ -208,10 +211,16 @@ function App() {
     });
   const rate = (rating: number) =>
     run(async () => {
-      const saved = await api("/study/rate", "POST", { token: question.token, rating });
+      const saved = await api("/study/rate", "POST", { token: question.token, rating, nextShuffle: reviewShuffle });
       setCards(previous => previous.map(card => card.id === saved.card.id ? saved.card : card));
-      await next();
-      setStats(await api("/stats"));
+      if (saved.next && saved.stats) {
+        showQuestion(saved.next);
+        setStats(saved.stats);
+      } else {
+        // An older server can still be serving an open browser tab during rollout.
+        await next();
+        setStats(await api("/stats"));
+      }
     });
   useEffect(() => {
     const key = (e: KeyboardEvent) => {

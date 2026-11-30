@@ -59,7 +59,7 @@ Creating/editing a place never resets its cards. Changes increment card versions
 
 1. `POST /api/study/next {}` gets an eligible card and an opaque `token`. It does not change progress. `{"practice":true}` creates an unscheduled practice question; optional `placeId` and `mode` select a practice card.
 2. `POST /api/study/check` with the token and an answer returns correctness, the answer geometry, and the four upcoming intervals. This does not change progress. For offline map study, request `offline: true` on `study/next` to include the solution in `offlinePlace`. On `study/check`, clients can send a stable `checkId` with the identical answer to retry before rating, and `elapsedMs` to exclude time spent waiting for sync.
-3. `POST /api/study/rate` with token and integer `rating` saves the review atomically. Ratings: **1 Again, 2 Hard, 3 Good, 4 Easy**. The user's rating, not the automatic map result, drives scheduling.
+3. `POST /api/study/rate` with token and integer `rating` saves the review atomically. Web study sends an optional `nextShuffle` string (up to 128 characters) to receive `next` and `stats` with the saved rating. A retry preserves the grade and reuses the next attempt if the same card version is still next. Ratings: **1 Again, 2 Hard, 3 Good, 4 Easy**. The user's rating, not the automatic map result, drives scheduling.
 
 ```sh
 node scripts/geo.mjs POST /api/study/next '{}'

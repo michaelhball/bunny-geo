@@ -608,8 +608,9 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
   }
   const attempts = new Map();
   const studyLog = createStudyLog(db, clock);
-  function question({ practice = false, placeId, mode, shuffle = "", offline = false } = {}) {
+  function question({ practice = false, placeId, mode, shuffle = "", offline = false } = {}, queued, previousToken) {
     if (typeof shuffle !== "string" || shuffle.length > 128) throw Error("Invalid shuffle key.");
+    queued ??= queue(shuffle);
     let card;
     if (practice) {
       const ps = new Map(places().map((p) => [p.id, p]));
@@ -621,9 +622,9 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
           (!mode || c.mode === mode),
       );
       card = eligible[Math.floor(Math.random() * eligible.length)];
-    } else card = queue(shuffle).next;
+    } else card = queued.next;
     if (!card) {
-      const q = queue();
+      const q = queued;
       return {
         card: null,
         counts: q.counts,
@@ -633,12 +634,16 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
       };
     }
     const p = place(card.place_id),
-      token = randomUUID();
+      token = previousToken
+        ? createHash("sha256").update(JSON.stringify([previousToken, card.id, card.version])).digest("hex")
+        : randomUUID();
     const config = settings();
     const pack = subdivisionKind(p);
     const studyPlace = pack && p.kind !== pack && config.kinds.includes(pack) ? {...p, kind:pack} : p;
-    studyLog.start(token, card, studyPlace, config, practice);
-    attempts.set(token, { card, practice, started: +clock(), checked: false });
+    if (!previousToken || !db.prepare("SELECT 1 FROM study_attempts WHERE id=?").get(token)) {
+      studyLog.start(token, card, studyPlace, config, practice);
+      attempts.set(token, { card, practice, started: +clock(), checked: false });
+    }
     if (attempts.size > 1000) attempts.delete(attempts.keys().next().value);
     return {
       token,
@@ -666,7 +671,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
         trace: card.mode === "locate" && p.geometry.type === "MultiLineString",
         small: p.small,
       },
-      counts: queue().counts,
+      counts: queued.counts,
     };
   }
   function loadAttempt(token) {
@@ -823,7 +828,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     attempts.clear();
     return { card: getCard(r.card_id), place: place(r.place_id) };
   }
-  function stats() {
+  function stats(queued = queue()) {
     const cs = cards(),
       ps = new Map(places().map((p) => [p.id, p])),
       history = db
@@ -845,7 +850,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
         ? Math.round((today.recalled / today.count) * 100)
         : null,
       history,
-      ...queue(),
+      ...queued,
       next: undefined,
     };
   }
@@ -1102,6 +1107,12 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     question,
     check,
     review,
+    advance(token, rating, shuffle) {
+      if (typeof shuffle !== "string" || shuffle.length > 128) throw Error("Invalid shuffle key.");
+      const saved = review(token, rating);
+      const queued = queue(shuffle);
+      return {...saved, next: question({shuffle}, queued, token), stats: stats(queued)};
+    },
     undo,
     stats,
     analytics: (filters) =>

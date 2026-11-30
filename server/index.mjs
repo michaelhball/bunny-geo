@@ -209,7 +209,9 @@ async function api(req, res, url, owner = false, store = localStore) {
   if (p === "/api/study/check" && m === "POST")
     return json(res, store.check(input.token, input.answer, input));
   if (p === "/api/study/rate" && m === "POST") {
-    const saved = store.review(input.token, input.rating);
+    const saved = input.nextShuffle === undefined
+      ? store.review(input.token, input.rating)
+      : store.advance(input.token, input.rating, input.nextShuffle);
     return json(res, saved.card ? { ...saved, card: cardResponse(saved.card) } : saved);
   }
   if (p === "/api/study/log" && m === "GET")
