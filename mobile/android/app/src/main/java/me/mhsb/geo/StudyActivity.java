@@ -4,7 +4,8 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.res.ColorStateList;
-import android.database.Cursor;
+import java.util.Locale;
+import java.util.TreeSet;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -39,8 +40,12 @@ public final class StudyActivity extends Activity {
     private JSONObject session = new JSONObject(), stats = new JSONObject();
     private JSONArray pins = new JSONArray();
     private String tab = "study", draft = "", query = "", browseKind = "", selectedPlace = "";
+    private List<PhoneStore.PlaceName> placeNames;
+    private ArrayAdapter<PhoneStore.PlaceName> placeResults;
+    private JSONObject browsePlace;
     private boolean relief;
     private boolean busy, ready, started, syncRequested, signingIn, downloadingPlaces;
+    private static final ExecutorService atlasIO = Executors.newSingleThreadExecutor();
     private static final ExecutorService catalogIO = Executors.newSingleThreadExecutor();
     private ScrollView scroll;
     // Short prompts give the map the rest of the screen. Long prompts can scroll.
@@ -115,14 +120,20 @@ public final class StudyActivity extends Activity {
         notice.setPadding(dp(16), dp(4), dp(16), dp(4));
         page.addView(notice);
         message("Loading map…");
+        atlasIO.execute(() -> {
+            try {
+                List<AtlasView.Shape> atlas = AtlasView.load(getApplicationContext());
+                ui(() -> map.setAtlas(atlas));
+            } catch (java.io.IOException e) {
+                ui(() -> message("Could not load the world map."));
+            }
+        });
         work(
             ()
                 -> {
                 if (PhoneStore.hosted()) db.googleIdToken = db.credentials.restore();
-                List<AtlasView.Shape> atlas = AtlasView.load(this);
                 JSONObject stored = db.state("session"), totals = db.state("stats");
                 ui(() -> {
-                    map.setAtlas(atlas);
                     session = stored;
                     stats = totals;
                     if (stored.has("pins"))
@@ -691,8 +702,9 @@ public final class StudyActivity extends Activity {
                 store.syncPlaces();
                 store.save("catalogSync", obj("day", day, "places", count));
                 ui(() -> {
+                    placeNames = null;
                     if (tab.equals("browse")) {
-                        browse();
+                        loadPlaceNames();
                         message("Places saved on this phone");
                     }
                 });
@@ -748,10 +760,10 @@ public final class StudyActivity extends Activity {
         resetPanel();
         map.setPins(new JSONArray());
         geometry(null, null, AtlasView.GREEN);
-        if(selectedPlace.isEmpty()) map.frame(null, null);
+        if (browsePlace == null) map.frame(null, null);
         else {
-            try {JSONObject p=db.place(selectedPlace); geometry(p.optJSONObject("geometry"),p.optJSONArray("center"),AtlasView.GREEN);}
-            catch(Exception ignored){selectedPlace="";}
+            geometry(browsePlace.optJSONObject("geometry"), browsePlace.optJSONArray("center"), AtlasView.GREEN);
+            map.fitPlace(browsePlace.optJSONArray("center"));
         }
         LinearLayout tools = row();
         panel.addView(tools);
@@ -768,9 +780,12 @@ public final class StudyActivity extends Activity {
         LinearLayout filters=row();
         panel.addView(filters);
         button(filters,browseKind.isEmpty()?"All types":browseKind,()->{
-            List<String> kinds=db.kinds(); kinds.add(0,"All types");
+            TreeSet<String> types = new TreeSet<>();
+            if (placeNames != null) for (var place : placeNames) types.add(place.kind());
+            List<String> kinds = new ArrayList<>(types);
+            kinds.add(0, "All types");
             new AlertDialog.Builder(this).setTitle("Place type").setItems(kinds.toArray(new String[0]),(dialog,i)->{
-                browseKind=i==0?"":kinds.get(i); selectedPlace=""; browse();
+                browseKind=i==0?"":kinds.get(i); selectedPlace=""; browsePlace=null; browse();
             }).show();
         });
         Button terrain=button(filters,"Terrain",()->{});
@@ -787,41 +802,54 @@ public final class StudyActivity extends Activity {
         // ScrollView owns the study panel; the browse list gets its own scroll viewport.
         int available = (page.getHeight() - tabs.getHeight()) / 2 - dp(84);
         panel.addView(list, new LinearLayout.LayoutParams(-1, Math.max(dp(96), available)));
-        Runnable filter = () -> {
-            query = search.getText().toString();
-            List<String> ids = new ArrayList<>(), names = new ArrayList<>();
-            try (Cursor c = db.names(query,browseKind)) {
-                while (c.moveToNext()) {
-                    ids.add(c.getString(0));
-                    names.add(c.getString(1));
-                }
-            }
-            list.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, names));
-            list.setOnItemClickListener((parent, v, pos, id) -> {
-                if (busy)
-                    return;
-                keyboardOff();
-                selectedPlace=ids.get(pos);
-                details.setVisibility(View.VISIBLE);
-                work(() -> {
-                    JSONObject place = db.place(ids.get(pos));
-                    ui(() -> {
-                        JSONArray center = place.optJSONArray("center");
-                        geometry(place.optJSONObject("geometry"), center, AtlasView.GREEN);
-                        map.fitPlace(center);
-                    });
-                }, () -> message(names.get(pos)));
-            });
-        };
+        placeResults = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1);
+        list.setAdapter(placeResults);
+        list.setOnItemClickListener((parent, v, pos, id) -> {
+            if (busy) return;
+            PhoneStore.PlaceName item = placeResults.getItem(pos);
+            keyboardOff();
+            work(() -> {
+                JSONObject place = db.place(item.id());
+                ui(() -> {
+                    browsePlace = place;
+                    selectedPlace = item.id();
+                    details.setVisibility(View.VISIBLE);
+                    geometry(place.optJSONObject("geometry"), place.optJSONArray("center"), AtlasView.GREEN);
+                    map.fitPlace(place.optJSONArray("center"));
+                });
+            }, () -> message(item.name()));
+        });
         search.addTextChangedListener(new android.text.TextWatcher() {
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            public void afterTextChanged(android.text.Editable e) {
-                filter.run();
+            public void afterTextChanged(android.text.Editable s) {
+                query = s.toString();
+                filterPlaces();
             }
             public void onTextChanged(CharSequence s, int start, int before, int count) {}
         });
-        filter.run();
-        if (list.getCount() == 0 && query.isEmpty())
-            message(downloadingPlaces ? "Downloading places…" : "Sync places to download your catalog.");
+        if (placeNames == null) loadPlaceNames();
+        else filterPlaces();
+    }
+
+    private void loadPlaceNames() {
+        io.execute(() -> {
+            var names = db.placeNames();
+            ui(() -> {
+                placeNames = names;
+                if (tab.equals("browse")) filterPlaces();
+            });
+        });
+    }
+
+    private void filterPlaces() {
+        if (placeNames == null || placeResults == null) return;
+        String needle = query.trim().toLowerCase(Locale.ROOT);
+        placeResults.setNotifyOnChange(false);
+        placeResults.clear();
+        for (var item : placeNames) {
+            if ((browseKind.isEmpty() || browseKind.equals(item.kind())) && item.searchName().contains(needle))
+                placeResults.add(item);
+        }
+        placeResults.notifyDataSetChanged();
     }
 }

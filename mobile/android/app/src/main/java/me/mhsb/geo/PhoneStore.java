@@ -230,18 +230,21 @@ final class PhoneStore extends SQLiteOpenHelper {
             c.disconnect();
         }
     }
-    java.util.List<String> kinds() {
-        java.util.List<String> result=new java.util.ArrayList<>();
-        try(Cursor c=getReadableDatabase().rawQuery("SELECT DISTINCT kind FROM places WHERE kind IS NOT NULL ORDER BY kind",null)) {
-            while(c.moveToNext()) result.add(c.getString(0));
-        }
-        return result;
+    record PlaceName(String id, String name, String kind, String searchName) {
+        @Override public String toString() { return name; }
     }
-    Cursor names(String query, String kind) {
-        return getReadableDatabase().rawQuery(
-            "SELECT id,name FROM places WHERE instr(lower(name),lower(?))>0 AND (?='' OR kind=?) ORDER BY name COLLATE "
-            + "NOCASE",
-            new String[] {query,kind,kind});
+
+    java.util.List<PlaceName> placeNames() {
+        var names = new java.util.ArrayList<PlaceName>();
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT id,name,kind FROM places ORDER BY name COLLATE NOCASE", null)) {
+            while (c.moveToNext()) {
+                String name = c.getString(1);
+                names.add(new PlaceName(c.getString(0), name, c.getString(2),
+                    name.toLowerCase(java.util.Locale.ROOT)));
+            }
+        }
+        return names;
     }
     JSONObject place(String id) throws JSONException, IOException {
         try (Cursor c = getReadableDatabase().rawQuery(
