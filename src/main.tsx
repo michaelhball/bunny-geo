@@ -28,8 +28,43 @@ async function api(route: string, method = "GET", data?: any) {
     ...(data === undefined ? {} : { body: JSON.stringify(data) }),
   });
   const result = await r.json();
-  if (!r.ok) throw Error(result.error || "Request failed.");
+  if (!r.ok) throw Object.assign(Error(result.error || "Request failed."), {status:r.status});
   return result;
+}
+const pendingPrefix = "bunny-geo.pending-rating.";
+function pendingStore() {
+  try { return window.localStorage; } catch { return undefined; }
+}
+function rememberRating(token:string, rating:number) {
+  try {
+    const store = pendingStore(), key = pendingPrefix + token;
+    const existing = Number(store?.getItem(key));
+    if ([1,2,3,4].includes(existing)) return existing;
+    store?.setItem(key, String(rating));
+  } catch { /* Storage restrictions still allow an online, acknowledged rating. */ }
+  return rating;
+}
+function forgetRating(token:string) {
+  try { pendingStore()?.removeItem(pendingPrefix + token); } catch { /* Online save has completed. */ }
+}
+async function recoverRatings() {
+  const store = pendingStore();
+  if (!store) return 0;
+  let count = 0;
+  for (const key of Object.keys(store).filter(key => key.startsWith(pendingPrefix))) {
+    const token = key.slice(pendingPrefix.length), rating = Number(store.getItem(key));
+    // Another tab can receive its acknowledgement while this tab is opening.
+    if (!rating) continue;
+    try {
+      await api("/study/rate", "POST", {token,rating});
+      count++;
+    } catch (error:any) {
+      if (error.status === 400) forgetRating(token);
+      throw error;
+    }
+    forgetRating(token);
+  }
+  return count;
 }
 const reviewShuffle = crypto.randomUUID();
 const modeNames: Record<string,string> = {
@@ -150,8 +185,13 @@ function App() {
       setBusy(false);
     }
   }
+  async function connect() {
+    const recovered = await recoverRatings();
+    await refresh();
+    if (recovered) setNotice(recovered === 1 ? "Your last rating is saved." : "Your pending ratings are saved.");
+  }
   useEffect(() => {
-    run(refresh);
+    run(connect);
   }, []);
   useEffect(() => {
     if (!stats?.nextDayAt) return;
@@ -250,12 +290,14 @@ function App() {
   const rate = (rating: number) =>
     run(async () => {
       const preview = result.prepared;
-      setSavingRating(rating);
+      const submitted = rememberRating(question.token, rating);
+      setSavingRating(submitted);
       if (preview) { setPrepared(preview); setText(""); setTrace([]); setPoint(null); }
       try {
         const saved = await api("/study/rate", "POST", {
-          token: question.token, rating, nextShuffle: reviewShuffle, preparedToken:preview?.token,
+          token: question.token, rating:submitted, nextShuffle: reviewShuffle, preparedToken:preview?.token,
         });
+        forgetRating(question.token);
         if (saved.next && saved.stats) {
           if (preview && preview.token === saved.next.token) {
             if (saved.next.reusePreparedGeometry) saved.next.card.geometry = preview.card.geometry;
@@ -270,7 +312,8 @@ function App() {
           await next();
           setStats(await api("/stats"));
         }
-      } catch (e) {
+      } catch (e:any) {
+        if (e.status === 400) forgetRating(question.token);
         setText(text); setTrace(trace); setPoint(point);
         throw e;
       } finally {
@@ -407,7 +450,7 @@ function App() {
       {!stats ? (
         <main className="loading">
           {error ? (
-            <button className="primary" onClick={() => run(refresh)}>
+            <button className="primary" onClick={() => run(connect)}>
               Retry connection
             </button>
           ) : (
