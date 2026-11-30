@@ -49,6 +49,7 @@ const worldOffsets = [-360, 0, 360];
 const shiftCoordinates = (offset: number) => (c: number[]) =>
   L.latLng(c[1], c[0] + offset);
 
+declare const __WORLD_URL__: string;
 let worldPromise: Promise<any> | undefined;
 export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
   const element = useRef<HTMLDivElement>(null),
@@ -215,7 +216,7 @@ export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
     answer.current = L.layerGroup().addTo(m);
     pin.current = L.layerGroup().addTo(m);
     let mounted = true;
-    worldPromise ??= fetch("/data/world.json")
+    worldPromise ??= fetch(__WORLD_URL__)
       .then((r) => {
         if (!r.ok) throw Error("Could not load the map. Reload to try again.");
         return r.json();
@@ -234,7 +235,16 @@ export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
         const details: (() => void)[] = [];
         // Update detail before the renderer projects the next settled view.
         m.on("zoomend", () => details.forEach((update) => update()));
-        for (const offset of worldOffsets) {
+        const drawn = new Set<number>();
+        const drawVisibleWorlds = () => {
+          const bounds = m.getBounds().pad(0.10);
+          for (const offset of worldOffsets) {
+            if (drawn.has(offset) || offset + 180 < bounds.getWest() || offset - 180 > bounds.getEast()) continue;
+            drawn.add(offset);
+            drawWorld(offset);
+          }
+        };
+        function drawWorld(offset: number) {
           L.geoJSON(world, {
             coordsToLatLng: shiftCoordinates(offset),
             style: feature => ({
@@ -246,7 +256,7 @@ export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
             }),
             onEachFeature: (feature, layer) => {
               if (layer instanceof L.Polygon)
-                details.push(worldDetail(m, layer, offset === 0 ? feature : layer));
+                details.push(worldDetail(m, layer, feature, offset));
               layer.on("mouseover", () => {
                 if (latest.current.explore) {
                   (layer as L.Path).setStyle({ fillColor: "#dce4d9" });
@@ -265,14 +275,15 @@ export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
             },
           }).addTo(m);
           for (const band of world.lakes) {
-            const lakeLayer = L.geoJSON(band.geometry, {
+            let lakeLayer: L.GeoJSON | undefined;
+            const updateLakes = () => {
+              if (m.getZoom() < band.minZoom) { lakeLayer?.remove(); return; }
+              lakeLayer ??= L.geoJSON(band.geometry, {
               coordsToLatLng: shiftCoordinates(offset),
               pane: "lakes", interactive: false,
               style: { color: "#96abb0", weight: 0.65, fillColor: "#e5eff0", fillOpacity: 1 },
-            });
-            const updateLakes = () => {
-              if (m.getZoom() >= band.minZoom) lakeLayer.addTo(m);
-              else lakeLayer.remove();
+              });
+              lakeLayer.addTo(m);
             };
             details.push(updateLakes);
             updateLakes();
@@ -292,6 +303,8 @@ export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
             }).addTo(m);
           }
         }
+        drawVisibleWorlds();
+        m.on("moveend", drawVisibleWorlds);
         setReady(true);
       })
       .catch((e) => mounted && setError(e.message));

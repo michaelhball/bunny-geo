@@ -75,6 +75,16 @@ try {
     const page=await fetch(base);assert.equal(page.status,200);const html=await page.text();assert.match(html,/id="root"/);
     const asset=html.match(/src="([^\"]+\\.js)"/);assert.ok(asset);assert.equal((await fetch(base+asset[1])).status,200);
     const world=await (await fetch(base+'/data/world.json')).json();assert.ok(world.features.length>250);
+    const version=(await (await fetch(base+'/data/world.json.version')).text()).trim();
+    const worldUrl=base+'/data/world.json?v='+version;
+    const compact=await fetch(worldUrl,{headers:{'Accept-Encoding':'gzip'}});
+    assert.equal(compact.headers.get('content-encoding'),'gzip');
+    assert.match(compact.headers.get('cache-control'),/immutable/);
+    const plain=await fetch(worldUrl,{method:'HEAD',headers:{'Accept-Encoding':'gzip;q=0'}});
+    assert.equal(plain.headers.get('content-encoding'),null);
+    assert.ok(Number(compact.headers.get('content-length')) < Number(plain.headers.get('content-length')) / 2);
+    assert.deepEqual((await compact.json()).features.length,world.features.length);
+    assert.equal((await fetch(worldUrl,{headers:{'If-None-Match':compact.headers.get('etag')}})).status,304);
     assert.deepEqual((await api('/places')).map(p=>p.id).sort(),seed.map(p=>p.id).sort());
     assert.equal((await api('/cards')).length,seed.length*2);
     await api('/settings','PATCH',{newPerDay:7});

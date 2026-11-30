@@ -248,6 +248,8 @@ async function api(req, res, url, owner = false, store = localStore) {
     404,
   );
 }
+const worldVersionFile = path.join(root, "dist/data/world.json.version");
+const worldVersion = existsSync(worldVersionFile) ? readFileSync(worldVersionFile, "utf8").trim() : "";
 const mime = {
   ".html": "text/html",
   ".js": "text/javascript",
@@ -321,13 +323,32 @@ const server = http.createServer({ headersTimeout: 15000, requestTimeout: 60000 
         { error: "Build the app first with npm run build." },
         503,
       );
+    const isWorld = url.pathname === "/data/world.json" && path.basename(file) === "world.json";
+    const versionedWorld = isWorld && worldVersion && url.searchParams.get("v") === worldVersion;
+    const asset = file.startsWith(path.join(root, "dist/assets") + path.sep);
+    const compressible = isWorld || (asset && /\.(js|css)$/.test(file));
+    const acceptsGzip = (req.headers["accept-encoding"] || "").split(",").some(entry => {
+      const [encoding, quality] = entry.trim().toLowerCase().split(/\s*;\s*q=/);
+      return encoding === "gzip" && (quality === undefined || Number(quality) > 0);
+    });
+    const gzipped = compressible && acceptsGzip && existsSync(file + ".gz");
+    const representation = gzipped ? file + ".gz" : file;
+    const stat = statSync(representation);
+    const etag = isWorld && worldVersion ? `W/"world-${worldVersion}"` : `W/"${stat.size}-${stat.mtimeMs}"`;
+    res.setHeader("Cache-Control", asset || versionedWorld ? "public,max-age=31536000,immutable" : "no-cache");
+    res.setHeader("ETag", etag);
+    if (compressible) res.setHeader("Vary", "Accept-Encoding");
+    if (req.headers["if-none-match"]?.split(",").map(tag => tag.trim()).includes(etag)) {
+      res.writeHead(304).end();
+      return;
+    }
     res.writeHead(200, {
       "Content-Type": mime[path.extname(file)] || "application/octet-stream",
-      "Cache-Control": url.pathname.startsWith("/assets/")
-        ? "public,max-age=31536000,immutable"
-        : "no-cache",
+      "Content-Length": stat.size,
+      ...(gzipped && {"Content-Encoding":"gzip"}),
     });
-    createReadStream(file).on("error", () => res.destroy()).pipe(res);
+    if (req.method === "HEAD") res.end();
+    else createReadStream(representation).on("error", () => res.destroy()).pipe(res);
   } catch (e) {
     json(res, { error: e.message }, [409,413].includes(e.status) ? e.status : 400);
   }
