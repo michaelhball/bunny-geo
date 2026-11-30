@@ -4,6 +4,15 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.graphics.drawable.StateListDrawable;
+import android.graphics.drawable.ColorDrawable;
+import android.view.ViewGroup;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import java.util.Locale;
 import java.util.TreeSet;
 import android.graphics.Color;
@@ -24,11 +33,14 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 public final class StudyActivity extends Activity {
-    private static final int INK = 0xff243b30, MUTED = 0xff57695e;
+    static final int INK = 0xff283830, MUTED = 0xff657168, GREEN = 0xff315f4b, LINE = 0xffdfe4dd, PAPER = 0xffffffff, BACK = 0xfff6f7f4;
     private static final ExecutorService io = Executors.newSingleThreadExecutor();
     private final String shuffle = UUID.randomUUID().toString();
     private PhoneStore db;
-    private LinearLayout page, tabs;
+    private LinearLayout page, header, identity, tabs, body, side;
+    private FrameLayout mapPane;
+    private boolean wide;
+    private ListView browseList;
     LinearLayout panel;
     private SettingsScreen settingsScreen;
     private StatsScreen statsScreen;
@@ -48,19 +60,15 @@ public final class StudyActivity extends Activity {
     private static final ExecutorService atlasIO = Executors.newSingleThreadExecutor();
     private static final ExecutorService catalogIO = Executors.newSingleThreadExecutor();
     private ScrollView scroll;
-    // Short prompts give the map the rest of the screen. Long prompts can scroll.
-    private final class StudyPanel extends ScrollView {
-        StudyPanel() {
-            super(StudyActivity.this);
-        }
-        @Override
-        protected void onMeasure(int width, int height) {
-            if (map != null && map.getVisibility() == View.GONE) {
-                super.onMeasure(width, height);
-                return;
+    private final class SidePanel extends LinearLayout {
+        SidePanel() { super(StudyActivity.this); setOrientation(VERTICAL); }
+        @Override protected void onMeasure(int width, int height) {
+            if (!wide && mapPane.getVisibility() == VISIBLE) {
+                int available = MeasureSpec.getSize(height);
+                int cap = Math.round(available * (tab.equals("browse") ? .5f : .52f));
+                height = MeasureSpec.makeMeasureSpec(cap, tab.equals("browse") ? MeasureSpec.EXACTLY : MeasureSpec.AT_MOST);
             }
-            int cap = Math.max(dp(112), (page.getHeight() - tabs.getHeight()) / 2);
-            super.onMeasure(width, MeasureSpec.makeMeasureSpec(cap, MeasureSpec.AT_MOST));
+            super.onMeasure(width, height);
         }
     }
 
@@ -88,34 +96,49 @@ public final class StudyActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
             | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
         getWindow().setStatusBarColor(Color.TRANSPARENT);
-        LinearLayout header = row();
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(16), 0, dp(8), 0);
-        header.addView(label("bunny geo", 20, true), weight());
-        if (PhoneStore.hosted()) account = button(header, "Sign in", this::signIn);
-        page.addView(header);
+        header = column();
+        identity = row();
+        identity.setGravity(Gravity.CENTER_VERTICAL);
+        identity.setPadding(dp(16), 0, dp(12), 0);
+        ImageView mark = new ImageView(this);
+        mark.setImageResource(R.drawable.brand_earth);
+        identity.addView(mark, dp(25), dp(25));
+        TextView brand = label("bunny geo", 20, true);
+        brand.setPadding(dp(9), 0, dp(8), 0);
+        identity.addView(brand, weight());
+        if (PhoneStore.hosted()) account = button(identity, "Sign in", this::signIn);
+        header.addView(identity);
         tabs = row();
-        page.addView(tabs);
+        header.addView(tabs);
+        page.addView(header);
+        View rule = new View(this);
+        rule.setBackgroundColor(LINE);
+        page.addView(rule, -1, dp(1));
         for (String dest : new String[]{"study", "browse", "games", "stats", "settings"}) {
             Button nav = button(tabs, dest, () -> switchTo(dest));
+            nav.setLayoutParams(new LinearLayout.LayoutParams(0, -1, 1));
             nav.setPadding(0, 0, 0, 0);
-            nav.setLayoutParams(weight());
+            nav.setBackground(new RippleDrawable(ColorStateList.valueOf(0x20315f4b), null, new ColorDrawable(PAPER)));
         }
         settingsScreen = new SettingsScreen(this);
         statsScreen = new StatsScreen(this);
         map = new AtlasView(this);
         games = new ContinentScreen(this,map);
-        page.addView(map, new LinearLayout.LayoutParams(-1, 0, 1.25f));
-        scroll = new StudyPanel();
+        body = row();
+        page.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
+        mapPane = new FrameLayout(this);
+        body.addView(mapPane);
+        mapPane.addView(map);
+        addMapControls();
+        side = new SidePanel();
+        body.addView(side);
+        scroll = new ScrollView(this);
         scroll.setFillViewport(false);
-        page.addView(scroll, new LinearLayout.LayoutParams(-1, -2));
-        page.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-            if (b - t != ob - ot)
-                scroll.post(scroll::requestLayout);
-        });
+        side.addView(scroll);
         panel = column();
-        panel.setPadding(dp(16), dp(10), dp(16), dp(12));
+        panel.setFocusableInTouchMode(true);
         scroll.addView(panel);
+        adaptLayout();
         notice = label("", 14, false);
         notice.setPadding(dp(16), dp(4), dp(16), dp(4));
         page.addView(notice);
@@ -149,6 +172,53 @@ public final class StudyActivity extends Activity {
                 syncWhenReady();
             });
     }
+    @Override public void onConfigurationChanged(Configuration config) {
+        super.onConfigurationChanged(config);
+        adaptLayout();
+    }
+    private void adaptLayout() {
+        Configuration config = getResources().getConfiguration();
+        wide = config.orientation == Configuration.ORIENTATION_LANDSCAPE && config.screenWidthDp >= 480;
+        header.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        identity.setLayoutParams(new LinearLayout.LayoutParams(wide ? -2 : -1, dp(48)));
+        tabs.setLayoutParams(wide ? new LinearLayout.LayoutParams(0, dp(48), 1)
+            : new LinearLayout.LayoutParams(-1, dp(48)));
+        body.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        mapPane.setLayoutParams(wide ? new LinearLayout.LayoutParams(0, -1, 1)
+            : new LinearLayout.LayoutParams(-1, 0, 1));
+        boolean mapped = mapPane.getVisibility() == View.VISIBLE;
+        int sideWidth = Math.min(dp(344), dp(config.screenWidthDp * .42f));
+        side.setLayoutParams(new LinearLayout.LayoutParams(wide && mapped ? sideWidth : -1,
+            !wide && mapped ? -2 : -1));
+        side.setBackgroundColor(mapped ? PAPER : BACK);
+        int gutter = mapped ? dp(16) : Math.max(dp(16), dp((config.screenWidthDp - 680) / 2f));
+        panel.setPadding(gutter, dp(12), gutter, dp(12));
+        scroll.setLayoutParams(new LinearLayout.LayoutParams(-1, tab.equals("browse") ? -2 : -1));
+    }
+    private void setMapVisible(boolean visible) {
+        mapPane.setVisibility(visible ? View.VISIBLE : View.GONE);
+        adaptLayout();
+    }
+    private void addMapControls() {
+        LinearLayout controls = column();
+        controls.setBackground(surface(PAPER, LINE, 7));
+        controls.setElevation(dp(2));
+        int size = dp(44);
+        for (String symbol : new String[]{"+", "−"}) {
+            boolean zoomIn = symbol.equals("+");
+            Button control = button(controls, symbol, () -> map.zoomAt(zoomIn ? 2 : .5f, map.getWidth()/2f, map.getHeight()/2f));
+            control.setContentDescription(zoomIn ? "Zoom in" : "Zoom out");
+            control.setPadding(0,0,0,0);
+            control.setTextSize(21);
+            control.setLayoutParams(new LinearLayout.LayoutParams(size, size));
+            control.setBackground(new RippleDrawable(ColorStateList.valueOf(0x20315f4b), null, new ColorDrawable(PAPER)));
+        }
+        FrameLayout.LayoutParams pos = new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.START);
+        pos.setMargins(dp(10),dp(10),dp(10),0);
+        mapPane.addView(controls,pos);
+    }
+
     @Override
     protected void onStart() {
         super.onStart();
@@ -213,7 +283,9 @@ public final class StudyActivity extends Activity {
         v.setTextSize(size);
         v.setTextColor(bold ? INK : MUTED);
         if (bold)
-            v.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+            v.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        if (size >= 19) v.setLetterSpacing(-.03f);
+        v.setPadding(0,dp(3),0,dp(3));
         return v;
     }
     Button button(LinearLayout parent, String name, Runnable click) {
@@ -223,18 +295,89 @@ public final class StudyActivity extends Activity {
         v.setMinWidth(0);
         v.setMinimumWidth(0);
         v.setTextColor(INK);
-        v.setTextSize(15);
+        v.setTextSize(14);
+        v.setMinHeight(dp(44));
+        v.setPadding(dp(12),dp(5),dp(12),dp(5));
+        v.setLetterSpacing(0);
+        v.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        styleButton(v,PAPER,LINE,INK);
         v.setOnClickListener(w -> {
             if (!busy)
                 click.run();
         });
-        parent.addView(v);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(parent.getOrientation()==LinearLayout.VERTICAL ? -1 : -2,-2);
+        if (parent.getOrientation()==LinearLayout.VERTICAL) lp.topMargin=dp(6);
+        else lp.setMarginStart(dp(4));
+        parent.addView(v,lp);
         return v;
     }
-    private void primary(Button b) {
-        b.setBackgroundTintList(ColorStateList.valueOf(0xff37634c));
-        b.setBackgroundColor(0xff37634c);
-        b.setTextColor(Color.WHITE);
+    GradientDrawable surface(int fill, int edge, int radius) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(fill);
+        shape.setCornerRadius(dp(radius));
+        if (edge != Color.TRANSPARENT) shape.setStroke(dp(1), edge);
+        return shape;
+    }
+    void styleButton(Button b, int fill, int edge, int ink) {
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x20315f4b), surface(fill, edge, 6), null));
+        b.setTextColor(new ColorStateList(new int[][]{{-android.R.attr.state_enabled},{}},new int[]{0xff79867d,ink}));
+    }
+    EditText field(String hint) {
+        EditText input = new EditText(this);
+        input.setSingleLine();
+        input.setHint(hint);
+        input.setTextColor(INK);
+        input.setHintTextColor(MUTED);
+        input.setTextSize(16);
+        input.setPadding(dp(12),dp(6),dp(12),dp(6));
+        input.setMinHeight(dp(48));
+        StateListDrawable outline = new StateListDrawable();
+        outline.addState(new int[]{android.R.attr.state_focused}, surface(PAPER,GREEN,6));
+        outline.addState(new int[]{}, surface(PAPER,LINE,6));
+        input.setBackground(outline);
+        input.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        return input;
+    }
+    private void countLabel(LinearLayout row, String text, int color) {
+        SpannableString value = new SpannableString("●  " + text);
+        value.setSpan(new ForegroundColorSpan(color), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        TextView label = label("",13,false);
+        label.setText(value);
+        label.setPadding(0,dp(6),dp(14),dp(8));
+        row.addView(label);
+    }
+    LinearLayout group(String title) {
+        TextView heading = label(title,18,true);
+        heading.setPadding(0,dp(16),0,dp(6));
+        panel.addView(heading);
+        LinearLayout card = column();
+        card.setBackground(surface(PAPER,LINE,8));
+        card.setPadding(dp(12),dp(3),dp(12),dp(3));
+        panel.addView(card);
+        return card;
+    }
+    void menuRow(LinearLayout card, String title, String value, Runnable action) {
+        if (card.getChildCount()>0) {
+            View line = new View(this);
+            line.setBackgroundColor(LINE);
+            card.addView(line,-1,dp(1));
+        }
+        LinearLayout row = row();
+        row.setMinimumHeight(dp(48));
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setFocusable(true);
+        row.setBackground(new RippleDrawable(ColorStateList.valueOf(0x18315f4b),null,new ColorDrawable(PAPER)));
+        row.addView(label(title,15,true),weight());
+        TextView end = label(value.isEmpty() ? "›" : value+"   ›",14,false);
+        end.setPadding(dp(10),0,0,0);
+        end.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        row.setContentDescription(value.isEmpty() ? title : title+", "+value);
+        row.addView(end);
+        row.setOnClickListener(v -> { if (!busy) action.run(); });
+        card.addView(row);
+    }
+    void primary(Button b) {
+        styleButton(b,GREEN,GREEN,PAPER);
     }
     void message(String t) {
         notice.setText(t);
@@ -309,7 +452,7 @@ public final class StudyActivity extends Activity {
     }
     private void openTab() {
         resetPanel();
-        map.setVisibility((tab.equals("settings") || tab.equals("stats")) ? View.GONE : View.VISIBLE);
+        setMapVisible(!tab.equals("settings") && !tab.equals("stats"));
         map.clearGame();
         map.setRelief(tab.equals("browse") && relief);
         geometry(null,null,AtlasView.GREEN);
@@ -325,6 +468,10 @@ public final class StudyActivity extends Activity {
             refresh();
     }
     void resetPanel() {
+        if (browseList != null) {
+            side.removeView(browseList);
+            browseList = null;
+        }
         panel.removeAllViews();
         entry = null;
         check = null;
@@ -333,7 +480,12 @@ public final class StudyActivity extends Activity {
         for (int i = 0; i < tabs.getChildCount(); i++) {
             Button b = (Button) tabs.getChildAt(i);
             b.setTypeface(Typeface.DEFAULT, b.getText().equals(tab) ? Typeface.BOLD : Typeface.NORMAL);
-            b.setSelected(b.getText().equals(tab));
+            boolean active = b.getText().equals(tab);
+            b.setSelected(active);
+            b.setTextColor(active ? INK : MUTED);
+            android.graphics.drawable.Drawable indicator = new ColorDrawable(active ? GREEN : Color.TRANSPARENT);
+            indicator.setBounds(0, 0, dp(34), dp(2));
+            b.setCompoundDrawables(null, null, null, indicator);
         }
     }
     private void geometry(JSONObject g, JSONArray center, int tone) {
@@ -348,6 +500,10 @@ public final class StudyActivity extends Activity {
         boolean signedIn = db.hasFreshCredential();
         account.setText(signedIn ? "Signed in" : "Sign in");
         account.setEnabled(!signedIn);
+        if (signedIn) {
+            account.setTextColor(GREEN);
+            account.setBackground(surface(PAPER, Color.TRANSPARENT, 0));
+        } else styleButton(account, PAPER, LINE, GREEN);
     }
     private void signIn() {
         signIn(false);
@@ -440,31 +596,39 @@ public final class StudyActivity extends Activity {
         resetPanel();
         JSONObject card = session.optJSONObject("card"), result = session.optJSONObject("result");
         if (card == null) {
-            map.setVisibility(View.VISIBLE);
+            setMapVisible(true);
             geometry(null, null, AtlasView.GREEN);
             map.setPins(new JSONArray());
             if (frame)
                 map.frame(null, null);
-            panel.addView(label("study", 23, true));
+            LinearLayout heading = row();
+            heading.setGravity(Gravity.CENTER_VERTICAL);
+            panel.addView(heading);
+            heading.addView(label("study", 23, true), weight());
             JSONObject counts = stats.optJSONObject("counts");
-            if (counts != null)
-                panel.addView(label(stats.optInt("today") + " reviewed today · " + counts.optInt("new")
-                        + " new · " + counts.optInt("learning") + " learning · "
-                        + counts.optInt("review") + " due",
-                    15, false));
+            if (counts != null) {
+                heading.addView(label(stats.optInt("today") + " reviewed today", 13, false));
+                LinearLayout counters = row();
+                panel.addView(counters);
+                countLabel(counters, counts.optInt("new") + " new", 0xff6084a0);
+                countLabel(counters, counts.optInt("learning") + " learning", 0xffb67d45);
+                countLabel(counters, counts.optInt("review") + " due", 0xff648a71);
+            }
             if (counts == null
                 || counts.optInt("new") + counts.optInt("learning") + counts.optInt("review") > 0)
                 primary(button(panel, "Start studying", this::next));
             else
                 panel.addView(label("All caught up", 19, true));
-            button(panel, "Study deck", () -> settingsScreen.pickDeck(this::refresh));
-            button(panel, "Sync", () -> { syncRequested = true; syncWhenReady(); });
+            LinearLayout tools = row();
+            panel.addView(tools);
+            button(tools, "Study deck", () -> settingsScreen.pickDeck(this::refresh));
+            button(tools, "Sync", () -> { syncRequested = true; syncWhenReady(); });
             return;
         }
         String mode = card.optString("mode");
         boolean locating = mode.equals("locate"), identify = mode.equals("identify");
         boolean trace = card.optBoolean("trace");
-        map.setVisibility(locating || identify ? View.VISIBLE : View.GONE);
+        setMapVisible(locating || identify);
         JSONObject place = result == null ? card : result.optJSONObject("place");
         geometry(place.optJSONObject("geometry"), place.optJSONArray("center"),
             result == null || result.optBoolean("selfGrade") || result.optBoolean("correct") ? AtlasView.GREEN : AtlasView.RED);
@@ -507,18 +671,28 @@ public final class StudyActivity extends Activity {
             JSONObject fact = result.optJSONObject("placeFact");
             if (fact != null)
                 panel.addView(label(fact.optString("text"), 16, false));
-            LinearLayout ratings = row();
-            panel.addView(ratings);
+            if (fact != null) {
+                View note = panel.getChildAt(panel.getChildCount()-1);
+                note.setBackground(surface(0xfff4f6f1,Color.TRANSPARENT,6));
+                note.setPadding(dp(12),dp(10),dp(12),dp(10));
+            }
+            panel.addView(label("How well did you remember?", 13, false));
+            LinearLayout ratings = null;
+            int[] fills = {0xfffbf7f3,0xfffbfaf4,0xfff3f7f0,0xfff2f7f7};
+            int[] inks = {0xff915e45,0xff79633a,0xff426c4b,0xff456e74};
             String[] names = {"Again", "Hard", "Good", "Easy"};
             JSONArray intervals = result.optJSONArray("intervals");
             for (int i = 0; i < 4; i++) {
+                if (i % 2 == 0) { ratings = row(); panel.addView(ratings); }
                 int grade = i + 1;
                 JSONObject interval = intervals == null ? null : intervals.optJSONObject(i);
                 Button b =
                     button(ratings, interval == null ? names[i] : names[i] + "\n" + formatInterval(interval), () -> rate(grade));
-                b.setPadding(0, 0, 0, 0);
-                b.setTextSize(14);
-                b.setLayoutParams(weight());
+                styleButton(b, fills[i], LINE, inks[i]);
+                b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+                LinearLayout.LayoutParams cell = weight();
+                cell.setMargins(i%2==0?0:dp(4),dp(4),i%2==0?dp(4):0,0);
+                b.setLayoutParams(cell);
             }
             return;
         }
@@ -585,11 +759,11 @@ public final class StudyActivity extends Activity {
                     check.setEnabled(false);
                 });
         } else {
-            entry = new EditText(this);
+            entry = field("Place name");
             entry.setSingleLine(true);
             entry.setHint(mode.equals("population") ? "Population, e.g. 250k" : mode.equals("term") ? "Word" : mode.equals("capital") ? "Capital" : "Place name");
             entry.setText(draft);
-            entry.setImeOptions(EditorInfo.IME_ACTION_DONE);
+            entry.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
             panel.addView(entry);
             entry.setOnEditorActionListener((v, action, e) -> {
                 if (!busy)
@@ -601,8 +775,10 @@ public final class StudyActivity extends Activity {
         primary(check);
         if (locating)
             check.setEnabled(pins.length() >= (trace ? 2 : 1));
-        button(panel, "Show answer", () -> check(true));
-        button(panel, "End session", this::end);
+        LinearLayout actions = row();
+        panel.addView(actions);
+        button(actions, "Show answer", () -> check(true));
+        button(actions, "End session", this::end);
     }
     private String formatInterval(JSONObject i) {
         if (!i.isNull("days"))
@@ -767,7 +943,7 @@ public final class StudyActivity extends Activity {
         }
         LinearLayout tools = row();
         panel.addView(tools);
-        EditText search = new EditText(this);
+        EditText search = field("Search places");
         search.setHint("Search places");
         search.setSingleLine(true);
         search.setText(query);
@@ -799,9 +975,8 @@ public final class StudyActivity extends Activity {
         Button details=button(panel,"Details and cards",()->placeDetails(selectedPlace));
         details.setVisibility(selectedPlace.isEmpty()?View.GONE:View.VISIBLE);
         ListView list = new ListView(this);
-        // ScrollView owns the study panel; the browse list gets its own scroll viewport.
-        int available = (page.getHeight() - tabs.getHeight()) / 2 - dp(84);
-        panel.addView(list, new LinearLayout.LayoutParams(-1, Math.max(dp(96), available)));
+        browseList = list;
+        side.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
         placeResults = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1);
         list.setAdapter(placeResults);
         list.setOnItemClickListener((parent, v, pos, id) -> {

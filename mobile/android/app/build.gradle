@@ -23,8 +23,8 @@ android {
         targetSdk 36
         buildConfigField 'String', 'API_URL', '"https://bunny-geo-myv3zj5mra-ew.a.run.app/api/"'
         buildConfigField 'String', 'WEB_CLIENT_ID', '"' + webClientId + '"'
-        versionCode 5
-        versionName '0.5'
+        versionCode 6
+        versionName '0.6'
     }
     buildTypes {
         debug {

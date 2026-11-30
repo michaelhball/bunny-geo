@@ -13,6 +13,7 @@ import org.json.*;
 final class StatsScreen {
     private final StudyActivity app;
     private JSONObject report;
+    private LinearLayout details;
     private int days;
     private String today;
     static final int EXPORT=241;
@@ -39,26 +40,29 @@ final class StatsScreen {
     }
     private static String percent(JSONObject r,String key) {return r.isNull(key)?"—":Math.round(r.optDouble(key))+"%";}
     private static String time(JSONObject r,String key) {return r.isNull(key)?"—":String.format(Locale.ENGLISH,"%.1f s",r.optDouble(key)/1000);}
-    private void action(String s,Runnable fn) {app.button(app.panel,s,fn);}
+    private void action(String s,Runnable fn) {app.menuRow(details,s,"",fn);}
     private void render(JSONObject stats) {
         app.resetPanel();
-        app.panel.addView(app.label("Stats",24,true));
+        app.panel.addView(app.label("stats",24,true));
         String[] ranges={"All time","Last 7 days","Last 30 days","Last 90 days"};
         int[] periods={0,7,30,90};
-        action(days==0?ranges[0]:"Last "+days+" days",()->new AlertDialog.Builder(app)
+        app.button(app.panel,days==0?ranges[0]:"Last "+days+" days",()->new AlertDialog.Builder(app)
             .setTitle("Report period").setItems(ranges,(d,i)->{days=periods[i];load(stats);}).show());
         JSONObject s=report.optJSONObject("summary");
-        app.panel.addView(app.label(s.optInt("reviews")+" reviews",24,true));
-        app.panel.addView(app.label(stats.optInt("learned")+" review cards · "+stats.optInt("learning")+" learning cards",16,false));
-        app.panel.addView(app.label("First-try recall   "+percent(s,"firstAccuracy")+"   ("+s.optInt("firstCorrect")+"/"+s.optInt("firstAssessed")+")",17,false));
-        app.panel.addView(app.label("Rated recall   "+percent(s,"ratedRecall")+"   ·   "+s.optInt("again")+" Again",17,false));
-        app.panel.addView(app.label("Median answer time   "+time(s,"medianResponseMs"),17,false));
+        LinearLayout first = app.row(), second = app.row();
+        app.panel.addView(first); app.panel.addView(second);
+        metric(first,"Total reviews",Integer.toString(s.optInt("reviews")));
+        metric(first,"First-try recall",percent(s,"firstAccuracy"));
+        metric(second,"Rated recall",percent(s,"ratedRecall"));
+        metric(second,"Median answer time",time(s,"medianResponseMs"));
+        app.panel.addView(app.label(stats.optInt("learned")+" review cards · "+stats.optInt("learning")+" learning cards",14,false));
         JSONArray daily = report.optJSONArray("daily");
         if (daily != null && daily.length() > 0) {
-            app.panel.addView(app.label("Daily reviews",19,true));
-            app.panel.addView(new DailyReviewsView(app,daily),-1,app.dp(145));
-            app.panel.addView(app.label("Dark green · new cards     Light green · repeats",14,false));
+            LinearLayout chart = app.group("Reviews by day");
+            chart.addView(new DailyReviewsView(app,daily),-1,app.dp(160));
+            chart.addView(app.label("Dark green · new cards     Light green · repeats",14,false));
         }
+        details = app.group("Review details");
         action("Reviews by day",()->rows("Reviews by day","daily"));
         action("Recall after an interval",()->rows("Recall after an interval","intervals"));
         String[] patterns={"Question direction","Place type","Part of the world","Learning stage","Tag"};
@@ -72,6 +76,18 @@ final class StatsScreen {
                 .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"bunny-geo-statistics.json");
             app.startActivityForResult(intent,EXPORT);
         });
+    }
+
+    private void metric(LinearLayout row, String title, String value) {
+        LinearLayout tile = new LinearLayout(app);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setBackground(app.surface(StudyActivity.PAPER,StudyActivity.LINE,8));
+        tile.setPadding(app.dp(12),app.dp(8),app.dp(12),app.dp(8));
+        tile.addView(app.label(title,13,false));
+        tile.addView(app.label(value,24,true));
+        LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(0,-2,1);
+        cell.setMargins(0,app.dp(8),row.getChildCount()==0?app.dp(8):0,0);
+        row.addView(tile,cell);
     }
 
     void export(Uri uri) {

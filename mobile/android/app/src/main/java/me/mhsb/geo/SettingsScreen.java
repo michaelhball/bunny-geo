@@ -10,6 +10,7 @@ import org.json.*;
 final class SettingsScreen {
     private final StudyActivity app;
     private JSONObject settings;
+    private android.widget.LinearLayout group;
     static final String[] DECKS = {"geography","outlines","flags","capitals","populations","vocabulary"};
     static final String[] TITLES = {"Geography","Country outlines","Flags","Capitals","City populations","Geography vocabulary"};
     static final String[][] DIRECTIONS = {{"locate","identify"},{"outline"},{"flag","fromFlag"},{"capital","fromCapital"},{"population"},{"term","define"}};
@@ -52,12 +53,16 @@ final class SettingsScreen {
         if (a != null) for (int i=0;i<a.length();i++) result.add(a.optString(i));
         return result;
     }
-    private void action(String text, Runnable click) { app.button(app.panel,text,click); }
+    private void action(String text, Runnable click) {
+        String[] parts = text.split(" · ", 2);
+        app.menuRow(group,parts[0],parts.length == 2 ? parts[1] : "",click);
+    }
 
     private void render(JSONObject data) {
         settings = data;
         app.resetPanel();
-        app.panel.addView(app.label("Study settings",23,true));
+        app.panel.addView(app.label("settings",24,true));
+        group = app.group("Study schedule");
         number("New cards per day","newPerDay",500);
         number("Reviews per day","reviewsPerDay",5000);
         int retention = (int)Math.round(settings.optDouble("retention")*100);
@@ -69,7 +74,8 @@ final class SettingsScreen {
         android.widget.CheckBox reverse = new android.widget.CheckBox(app);
         reverse.setText("Separate reverse cards"); reverse.setChecked(bury);
         reverse.setOnClickListener(v -> { reverse.setChecked(bury); save("burySiblings",!bury); });
-        app.panel.addView(reverse);
+        group.addView(reverse);
+        group = app.group("Places");
         String[] regions = {"Africa","Asia","Europe","North America","Oceania","South America","World","Antarctica"};
         multi("Parts of the world","regions",regions,regions);
         multi("Place types","kinds",KINDS,KIND_NAMES);
@@ -85,7 +91,7 @@ final class SettingsScreen {
                 Collections.addAll(directionNames,DIRECTION_NAMES[i]);
             }
         }
-        app.panel.addView(app.label("Study decks",21,true));
+        group = app.group("Study decks");
         action("Other study decks", () -> {
             boolean[] checks = new boolean[DECKS.length-1];
             for (int i=0;i<checks.length;i++) checks[i]=enabled.contains(i+1);
@@ -107,6 +113,7 @@ final class SettingsScreen {
         int active = Arrays.asList(DECKS).indexOf(settings.optString("activeDeck","geography"));
         action("Active study deck · " + TITLES[Math.max(0,active)], () -> new AlertDialog.Builder(app)
             .setTitle("Study deck").setItems(choices.toArray(new String[0]),(d,i)->save("activeDeck",DECKS[enabled.get(i)])).show());
+        group = app.group("Reference");
         action("Words and definitions",()->app.request("vocabulary","GET",null,r->reference(r.optJSONArray("items"),false)));
         action("Review lake sizes",()->app.request("lake-review","GET",null,r->reference(r.optJSONArray("lakes"),true)));
         number("Large lake cutoff (km²)","lakeCutoffKm2",Integer.MAX_VALUE);

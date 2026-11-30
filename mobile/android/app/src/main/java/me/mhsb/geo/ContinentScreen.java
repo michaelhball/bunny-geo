@@ -90,10 +90,10 @@ final class ContinentScreen {
             if(selected.isEmpty()) app.panel.addView(app.label("Select a country or territory on the map.",16,false));
             else {
                 app.panel.addView(app.label("Name the highlighted place",18,true));
-                answer=new EditText(app);answer.setSingleLine();answer.setHint("Place name");answer.setText(draft);
-                answer.setImeOptions(EditorInfo.IME_ACTION_DONE);
+                answer=app.field("Place name");answer.setText(draft);
+                answer.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
                 answer.setOnEditorActionListener((v,action,event)->{if(!app.isWorking()) submit();return true;});
-                app.panel.addView(answer);app.button(app.panel,"Check answer",this::submit);
+                app.panel.addView(answer);app.primary(app.button(app.panel,"Check answer",this::submit));
             }
             app.button(app.panel,"Find a gap",()->{
                 List<String> gaps=new ArrayList<>(roster.keySet());gaps.removeAll(solved);

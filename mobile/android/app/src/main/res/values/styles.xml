@@ -1,0 +1,10 @@
+<resources>
+    <style name="BunnyGeoTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#315f4b</item>
+        <item name="android:textColorPrimary">#283830</item>
+        <item name="android:textColorSecondary">#626f67</item>
+        <item name="android:windowBackground">#ffffff</item>
+        <item name="android:statusBarColor">#ffffff</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>
