@@ -175,7 +175,7 @@ function LocalAccountControls() {
 function App() {
   const tab = useSyncExternalStore(subscribeNavigation, currentTab);
   const section = tab === "continents" ? "games" : tab;
-  const [storage, setStorage] = useState<"local" | "cloud" | null>(null);
+  const [storage, setStorage] = useState<"local" | "cloud" | "test" | null>(null);
   const [stats, setStats] = useState<any>(null),
     [settings, setSettings] = useState<any>(null),
     [regions, setRegions] = useState<string[]>([]),
@@ -496,9 +496,9 @@ function App() {
             </button>
           ))}
         </nav>
-        {storage && <div className="local" title={storage === "cloud" ? "Reviews sync with your signed-in phone." : "Reviews are saved on this computer."}>
+        {storage && <div className="local" title={storage === "test" ? "Sample progress resets when the test service restarts." : storage === "cloud" ? "Reviews sync with your signed-in phone." : "Reviews are saved on this computer."}>
           <i />
-          {storage === "cloud" ? "Cloud sync" : "Local only"}
+          {storage === "test" ? "Sign-in test · temporary data" : storage === "cloud" ? "Cloud sync" : "Local only"}
         </div>}
       </header>
       {error && (

@@ -2,14 +2,14 @@
 import {readFileSync} from "node:fs";
 import {join} from "node:path";
 import {createStore} from "../../server/store.mjs";
+import {sampleCountries} from "../../server/signin-test.mjs";
 import {prepareImport, stageImport} from "../../server/firestore-import.mjs";
 import {memoryFirestore} from "./memory-firestore.mjs";
 
 const docs = memoryFirestore();
 const preview = process.env.BUNNY_ACCOUNT_PREVIEW === "1";
-const examples = new Set(["argentina","australia","botswana","finland","iceland","italy","japan","portugal"]);
 const places = preview
-  ? JSON.parse(readFileSync(new URL("../../data/places.json",import.meta.url),"utf8")).filter(p=>examples.has(p.id))
+  ? sampleCountries()
   : [{id:"alpha",name:"Alpha",kind:"country",region:"Europe",geometry:{type:"Point",coordinates:[1,1]}}];
 const db = createStore(":memory:", places);
 if (!preview) db.setSettings({modes:["identify"],newPerDay:29});

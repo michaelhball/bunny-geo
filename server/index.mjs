@@ -13,8 +13,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defaultDataDir, ownerOperation, ownerSocket } from "./owner-access.mjs";
 import { prepareStorage } from "./private-storage.mjs";
-import {webAccounts} from "./web-accounts.mjs";
+import {invitedTestAccount, webAccounts} from "./web-accounts.mjs";
 import {accountCollections, firestoreDocuments, runtimeIdentity} from "./firestore-state.mjs";
+import {disposableCollections} from "./signin-test.mjs";
 import { createStore } from "./store.mjs";
 import { studyDay } from "./study-day.mjs";
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url))),
@@ -34,18 +35,24 @@ const runtime = process.env.GEO_DATA_DIR || defaultDataDir;
 // SQLite sidecars and backup snapshots contain the same private study data.
 process.umask(process.umask() | 0o077);
 prepareStorage(runtime, !process.env.GEO_DATA_DIR);
+const signInTest = process.env.K_SERVICE === "bunny-geo-signin-test";
+if (signInTest && process.env.GEO_FIRESTORE_PROJECT)
+  throw Error("The isolated sign-in service cannot use Firestore.");
 const cloud = process.env.K_SERVICE && process.env.GEO_FIRESTORE_PROJECT
   ? accountCollections(firestoreDocuments(process.env.GEO_FIRESTORE_PROJECT, runtimeIdentity()), runtime)
   : null;
+const accounts = signInTest ? disposableCollections() : cloud;
 // The pre-existing Android/desktop transport is a separate, owner-only IAM
 // service. Every browser deployment requires an IAP identity before any route.
 const legacyOwner = process.env.K_SERVICE === "bunny-geo" && process.env.GEO_PRIVATE_OWNER_TRANSPORT === "iam";
-const identify = process.env.K_SERVICE && !legacyOwner ? webAccounts({
+const identify = signInTest ? invitedTestAccount({
+  audience:process.env.GEO_IAP_AUDIENCE, email:process.env.GEO_SIGNIN_TEST_EMAIL,
+}) : process.env.K_SERVICE && !legacyOwner ? webAccounts({
   audience:process.env.GEO_IAP_AUDIENCE,
   owner:{subject:process.env.GEO_OWNER_SUB, email:process.env.GEO_OWNER_EMAIL},
   guests:JSON.parse(process.env.GEO_IAP_GUESTS || "[]"),
 }) : null;
-const localStore = cloud ? null : createStore(
+const localStore = accounts ? null : createStore(
   path.join(runtime, "geography.sqlite"),
   JSON.parse(readFileSync(path.join(root, "data/places.json"), "utf8")),
 );
@@ -134,7 +141,7 @@ async function api(req, res, url, owner = false, store = localStore, readBody = 
     m = req.method;
   // A fresh Cloud Run instance has an ephemeral filesystem. Keep study closed until
   // the durable backend and the owner's imported collection are ready.
-  if (process.env.K_SERVICE && !cloud && p !== "/api/health")
+  if (process.env.K_SERVICE && !accounts && p !== "/api/health")
     return json(res, { error: "Hosted study is awaiting durable storage and collection import." }, 503);
   if (!owner && ownerOperation(m, p))
     return json(res, { error: "This operation requires the local owner CLI." }, 403);
@@ -157,7 +164,7 @@ async function api(req, res, url, owner = false, store = localStore, readBody = 
     });
   if (p === "/api/study/overview" && m === "GET") {
     const regions = new Set(store.places().filter(p => !p.archived && !["population","vocabulary"].includes(p.kind)).map(p => p.region));
-    return json(res, {storage:cloud ? "cloud" : "local", stats:store.stats(), settings:store.settings(), regions:[...regions].sort()});
+    return json(res, {storage:signInTest ? "test" : cloud ? "cloud" : "local", stats:store.stats(), settings:store.settings(), regions:[...regions].sort()});
   }
   if (p === "/api/browse" && m === "GET") {
     const places = store.places().filter(p => !p.archived && !["population","vocabulary"].includes(p.kind))
@@ -329,14 +336,14 @@ const server = http.createServer({ headersTimeout: 15000, requestTimeout: 60000 
     if (url.pathname.startsWith("/api/")) {
       if (req.headers["sec-fetch-site"] === "cross-site")
         return json(res, { error: "Cross-site API access is disabled." }, 403);
-      if (cloud) {
+      if (accounts) {
         res.setHeader("X-Bunny-Geo-Account", account);
         if (req.headers["x-bunny-geo-account"] && req.headers["x-bunny-geo-account"] !== account)
           return json(res, {error:"Your signed-in account changed. Reload this page."}, 409);
         let payload;
         const readBody = limit => payload ??= body(req, limit);
         const conditionalWrite = req.method === "POST" && ["/api/study/next","/api/study/check","/api/study/rate","/api/study/offline/review"].includes(url.pathname);
-        const reply = await cloud.run(account, async store => {
+        const reply = await accounts.run(account, async store => {
           const captured = {capture:true};
           await api(req,captured,url,false,store,readBody);
           return captured.reply;
@@ -421,7 +428,7 @@ server.listen(port, host, () => {
   const ready = () => console.log(
     `Bunny Geo is running at http://${host}:${port}\nLocal database: ${runtime}/geography.sqlite`,
   );
-  if (cloud || process.platform === "win32") return ready();
+  if (accounts || process.platform === "win32") return ready();
   if (statSync(runtime).mode & 0o022)
     throw Error("Use a GEO_DATA_DIR writable only by the server account.");
   const directory = path.join(runtime, "owner");
@@ -443,6 +450,6 @@ for (const signal of ["SIGTERM", "SIGINT"])
     await Promise.all([server, ownerServer].filter(s => s.listening).map(s =>
       new Promise(resolve => s.close(resolve))));
     localStore?.db.close();
-    await cloud?.close();
+    await accounts?.close();
     process.exit(0);
   });

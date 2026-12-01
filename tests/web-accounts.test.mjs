@@ -102,3 +102,44 @@ test("hosted API routes select study data from authenticated identity through a 
     assert.equal((await fetch(base+url,{headers:{"X-Goog-IAP-JWT-Assertion":outsider}})).status,403);
   }
 });
+
+test("the isolated sign-in service admits its invited Google account to disposable study only", {timeout:30000}, async t => {
+  const dir = mkdtempSync(join(tmpdir(),"bunny-signin-test-"));
+  writeFileSync(join(dir,"keys.json"),JSON.stringify({keys:[{...await exportJWK(publicKey),kid:"test-only",alg:"ES256"}]}));
+  const service = "bunny-geo-signin-test";
+  const testAudience = "/projects/123/locations/europe-west1/services/" + service;
+  const env = {
+    ...process.env, K_SERVICE:service, GEO_DATA_DIR:dir, GEO_HOST:"127.0.0.1", PORT:"0",
+    GEO_IAP_AUDIENCE:testAudience, GEO_SIGNIN_TEST_EMAIL:guest.email, GEO_FIRESTORE_PROJECT:"",
+  };
+  const child = spawn(process.execPath,["--import","./tests/fixtures/hosted-api.mjs","server/index.mjs"],
+    {env, stdio:["ignore","pipe","pipe"]});
+  const done = once(child,"exit");
+  t.after(async()=>{child.kill();await done;rmSync(dir,{recursive:true,force:true});});
+  let error = "";
+  child.stderr.setEncoding("utf8").on("data", chunk=>{ error += chunk; });
+  const base = await Promise.race([
+    new Promise(resolve => {
+      let text = "";
+      child.stdout.on("data", chunk => {
+        text += chunk;
+        const match = text.match(/http:\/\/127\.0\.0\.1:\d+/);
+        if (match) resolve(match[0]);
+      });
+    }),
+    done.then(()=>{throw Error(error || "Test service stopped before listening.");}),
+  ]);
+  const get = (path, jwt) => fetch(base+path,{headers:jwt ? {"X-Goog-IAP-JWT-Assertion":jwt} : {}});
+  const invited = await token(guest,{aud:testAudience});
+  assert.equal((await get("/api/stats")).status,403);
+  assert.equal((await get("/api/stats",await token(owner,{aud:testAudience}))).status,403);
+  assert.equal((await get("/api/stats",await token(guest))).status,403);
+  assert.equal((await get("/api/stats",await token(guest,{aud:testAudience,sub:""}))).status,403);
+  const overview = await get("/api/study/overview",invited);
+  assert.equal(overview.status,200);
+  assert.match(overview.headers.get("X-Bunny-Geo-Account"),/^[0-9a-f]{64}$/);
+  assert.equal((await overview.json()).storage,"test");
+  assert.equal((await (await get("/api/browse",invited)).json()).places.length,8);
+  assert.equal((await (await get("/api/stats",invited)).json()).reviews,0);
+  assert.equal((await get("/api/backup",invited)).status,403);
+});

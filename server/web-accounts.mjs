@@ -22,6 +22,26 @@ export function webAccounts({audience, owner, guests = [], keys = googleKeys}) {
       key:account === owner ? "owner" : createHash("sha256").update(issuer + "/" + subject).digest("hex"),
     });
   }
+  return identifyIapAccount(audience, keys, (subject, email) => {
+    const account = allowed.get(subject);
+    if (!account || account.email !== email) throw forbidden();
+    return account.key;
+  });
+}
+
+// The isolated service starts with an email invitation and no existing data.
+// A verified Google subject identifies the user's disposable workspace.
+export function invitedTestAccount({audience, email, keys = googleKeys}) {
+  const invite = email?.trim().toLowerCase();
+  if (!audience || !invite || !/^[^\s@]+@[^\s@]+$/.test(invite))
+    throw Error("Configure the test IAP audience and one invited email.");
+  return identifyIapAccount(audience, keys, (subject, actualEmail) => {
+    if (actualEmail !== invite) throw forbidden();
+    return createHash("sha256").update("signin-test/" + issuer + "/" + subject).digest("hex");
+  });
+}
+
+function identifyIapAccount(audience, keys, lookup) {
   return async assertion => {
     if (!assertion || typeof assertion !== "string") throw forbidden();
     let payload;
@@ -35,9 +55,8 @@ export function webAccounts({audience, owner, guests = [], keys = googleKeys}) {
         throw Object.assign(Error("Google sign-in verification is temporarily unavailable."), {status:503});
       throw forbidden();
     }
-    const account = allowed.get(googleSubject(payload.sub));
-    if (!account || account.email !== payload.email?.toLowerCase() || payload.exp - payload.iat > 660)
-      throw forbidden();
-    return account.key;
+    const subject = googleSubject(payload.sub);
+    if (!subject || typeof payload.email !== "string" || payload.exp - payload.iat > 660) throw forbidden();
+    return lookup(subject, payload.email.toLowerCase());
   };
 }

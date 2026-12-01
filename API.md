@@ -10,6 +10,8 @@ On the hosted web service, Google IAP authenticates each request. The server ver
 
 Set `GEO_ORIGIN` to the primary web origin and list any additional HTTPS origins in `GEO_CUSTOM_ORIGINS`, separated by spaces. All configured hostnames use the same IAP service and account policy.
 
+The isolated Google sign-in service (`bunny-geo-signin-test`) reports `storage: "test"` in the study overview. It uses real IAP authentication, an exact email invitation and eight public sample countries. Each verified Google subject gets a separate in-memory schedule. Test progress lasts for the lifetime of the running instance.
+
 ## CLI
 
 ```sh
