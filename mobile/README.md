@@ -26,7 +26,11 @@ GEO_ORIGIN=http://127.0.0.1:4387 PORT=4391 GEO_DATA_DIR="$(mktemp -d)" npm start
 
 ## Current scope
 
-Starting a new question requires the server. If you disconnect mid-card, submit your answer and tap **Show saved solution** to rate it offline. Reconnect and sync the rating to check the original answer and update the shared schedule. Fully offline sessions spanning multiple cards are future work. The native app includes the continent game, settings, statistics and all scheduled study decks. Under settings, enable the directions you want and choose the active study deck. Games and settings use the connected server. Stats includes period filters, per-card history and a JSON export. Build an unsigned release bundle with `mobile/android/gradlew -p mobile/android :app:bundleRelease`.
+From **study**, tap **Download offline map cards** while connected, then **Study saved cards**. A pack contains up to four scheduled naming or location prompts from the active deck. Submit your answer, compare it with the saved map solution, and rate your recall. The phone saves your rating and opens the next card in one SQLite transaction. You can close the app and continue later. Start saved cards before the end of the server's study day. A card already on screen can be finished afterward.
+
+Queued ratings sync when you return to the app, reconnect while it is open, or tap **Sync**. Each review keeps its original time and identity. If the same card changed elsewhere, the server records the offline attempt and keeps the newer schedule. When an ordinary online map question loses connectivity mid-card, **Show saved solution** also lets you rate that single card locally.
+
+The native app includes the continent game, settings, statistics and all scheduled study decks. Under settings, enable the directions you want and choose the active study deck. Games and settings use the connected server. Stats includes period filters, per-card history and a JSON export. Build an unsigned release bundle with `mobile/android/gradlew -p mobile/android :app:bundleRelease`.
 
 ## Internet build
 

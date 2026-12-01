@@ -27,6 +27,7 @@ import org.json.JSONObject;
 final class PhoneStore extends SQLiteOpenHelper {
     volatile String googleIdToken;
     final SavedSignIn credentials;
+    final OfflineStudy offline = new OfflineStudy(this);
     static boolean hosted() { return BuildConfig.API_URL.startsWith("https://"); }
 
     boolean hasFreshCredential() {
@@ -44,7 +45,7 @@ final class PhoneStore extends SQLiteOpenHelper {
     }
 
     PhoneStore(Context context) {
-        super(context, "bunny-geo.db", null, 1);
+        super(context, "bunny-geo.db", null, 2);
         credentials = new SavedSignIn(context);
         setWriteAheadLoggingEnabled(true);
     }
@@ -54,12 +55,13 @@ final class PhoneStore extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE places (id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT, center "
                    + "TEXT, geometry BLOB)");
         db.execSQL("CREATE INDEX names ON places(name COLLATE NOCASE)");
+        OfflineStudy.create(db);
     }
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        throw new IllegalStateException("Unsupported phone database version");
+        if (oldVersion < 2) OfflineStudy.create(db);
     }
-    private static byte[] pack(String text) throws IOException {
+    static byte[] pack(String text) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (GZIPOutputStream out = new GZIPOutputStream(bytes)) {
             out.write(text.getBytes(StandardCharsets.UTF_8));
@@ -76,23 +78,67 @@ final class PhoneStore extends SQLiteOpenHelper {
             return text.toString();
         }
     }
-    private static String unpack(byte[] bytes) throws IOException {
+    static String unpack(byte[] bytes) throws IOException {
         return read(new GZIPInputStream(new ByteArrayInputStream(bytes)));
     }
+    String scope() {
+        if (!hosted()) return BuildConfig.API_URL + "#local";
+        String token = googleIdToken;
+        if (token == null) return null;
+        // The subject only partitions the local cache. The server verifies the
+        // credential and confirms the account on every hosted offline request.
+        try {
+            byte[] data = android.util.Base64.decode(token.split("\\.")[1], android.util.Base64.URL_SAFE);
+            String subject = new JSONObject(new String(data, StandardCharsets.UTF_8)).getString("sub");
+            return subject.matches("[0-9]{1,32}") ? BuildConfig.API_URL + "#" + subject : null;
+        } catch (JSONException | IllegalArgumentException | IndexOutOfBoundsException invalid) {
+            return null;
+        }
+    }
+    private String stateKey(String id) {
+        if (!hosted() || !(id.equals("stats") || id.equals("session"))) return id;
+        String scope = scope();
+        return scope == null ? null : scope + "/" + id;
+    }
+    boolean hasLegacyState() {
+        if (!hosted()) return false;
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT 1 FROM state WHERE id IN ('stats','session') LIMIT 1", null)) {
+            return c.moveToFirst();
+        }
+    }
+    void recoverOwnerState() throws IOException, JSONException {
+        if (!hasLegacyState()) return;
+        // The v1 app only supported the owner. Establish that account with the
+        // service before showing or replaying a previous installation's data.
+        request("stats","GET",null,"owner");
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransactionNonExclusive();
+        try {
+            for (String id : new String[]{"session","stats"}) {
+                db.execSQL("UPDATE OR IGNORE state SET id=? WHERE id=?",new Object[]{stateKey(id),id});
+            }
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+    }
     JSONObject state(String id) throws IOException, JSONException {
+        String key = stateKey(id);
+        if (key == null) return new JSONObject();
         try (Cursor c = getReadableDatabase().rawQuery(
-                 "SELECT value FROM state WHERE id=?", new String[] {id})) {
+                 "SELECT value FROM state WHERE id=?", new String[] {key})) {
             return c.moveToFirst() ? new JSONObject(unpack(c.getBlob(0))) : new JSONObject();
         }
     }
     void save(String key, JSONObject value) throws IOException {
         ContentValues row = new ContentValues();
-        row.put("id", key);
+        String id = stateKey(key);
+        if (id == null) throw new IOException("Sign in before saving a review.");
+        row.put("id", id);
         row.put("value", pack(value.toString()));
         getWritableDatabase().replaceOrThrow("state", null, row);
     }
     void clearSession() {
-        getWritableDatabase().delete("state", "id='session'", null);
+        String key = stateKey("session");
+        if (key != null) getWritableDatabase().delete("state","id=?", new String[]{key});
     }
     void saveAdvance(JSONObject next, JSONObject stats) throws IOException {
         SQLiteDatabase db = getWritableDatabase();
@@ -106,13 +152,15 @@ final class PhoneStore extends SQLiteOpenHelper {
             db.endTransaction();
         }
     }
-    private HttpURLConnection connect(String route, String method, JSONObject body) throws IOException {
+    private HttpURLConnection connect(String route, String method, JSONObject body, String expectedAccount) throws IOException {
         HttpURLConnection c =
             (HttpURLConnection) new URL(BuildConfig.API_URL + route).openConnection();
         if (hosted()) {
             String token = googleIdToken;
             if (token == null) throw new IOException("Sign in to sync with the private server.");
             c.setRequestProperty("Authorization", "Bearer " + token);
+            if (expectedAccount != null && !expectedAccount.isEmpty())
+                c.setRequestProperty("X-Bunny-Geo-Account",expectedAccount);
         }
         c.setConnectTimeout(hosted() ? 15000 : 3500);
         c.setReadTimeout(20000);
@@ -131,12 +179,16 @@ final class PhoneStore extends SQLiteOpenHelper {
         return request(route, body == null ? "GET" : "POST", body);
     }
     JSONObject request(String route, String method, JSONObject body) throws IOException, JSONException {
-        HttpURLConnection c = connect(route, method, body);
+        return request(route,method,body,null);
+    }
+    JSONObject request(String route, String method, JSONObject body, String expectedAccount) throws IOException, JSONException {
+        HttpURLConnection c = connect(route, method, body, expectedAccount);
         try {
             int status = c.getResponseCode();
             if (hosted() && (status == 401 || status == 403)) {
+                String rejected = googleIdToken;
                 googleIdToken = null;
-                credentials.clear();
+                if (rejected != null && rejected.equals(credentials.restore())) credentials.clear();
                 throw new IOException("Sign in with the Google account allowed to use bunny geo.");
             }
             if (status != 200) {
@@ -146,9 +198,15 @@ final class PhoneStore extends SQLiteOpenHelper {
                     : new JSONObject(read(error)).optString("error", "Request failed");
                 throw new IOException(message);
             }
+            String account = c.getHeaderField("X-Bunny-Geo-Account");
+            if (expectedAccount != null && hosted() && (account == null || account.isEmpty()
+                    || (!expectedAccount.isEmpty() && !expectedAccount.equals(account))))
+                throw new IOException("The signed-in account does not match these saved reviews.");
             String response = read(c.getInputStream());
             if (response.startsWith("[")) return new JSONObject().put("items", new JSONArray(response));
-            return new JSONObject(response);
+            JSONObject json = new JSONObject(response);
+            if (expectedAccount != null) json.put("authenticatedAccount",hosted() ? account : "local");
+            return json;
         } finally {
             c.disconnect();
         }
@@ -194,7 +252,7 @@ final class PhoneStore extends SQLiteOpenHelper {
         return text.toString();
     }
     int syncPlaces() throws IOException {
-        HttpURLConnection c = connect("places?geometry=true", "GET", null);
+        HttpURLConnection c = connect("places?geometry=true", "GET", null, null);
         try (JsonReader in =
                  new JsonReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
             SQLiteDatabase db = getWritableDatabase();
