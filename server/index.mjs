@@ -13,7 +13,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defaultDataDir, ownerOperation, ownerSocket } from "./owner-access.mjs";
 import { prepareStorage } from "./private-storage.mjs";
-import {cloudCollection, firestoreDocuments, runtimeIdentity} from "./firestore-state.mjs";
+import {webAccounts} from "./web-accounts.mjs";
+import {accountCollections, firestoreDocuments, runtimeIdentity} from "./firestore-state.mjs";
 import { createStore } from "./store.mjs";
 import { studyDay } from "./study-day.mjs";
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url))),
@@ -40,8 +41,16 @@ const runtime = process.env.GEO_DATA_DIR || defaultDataDir;
 process.umask(process.umask() | 0o077);
 prepareStorage(runtime, !process.env.GEO_DATA_DIR);
 const cloud = process.env.K_SERVICE && process.env.GEO_FIRESTORE_PROJECT
-  ? cloudCollection(firestoreDocuments(process.env.GEO_FIRESTORE_PROJECT, runtimeIdentity()), runtime)
+  ? accountCollections(firestoreDocuments(process.env.GEO_FIRESTORE_PROJECT, runtimeIdentity()), runtime)
   : null;
+// The pre-existing Android/desktop transport is a separate, owner-only IAM
+// service. Every browser deployment requires an IAP identity before any route.
+const legacyOwner = process.env.K_SERVICE === "bunny-geo" && process.env.GEO_PRIVATE_OWNER_TRANSPORT === "iam";
+const identify = process.env.K_SERVICE && !legacyOwner ? webAccounts({
+  audience:process.env.GEO_IAP_AUDIENCE,
+  owner:{subject:process.env.GEO_OWNER_SUB, email:process.env.GEO_OWNER_EMAIL},
+  guests:JSON.parse(process.env.GEO_IAP_GUESTS || "[]"),
+}) : null;
 const localStore = cloud ? null : createStore(
   path.join(runtime, "geography.sqlite"),
   JSON.parse(readFileSync(path.join(root, "data/places.json"), "utf8")),
@@ -318,15 +327,19 @@ const server = http.createServer({ headersTimeout: 15000, requestTimeout: 60000 
         { error: "Cross-origin requests are not allowed." },
         403,
       );
+    const account = identify ? await identify(req.headers["x-goog-iap-jwt-assertion"]) : "owner";
     const url = new URL(req.url, `http://${host}:${port}`);
     if (url.pathname.startsWith("/api/")) {
       if (req.headers["sec-fetch-site"] === "cross-site")
         return json(res, { error: "Cross-site API access is disabled." }, 403);
       if (cloud) {
+        res.setHeader("X-Bunny-Geo-Account", account);
+        if (req.headers["x-bunny-geo-account"] && req.headers["x-bunny-geo-account"] !== account)
+          return json(res, {error:"Your signed-in account changed. Reload this page."}, 409);
         let payload;
         const readBody = limit => payload ??= body(req, limit);
         const conditionalWrite = req.method === "POST" && ["/api/study/next","/api/study/check","/api/study/rate"].includes(url.pathname);
-        const reply = await cloud.run(async store => {
+        const reply = await cloud.run(account, async store => {
           const captured = {capture:true};
           await api(req,captured,url,false,store,readBody);
           return captured.reply;
@@ -385,7 +398,7 @@ const server = http.createServer({ headersTimeout: 15000, requestTimeout: 60000 
     if (req.method === "HEAD") res.end();
     else createReadStream(representation).on("error", () => res.destroy()).pipe(res);
   } catch (e) {
-    json(res, { error: e.message }, [409,413,503].includes(e.status) ? e.status : 400);
+    json(res, { error: e.message }, [403,409,413,503].includes(e.status) ? e.status : 400);
   }
 });
 server.on("error", (error) => {

@@ -1,0 +1,73 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {spawn} from "node:child_process";
+import {once} from "node:events";
+import {mkdtempSync,writeFileSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {generateKeyPair,exportJWK,SignJWT} from "jose";
+import {webAccounts} from "../server/web-accounts.mjs";
+
+const audience = "/projects/123/locations/europe-west1/services/web";
+const owner = {subject:"101",email:"owner@example.com"};
+const guest = {subject:"202",email:"guest@example.com"};
+const issuer = "https://cloud.google.com/iap";
+const {privateKey, publicKey} = await generateKeyPair("ES256");
+const token = (account, claims = {}) => new SignJWT({
+  sub:account.subject,email:account.email,iss:issuer,aud:audience,
+  iat:Math.floor(Date.now()/1000),exp:Math.floor(Date.now()/1000)+300,...claims,
+}).setProtectedHeader({alg:"ES256",kid:"test-only"}).sign(privateKey);
+
+test("only the configured owner can use the live policy", async () => {
+  const identify = webAccounts({audience,owner,keys:publicKey});
+  assert.equal(await identify(await token(owner)),"owner");
+  assert.equal(await identify(await token(owner,{sub:"accounts.google.com:101"})),"owner");
+  for (const claims of [{email:guest.email},{sub:guest.subject},{aud:"another service"},
+    {iss:"another issuer"},{exp:1}]) {
+    await assert.rejects(identify(await token(owner,claims)),{status:403});
+  }
+  await assert.rejects(identify(await token(guest)),{status:403});
+  await assert.rejects(identify(undefined),{status:403});
+});
+
+test("hosted API routes select study data from authenticated identity through a review", {timeout:30000}, async t => {
+  const dir = mkdtempSync(join(tmpdir(),"bunny-account-api-"));
+  writeFileSync(join(dir,"keys.json"),JSON.stringify({keys:[{...await exportJWK(publicKey),kid:"test-only",alg:"ES256"}]}));
+  const child = spawn(process.execPath,["--import","./tests/fixtures/hosted-api.mjs","server/index.mjs"],{
+    env:{...process.env,K_SERVICE:"test-web",GEO_HOST:"127.0.0.1",PORT:"0",GEO_DATA_DIR:dir,
+      GEO_FIRESTORE_PROJECT:"test-geo",GEO_OWNER_SUB:owner.subject,GEO_OWNER_EMAIL:owner.email,
+      GEO_IAP_AUDIENCE:audience,GEO_IAP_GUESTS:JSON.stringify([guest])},stdio:["ignore","pipe","pipe"],
+  });
+  const exited = once(child,"exit");
+  t.after(async()=>{child.kill();await exited;rmSync(dir,{recursive:true,force:true});});
+  let stderr = "";
+  child.stderr.on("data",chunk=>stderr+=chunk);
+  const base = await Promise.race([
+    new Promise(resolve=>{let output="";child.stdout.on("data",chunk=>{
+      output+=chunk;const match=output.match(/http:\/\/127\.0\.0\.1:\d+/);if(match)resolve(match[0]);
+    });}),exited.then(()=>{throw Error(stderr || "Test service exited");}),
+  ]);
+  const ownerJWT = await token(owner), guestJWT = await token(guest);
+  async function call(jwt,route,method="GET",input,headers={}) {
+    const r=await fetch(base+"/api/"+route,{method,headers:{"Content-Type":"application/json",
+      "X-Goog-IAP-JWT-Assertion":jwt,...headers},body:JSON.stringify(input)});
+    return {status:r.status,key:r.headers.get("X-Bunny-Geo-Account"),data:await r.json()};
+  }
+  const a = await call(ownerJWT,"study/overview"), b = await call(guestJWT,"study/overview");
+  assert.equal(a.status,200);assert.equal(b.status,200);
+  assert.notEqual(a.key,b.key);assert.equal(a.data.settings.newPerDay,29);assert.equal(b.data.settings.newPerDay,15);
+  assert.deepEqual((await call(ownerJWT,"browse")).data.places,(await call(guestJWT,"browse")).data.places);
+  assert.equal((await call(guestJWT,"settings","PATCH",{newPerDay:8},{"X-Bunny-Geo-Account":a.key})).status,409);
+  assert.equal((await call(guestJWT,"settings","PATCH",{newPerDay:8,modes:["identify"]})).status,200);
+  const q = (await call(guestJWT,"study/next","POST",{})).data;
+  assert.equal((await call(guestJWT,"study/check","POST",{token:q.token,answer:{text:"Alpha"}})).status,200);
+  assert.equal((await call(guestJWT,"study/rate","POST",{token:q.token,rating:3})).status,200);
+  assert.equal((await call(guestJWT,"stats")).data.reviews,1);
+  assert.deepEqual((await call(ownerJWT,"reviews")).data,[]);
+  assert.equal((await call(ownerJWT,"settings")).data.newPerDay,29);
+  assert.equal((await call(guestJWT,"backup")).status,403);
+  const outsider = await token({subject:"303",email:"other@example.com"});
+  for (const url of ["/","/api/stats","/api/study/overview"]) {
+    assert.equal((await fetch(base+url,{headers:{"X-Goog-IAP-JWT-Assertion":outsider}})).status,403);
+  }
+});

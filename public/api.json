@@ -3,7 +3,7 @@
   "info": {
     "title": "bunny geo local API",
     "version": "1.1.0",
-    "description": "Local collection, spaced repetition, review history, and backups. No Anki or browser dependency. Operations marked x-owner-socket-only require the local CLI. All mutations require application/json. See API.md for semantics."
+    "description": "Local collection, spaced repetition, review history, and backups. No Anki or browser dependency. Operations marked x-owner-socket-only require the local CLI. All mutations require application/json. The hosted browser API scopes study state to the verified IAP account. X-Bunny-Geo-Account can be echoed to detect a changed sign-in (409). See API.md for semantics."
   },
   "servers": [
     {

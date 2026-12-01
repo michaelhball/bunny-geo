@@ -6,6 +6,8 @@ The server accepts same-origin browser API requests and local CLI clients. JSON 
 
 The catalog is read-only over the web. Creating, updating or archiving places, reading or changing editorial decisions, publishing facts, and full backup export/restore require the local owner socket. TCP requests to these operations return HTTP 403. The CLI selects the transport automatically. The OpenAPI contract marks these operations with `x-owner-socket-only`. Web clients can record reviews, play games, pause cards and choose bundled packs.
 
+On the hosted web service, Google IAP authenticates each request. The server verifies the signed identity and admits only explicitly configured accounts. The owner uses the original collection shared with the private Android service. Other admitted accounts receive the same catalog with fresh scheduling, settings, statistics and game state. The live configuration admits only the owner. Hosted API responses identify the active account with `X-Bunny-Geo-Account`. Clients can echo this value to reject a request after an account switch (HTTP 409).
+
 ## CLI
 
 ```sh
