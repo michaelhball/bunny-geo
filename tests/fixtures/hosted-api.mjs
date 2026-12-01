@@ -1,4 +1,4 @@
-// Loaded only by the hosted HTTP integration test in its child process.
+// The hosted integration test and disposable browser preview both run this in a child.
 import {readFileSync} from "node:fs";
 import {join} from "node:path";
 import {createStore} from "../../server/store.mjs";
@@ -6,9 +6,13 @@ import {prepareImport, stageImport} from "../../server/firestore-import.mjs";
 import {memoryFirestore} from "./memory-firestore.mjs";
 
 const docs = memoryFirestore();
-const db = createStore(":memory:", [{id:"alpha",name:"Alpha",kind:"country",region:"Europe",
-  geometry:{type:"Point",coordinates:[1,1]}}]);
-db.setSettings({modes:["identify"],newPerDay:29});
+const preview = process.env.BUNNY_ACCOUNT_PREVIEW === "1";
+const examples = new Set(["argentina","australia","botswana","finland","iceland","italy","japan","portugal"]);
+const places = preview
+  ? JSON.parse(readFileSync(new URL("../../data/places.json",import.meta.url),"utf8")).filter(p=>examples.has(p.id))
+  : [{id:"alpha",name:"Alpha",kind:"country",region:"Europe",geometry:{type:"Point",coordinates:[1,1]}}];
+const db = createStore(":memory:", places);
+if (!preview) db.setSettings({modes:["identify"],newPerDay:29});
 const snapshot = prepareImport(db.exportData());
 db.db.close();
 await stageImport({get:async p=>(await docs.get(p))?.fields,

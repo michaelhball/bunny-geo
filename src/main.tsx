@@ -20,6 +20,7 @@ import { Atlas } from "./Map";
 import { Statistics } from "./Statistics";
 import "./style.css";
 let studyAccount: string | null = null;
+let previewAccounts = false;
 async function api(route: string, method = "GET", data?: any) {
   const r = await fetch("/api" + route, {
     method,
@@ -33,6 +34,7 @@ async function api(route: string, method = "GET", data?: any) {
   const account = r.headers.get("X-Bunny-Geo-Account");
   if (studyAccount && account !== studyAccount) throw Error("Your signed-in account changed. Reload this page.");
   if (account) studyAccount = account;
+  if (route === "/study/overview") previewAccounts = r.headers.get("X-Bunny-Geo-Preview") === "accounts";
   return result;
 }
 // The original unscoped keys belong to the owner on this origin.
@@ -132,6 +134,42 @@ function navigate(tab: string) {
   if (!path || location.pathname === path) return;
   history.pushState(null, "", path);
   window.dispatchEvent(new Event("popstate"));
+}
+
+function LocalAccountControls() {
+  const [available, setAvailable] = useState(previewAccounts);
+  const [signOutError, setSignOutError] = useState("");
+  useEffect(() => {
+    // Let an existing preview opened before capability headers finish its session.
+    if (previewAccounts || location.port !== "4392") return;
+    const controller = new AbortController();
+    // The local chooser advertises its session actions as HTML forms.
+    // A regular server may return the SPA shell for this URL.
+    fetch("/preview/accounts", {signal:controller.signal, cache:"no-store"})
+      .then(async response => {
+        if (!response.ok || response.redirected) return;
+        const doc = new DOMParser().parseFromString(await response.text(),"text/html");
+        if (!controller.signal.aborted) setAvailable(!!doc.querySelector('form[method="post"][action="/preview/sign-out"]'));
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
+  if (!available) return null;
+  return <section className="settings-section">
+    <h2>Local test account</h2>
+    <div className="account-actions">
+      <a className="secondary" href="/preview/accounts">Switch account</a>
+      <button className="secondary" onClick={async () => {
+        try {
+          // A native form from the app's no-referrer page sends an opaque Origin.
+          const response = await fetch("/preview/sign-out", {method:"POST",referrerPolicy:"same-origin"});
+          if (!response.ok) throw Error();
+          location.replace("/preview/accounts");
+        } catch { setSignOutError("Could not sign out. Try again."); }
+      }}>Sign out</button>
+    </div>
+    {signOutError && <p role="alert">{signOutError}</p>}
+  </section>;
 }
 
 function App() {
@@ -1268,6 +1306,7 @@ function App() {
                   Peninsula, and Oceania use approximate study markers.
                 </p>
               </section>
+              {storage === "cloud" && location.hostname === "127.0.0.1" && <LocalAccountControls />}
               </div>
             </main>
           )}

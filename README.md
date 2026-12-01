@@ -96,6 +96,8 @@ npm run build
 
 Tests cover scheduling, daily limits, practice isolation, stale/duplicate submissions, undo, import rollback, persistence, map matching, collection editing, and SQLite migrations. Tests use temporary databases, never personal study data. GitHub Actions also builds and starts the production Docker image and verifies database persistence across a restart.
 
+After building the frontend, run `node scripts/account-preview.mjs` to try two accounts at [the local account chooser](http://127.0.0.1:4392/preview/accounts). Each sees the same eight sample countries and starts with fresh progress. Open Settings to switch accounts or sign out. The preview simulates Google identities locally and discards its temporary data when stopped. An optional email argument changes the guest's display label.
+
 ## Sources and licenses
 
 Code: MIT. Ultimate Geography's non-image content is public domain ([license](data/sources/ULTIMATE-GEOGRAPHY-LICENSE.md)); no original deck images are used. Natural Earth map data is [public domain](https://www.naturalearthdata.com/about/terms-of-use/). [Leaflet](https://leafletjs.com/) is BSD-2-Clause; [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) is MIT.

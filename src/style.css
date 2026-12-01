@@ -863,6 +863,11 @@ kbd {
   border-radius: 8px;
   margin-bottom: 18px;
 }
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
 .settings-section h2 {
   font-size: 17px;
   margin-bottom: 22px;
