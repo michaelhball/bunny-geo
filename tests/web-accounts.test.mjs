@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {spawn} from "node:child_process";
 import {once} from "node:events";
+import {get} from "node:http";
 import {mkdtempSync,writeFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -35,6 +36,7 @@ test("hosted API routes select study data from authenticated identity through a 
   writeFileSync(join(dir,"keys.json"),JSON.stringify({keys:[{...await exportJWK(publicKey),kid:"test-only",alg:"ES256"}]}));
   const child = spawn(process.execPath,["--import","./tests/fixtures/hosted-api.mjs","server/index.mjs"],{
     env:{...process.env,K_SERVICE:"test-web",GEO_HOST:"127.0.0.1",PORT:"0",GEO_DATA_DIR:dir,
+      GEO_ORIGIN:"https://service.example",GEO_CUSTOM_ORIGINS:"https://geo.example https://second.example",
       GEO_FIRESTORE_PROJECT:"test-geo",GEO_OWNER_SUB:owner.subject,GEO_OWNER_EMAIL:owner.email,
       GEO_IAP_AUDIENCE:audience,GEO_IAP_GUESTS:JSON.stringify([guest])},stdio:["ignore","pipe","pipe"],
   });
@@ -67,6 +69,21 @@ test("hosted API routes select study data from authenticated identity through a 
   assert.equal((await call(ownerJWT,"settings")).data.newPerDay,29);
   assert.equal((await call(guestJWT,"backup")).status,403);
   const outsider = await token({subject:"303",email:"other@example.com"});
+  // Send an explicit Host to the loopback test server, as the Cloud Run frontend does.
+  const healthOn = (host, origin, jwt) => new Promise((resolve,reject) => {
+    const headers = {host, origin, ...(jwt && {"X-Goog-IAP-JWT-Assertion":jwt})};
+    get(base + "/api/health",{headers},res => {
+      res.resume();
+      resolve(res.statusCode);
+    }).on("error",reject);
+  });
+  for (const host of ["service.example","geo.example","second.example"]) {
+    assert.equal(await healthOn(host,"https://" + host,ownerJWT),200);
+    assert.equal(await healthOn(host,"https://" + host,outsider),403);
+    assert.equal(await healthOn(host,"https://" + host),403);
+  }
+  assert.equal(await healthOn("geo.example","https://service.example",ownerJWT),403);
+  assert.equal(await healthOn("other.example","https://other.example",ownerJWT),403);
   for (const url of ["/","/api/stats","/api/study/overview"]) {
     assert.equal((await fetch(base+url,{headers:{"X-Goog-IAP-JWT-Assertion":outsider}})).status,403);
   }

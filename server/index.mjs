@@ -20,22 +20,16 @@ import { studyDay } from "./study-day.mjs";
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url))),
   host = process.env.GEO_HOST || "127.0.0.1";
 let port = Number(process.env.PORT || 4387);
-const configuredOrigin = process.env.GEO_ORIGIN
-  ? new URL(process.env.GEO_ORIGIN)
-  : null;
-if (
-  configuredOrigin &&
-  (!["http:", "https:"].includes(configuredOrigin.protocol) ||
-    configuredOrigin.username ||
-    configuredOrigin.password ||
-    configuredOrigin.pathname !== "/" ||
-    configuredOrigin.search ||
-    configuredOrigin.hash)
-) {
-  throw Error(
-    "GEO_ORIGIN must be an exact HTTP(S) origin, for example https://geo.example.com.",
-  );
-}
+const configuredOrigins = [
+  process.env.GEO_ORIGIN,
+  ...(process.env.GEO_CUSTOM_ORIGINS || "").split(/\s+/),
+].filter(Boolean).map(value => {
+  const url = new URL(value);
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password ||
+      url.pathname !== "/" || url.search || url.hash || url.hostname.includes("*"))
+    throw Error("Configure exact HTTP(S) origins, for example https://geo.example.com.");
+  return url;
+});
 const runtime = process.env.GEO_DATA_DIR || defaultDataDir;
 // SQLite sidecars and backup snapshots contain the same private study data.
 process.umask(process.umask() | 0o077);
@@ -312,15 +306,16 @@ const server = http.createServer({ headersTimeout: 15000, requestTimeout: 60000 
   }
   try {
     const origins = [
-      `http://127.0.0.1:${port}`,
-      `http://localhost:${port}`,
-      ...(configuredOrigin ? [configuredOrigin.origin] : []),
+      new URL(`http://127.0.0.1:${port}`),
+      new URL(`http://localhost:${port}`),
+      ...configuredOrigins,
     ];
-    const hosts = origins.map((origin) => new URL(origin).host);
-    if (!hosts.includes(req.headers.host))
-      return json(res, { error: "Unrecognized host. Check GEO_ORIGIN." }, 403);
-    const browserOrigins = cloud && process.env.GEO_DESKTOP_PROXY_PORT === "4388"
-      ? [...origins, "http://127.0.0.1:4388", "http://localhost:4388"] : origins;
+    const matchingOrigins = origins.filter(origin => origin.host === req.headers.host);
+    if (!matchingOrigins.length)
+      return json(res, { error: "Unrecognized host. Check the configured origins." }, 403);
+    const browserOrigins = matchingOrigins.map(url => url.origin);
+    if (cloud && process.env.GEO_DESKTOP_PROXY_PORT === "4388")
+      browserOrigins.push("http://127.0.0.1:4388", "http://localhost:4388");
     if (req.headers.origin && !browserOrigins.includes(req.headers.origin))
       return json(
         res,

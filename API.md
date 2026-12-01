@@ -8,6 +8,8 @@ The catalog is read-only over the web. Creating, updating or archiving places, r
 
 On the hosted web service, Google IAP authenticates each request. The server verifies the signed identity and admits only explicitly configured accounts. The owner uses the original collection shared with the private Android service. Other admitted accounts receive the same catalog with fresh scheduling, settings, statistics and game state. The live configuration admits only the owner. Hosted API responses identify the active account with `X-Bunny-Geo-Account`. Clients can echo this value to reject a request after an account switch (HTTP 409).
 
+Set `GEO_ORIGIN` to the primary web origin and list any additional HTTPS origins in `GEO_CUSTOM_ORIGINS`, separated by spaces. All configured hostnames use the same IAP service and account policy.
+
 ## CLI
 
 ```sh
