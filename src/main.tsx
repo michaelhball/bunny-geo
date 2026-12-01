@@ -146,6 +146,7 @@ function App() {
   const [savingRating, setSavingRating] = useState(0);
   const question = prepared ?? savedQuestion;
   const result = prepared ? null : savedResult;
+  const enterRatesGood = result?.correct === true && !result.revealed && !result.selfGrade;
   const [search, setSearch] = useState(""),
     [kind, setKind] = useState("all"),
     [selected, setSelected] = useState<any>(null);
@@ -336,24 +337,29 @@ function App() {
     });
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (tab !== "study" || !question?.card || e.defaultPrevented || e.isComposing) return;
+      if (e.key === "Enter" && e.repeat) {
+        e.preventDefault();
+        return;
+      }
       if (
         (e.target as HTMLElement).matches("input,textarea,select") ||
-        tab !== "study" ||
-        checkLocked ||
-        !question?.card
+        checkLocked || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey
       )
         return;
       if (result && ["1", "2", "3", "4"].includes(e.key)) {
         e.preventDefault();
         rate(Number(e.key));
-      } else if (e.key === "Enter" && !result && !(e.target as HTMLElement).closest("button,a")) {
+      } else if (e.key === "Enter" && !(e.target as HTMLElement).closest("button,a,[role=button],[contenteditable=true]")) {
+        if (result && !enterRatesGood) return;
         e.preventDefault();
-        check(!hasAnswer);
+        if (enterRatesGood) rate(3);
+        else check(!hasAnswer);
       }
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [tab, busy, checkLocked, question, result, point, text, trace, hasAnswer]);
+  }, [tab, busy, checkLocked, question, result, point, text, trace, hasAnswer, enterRatesGood]);
   const openPlace = (id: string) =>
     run(async () => {
       setSelected(await api("/places/" + id));
@@ -774,12 +780,13 @@ function App() {
                                   <button
                                     className={"rate rate-" + i + (savingRating === i + 1 ? " saving" : "")}
                                     disabled={busy}
+                                    aria-keyshortcuts={enterRatesGood && i === 2 ? "3 Enter" : String(i + 1)}
                                     key={label}
                                     onClick={() => rate(i + 1)}
                                   >
                                     <span>
                                       {label}
-                                      <kbd>{i + 1}</kbd>
+                                      <kbd>{enterRatesGood && i === 2 ? "3 / ↵" : i + 1}</kbd>
                                     </span>
                                     <small>
                                       {interval(result.intervals[i])}
