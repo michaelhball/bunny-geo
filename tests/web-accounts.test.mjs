@@ -68,6 +68,20 @@ test("hosted API routes select study data from authenticated identity through a 
   assert.deepEqual((await call(ownerJWT,"reviews")).data,[]);
   assert.equal((await call(ownerJWT,"settings")).data.newPerDay,29);
   assert.equal((await call(guestJWT,"backup")).status,403);
+  const pack = await call(ownerJWT,"study/offline/pack","POST",{shuffle:"local-offline"});
+  assert.equal(pack.status,200);
+  const downloaded = pack.data.questions[0];
+  assert.equal(downloaded.offlinePlace.name,"Alpha");
+  const at = new Date().toISOString();
+  const event = {token:downloaded.token, answer:{text:"Alpha"}, rating:3, elapsedMs:0, startedAt:at, reviewedAt:at};
+  assert.equal((await call(guestJWT,"study/offline/review","POST",event)).status,404);
+  for (let i=0;i<2;i++) {
+    const reply = await call(ownerJWT,"study/offline/review","POST",event,{"X-Bunny-Geo-Account":a.key});
+    assert.equal(reply.status,200);
+    assert.deepEqual(reply.data,{status:"applied"});
+  }
+  assert.equal((await call(ownerJWT,"stats")).data.reviews,1);
+  assert.equal((await call(guestJWT,"stats")).data.reviews,1);
   const outsider = await token({subject:"303",email:"other@example.com"});
   // Send an explicit Host to the loopback test server, as the Cloud Run frontend does.
   const healthOn = (host, origin, jwt) => new Promise((resolve,reject) => {

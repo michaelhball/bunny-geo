@@ -69,7 +69,7 @@ const json = (res, data, status = 200) => {
   if (res.capture) { res.reply = {data,status}; return; }
   const body = JSON.stringify(data);
   const compress = body.length >= 8192 && encodingQuality(res.req,"gzip") > 0 &&
-    /^\/api\/(study\/(upcoming|check|rate|next|overview)|stats|analytics|browse|places|cards|continent-game)([/?]|$)/.test(res.req.url);
+    /^\/api\/(study\/(upcoming|check|rate|next|overview|offline\/pack)|stats|analytics|browse|places|cards|continent-game)([/?]|$)/.test(res.req.url);
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
@@ -242,6 +242,8 @@ async function api(req, res, url, owner = false, store = localStore, readBody = 
       next: q.next ? { id: q.next.id, mode: q.next.mode } : null,
     });
   }
+  if (p === "/api/study/offline/pack" && m === "POST") return json(res, store.offlinePack(input.shuffle));
+  if (p === "/api/study/offline/review" && m === "POST") return json(res, store.syncOffline(input));
   if (p === "/api/study/upcoming" && m === "POST")
     return json(res, store.upcoming(input.token,input.shuffle));
   if (p === "/api/study/next" && m === "POST")
@@ -333,7 +335,7 @@ const server = http.createServer({ headersTimeout: 15000, requestTimeout: 60000 
           return json(res, {error:"Your signed-in account changed. Reload this page."}, 409);
         let payload;
         const readBody = limit => payload ??= body(req, limit);
-        const conditionalWrite = req.method === "POST" && ["/api/study/next","/api/study/check","/api/study/rate"].includes(url.pathname);
+        const conditionalWrite = req.method === "POST" && ["/api/study/next","/api/study/check","/api/study/rate","/api/study/offline/review"].includes(url.pathname);
         const reply = await cloud.run(account, async store => {
           const captured = {capture:true};
           await api(req,captured,url,false,store,readBody);
@@ -393,7 +395,7 @@ const server = http.createServer({ headersTimeout: 15000, requestTimeout: 60000 
     if (req.method === "HEAD") res.end();
     else createReadStream(representation).on("error", () => res.destroy()).pipe(res);
   } catch (e) {
-    json(res, { error: e.message }, [403,409,413,503].includes(e.status) ? e.status : 400);
+    json(res, { error: e.message }, [403,404,409,413,503].includes(e.status) ? e.status : 400);
   }
 });
 server.on("error", (error) => {

@@ -8,6 +8,7 @@ import { booleanPointInPolygon } from "@turf/boolean-point-in-polygon";
 import { migrate, schemaVersion } from "./migrations.mjs";
 import { createStudyLog, validateStudyLog } from "./study-log.mjs";
 import { analytics } from "./analytics.mjs";
+import {offlineEvent, offlineTargetHash} from "./offline-answer.mjs";
 import { studyDay, nextStudyDay, scheduleStudyDay } from "./study-day.mjs";
 
 import { normalizePlaceName as normalize } from "./place-names.mjs";
@@ -526,16 +527,16 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
         c.version,
         c.id,
       );
-  function queue(shuffle = "", finishing = []) {
-    const now = clock(),
-      s = settings(),
+  function queue(shuffle = "", finishing = [], {now = clock(), mapOnly = false, candidate} = {}) {
+    const s = settings(),
       day = studyDay(now),
       end = nextStudyDay(now);
-    const today = db
+    const activity = db
         .prepare(
-          "SELECT card_id,place_id,is_new,json_extract(before_card,'$.state') AS previous_state FROM reviews WHERE day=? AND undone=0 ORDER BY rowid",
+          "SELECT card_id,place_id,is_new,json_extract(before_card,'$.state') AS previous_state, x.review_id AS conflict FROM reviews r LEFT JOIN offline_review_conflicts x ON r.id=x.review_id WHERE day=? AND undone=0 ORDER BY at,r.rowid",
         )
         .all(day).filter(r => cardDeck(r.card_id.split(":").at(-1)) === s.activeDeck);
+    const today = activity.filter(row => !row.conflict);
     const skipped = new Set(finishing.map(card => card.id));
     for (const card of finishing) {
       if (cardDeck(card.mode) === s.activeDeck)
@@ -553,7 +554,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     const allCards = db.prepare("SELECT id,place_id,mode,due,state,suspended FROM cards").all();
     const pool = allCards.filter(c =>
       !skipped.has(c.id) && !c.suspended && s.modes.includes(c.mode) && cardDeck(c.mode) === s.activeDeck &&
-      enabledPlace(ps.get(c.place_id), s)
+      enabledPlace(ps.get(c.place_id), s) && (!mapOnly || ["identify","locate"].includes(c.mode))
     );
     const eligible = s.burySiblings
       ? pool.filter(c => !seenPlaces.has(c.place_id) || seenCards.has(c.id))
@@ -615,6 +616,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
       remaining && nextNew ? nextNew : nextDue || mixedDirection(early, true);
     return {
       next: next && getCard(next.id),
+      ...(candidate && {eligible:[fresh, due, early].some(list => list.some(c => c.id === candidate))}),
       studyPool: {places: new Set(pool.map(c => c.place_id)).size, cards: pool.length},
       studyDay: day,
       nextDayAt: end.toISOString(),
@@ -633,12 +635,12 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
       nextLearningAt: waiting[0]
         ? new Date(waiting[0].due).toISOString()
         : null,
-      today: today.length,
+      today: activity.length + finishing.length,
     };
   }
   const attempts = new Map();
   const studyLog = createStudyLog(db, clock);
-  function question({ practice = false, placeId, mode, shuffle = "", offline = false } = {}, queued, previousToken, preview = false) {
+  function question({ practice = false, placeId, mode, shuffle = "", offline = false } = {}, queued, previousToken, preview = false, pack = false) {
     if (typeof shuffle !== "string" || shuffle.length > 128) throw Error("Invalid shuffle key.");
     queued ??= queue(shuffle);
     let card;
@@ -668,11 +670,14 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
         ? createHash("sha256").update(JSON.stringify([previousToken, card.id, card.version])).digest("hex")
         : randomUUID();
     const config = settings();
-    const pack = subdivisionKind(p);
-    const studyPlace = pack && p.kind !== pack && config.kinds.includes(pack) ? {...p, kind:pack} : p;
+    const subdivision = subdivisionKind(p);
+    const studyPlace = subdivision && p.kind !== subdivision && config.kinds.includes(subdivision) ? {...p, kind:subdivision} : p;
     if (!preview && (!previousToken || !db.prepare("SELECT 1 FROM study_attempts WHERE id=?").get(token))) {
-      studyLog.start(token, card, studyPlace, config, practice);
-      attempts.set(token, { card, practice, started: +clock(), checked: false });
+      studyLog.start(token, card, studyPlace, config, practice, pack ? {
+        issuedAt:clock().toISOString(), expiresAt:queued.nextDayAt, geometryType:p.geometry.type,
+        targetHash:offlineTargetHash(p),
+      } : undefined);
+      if (!pack) attempts.set(token, { card, practice, started: +clock(), checked: false });
     }
     if (attempts.size > 1000) attempts.delete(attempts.keys().next().value);
     return {
@@ -687,7 +692,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
         state: card.state,
         version: card.version,
         kind: studyPlace.kind,
-        ...(studyPlace.kind === pack && {mapBounds:(p.id === "alaska" || p.id === "hawaii") ? subdivisionBounds[p.id] : subdivisionBounds[pack]}),
+        ...(studyPlace.kind === subdivision && {mapBounds:(p.id === "alaska" || p.id === "hawaii") ? subdivisionBounds[p.id] : subdivisionBounds[subdivision]}),
         name: ["locate", "capital", "flag", "define", "population"].includes(card.mode) ? p.name : null,
         ...(card.mode === "population" && {country:p.region, year:p.population.year, area:p.population.area}),
         ...(card.mode === "term" && {definition:p.info}),
@@ -710,7 +715,9 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     const row = db.prepare("SELECT * FROM study_attempts WHERE id=?").get(token);
     if (!row) return;
     const current = getCard(row.card_id);
-    const snapshot = parse(row.snapshot).card;
+    const stored = parse(row.snapshot);
+    if (stored.offline) throw Error("Sync this downloaded question using offline review.");
+    const snapshot = stored.card;
     const last = db.prepare("SELECT result FROM study_checks WHERE attempt_id=? ORDER BY sequence DESC LIMIT 1").get(token);
     const attempt = {
       card: { ...current, ...snapshot },
@@ -722,9 +729,10 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     if (row.rating !== null) {
       if (row.practice) attempt.saved = { practice: true };
       else {
-        const review = db.prepare("SELECT after_card, undone FROM reviews WHERE id=?").get(row.review_id);
+        const review = db.prepare(`SELECT after_card, undone, x.review_id AS conflict FROM reviews r
+          LEFT JOIN offline_review_conflicts x ON r.id=x.review_id WHERE r.id=?`).get(row.review_id);
         if (!review || review.undone) throw Error("This review was undone. Load a new card.");
-        attempt.saved = { card: parse(review.after_card) };
+        attempt.saved = { card: parse(review.after_card), ...(review.conflict && {offlineConflict:true}) };
       }
     }
     return attempt;
@@ -825,49 +833,94 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
       return a.saved;
     }
     const current = getCard(a.card.id);
-    if (current.version !== a.card.version)
+    if (current.version !== a.card.version) {
+      // The phone won this exact scheduling transition while an online prompt
+      // was open. Preserve both answers without applying the same FSRS step twice.
+      const offlineWon = current.version === a.card.version + 1 && db.prepare(`
+        SELECT 1 FROM reviews r JOIN study_attempts a ON a.review_id=r.id
+        WHERE r.card_id=? AND r.undone=0 AND json_extract(r.before_card,'$.version')=?
+        AND json_extract(r.after_card,'$.version')=? AND json_extract(a.snapshot,'$.offline.status')='applied'
+      `).get(current.id, a.card.version, current.version);
+      if (offlineWon && !current.suspended && !place(current.place_id).archived) {
+        const now = clock();
+        tx(() => writeRating(token, current, grade, a.result, now, +now - a.started, true));
+        a.saved = {card:current, offlineConflict:true};
+        return a.saved;
+      }
       throw Error("This card changed in another session. Load it again.");
+    }
     if (current.suspended || place(current.place_id).archived)
       throw Error("This card is paused or archived.");
     const config = settings();
     const dailyReviewCount = () => db.prepare(`
       SELECT DISTINCT card_id FROM reviews WHERE day=? AND undone=0 AND json_extract(before_card,'$.state')=2
+      AND id NOT IN (SELECT review_id FROM offline_review_conflicts)
     `).all(studyDay(clock())).filter(r => cardDeck(r.card_id.split(":").at(-1)) === config.activeDeck).length;
     if (current.state === 2 && dailyReviewCount() >= config.reviewsPerDay)
       throw Error("Daily review limit reached. Raise it in Settings or continue after 4am.");
-    const now = clock(),
-      r = scheduler().next(hydrate(current.memory), now, grade),
-      scheduled = scheduleStudyDay(r.card, now),
-      after = {
-        ...current,
-        memory: scheduled,
-        due: +scheduled.due,
-        state: scheduled.state,
-        reps: scheduled.reps,
-        version: current.version + 1,
-      };
-    const reviewId = randomUUID();
-    tx(() => {
-      saveCard(after);
-      db.prepare(
-        "INSERT INTO reviews(id,card_id,place_id,at,day,grade,correct,is_new,before_card,after_card,duration_ms) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-      ).run(
-        reviewId,
-        current.id,
-        current.place_id,
-        now.toISOString(),
-        studyDay(now),
-        grade,
-        a.result.correct === null ? null : a.result.correct ? 1 : 0,
-        current.state === 0 ? 1 : 0,
-        encode(current),
-        encode(after),
-        Math.min(3600000, +now - a.started),
-      );
-      studyLog.rate(token, grade, reviewId);
-    });
+    const now = clock();
+    tx(() => writeRating(token, current, grade, a.result, now, +now - a.started, false));
     a.saved = { card: getCard(current.id) };
     return a.saved;
+  }
+  // Called in the same transaction as the first check/receipt for offline ratings.
+  function writeRating(token, current, grade, result, at, duration, conflict) {
+    const reviewId = randomUUID();
+    let after = current;
+    if (!conflict) {
+      const scheduled = scheduleStudyDay(scheduler().next(hydrate(current.memory), at, grade).card, at);
+      after = {...current, memory:scheduled, due:+scheduled.due, state:scheduled.state,
+        reps:scheduled.reps, version:current.version + 1};
+      saveCard(after);
+    }
+    db.prepare(`INSERT INTO reviews(id,card_id,place_id,at,day,grade,correct,is_new,before_card,after_card,duration_ms)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?)`).run(reviewId, current.id, current.place_id, at.toISOString(), studyDay(at),
+      grade, result.correct === null ? null : Number(result.correct), Number(!conflict && current.state === 0),
+      encode(current), encode(after), Math.min(3600000, Math.max(0, duration)));
+    if (conflict) db.prepare("INSERT INTO offline_review_conflicts VALUES(?)").run(reviewId);
+    studyLog.rate(token, grade, reviewId, at);
+  }
+  function offlinePack(shuffle = "") {
+    if (typeof shuffle !== "string" || shuffle.length > 128) throw Error("Invalid shuffle key.");
+    return tx(() => {
+      const now = clock(), questions = [], finishing = [];
+      while (questions.length < 4) {
+        const q = queue(shuffle, finishing, {now, mapOnly:true});
+        if (!q.next || ([1,3].includes(q.next.state) && q.next.due > +now)) break;
+        questions.push(question({shuffle, offline:true}, q, undefined, false, true));
+        finishing.push(q.next);
+      }
+      return {questions, studyDay:studyDay(now), nextDayAt:nextStudyDay(now).toISOString()};
+    });
+  }
+  function syncOffline(input) {
+    return tx(() => {
+      const row = typeof input.token === "string" && db.prepare("SELECT * FROM study_attempts WHERE id=?").get(input.token);
+      const snapshot = row && parse(row.snapshot);
+      if (!snapshot?.offline) throw Object.assign(Error("Unknown offline question for this account."), {status:404});
+      const issued = snapshot.offline, e = offlineEvent(input, issued, clock);
+      if (row.review_id) {
+        if (issued.receipt !== e.fingerprint) throw Object.assign(Error("This offline question already has a different rating or answer."), {status:409});
+        return {status:issued.status};
+      }
+      const current = getCard(row.card_id), p = place(row.place_id);
+      const targetChanged = issued.targetHash !== offlineTargetHash(p);
+      // Check names against the issued aliases. A changed map can no longer be
+      // graded objectively; validate the pin/trace and keep the self-rating.
+      const target = targetChanged ? {...p, ...snapshot.place, approximate:true,
+        geometry:{type:issued.geometryType === "MultiLineString" ? "MultiLineString" : "Point"},
+        ...(row.mode === "locate" && {kind:"region"})} : p;
+      const result = checkAnswer(target, row.mode, e.answer);
+      const conflict = targetChanged || current.version !== snapshot.card.version || Date.parse(current.memory.last_review) > +e.end ||
+        +e.start >= Date.parse(issued.expiresAt) || !queue("", [], {now:e.end, candidate:current.id}).eligible;
+      issued.receipt = e.fingerprint;
+      issued.status = conflict ? "conflict" : "applied";
+      db.prepare("UPDATE study_attempts SET started_at=?,snapshot=? WHERE id=?")
+        .run(e.start.toISOString(), encode(snapshot), row.id);
+      studyLog.check(row.id, e.answer, result, undefined, +e.checkedAt - +e.start, e.checkedAt);
+      writeRating(row.id, current, e.rating, result, e.end, +e.end - +e.start, conflict);
+      return {status:issued.status};
+    });
   }
   function review(token, grade) {
     const saved = recordRating(token, grade);
@@ -883,7 +936,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     const before = parse(r.before_card),
       current = getCard(r.card_id);
     tx(() => {
-      saveCard({
+      if (!db.prepare("SELECT 1 FROM offline_review_conflicts WHERE review_id=?").get(r.id)) saveCard({
         ...before,
         suspended: current.suspended,
         version: current.version + 1,
@@ -928,7 +981,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     settings: settings(),
     places: places(),
     cards: cards(),
-    reviews: db.prepare("SELECT * FROM reviews ORDER BY rowid").all(),
+    reviews: db.prepare("SELECT r.*, x.review_id IS NOT NULL AS offline_conflict FROM reviews r LEFT JOIN offline_review_conflicts x ON r.id=x.review_id ORDER BY r.rowid").all(),
     studyLog: studyLog.exportData(),
     factReview: editorial.backup(),
     continentGame: continents.backup(),
@@ -1030,6 +1083,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
         ![0, 1, null].includes(r.correct) ||
         ![0, 1].includes(r.is_new) ||
         ![0, 1].includes(r.undone) ||
+        (r.offline_conflict !== undefined && ![0,1].includes(r.offline_conflict)) ||
         !Number.isInteger(r.duration_ms) ||
         r.duration_ms < 0
       )
@@ -1078,7 +1132,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
           c.suspended ? 1 : 0,
           (c.version ?? 0) + 1,
         );
-      for (const r of data.reviews)
+      for (const r of data.reviews) {
         db.prepare("INSERT INTO reviews VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").run(
           r.id,
           r.card_id,
@@ -1093,6 +1147,8 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
           r.duration_ms,
           r.undone ?? 0,
         );
+        if (r.offline_conflict) db.prepare("INSERT INTO offline_review_conflicts VALUES(?)").run(r.id);
+      }
       db.prepare("UPDATE settings SET data=? WHERE id=1").run(
         encode(restoredSettings),
       );
@@ -1172,6 +1228,8 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     getCard,
     queue,
     question,
+    offlinePack,
+    syncOffline,
     upcoming,
     check,
     review,
@@ -1231,7 +1289,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     history: () =>
       db
         .prepare(
-          "SELECT id,card_id,place_id,at,day,grade,correct,is_new,duration_ms,undone FROM reviews ORDER BY rowid DESC",
+          "SELECT r.id,card_id,place_id,at,day,grade,correct,is_new,duration_ms,undone,x.review_id IS NOT NULL AS offline_conflict FROM reviews r LEFT JOIN offline_review_conflicts x ON r.id=x.review_id ORDER BY at DESC,r.rowid DESC",
         )
         .all(),
   };

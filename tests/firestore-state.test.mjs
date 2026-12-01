@@ -75,6 +75,15 @@ test("hosted study survives restart, competing writers and a lost commit acknowl
     unblock();
     await assert.rejects(stale,/Concurrent change/);
     assert.equal(await first.run(s=>s.settings().newPerDay),12);
+    await first.run(s=>s.createPlace({...seed[0],id:"beta",name:"Beta"}));
+    const [download] = (await first.run(s=>s.offlinePack())).questions;
+    const timestamp = new Date().toISOString();
+    const event = {token:download.token,answer:{text:"Beta"},rating:4,elapsedMs:0,startedAt:timestamp,reviewedAt:timestamp};
+    loseAck=true;
+    await assert.rejects(first.run(s=>s.syncOffline(event),warm),/Connection lost/);
+    assert.deepEqual(await second.run(s=>s.syncOffline(event),warm),{status:"applied"});
+    assert.equal(await first.run(s=>s.stats().reviews),2);
+    assert.equal(await first.run(s=>s.getCard(download.card.id).reps),1);
   } finally {
     await first.close();await second.close();rmSync(dir,{recursive:true});
   }

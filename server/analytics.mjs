@@ -88,10 +88,11 @@ export function analytics(db, places, cards, { from, to, cardId } = {}, today) {
       `SELECT r.*, a.snapshot, a.started_at,
     f.at AS first_check_at, f.answer AS first_answer, f.result AS first_result, f.response_ms,
     (SELECT COUNT(*) FROM study_checks c WHERE c.attempt_id=a.id) AS check_count,
-    (SELECT p.grade FROM reviews p WHERE p.card_id=r.card_id AND p.undone=0 AND p.rowid<r.rowid ORDER BY p.rowid DESC LIMIT 1) AS previous_rating
-    FROM reviews r LEFT JOIN study_attempts a ON a.review_id=r.id
+    (SELECT p.grade FROM reviews p WHERE p.card_id=r.card_id AND p.undone=0 AND (p.at<r.at OR (p.at=r.at AND p.rowid<r.rowid)) ORDER BY p.at DESC,p.rowid DESC LIMIT 1) AS previous_rating,
+    x.review_id IS NOT NULL AS offline_conflict
+    FROM reviews r LEFT JOIN study_attempts a ON a.review_id=r.id LEFT JOIN offline_review_conflicts x ON x.review_id=r.id
     LEFT JOIN study_checks f ON f.attempt_id=a.id AND f.sequence=1
-    WHERE ${where.join(" AND ")} ORDER BY r.rowid`,
+    WHERE ${where.join(" AND ")} ORDER BY r.at,r.rowid`,
     )
     .all(...args);
   const placeMap = new Map(places.map((p) => [p.id, p]));
@@ -101,7 +102,7 @@ export function analytics(db, places, cards, { from, to, cardId } = {}, today) {
       snapshot = r.snapshot ? parse(r.snapshot) : null;
     const memory = snapshot?.card.memory || before.memory;
     const interval =
-      r.is_new || !memory.last_review
+      r.is_new || r.offline_conflict || !memory.last_review
         ? null
         : (+new Date(r.first_check_at || r.at) -
             +new Date(memory.last_review)) /
@@ -120,10 +121,10 @@ export function analytics(db, places, cards, { from, to, cardId } = {}, today) {
       first: r.first_result ? parse(r.first_result) : null,
       answer: r.first_answer ? parse(r.first_answer) : null,
       intervalSeconds: interval !== null && interval >= 0 ? interval : null,
-      scheduledIntervalSeconds: memory.last_review
+      scheduledIntervalSeconds: memory.last_review && !r.offline_conflict
         ? (due - +new Date(memory.last_review)) / 1000
         : null,
-      earlySeconds: Math.max(
+      earlySeconds: r.offline_conflict ? 0 : Math.max(
         0,
         (due - +new Date(r.first_check_at || r.at)) / 1000,
       ),
@@ -203,7 +204,7 @@ export function analytics(db, places, cards, { from, to, cardId } = {}, today) {
     returns: summarize(rows.filter((r) => !r.is_new)),
     intervals,
     unknownIntervals: summarize(
-      rows.filter((r) => !r.is_new && r.intervalSeconds === null),
+      rows.filter((r) => !r.is_new && !r.offline_conflict && r.intervalSeconds === null),
     ),
     byMode: grouped(rows, (r) => r.mode),
     byKind: grouped(rows, (r) => r.place.kind),
@@ -227,6 +228,7 @@ export function analytics(db, places, cards, { from, to, cardId } = {}, today) {
             responseMs: r.response_ms,
             checks: r.check_count,
             previousRating: r.previous_rating,
+            ...(r.offline_conflict && {offlineConflict:true}),
           })),
         }
       : {}),

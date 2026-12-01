@@ -17,7 +17,7 @@ export function createStudyLog(db, clock) {
     checks: db.prepare("SELECT * FROM study_checks ORDER BY rowid").all(),
   });
   return {
-    start(id, card, place, settings, practice) {
+    start(id, card, place, settings, practice, offline) {
       const { name, kind, region, tags, approximate, center, aliases } = place;
       insertAttempt.run(
         id,
@@ -35,14 +35,14 @@ export function createStudyLog(db, clock) {
             version: card.version,
           },
           settings,
+          ...(offline && {offline}),
         }),
         null,
         null,
         null,
       );
     },
-    check(id, answer, result, checkId = randomUUID(), elapsedMs) {
-      const now = clock();
+    check(id, answer, result, checkId = randomUUID(), elapsedMs, now = clock()) {
       const attempt = db
         .prepare("SELECT started_at FROM study_attempts WHERE id=?")
         .get(id);
@@ -66,10 +66,10 @@ export function createStudyLog(db, clock) {
         Math.min(elapsedMs ?? Infinity, Math.max(0, +now - +new Date(attempt.started_at))),
       );
     },
-    rate(id, rating, reviewId = null) {
+    rate(id, rating, reviewId = null, now = clock()) {
       db.prepare(
         "UPDATE study_attempts SET rating=?, rated_at=?, review_id=? WHERE id=?",
-      ).run(rating, clock().toISOString(), reviewId, id);
+      ).run(rating, now.toISOString(), reviewId, id);
     },
     list({ cardId, limit = 100, offset = 0, includePractice = false } = {}) {
       if (
