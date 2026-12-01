@@ -7,7 +7,7 @@ import {join} from "node:path";
 import {gzipSync, gunzipSync} from "node:zlib";
 import {createStore} from "./store.mjs";
 
-const live = "bunnyGeoState/live";
+const ownerManifest = "bunnyGeoState/live";
 const initial = "bunnyGeoMigrations/initial";
 const blockSize = 128 * 1024;
 const digest = data => createHash("sha256").update(data).digest("hex");
@@ -77,7 +77,9 @@ async function readChunks(documents, paths) {
   return buffers;
 }
 
-export function cloudCollection(documents, directory) {
+export function cloudCollection(documents, directory, accountKey = "owner") {
+  if (accountKey !== "owner" && !/^[a-f0-9]{64}$/.test(accountKey)) throw Error("Invalid account key.");
+  const live = accountKey === "owner" ? ownerManifest : "bunnyGeoAccounts/" + accountKey;
   let store, workspace, filename, version, blocks = [], tail = Promise.resolve();
   function discard() {
     store?.db.close();
@@ -138,6 +140,10 @@ export function cloudCollection(documents, directory) {
       store=createStore(filename);
       // Persist any startup migrations before acknowledging reads.
       await save();
+    } else if (accountKey !== "owner") {
+      // A new account starts with default settings and an empty journal.
+      // Its first catalog refresh and request are committed together.
+      store = createStore(filename);
     } else {
       const source = (await documents.get(initial))?.fields;
       if (!source) throw unavailable("The cloud collection has not been imported.");
@@ -197,5 +203,26 @@ export function cloudCollection(documents, directory) {
       return pending;
     },
     close:async()=>{await tail;discard();},
+  };
+}
+
+export function accountCollections(documents, directory) {
+  const owner = cloudCollection(documents, directory);
+  const guests = new Map();
+  return {
+    async run(accountKey, action, options) {
+      if (accountKey === "owner") return owner.run(action, options);
+      let guest = guests.get(accountKey);
+      if (!guest) {
+        guest = cloudCollection(documents, directory, accountKey);
+        guests.set(accountKey, guest);
+      }
+      const catalog = await owner.run(store => store.studyCatalog());
+      return guest.run(store => {
+        store.applyStudyCatalog(catalog);
+        return action(store);
+      }, {...options, preview:false});
+    },
+    close:() => Promise.all([owner, ...guests.values()].map(collection => collection.close())),
   };
 }

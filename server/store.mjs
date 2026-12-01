@@ -327,7 +327,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
       learning_steps: ["1m", "10m"],
       relearning_steps: ["10m"],
     });
-  let placeCache;
+  let placeCache, catalogCache;
   const places = () =>
     (placeCache ??= db
       .prepare("SELECT * FROM places")
@@ -446,7 +446,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
           p.id,
         );
     });
-    placeCache = undefined;
+    placeCache = catalogCache = undefined;
     return { ...p, archived: !!p.archived };
   }
   if (!db.prepare("SELECT value FROM meta WHERE key='seeded'").get()) {
@@ -456,6 +456,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     db.prepare("INSERT INTO meta VALUES('seeded','1')").run();
   }
   function addOptionalCards(enabled) {
+    catalogCache = undefined;
     const insert = db.prepare("INSERT OR IGNORE INTO cards(id,place_id,mode,memory,due,state) VALUES(?,?,?,?,?,0)");
     for (const mode of enabled.filter(m => m === "outline" || Object.hasOwn(optionalModes, m))) {
       for (const p of places()) {
@@ -478,6 +479,33 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     const others = entries.filter(term => term.region !== p.region);
     const alternatives = new Set([...shuffle(sameGroup), ...shuffle(others)].map(term => term.info));
     return shuffle([p.info, ...[...alternatives].slice(0,3)]);
+  }
+  // Only catalog fields cross the account boundary. An account's card state,
+  // settings, attempts, game rounds and editorial notes stay in its own store.
+  function studyCatalog() {
+    if (!catalogCache) {
+      const entries = db.prepare("SELECT id,data,archived FROM places ORDER BY id").all();
+      const templates = db.prepare("SELECT id,place_id,mode FROM cards ORDER BY id").all();
+      const revision = createHash("sha256").update(encode([entries, templates])).digest("hex");
+      catalogCache = {entries, templates, revision};
+    }
+    return catalogCache;
+  }
+  function applyStudyCatalog({entries, templates, revision}) {
+    if (db.prepare("SELECT value FROM meta WHERE key='shared_catalog'").get()?.value === revision) return;
+    tx(() => {
+      const setPlace = db.prepare(
+        "INSERT INTO places VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,archived=excluded.archived " +
+        "WHERE places.data<>excluded.data OR places.archived<>excluded.archived"
+      );
+      for (const entry of entries) setPlace.run(entry.id, entry.data, entry.archived);
+      const add = db.prepare("INSERT OR IGNORE INTO cards(id,place_id,mode,memory,due,state) VALUES(?,?,?,?,?,0)");
+      const memory = createEmptyCard(clock());
+      const initialMemory = encode(memory);
+      for (const card of templates) add.run(card.id, card.place_id, card.mode, initialMemory, +memory.due);
+      db.prepare("INSERT OR REPLACE INTO meta VALUES('shared_catalog',?)").run(revision);
+    });
+    placeCache = catalogCache = undefined;
   }
   const getCard = (id) => {
     const c = db.prepare("SELECT * FROM cards WHERE id=?").get(id);
@@ -1072,7 +1100,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
       editorial.restore(data.factReview ?? []);
       continents.restore(data.continentGame ?? [], ids);
     });
-    placeCache = undefined;
+    placeCache = catalogCache = undefined;
     attempts.clear();
     return { restored: true, places: ids.size, cards: cids.size };
   }
@@ -1094,13 +1122,15 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
         db.prepare("INSERT INTO cards(id,place_id,mode,memory,due,state) VALUES(?,?,?,?,?,0)")
           .run(p.id+":"+mode,p.id,mode,encode(memory),+memory.due);
       }
-      placeCache = undefined;
+      placeCache = catalogCache = undefined;
     }
   }
   tx(() => installMapPacks(settings()));
   return {
     continents,
     editorial,
+    studyCatalog,
+    applyStudyCatalog,
     populations: () => {
       const entries = new Map(populationPlaces.map(p => [p.id, p]));
       for (const p of places()) {
