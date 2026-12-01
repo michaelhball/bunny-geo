@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>State and province facts · bunny geo</title>
+<style>
+:root{color-scheme:light dark;--paper:#f5f7f3;--card:#fff;--ink:#24382e;--muted:#526458;--border:#cfd9d0;--accent:#29634b;font:16px/1.5 system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root{--paper:#18231e;--card:#202f28;--ink:#ecf0ec;--muted:#bbc9bf;--border:#485b50;--accent:#a3d8b8}}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper)}main{max-width:54rem;margin:auto;padding:2rem 1rem 5rem}header h1{font-size:clamp(1.7rem,5vw,2.4rem);letter-spacing:-.04em;margin:.2rem 0}p{margin:.5rem 0 1rem}.tools,article header,.actions{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}.tools,article header{justify-content:space-between}article{background:var(--card);border:1px solid var(--border);border-radius:.7rem;padding:1.15rem;margin:.9rem 0}h2{font-size:1.35rem;margin:1.5rem 0 .4rem}h3{margin:0;font-size:1.2rem}small,output{color:var(--muted)}button,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--border);border-radius:.4rem;padding:.4rem .7rem}button,select,label.option{cursor:pointer}select{padding-right:1rem}a{color:var(--accent)}.option-row{display:flex;align-items:baseline;gap:.6rem;padding:.7rem 0;border-bottom:1px solid var(--border)}.option{flex:1;display:grid;grid-template-columns:1.1rem 1fr;gap:.6rem;align-items:baseline}input{accent-color:var(--accent)}textarea{width:100%;margin:.25rem 0 .5rem;resize:vertical}.notes{display:block;margin:.8rem 0 0}.actions button{font-size:.875rem}details{margin-top:1.5rem}summary{cursor:pointer;font-weight:650}[hidden]{display:none!important}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+</style></head><body><main>
+<header><h1>State and province facts</h1><p>Choose the fact you’d like to see on each card. Drafts save in this browser. Export your decisions when you’re ready to apply them.</p></header>
+<div class="tools"><label>Show <select id="scope"><option>All countries</option><option>Canada</option><option>Australia</option><option>United States</option></select></label><button id="export" type="button">Export decisions</button></div>
+<p id="count" aria-live="polite"></p><output id="message" role="status"></output>
+<section><h2>Choose a fact</h2><div id="pending"></div></section>
+<details id="selectedGroup"><summary id="selectedCount">Already chosen</summary><div id="selected"></div></details>
+<details id="heldGroup"><summary id="heldCount">Requested new facts</summary><div id="held"></div></details>
+</main><script id="catalog" type="application/json"><!--REVIEW_DATA--></script><script>
+"use strict";
+const items=JSON.parse(document.querySelector("#catalog").textContent);
+const get=id=>document.getElementById(id);
+const cards=new Map(), drafts=new Map();
+const key=id=>"bunny-geo/subdivision-fact-review/v1/"+id;
+let storageFailed=false;
+function status(text){get("message").textContent=text;}
+function read(item){
+  try{
+    const saved=JSON.parse(localStorage.getItem(key(item.id)));
+    if(saved && saved.revision===item.revision && (saved.choice===null || item.options.some(o=>o.id===saved.choice))) return saved;
+  }catch{storageFailed=true;}
+  return {id:item.id,revision:item.revision,choice:item.choice,comment:item.comment,hold:item.hold};
+}
+function write(draft){
+  try{localStorage.setItem(key(draft.id),JSON.stringify(draft));status("Draft saved in this browser.");}
+  catch{storageFailed=true;status("Browser storage is unavailable. Export decisions before closing this page.");}
+}
+function element(tag,text){const node=document.createElement(tag);node.textContent=text;return node;}
+function group(d){return d.hold?"held":d.choice?"selected":"pending";}
+function visible(item){return get("scope").value==="All countries" || get("scope").value===item.country;}
+function counts(){
+  const n={pending:0,selected:0,held:0};
+  for(const item of items){const show=visible(item);cards.get(item.id).hidden=!show;if(show)n[group(drafts.get(item.id))]++;}
+  get("count").textContent=n.pending+" to choose · "+n.selected+" chosen · "+n.held+" awaiting new facts";
+  get("selectedCount").textContent="Already chosen ("+n.selected+")";get("selectedGroup").hidden=!n.selected;
+  get("heldCount").textContent="Requested new facts ("+n.held+")";get("heldGroup").hidden=!n.held;
+}
+function move(item){
+  const card=cards.get(item.id), parent=get(group(drafts.get(item.id)));
+  if(card.parentElement===parent)return;
+  const from=card.getBoundingClientRect().top;
+  let next=card.nextElementSibling;
+  while(next && next.hidden)next=next.nextElementSibling;
+  const hadFocus=card.contains(document.activeElement);
+  const position=[...parent.children].find(n=>Number(n.dataset.index)>Number(card.dataset.index));
+  parent.insertBefore(card,position||null);counts();
+  if(hadFocus && next){next.querySelector("h3").focus({preventScroll:true});window.scrollBy(0,next.getBoundingClientRect().top-Math.max(0,from));}
+}
+function draw(item,index){
+  const d=read(item);drafts.set(item.id,d);
+  const card=document.createElement("article");card.dataset.index=index;cards.set(item.id,card);
+  const head=document.createElement("header"), title=element("h3",item.name);title.tabIndex=-1;
+  head.append(title,element("small",item.country));card.append(head);
+  const radios=[];
+  for(const [i,opt] of item.options.entries()){
+    const row=document.createElement("div");row.className="option-row";
+    const label=document.createElement("label");label.className="option";
+    const radio=document.createElement("input");radio.type="radio";radio.name=item.id;radio.checked=opt.id===d.choice;radios.push(radio);
+    const link=element("a","Source");link.href=opt.source;link.title=opt.label;link.target="_blank";link.rel="noopener noreferrer";
+    label.append(radio,element("span",String.fromCharCode(65+i)+". "+opt.text));row.append(label,link);card.append(row);
+    radio.onchange=()=>{d.choice=opt.id;d.hold=false;write(d);update();move(item);};
+  }
+  const note=element("label","Comment");note.className="notes";const input=document.createElement("textarea");input.rows=2;input.maxLength=8000;input.value=d.comment;note.append(input);card.append(note);
+  input.oninput=()=>{d.comment=input.value;write(d);};
+  const actions=document.createElement("div");actions.className="actions";const retry=element("button",""),clear=element("button","Clear choice");actions.append(retry,clear);card.append(actions);
+  function update(){retry.textContent=d.hold?"Return to review":"Request new facts";clear.hidden=!d.choice;}
+  retry.onclick=()=>{d.hold=!d.hold;write(d);update();move(item);};
+  clear.onclick=()=>{d.choice=null;radios.forEach(r=>r.checked=false);write(d);update();move(item);};
+  update();get(group(d)).append(card);
+}
+items.sort((a,b)=>Number(b.studying)-Number(a.studying)||a.country.localeCompare(b.country)||a.name.localeCompare(b.name)).forEach(draw);
+get("scope").onchange=counts;counts();
+if(storageFailed)status("Browser storage is unavailable. Export decisions before closing this page.");
+get("export").onclick=()=>{
+  const decisions=items.map(i=>drafts.get(i.id)).filter((d,i)=>d.choice || d.comment || d.hold || d.choice!==items[i].choice || d.hold!==items[i].hold || d.comment!==items[i].comment);
+  const url=URL.createObjectURL(new Blob([JSON.stringify({format:"bunny-geo-subdivision-facts-v1",decisions},null,2)],{type:"application/json"}));
+  const link=element("a","Export");link.href=url;link.download="bunny-geo-fact-decisions.json";link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+</script></body></html>
