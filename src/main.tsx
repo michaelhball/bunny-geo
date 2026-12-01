@@ -19,25 +19,33 @@ import { CountryOutline } from "./CountryOutline";
 import { Atlas } from "./Map";
 import { Statistics } from "./Statistics";
 import "./style.css";
+let studyAccount: string | null = null;
 async function api(route: string, method = "GET", data?: any) {
   const r = await fetch("/api" + route, {
     method,
     ...(route === "/study/upcoming" && {priority:"low" as const}),
     ...(route === "/study/rate" && {keepalive:true}),
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(studyAccount && {"X-Bunny-Geo-Account":studyAccount}) },
     ...(data === undefined ? {} : { body: JSON.stringify(data) }),
   });
   const result = await r.json();
   if (!r.ok) throw Object.assign(Error(result.error || "Request failed."), {status:r.status});
+  const account = r.headers.get("X-Bunny-Geo-Account");
+  if (studyAccount && account !== studyAccount) throw Error("Your signed-in account changed. Reload this page.");
+  if (account) studyAccount = account;
   return result;
 }
-const pendingPrefix = "bunny-geo.pending-rating.";
+// The original unscoped keys belong to the owner on this origin.
+function ratingPrefix() {
+  return studyAccount && studyAccount !== "owner"
+    ? "bunny-geo.account." + studyAccount + ".pending-rating." : "bunny-geo.pending-rating.";
+}
 function pendingStore() {
   try { return window.localStorage; } catch { return undefined; }
 }
 function rememberRating(token:string, rating:number) {
   try {
-    const store = pendingStore(), key = pendingPrefix + token;
+    const store = pendingStore(), key = ratingPrefix() + token;
     const existing = Number(store?.getItem(key));
     if ([1,2,3,4].includes(existing)) return existing;
     store?.setItem(key, String(rating));
@@ -45,12 +53,13 @@ function rememberRating(token:string, rating:number) {
   return rating;
 }
 function forgetRating(token:string) {
-  try { pendingStore()?.removeItem(pendingPrefix + token); } catch { /* Online save has completed. */ }
+  try { pendingStore()?.removeItem(ratingPrefix() + token); } catch { /* Online save has completed. */ }
 }
 async function recoverRatings() {
   const store = pendingStore();
   if (!store) return 0;
   let count = 0;
+  const pendingPrefix = ratingPrefix();
   for (const key of Object.keys(store).filter(key => key.startsWith(pendingPrefix))) {
     const token = key.slice(pendingPrefix.length), rating = Number(store.getItem(key));
     // Another tab can receive its acknowledgement while this tab is opening.
@@ -189,9 +198,11 @@ function App() {
     }
   }
   async function connect() {
-    const recovered = await recoverRatings();
     await refresh();
-    if (recovered) setNotice(recovered === 1 ? "Your last rating is saved." : "Your pending ratings are saved.");
+    if (await recoverRatings()) {
+      await refresh();
+      setNotice("Your pending ratings are saved.");
+    }
   }
   useEffect(() => {
     run(connect);
