@@ -9606,5 +9606,1454 @@
         "label": "American Museum of Natural History"
       }
     ]
+  },
+  {
+    "id": "ca-province-ab",
+    "name": "Alberta",
+    "options": [
+      {
+        "text": "The Athabasca Glacier is one of six great tongues of ice that flow out from the Columbia Icefield in the Rockies.",
+        "source": "https://en.wikipedia.org/wiki/Athabasca_Glacier",
+        "label": "Wikipedia · Athabasca Glacier"
+      },
+      {
+        "text": "The Red Deer River cuts through badlands at Dinosaur Provincial Park, exposing fossils from a time when this dry landscape was a lush coastal plain.",
+        "source": "https://whc.unesco.org/en/list/71/",
+        "label": "UNESCO World Heritage Centre"
+      },
+      {
+        "text": "Where the Peace and Athabasca rivers meet Lake Athabasca, they spread into one of the world's largest inland deltas.",
+        "source": "https://whc.unesco.org/en/list/256/",
+        "label": "UNESCO World Heritage Centre"
+      }
+    ]
+  },
+  {
+    "id": "ca-province-bc",
+    "name": "British Columbia",
+    "options": [
+      {
+        "text": "Della Falls drops about 440 metres in the mountains of Vancouver Island. Its water eventually reaches the Pacific through Great Central Lake.",
+        "source": "https://en.wikipedia.org/wiki/Della_Falls",
+        "label": "Wikipedia · Della Falls"
+      },
+      {
+        "text": "High in the Rockies, the Burgess Shale preserves the soft bodies of tiny animals that lived on a Cambrian seabed.",
+        "source": "https://whc.unesco.org/en/list/304/",
+        "label": "UNESCO World Heritage Centre"
+      },
+      {
+        "text": "The Fraser starts in the Rockies and travels roughly 1,375 kilometres to the Strait of Georgia, all within British Columbia.",
+        "source": "https://en.wikipedia.org/wiki/Fraser_River",
+        "label": "Wikipedia · Fraser River"
+      }
+    ]
+  },
+  {
+    "id": "ca-province-mb",
+    "name": "Manitoba",
+    "options": [
+      {
+        "text": "The Churchill River crosses the Canadian Shield from Saskatchewan to Manitoba and reaches salt water at the town of Churchill on Hudson Bay.",
+        "source": "https://en.wikipedia.org/wiki/Churchill_River_(Hudson_Bay)",
+        "label": "Wikipedia · Churchill River (Hudson Bay)"
+      },
+      {
+        "text": "Lake Winnipeg covers more than 24,000 square kilometres, yet its average depth is only about 12 metres.",
+        "source": "https://en.wikipedia.org/wiki/Lake_Winnipeg",
+        "label": "Wikipedia · Lake Winnipeg"
+      },
+      {
+        "text": "Little Limestone Lake can turn milky turquoise on a warm day as dissolved calcite forms tiny crystals in the water.",
+        "source": "https://en.wikipedia.org/wiki/Little_Limestone_Lake",
+        "label": "Wikipedia · Little Limestone Lake"
+      }
+    ]
+  },
+  {
+    "id": "ca-province-nb",
+    "name": "New Brunswick",
+    "options": [
+      {
+        "text": "At Saint John, a rising Bay of Fundy tide can overpower the river and send the Reversing Falls rapids flowing upstream.",
+        "source": "https://en.wikipedia.org/wiki/Reversing_Falls",
+        "label": "Wikipedia · Reversing Falls"
+      },
+      {
+        "text": "At low tide you can walk around the bases of the Hopewell Rocks. At high tide the same tree-topped pillars stand offshore.",
+        "source": "https://en.wikipedia.org/wiki/Hopewell_Rocks",
+        "label": "Wikipedia · Hopewell Rocks"
+      },
+      {
+        "text": "The covered bridge across the Saint John River at Hartland runs for 391 metres, the longest covered bridge in the world.",
+        "source": "https://en.wikipedia.org/wiki/Hartland_Bridge",
+        "label": "Wikipedia · Hartland Bridge"
+      }
+    ]
+  },
+  {
+    "id": "ca-province-nl",
+    "name": "Newfoundland and Labrador",
+    "options": [
+      {
+        "text": "At the Tablelands in Gros Morne, a piece of Earth's mantle was pushed up onto land. You can walk across rock that usually lies beneath the crust.",
+        "source": "https://whc.unesco.org/en/list/419/",
+        "label": "UNESCO World Heritage Centre"
+      },
+      {
+        "text": "At Mistaken Point, ancient volcanic ash buried whole communities on the seafloor. Their impressions are still visible on exposed rock more than 560 million years later.",
+        "source": "https://whc.unesco.org/en/list/1497/",
+        "label": "UNESCO World Heritage Centre"
+      },
+      {
+        "text": "The Strait of Belle Isle divides the two parts of the province, with the island of Newfoundland on one shore and mainland Labrador on the other.",
+        "source": "https://en.wikipedia.org/wiki/Strait_of_Belle_Isle",
+        "label": "Wikipedia · Strait of Belle Isle"
+      }
+    ]
+  },
+  {
+    "id": "ca-province-nt",
+    "name": "Northwest Territories",
+    "options": [
+      {
+        "text": "Great Slave Lake reaches about 614 metres below its surface, deeper than any other lake in North America.",
+        "source": "https://en.wikipedia.org/wiki/Great_Slave_Lake",
+        "label": "Wikipedia · Great Slave Lake"
+      },
+      {
+        "text": "At Virginia Falls, the South Nahanni River splits around a solitary tower of rock before plunging into the canyon below.",
+        "source": "https://en.wikipedia.org/wiki/Virginia_Falls_(Northwest_Territories)",
+        "label": "Wikipedia · Virginia Falls (Northwest Territories)"
+      },
+      {
+        "text": "Near Tuktoyaktuk, groundwater freezing beneath the tundra has raised ice-cored hills called pingos. Eight are protected together at Pingo Canadian Landmark.",
+        "source": "https://en.wikipedia.org/wiki/Pingo_Canadian_Landmark",
+        "label": "Wikipedia · Pingo Canadian Landmark"
+      }
+    ]
+  },
+  {
+    "id": "ca-province-ns",
+    "name": "Nova Scotia",
+    "options": [
+      {
+        "text": "Sable Island is a crescent of sand far out in the Atlantic. Wind and waves continually reshape the island and its long, shallow sandbars.",
+        "source": "https://en.wikipedia.org/wiki/Sable_Island",
+        "label": "Wikipedia · Sable Island"
+      },
+      {
+        "text": "At Joggins on the Bay of Fundy, erosion exposes a fossil forest with trees still standing upright where they grew over 300 million years ago.",
+        "source": "https://whc.unesco.org/en/list/1285/",
+        "label": "UNESCO World Heritage Centre"
+      },
+      {
+        "text": "Bras d'Or Lake sits inside Cape Breton Island, yet it has tides. Seawater mixes there with fresh water from the island's rivers.",
+        "source": "https://en.wikipedia.org/wiki/Bras_d%27Or_Lake",
+        "label": "Wikipedia · Bras d'Or Lake"
+      }
+    ]
+  },
+  {
+    "id": "ca-province-nu",
+    "name": "Nunavut",
+    "options": [
+      {
+        "text": "Alert, on Ellesmere Island, is closer to the North Pole than it is to most of Nunavut. The station is about 817 kilometres from the pole.",
+        "source": "https://en.wikipedia.org/wiki/Alert%2C_Nunavut",
+        "label": "Wikipedia · Alert, Nunavut"
+      },
+      {
+        "text": "Akimiski, the largest island in James Bay, belongs to Nunavut even though the nearest mainland shore is Ontario.",
+        "source": "https://en.wikipedia.org/wiki/Akimiski_Island",
+        "label": "Wikipedia · Akimiski Island"
+      },
+      {
+        "text": "Mount Thor on Baffin Island has an overhanging cliff with a drop of more than a kilometre.",
+        "source": "https://en.wikipedia.org/wiki/Mount_Thor",
+        "label": "Wikipedia · Mount Thor"
+      }
+    ]
+  },
+  {
+    "id": "ca-province-on",
+    "name": "Ontario",
+    "options": [
+      {
+        "text": "Lake Huron contains Manitoulin, the world's largest island in a lake. Manitoulin is big enough to have more than a hundred lakes of its own.",
+        "source": "https://en.wikipedia.org/wiki/Manitoulin_Island",
+        "label": "Wikipedia · Manitoulin Island"
+      },
+      {
+        "text": "Lake Manitou covers about 104 square kilometres on Manitoulin Island, making it the world's largest lake on an island in a lake.",
+        "source": "https://en.wikipedia.org/wiki/Lake_Manitou",
+        "label": "Wikipedia · Lake Manitou"
+      },
+      {
+        "text": "The rock ledge that gives Niagara Falls its drop also runs through southern Ontario and along the Bruce Peninsula.",
+        "source": "https://en.wikipedia.org/wiki/Niagara_Escarpment",
+        "label": "Wikipedia · Niagara Escarpment"
+      }
+    ]
+  },
+  {
+    "id": "ca-province-pe",
+    "name": "Prince Edward Island",
+    "options": [
+      {
+        "text": "The shallow Northumberland Strait warms so readily in summer that parts of the water between the island and the mainland can reach 25 °C.",
+        "source": "https://en.wikipedia.org/wiki/Northumberland_Strait",
+        "label": "Wikipedia · Northumberland Strait"
+      },
+      {
+        "text": "Dry sand at Basin Head beach squeaks when you scuff it with your feet. Islanders call it the singing sands.",
+        "source": "https://www.tourismpei.com/askanislander/questions/where-are-the-singing-sands",
+        "label": "Tourism PEI"
+      },
+      {
+        "text": "The Confederation Bridge crosses nearly 13 kilometres of Northumberland Strait to reach New Brunswick, through waters that freeze in winter.",
+        "source": "https://en.wikipedia.org/wiki/Confederation_Bridge",
+        "label": "Wikipedia · Confederation Bridge"
+      }
+    ]
+  },
+  {
+    "id": "ca-province-qc",
+    "name": "Quebec",
+    "options": [
+      {
+        "text": "The ring of water around René-Levasseur Island traces an ancient impact crater. It is the most visible part of the Manicouagan Reservoir from space.",
+        "source": "https://en.wikipedia.org/wiki/Manicouagan_Reservoir",
+        "label": "Wikipedia · Manicouagan Reservoir"
+      },
+      {
+        "text": "The cliffs of Anticosti Island record a shallow tropical sea through Earth's first major mass extinction, around 445 million years ago.",
+        "source": "https://whc.unesco.org/en/list/1686/",
+        "label": "UNESCO World Heritage Centre"
+      },
+      {
+        "text": "In southwestern Ungava Bay, the difference between high and low water rivals the famous tides of the Bay of Fundy.",
+        "source": "https://en.wikipedia.org/wiki/Ungava_Bay",
+        "label": "Wikipedia · Ungava Bay"
+      }
+    ]
+  },
+  {
+    "id": "ca-province-sk",
+    "name": "Saskatchewan",
+    "options": [
+      {
+        "text": "Active sand dunes line the south shore of Lake Athabasca, in the midst of Saskatchewan's northern boreal landscape.",
+        "source": "https://en.wikipedia.org/wiki/Athabasca_Sand_Dunes_Provincial_Park",
+        "label": "Wikipedia · Athabasca Sand Dunes Provincial Park"
+      },
+      {
+        "text": "Little Manitou Lake has no surface outlet. Dissolved salts accumulate there, making swimmers unusually buoyant.",
+        "source": "https://en.wikipedia.org/wiki/Little_Manitou_Lake",
+        "label": "Wikipedia · Little Manitou Lake"
+      },
+      {
+        "text": "The Cypress Hills rise above the surrounding prairie and cross the boundary into Alberta, which shares an interprovincial park with Saskatchewan.",
+        "source": "https://en.wikipedia.org/wiki/Cypress_Hills_(Canada)",
+        "label": "Wikipedia · Cypress Hills (Canada)"
+      }
+    ]
+  },
+  {
+    "id": "ca-province-yt",
+    "name": "Yukon",
+    "options": [
+      {
+        "text": "Mount Logan rises 5,959 metres in the St. Elias Mountains. Only Denali stands higher in North America.",
+        "source": "https://www.parks.canada.ca/pn-np/yt/kluane/nature/geomorph",
+        "label": "Parks Canada"
+      },
+      {
+        "text": "Wind carries sand from the shore of Bennett Lake to feed the dunes of the Carcross Desert.",
+        "source": "https://en.wikipedia.org/wiki/Carcross_Desert",
+        "label": "Wikipedia · Carcross Desert"
+      },
+      {
+        "text": "In 2016, retreat of the Kaskawulsh Glacier switched a meltwater route in a matter of days. Water once bound for the Bering Sea began flowing toward the Gulf of Alaska.",
+        "source": "https://science.nasa.gov/earth/earth-observatory/river-piracy-in-the-yukon-90116/",
+        "label": "NASA Earth Observatory"
+      }
+    ]
+  },
+  {
+    "id": "au-state-act",
+    "name": "Australian Capital Territory",
+    "options": [
+      {
+        "text": "The territory reaches 1,913 metres at Bimberi Peak, on its mountain border with New South Wales.",
+        "source": "https://en.wikipedia.org/wiki/Bimberi_Peak",
+        "label": "Wikipedia · Bimberi Peak"
+      },
+      {
+        "text": "Namadgi National Park alone covers about 46% of the Australian Capital Territory, much of it in the mountains southwest of Canberra.",
+        "source": "https://www.parks.act.gov.au/find-a-nature-park/namadgi-national-park",
+        "label": "ACT Parks"
+      },
+      {
+        "text": "Canberra's Lake Burley Griffin fills what was once a stretch of the Molonglo River. A dam created the lake in the middle of the planned capital.",
+        "source": "https://www.nca.gov.au/attractions/lake-burley-griffin",
+        "label": "National Capital Authority"
+      }
+    ]
+  },
+  {
+    "id": "au-state-nsw",
+    "name": "New South Wales",
+    "options": [
+      {
+        "text": "The highest point on the Australian mainland is Mount Kosciuszko, at 2,228 metres in the Snowy Mountains.",
+        "source": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/mount-kosciuszko-summit-lookout",
+        "label": "NSW National Parks"
+      },
+      {
+        "text": "The Lord Howe Island Group is part of New South Wales. Its volcanic peaks rose from the seafloor about two kilometres below the surface of the Tasman Sea.",
+        "source": "https://whc.unesco.org/en/list/186/",
+        "label": "UNESCO World Heritage Centre"
+      },
+      {
+        "text": "The Willandra Lakes are dry today, but the lake beds and dunes preserve evidence of giant marsupials and people who lived beside freshwater lakes.",
+        "source": "https://whc.unesco.org/en/list/167/",
+        "label": "UNESCO World Heritage Centre"
+      }
+    ]
+  },
+  {
+    "id": "au-state-nt",
+    "name": "Northern Territory",
+    "options": [
+      {
+        "text": "Uluru's famous red colour is a surface coating. Iron in its sandstone rusts as the rock weathers, while freshly exposed rock is grey.",
+        "source": "https://uluru.gov.au/discover/nature/geology/",
+        "label": "Parks Australia"
+      },
+      {
+        "text": "The 36 domes of Kata Tjuṯa are made of conglomerate, a rock in which ancient gravel and boulders are cemented together.",
+        "source": "https://uluru.gov.au/discover/nature/geology/",
+        "label": "Parks Australia"
+      },
+      {
+        "text": "The Finke River flows only intermittently. When water does make it downstream, it usually disappears into the sands of the Simpson Desert.",
+        "source": "https://en.wikipedia.org/wiki/Finke_River",
+        "label": "Wikipedia · Finke River"
+      }
+    ]
+  },
+  {
+    "id": "au-state-qld",
+    "name": "Queensland",
+    "options": [
+      {
+        "text": "On K'gari, the world's largest sand island, tall rainforest grows on sand and some freshwater lakes sit above the water table.",
+        "source": "https://whc.unesco.org/en/list/630/",
+        "label": "UNESCO World Heritage Centre"
+      },
+      {
+        "text": "The Great Barrier Reef is an assemblage of individual reefs. Shallow shelves, lagoons and channels separate the reefs along the Queensland coast.",
+        "source": "https://whc.unesco.org/en/list/154/",
+        "label": "UNESCO World Heritage Centre"
+      },
+      {
+        "text": "At Undara, the surface of flowing lava hardened into a roof. Liquid rock drained away underneath, leaving long tunnels.",
+        "source": "https://en.wikipedia.org/wiki/Undara_Volcanic_National_Park",
+        "label": "Wikipedia · Undara Volcanic National Park"
+      }
+    ]
+  },
+  {
+    "id": "au-state-sa",
+    "name": "South Australia",
+    "options": [
+      {
+        "text": "At Kati Thanda–Lake Eyre the bed of a usually dry salt lake reaches about 15 metres below sea level, the lowest natural point in Australia.",
+        "source": "https://en.wikipedia.org/wiki/Lake_Eyre",
+        "label": "Wikipedia · Lake Eyre"
+      },
+      {
+        "text": "At Naracoorte, openings in limestone caves acted as natural traps. Animals that fell in left a long fossil record that includes Australia's extinct megafauna.",
+        "source": "https://whc.unesco.org/en/list/698/",
+        "label": "UNESCO World Heritage Centre"
+      },
+      {
+        "text": "Ikara, also known as Wilpena Pound, is a natural amphitheatre in the Flinders Ranges, enclosed by a rim of mountains.",
+        "source": "https://en.wikipedia.org/wiki/Wilpena_Pound",
+        "label": "Wikipedia · Wilpena Pound"
+      }
+    ]
+  },
+  {
+    "id": "au-state-tas",
+    "name": "Tasmania",
+    "options": [
+      {
+        "text": "Tasmania and Victoria actually share a land border. It crosses tiny Boundary Islet in Bass Strait.",
+        "source": "https://en.wikipedia.org/wiki/Bass_Strait",
+        "label": "Wikipedia · Bass Strait"
+      },
+      {
+        "text": "Macquarie Island, part of Tasmania, is a rare place where rocks from Earth's mantle rise above the ocean at an active plate boundary.",
+        "source": "https://whc.unesco.org/en/list/629/",
+        "label": "UNESCO World Heritage Centre"
+      },
+      {
+        "text": "Glaciers carved lakes and valleys across the Tasmanian Wilderness, which now shelters extensive cool temperate rainforest.",
+        "source": "https://whc.unesco.org/en/list/181/",
+        "label": "UNESCO World Heritage Centre"
+      }
+    ]
+  },
+  {
+    "id": "au-state-vic",
+    "name": "Victoria",
+    "options": [
+      {
+        "text": "The Twelve Apostles are limestone sea stacks. Waves cut caves and arches into the coast, then leave pillars behind when the arches collapse.",
+        "source": "https://en.wikipedia.org/wiki/The_Twelve_Apostles_(Victoria)",
+        "label": "Wikipedia · The Twelve Apostles (Victoria)"
+      },
+      {
+        "text": "At Tower Hill near Warrnambool, lakes and wooded islands occupy the crater of a dormant volcano.",
+        "source": "https://www.parks.vic.gov.au/places-to-see/parks/tower-hill-wildlife-reserve",
+        "label": "Parks Victoria"
+      },
+      {
+        "text": "At Budj Bim, Gunditjmara people used the terrain of an old lava flow to build channels, weirs and ponds for trapping and raising eels.",
+        "source": "https://whc.unesco.org/en/list/1577/",
+        "label": "UNESCO World Heritage Centre"
+      }
+    ]
+  },
+  {
+    "id": "au-state-wa",
+    "name": "Western Australia",
+    "options": [
+      {
+        "text": "At Hamelin Pool in Shark Bay, communities of microbes build layered structures called stromatolites in exceptionally salty water.",
+        "source": "https://whc.unesco.org/en/list/578/",
+        "label": "UNESCO World Heritage Centre"
+      },
+      {
+        "text": "The dark bands on the orange sandstone domes of the Bungle Bungle Range come from colonies of cyanobacteria growing on the rock.",
+        "source": "https://whc.unesco.org/en/list/1094/",
+        "label": "UNESCO World Heritage Centre"
+      },
+      {
+        "text": "On Middle Island off the south coast, only a narrow strip of land separates the salt water of Lake Hillier from the Southern Ocean.",
+        "source": "https://en.wikipedia.org/wiki/Lake_Hillier",
+        "label": "Wikipedia · Lake Hillier"
+      }
+    ]
+  },
+  {
+    "id": "us-state-al",
+    "name": "Alabama",
+    "options": [
+      {
+        "text": "Just north of Mobile Bay, rivers split and rejoin across the Mobile–Tensaw Delta, a wetland some 40 miles long.",
+        "source": "https://en.wikipedia.org/wiki/Mobile%E2%80%93Tensaw_River_Delta",
+        "label": "Wikipedia · Mobile–Tensaw River Delta"
+      },
+      {
+        "text": "A space rock struck a shallow sea here around 85 million years ago. The remains of its crater are still visible near Wetumpka.",
+        "source": "https://en.wikipedia.org/wiki/Wetumpka_crater",
+        "label": "Wikipedia · Wetumpka crater"
+      },
+      {
+        "text": "Little River runs along the top of Lookout Mountain before cutting a deep canyon into the mountain itself.",
+        "source": "https://en.wikipedia.org/wiki/Little_River_Canyon_National_Preserve",
+        "label": "Wikipedia · Little River Canyon National Preserve"
+      }
+    ]
+  },
+  {
+    "id": "us-state-az",
+    "name": "Arizona",
+    "options": [
+      {
+        "text": "The Colorado River has cut so deeply into the Colorado Plateau that the walls of the Grand Canyon expose nearly two billion years of geological history.",
+        "source": "https://whc.unesco.org/en/list/75/",
+        "label": "UNESCO World Heritage Centre"
+      },
+      {
+        "text": "An iron meteorite punched a hole over a kilometre wide into the plateau near Winslow roughly 50,000 years ago.",
+        "source": "https://en.wikipedia.org/wiki/Meteor_Crater",
+        "label": "Wikipedia · Meteor Crater"
+      },
+      {
+        "text": "In Petrified Forest National Park, minerals preserved fallen Triassic trees so faithfully that you can still see the wood grain in stone.",
+        "source": "https://en.wikipedia.org/wiki/Petrified_Forest_National_Park",
+        "label": "Wikipedia · Petrified Forest National Park"
+      }
+    ]
+  },
+  {
+    "id": "us-state-ar",
+    "name": "Arkansas",
+    "options": [
+      {
+        "text": "At Crater of Diamonds, visitors can search a ploughed field for diamonds that ancient volcanic activity brought up from deep beneath the surface.",
+        "source": "https://en.wikipedia.org/wiki/Crater_of_Diamonds_State_Park",
+        "label": "Wikipedia · Crater of Diamonds State Park"
+      },
+      {
+        "text": "Crowley's Ridge runs for about 150 miles through otherwise flat Mississippi floodplain, from southeastern Missouri to Helena in Arkansas.",
+        "source": "https://en.wikipedia.org/wiki/Crowley%27s_Ridge",
+        "label": "Wikipedia · Crowley's Ridge"
+      },
+      {
+        "text": "The water at Hot Springs starts as rain. It seeps deep underground, warms up, and follows cracks back to the surface.",
+        "source": "https://en.wikipedia.org/wiki/Hot_Springs_National_Park",
+        "label": "Wikipedia · Hot Springs National Park"
+      }
+    ]
+  },
+  {
+    "id": "us-state-ca",
+    "name": "California",
+    "options": [
+      {
+        "text": "Badwater Basin in Death Valley lies about 86 metres below sea level, the lowest exposed land in North America.",
+        "source": "https://en.wikipedia.org/wiki/Badwater_Basin",
+        "label": "Wikipedia · Badwater Basin"
+      },
+      {
+        "text": "Mount Whitney, the highest summit in the contiguous US, stands less than 90 miles from the country's lowest point in Death Valley.",
+        "source": "https://en.wikipedia.org/wiki/Mount_Whitney",
+        "label": "Wikipedia · Mount Whitney"
+      },
+      {
+        "text": "The Sutter Buttes form a small ring of eroded volcanic domes that rises abruptly from the flat Sacramento Valley.",
+        "source": "https://en.wikipedia.org/wiki/Sutter_Buttes",
+        "label": "Wikipedia · Sutter Buttes"
+      }
+    ]
+  },
+  {
+    "id": "us-state-co",
+    "name": "Colorado",
+    "options": [
+      {
+        "text": "At the foot of the Sangre de Cristo Mountains, wind has piled sand from the San Luis Valley into the tallest dunes in North America.",
+        "source": "https://en.wikipedia.org/wiki/Great_Sand_Dunes_National_Park_and_Preserve",
+        "label": "Wikipedia · Great Sand Dunes National Park and Preserve"
+      },
+      {
+        "text": "At Mesa Verde, Ancestral Puebloans built villages into sheltered sandstone alcoves below the mesa tops.",
+        "source": "https://whc.unesco.org/en/list/27/",
+        "label": "UNESCO World Heritage Centre"
+      },
+      {
+        "text": "The Gunnison River cut a canyon so narrow and deep that some parts receive less than an hour of direct sun each day.",
+        "source": "https://en.wikipedia.org/wiki/Black_Canyon_of_the_Gunnison_National_Park",
+        "label": "Wikipedia · Black Canyon of the Gunnison National Park"
+      }
+    ]
+  },
+  {
+    "id": "us-state-ct",
+    "name": "Connecticut",
+    "options": [
+      {
+        "text": "New England's longest river reaches the sea here. The Connecticut River travels more than 400 miles from near the Canadian border to Long Island Sound.",
+        "source": "https://en.wikipedia.org/wiki/Connecticut_River",
+        "label": "Wikipedia · Connecticut River"
+      },
+      {
+        "text": "The cliffs of the Metacomet Ridge are the remnants of lava flows from the time when the Atlantic Ocean was beginning to open.",
+        "source": "https://en.wikipedia.org/wiki/Metacomet_Ridge",
+        "label": "Wikipedia · Metacomet Ridge"
+      },
+      {
+        "text": "At Rocky Hill, an indoor exhibit shelters dinosaur footprints still embedded in the rock where the animals stepped around 200 million years ago.",
+        "source": "https://en.wikipedia.org/wiki/Dinosaur_State_Park_and_Arboretum",
+        "label": "Wikipedia · Dinosaur State Park and Arboretum"
+      }
+    ]
+  },
+  {
+    "id": "us-state-de",
+    "name": "Delaware",
+    "options": [
+      {
+        "text": "Most of Delaware's border with Pennsylvania follows an arc drawn about twelve miles from the courthouse in New Castle.",
+        "source": "https://en.wikipedia.org/wiki/Twelve-Mile_Circle",
+        "label": "Wikipedia · Twelve-Mile Circle"
+      },
+      {
+        "text": "The name Delmarva combines Delaware, Maryland and Virginia, the three states that share the peninsula between Chesapeake Bay and the Atlantic.",
+        "source": "https://en.wikipedia.org/wiki/Delmarva_Peninsula",
+        "label": "Wikipedia · Delmarva Peninsula"
+      },
+      {
+        "text": "Delaware Bay widens into an estuary between Delaware and New Jersey, where river water mixes with Atlantic seawater for many miles.",
+        "source": "https://en.wikipedia.org/wiki/Delaware_Bay",
+        "label": "Wikipedia · Delaware Bay"
+      }
+    ]
+  },
+  {
+    "id": "us-state-fl",
+    "name": "Florida",
+    "options": [
+      {
+        "text": "Across the southern tip of Florida, fresh water moves slowly through broad sawgrass marshes on its way to the coast.",
+        "source": "https://whc.unesco.org/en/list/76/",
+        "label": "UNESCO World Heritage Centre"
+      },
+      {
+        "text": "Much of the Upper Keys is exposed ancient coral reef. Lower sea levels left the old reef high enough to become islands.",
+        "source": "https://en.wikipedia.org/wiki/Florida_Keys",
+        "label": "Wikipedia · Florida Keys"
+      },
+      {
+        "text": "The Dry Tortugas lie roughly 70 miles west of Key West. The name once warned sailors that these low islands had no reliable fresh water.",
+        "source": "https://en.wikipedia.org/wiki/Dry_Tortugas",
+        "label": "Wikipedia · Dry Tortugas"
+      }
+    ]
+  },
+  {
+    "id": "us-state-ga",
+    "name": "Georgia",
+    "options": [
+      {
+        "text": "The peat-filled Okefenokee Swamp straddles the Florida border and feeds two rivers. The Suwannee flows toward the Gulf and the St. Marys toward the Atlantic.",
+        "source": "https://whc.unesco.org/en/list/1751/",
+        "label": "UNESCO World Heritage Centre"
+      },
+      {
+        "text": "Stone Mountain rises east of Atlanta as a single bare dome of rock that originally cooled far underground.",
+        "source": "https://en.wikipedia.org/wiki/Stone_Mountain",
+        "label": "Wikipedia · Stone Mountain"
+      },
+      {
+        "text": "Providence Canyon's deep gullies grew from erosion accelerated by nineteenth-century farming. Some now reach about 150 feet below the surrounding land.",
+        "source": "https://en.wikipedia.org/wiki/Providence_Canyon_State_Park",
+        "label": "Wikipedia · Providence Canyon State Park"
+      }
+    ]
+  },
+  {
+    "id": "us-state-id",
+    "name": "Idaho",
+    "options": [
+      {
+        "text": "The Snake River runs along Idaho's western edge through Hells Canyon. The rise to the highest peaks above the river exceeds a mile and a half.",
+        "source": "https://en.wikipedia.org/wiki/Hells_Canyon",
+        "label": "Wikipedia · Hells Canyon"
+      },
+      {
+        "text": "At Craters of the Moon, separate lava fields erupted along the Great Rift, a long zone of cracks across the Snake River Plain.",
+        "source": "https://en.wikipedia.org/wiki/Craters_of_the_Moon_National_Monument_and_Preserve",
+        "label": "Wikipedia · Craters of the Moon National Monument and Preserve"
+      },
+      {
+        "text": "At Shoshone Falls near Twin Falls, the Snake River drops 212 feet in one fall, farther than the drop at Niagara Falls.",
+        "source": "https://en.wikipedia.org/wiki/Shoshone_Falls",
+        "label": "Wikipedia · Shoshone Falls"
+      }
+    ]
+  },
+  {
+    "id": "us-state-il",
+    "name": "Illinois",
+    "options": [
+      {
+        "text": "Engineers reversed the main flow of the Chicago River, sending water from Lake Michigan toward the Mississippi watershed.",
+        "source": "https://en.wikipedia.org/wiki/Chicago_River",
+        "label": "Wikipedia · Chicago River"
+      },
+      {
+        "text": "In the far south of Illinois, the Cache River wetlands support bald cypress and tupelo swamp, a landscape more often associated with the Deep South.",
+        "source": "https://en.wikipedia.org/wiki/Cache_River_(Illinois)",
+        "label": "Wikipedia · Cache River (Illinois)"
+      },
+      {
+        "text": "Across the Mississippi from modern St. Louis, the people of Cahokia built a city of earthen mounds on the Illinois floodplain.",
+        "source": "https://whc.unesco.org/en/list/198/",
+        "label": "UNESCO World Heritage Centre"
+      }
+    ]
+  },
+  {
+    "id": "us-state-in",
+    "name": "Indiana",
+    "options": [
+      {
+        "text": "Along the Lake Michigan shore, the Indiana Dunes show a succession of landscapes from open beach and grass-covered ridges to oak forest.",
+        "source": "https://www.nps.gov/indu/learn/nature/index.htm",
+        "label": "US National Park Service"
+      },
+      {
+        "text": "At the Falls of the Ohio near Clarksville, low water exposes beds of fossils from a Devonian sea on the floor of today's river.",
+        "source": "https://en.wikipedia.org/wiki/Falls_of_the_Ohio",
+        "label": "Wikipedia · Falls of the Ohio"
+      },
+      {
+        "text": "The Wabash drains much of Indiana, then forms a long stretch of its border with Illinois before meeting the Ohio River.",
+        "source": "https://en.wikipedia.org/wiki/Wabash_River",
+        "label": "Wikipedia · Wabash River"
+      }
+    ]
+  },
+  {
+    "id": "us-state-ia",
+    "name": "Iowa",
+    "options": [
+      {
+        "text": "The Loess Hills above the Missouri River are built from fine dust carried and piled up by wind after glacial meltwater left sediment on the floodplain.",
+        "source": "https://en.wikipedia.org/wiki/Loess_Hills",
+        "label": "Wikipedia · Loess Hills"
+      },
+      {
+        "text": "The Iowa Great Lakes are seven natural lakes clustered in the northwest corner of the state. Big Spirit Lake is the largest of the group.",
+        "source": "https://en.wikipedia.org/wiki/Iowa_Great_Lakes",
+        "label": "Wikipedia · Iowa Great Lakes"
+      },
+      {
+        "text": "On bluffs overlooking the Mississippi, Indigenous mound builders shaped earth into enormous outlines of animals, including bears and birds.",
+        "source": "https://en.wikipedia.org/wiki/Effigy_Mounds_National_Monument",
+        "label": "Wikipedia · Effigy Mounds National Monument"
+      }
+    ]
+  },
+  {
+    "id": "us-state-ks",
+    "name": "Kansas",
+    "options": [
+      {
+        "text": "Mount Sunflower, the highest ground in Kansas, is on the gently rising plains near Colorado. It stands over 3,000 feet higher than the state's low point in the east.",
+        "source": "https://en.wikipedia.org/wiki/Mount_Sunflower",
+        "label": "Wikipedia · Mount Sunflower"
+      },
+      {
+        "text": "The shallow, flinty soil of the Flint Hills was hard to plough, helping preserve a broad stretch of tallgrass prairie.",
+        "source": "https://en.wikipedia.org/wiki/Flint_Hills",
+        "label": "Wikipedia · Flint Hills"
+      },
+      {
+        "text": "The chalk pillars of Monument Rocks rise from the western Kansas plains. Their fossils date to a sea that once covered the middle of North America.",
+        "source": "https://en.wikipedia.org/wiki/Monument_Rocks_(Kansas)",
+        "label": "Wikipedia · Monument Rocks (Kansas)"
+      }
+    ]
+  },
+  {
+    "id": "us-state-ky",
+    "name": "Kentucky",
+    "options": [
+      {
+        "text": "Beneath central Kentucky, underground streams dissolved passages through layers of limestone to form Mammoth Cave, the longest known cave system in the world.",
+        "source": "https://whc.unesco.org/en/list/150/",
+        "label": "UNESCO World Heritage Centre"
+      },
+      {
+        "text": "A loop of the Mississippi cuts off Kentucky Bend from the rest of the state. Travelling there by road from elsewhere in Kentucky takes you through Tennessee.",
+        "source": "https://en.wikipedia.org/wiki/Kentucky_Bend",
+        "label": "Wikipedia · Kentucky Bend"
+      },
+      {
+        "text": "On clear nights near a full moon, moonlight refracting through spray at Cumberland Falls can form a moonbow.",
+        "source": "https://en.wikipedia.org/wiki/Cumberland_Falls",
+        "label": "Wikipedia · Cumberland Falls"
+      }
+    ]
+  },
+  {
+    "id": "us-state-la",
+    "name": "Louisiana",
+    "options": [
+      {
+        "text": "The Atchafalaya Basin is a broad network of bayous, swamps and lakes through which some of the Mississippi's water reaches the Gulf.",
+        "source": "https://en.wikipedia.org/wiki/Atchafalaya_Basin",
+        "label": "Wikipedia · Atchafalaya Basin"
+      },
+      {
+        "text": "At the mouth of the Mississippi, branches of the river carry sediment far out into the Gulf, giving the delta its distinctive bird's-foot outline.",
+        "source": "https://en.wikipedia.org/wiki/Mississippi_River_Delta",
+        "label": "Wikipedia · Mississippi River Delta"
+      },
+      {
+        "text": "Avery Island rises above the surrounding coastal marsh because it sits on top of a great underground dome of salt.",
+        "source": "https://en.wikipedia.org/wiki/Avery_Island%2C_Louisiana",
+        "label": "Wikipedia · Avery Island, Louisiana"
+      }
+    ]
+  },
+  {
+    "id": "us-state-me",
+    "name": "Maine",
+    "options": [
+      {
+        "text": "Despite its name, West Quoddy Head is the easternmost point of the contiguous United States.",
+        "source": "https://en.wikipedia.org/wiki/West_Quoddy_Head",
+        "label": "Wikipedia · West Quoddy Head"
+      },
+      {
+        "text": "A small part of Maine touches the Bay of Fundy, sharing the entrance to this famously tidal bay with the Canadian Maritimes.",
+        "source": "https://en.wikipedia.org/wiki/Bay_of_Fundy",
+        "label": "Wikipedia · Bay of Fundy"
+      },
+      {
+        "text": "Katahdin, Maine's tallest mountain, marks the northern end of the Appalachian Trail.",
+        "source": "https://en.wikipedia.org/wiki/Mount_Katahdin",
+        "label": "Wikipedia · Mount Katahdin"
+      }
+    ]
+  },
+  {
+    "id": "us-state-md",
+    "name": "Maryland",
+    "options": [
+      {
+        "text": "More than 150 rivers and streams feed Chesapeake Bay. This huge estuary splits much of Maryland into eastern and western shores.",
+        "source": "https://en.wikipedia.org/wiki/Chesapeake_Bay",
+        "label": "Wikipedia · Chesapeake Bay"
+      },
+      {
+        "text": "Assateague is one long Atlantic barrier island with a state line across it. The northern part is in Maryland and the southern part is in Virginia.",
+        "source": "https://en.wikipedia.org/wiki/Assateague_Island",
+        "label": "Wikipedia · Assateague Island"
+      },
+      {
+        "text": "The Potomac carries water from the Appalachian highlands past Washington, DC, to the tidal waters of Chesapeake Bay.",
+        "source": "https://en.wikipedia.org/wiki/Potomac_River",
+        "label": "Wikipedia · Potomac River"
+      }
+    ]
+  },
+  {
+    "id": "us-state-ma",
+    "name": "Massachusetts",
+    "options": [
+      {
+        "text": "The hook of Cape Cod is made largely of material left behind by glaciers and reshaped by waves and currents.",
+        "source": "https://en.wikipedia.org/wiki/Cape_Cod",
+        "label": "Wikipedia · Cape Cod"
+      },
+      {
+        "text": "Four Massachusetts towns gave up their charters so their valley could become Quabbin Reservoir, a source of drinking water for Boston.",
+        "source": "https://en.wikipedia.org/wiki/Quabbin_Reservoir",
+        "label": "Wikipedia · Quabbin Reservoir"
+      },
+      {
+        "text": "Boston Harbor Islands National and State Park takes in 34 islands and peninsulas around the approaches to the city.",
+        "source": "https://en.wikipedia.org/wiki/Boston_Harbor_Islands_National_Recreation_Area",
+        "label": "Wikipedia · Boston Harbor Islands National Recreation Area"
+      }
+    ]
+  },
+  {
+    "id": "us-state-mi",
+    "name": "Michigan",
+    "options": [
+      {
+        "text": "Isle Royale belongs to Michigan even though its rocky shores in Lake Superior are closer to Minnesota and Canada than to Michigan's mainland.",
+        "source": "https://en.wikipedia.org/wiki/Isle_Royale",
+        "label": "Wikipedia · Isle Royale"
+      },
+      {
+        "text": "The Straits of Mackinac separate Michigan's two peninsulas and connect Lakes Michigan and Huron, which share the same water level.",
+        "source": "https://en.wikipedia.org/wiki/Straits_of_Mackinac",
+        "label": "Wikipedia · Straits of Mackinac"
+      },
+      {
+        "text": "At Sleeping Bear, some dunes are perched on bluffs above Lake Michigan. Wind carried sand to the tops of hills that glaciers had already built.",
+        "source": "https://en.wikipedia.org/wiki/Sleeping_Bear_Dunes_National_Lakeshore",
+        "label": "Wikipedia · Sleeping Bear Dunes National Lakeshore"
+      }
+    ]
+  },
+  {
+    "id": "us-state-mn",
+    "name": "Minnesota",
+    "options": [
+      {
+        "text": "The Northwest Angle lies above the 49th parallel. From the rest of Minnesota, the land route there crosses Canada.",
+        "source": "https://en.wikipedia.org/wiki/Northwest_Angle",
+        "label": "Wikipedia · Northwest Angle"
+      },
+      {
+        "text": "At Lake Itasca, the Mississippi begins as a small stream flowing out of a glacial lake. It initially heads north on its way to the Gulf.",
+        "source": "https://en.wikipedia.org/wiki/Lake_Itasca",
+        "label": "Wikipedia · Lake Itasca"
+      },
+      {
+        "text": "Rain falling in Minnesota can reach three different destinations, depending on which side of a divide it lands on: Hudson Bay, the Gulf of St. Lawrence or the Gulf of Mexico.",
+        "source": "https://en.wikipedia.org/wiki/Laurentian_Divide",
+        "label": "Wikipedia · Laurentian Divide"
+      }
+    ]
+  },
+  {
+    "id": "us-state-ms",
+    "name": "Mississippi",
+    "options": [
+      {
+        "text": "The region called the Mississippi Delta lies well inland. It is an alluvial plain between the Mississippi and Yazoo rivers in the northwest of the state.",
+        "source": "https://en.wikipedia.org/wiki/Mississippi_Delta",
+        "label": "Wikipedia · Mississippi Delta"
+      },
+      {
+        "text": "Near Flora, floodwaters buried ancient logs in sand and mud. Minerals gradually replaced the wood, leaving a petrified forest.",
+        "source": "https://en.wikipedia.org/wiki/Mississippi_Petrified_Forest",
+        "label": "Wikipedia · Mississippi Petrified Forest"
+      },
+      {
+        "text": "Hurricane Camille cut Ship Island in two in 1969. Decades later, a coastal restoration project used dredged sand to join the pieces again.",
+        "source": "https://en.wikipedia.org/wiki/Ship_Island_(Mississippi)",
+        "label": "Wikipedia · Ship Island (Mississippi)"
+      }
+    ]
+  },
+  {
+    "id": "us-state-mo",
+    "name": "Missouri",
+    "options": [
+      {
+        "text": "In Missouri's Bootheel, Crowley's Ridge stands above the flatlands surrounding it, then continues south across the Arkansas border.",
+        "source": "https://en.wikipedia.org/wiki/Crowley%27s_Ridge",
+        "label": "Wikipedia · Crowley's Ridge"
+      },
+      {
+        "text": "The long, branching arms of the Lake of the Ozarks trace the valleys flooded when Bagnell Dam blocked the Osage River.",
+        "source": "https://en.wikipedia.org/wiki/Lake_of_the_Ozarks",
+        "label": "Wikipedia · Lake of the Ozarks"
+      },
+      {
+        "text": "At Big Spring in the Ozarks, enough groundwater pours from the foot of a bluff to create a substantial stream before it meets the Current River.",
+        "source": "https://en.wikipedia.org/wiki/Big_Spring_(Missouri)",
+        "label": "Wikipedia · Big Spring (Missouri)"
+      }
+    ]
+  },
+  {
+    "id": "us-state-mt",
+    "name": "Montana",
+    "options": [
+      {
+        "text": "At Triple Divide Peak in Glacier National Park, water can leave the same mountain for the Pacific, Hudson Bay or the Gulf of Mexico.",
+        "source": "https://en.wikipedia.org/wiki/Triple_Divide_Peak_(Montana)",
+        "label": "Wikipedia · Triple Divide Peak (Montana)"
+      },
+      {
+        "text": "Snowmelt from the Little Belt Mountains travels underground and reappears about 60 miles away at Giant Springs near Great Falls.",
+        "source": "https://en.wikipedia.org/wiki/Giant_Springs",
+        "label": "Wikipedia · Giant Springs"
+      },
+      {
+        "text": "During the last ice age, an ice dam held back Glacial Lake Missoula. When it failed, the water poured west across today's Idaho and Washington.",
+        "source": "https://en.wikipedia.org/wiki/Glacial_Lake_Missoula",
+        "label": "Wikipedia · Glacial Lake Missoula"
+      }
+    ]
+  },
+  {
+    "id": "us-state-ne",
+    "name": "Nebraska",
+    "options": [
+      {
+        "text": "The grassy hills of the Nebraska Sandhills are actually sand dunes. Prairie plants hold much of this enormous dune field in place.",
+        "source": "https://en.wikipedia.org/wiki/Sandhills_(Nebraska)",
+        "label": "Wikipedia · Sandhills (Nebraska)"
+      },
+      {
+        "text": "The Niobrara runs east from Wyoming along the northern Sandhills and crosses much of Nebraska before joining the Missouri River.",
+        "source": "https://en.wikipedia.org/wiki/Niobrara_River",
+        "label": "Wikipedia · Niobrara River"
+      },
+      {
+        "text": "Chimney Rock stands over 300 feet above the North Platte valley floor. Its narrow spire served as a landmark for travellers heading west.",
+        "source": "https://en.wikipedia.org/wiki/Chimney_Rock_National_Historic_Site",
+        "label": "Wikipedia · Chimney Rock National Historic Site"
+      }
+    ]
+  },
+  {
+    "id": "us-state-nv",
+    "name": "Nevada",
+    "options": [
+      {
+        "text": "Lake Tahoe lies more than 6,000 feet above sea level in the Sierra Nevada, with the California–Nevada boundary running through the water.",
+        "source": "https://en.wikipedia.org/wiki/Lake_Tahoe",
+        "label": "Wikipedia · Lake Tahoe"
+      },
+      {
+        "text": "Most of Nevada is part of the Great Basin. Water that falls there drains into interior valleys and lakes with no outlet to the ocean.",
+        "source": "https://en.wikipedia.org/wiki/Great_Basin",
+        "label": "Wikipedia · Great Basin"
+      },
+      {
+        "text": "Water leaves Lake Tahoe through the Truckee River and ends up in Nevada's Pyramid Lake, a desert lake with no surface outlet.",
+        "source": "https://en.wikipedia.org/wiki/Pyramid_Lake_(Nevada)",
+        "label": "Wikipedia · Pyramid Lake (Nevada)"
+      }
+    ]
+  },
+  {
+    "id": "us-state-nh",
+    "name": "New Hampshire",
+    "options": [
+      {
+        "text": "An instrument on Mount Washington recorded a 231 mph wind gust in 1934. The summit is only 6,288 feet high.",
+        "source": "https://en.wikipedia.org/wiki/Mount_Washington",
+        "label": "Wikipedia · Mount Washington"
+      },
+      {
+        "text": "The Old Man of the Mountain was a profile formed by granite ledges in Franconia Notch. The ledges collapsed in 2003.",
+        "source": "https://en.wikipedia.org/wiki/Old_Man_of_the_Mountain",
+        "label": "Wikipedia · Old Man of the Mountain"
+      },
+      {
+        "text": "At the Flume in Franconia Notch, granite walls rise as much as 90 feet, while some sections of the passage are only 12 feet wide.",
+        "source": "https://www.nhstateparks.org/find-parks-trails/flume-gorge",
+        "label": "New Hampshire State Parks"
+      }
+    ]
+  },
+  {
+    "id": "us-state-nj",
+    "name": "New Jersey",
+    "options": [
+      {
+        "text": "Opposite New York City, the Hudson Palisades expose a sheet of molten rock that cooled underground before erosion uncovered its cliff face.",
+        "source": "https://njpalisades.org/nature/",
+        "label": "Palisades Interstate Park"
+      },
+      {
+        "text": "The Pine Barrens owe much of their character to acidic, sandy soils. Water soaks readily into the sand and supplies an aquifer beneath the forest.",
+        "source": "https://en.wikipedia.org/wiki/Pine_Barrens_(New_Jersey)",
+        "label": "Wikipedia · Pine Barrens (New Jersey)"
+      },
+      {
+        "text": "At Paterson, the Passaic River drops about 77 feet at the Great Falls, a source of power that shaped the city's early mills.",
+        "source": "https://en.wikipedia.org/wiki/Great_Falls_(Passaic_River)",
+        "label": "Wikipedia · Great Falls (Passaic River)"
+      }
+    ]
+  },
+  {
+    "id": "us-state-nm",
+    "name": "New Mexico",
+    "options": [
+      {
+        "text": "The white dunes in the Tularosa Basin are made of gypsum. Its crystals accumulate in this closed desert basin and break into windblown grains.",
+        "source": "https://en.wikipedia.org/wiki/White_Sands_National_Park",
+        "label": "Wikipedia · White Sands National Park"
+      },
+      {
+        "text": "The grassy valleys and rounded lava domes at Valles Caldera sit inside the collapsed centre of a volcano in the Jemez Mountains.",
+        "source": "https://en.wikipedia.org/wiki/Valles_Caldera",
+        "label": "Wikipedia · Valles Caldera"
+      },
+      {
+        "text": "At Carlsbad Caverns, sulfuric acid dissolved limestone from below, opening chambers inside rock formed on the margin of an ancient sea.",
+        "source": "https://whc.unesco.org/en/list/721/",
+        "label": "UNESCO World Heritage Centre"
+      }
+    ]
+  },
+  {
+    "id": "us-state-ny",
+    "name": "New York",
+    "options": [
+      {
+        "text": "Ocean tides reach up the Hudson as far as Troy, so the current can reverse direction far inland from New York Harbor.",
+        "source": "https://en.wikipedia.org/wiki/Hudson_River",
+        "label": "Wikipedia · Hudson River"
+      },
+      {
+        "text": "The Adirondacks form a broad, roughly circular mountain dome in northern New York, with Lake Champlain just to the east.",
+        "source": "https://en.wikipedia.org/wiki/Adirondack_Mountains",
+        "label": "Wikipedia · Adirondack Mountains"
+      },
+      {
+        "text": "The eleven Finger Lakes stretch in roughly parallel lines. Glaciers deepened existing valleys to create the long, narrow basins.",
+        "source": "https://en.wikipedia.org/wiki/Finger_Lakes",
+        "label": "Wikipedia · Finger Lakes"
+      }
+    ]
+  },
+  {
+    "id": "us-state-nc",
+    "name": "North Carolina",
+    "options": [
+      {
+        "text": "At Cape Hatteras the coastline makes a sharp turn, and the offshore shoals extend the hazard far beyond the visible point of land.",
+        "source": "https://en.wikipedia.org/wiki/Cape_Hatteras",
+        "label": "Wikipedia · Cape Hatteras"
+      },
+      {
+        "text": "Mount Mitchell rises 6,684 feet in the Black Mountains, the highest summit in the Appalachian range.",
+        "source": "https://en.wikipedia.org/wiki/Mount_Mitchell",
+        "label": "Wikipedia · Mount Mitchell"
+      },
+      {
+        "text": "The Outer Banks form a long barrier between the Atlantic and the broad, shallow waters of Pamlico and Albemarle sounds.",
+        "source": "https://en.wikipedia.org/wiki/Outer_Banks",
+        "label": "Wikipedia · Outer Banks"
+      }
+    ]
+  },
+  {
+    "id": "us-state-nd",
+    "name": "North Dakota",
+    "options": [
+      {
+        "text": "The Red River marks the state's eastern border with Minnesota and flows north into Canada, eventually reaching Lake Winnipeg.",
+        "source": "https://en.wikipedia.org/wiki/Red_River_of_the_North",
+        "label": "Wikipedia · Red River of the North"
+      },
+      {
+        "text": "The broad, flat Red River Valley was once the bed of Lake Agassiz, an immense lake fed by a retreating ice sheet.",
+        "source": "https://en.wikipedia.org/wiki/Lake_Agassiz",
+        "label": "Wikipedia · Lake Agassiz"
+      },
+      {
+        "text": "In the western badlands, the Little Missouri River winds between eroded buttes in Theodore Roosevelt National Park.",
+        "source": "https://en.wikipedia.org/wiki/Theodore_Roosevelt_National_Park",
+        "label": "Wikipedia · Theodore Roosevelt National Park"
+      }
+    ]
+  },
+  {
+    "id": "us-state-oh",
+    "name": "Ohio",
+    "options": [
+      {
+        "text": "On Kelleys Island in Lake Erie, moving ice carved a groove about 400 feet long and up to 10 feet deep in the bedrock.",
+        "source": "https://en.wikipedia.org/wiki/Glacial_grooves",
+        "label": "Wikipedia · Glacial grooves"
+      },
+      {
+        "text": "Lake Erie, on Ohio's northern border, is the shallowest of the five Great Lakes and holds the least water.",
+        "source": "https://en.wikipedia.org/wiki/Lake_Erie",
+        "label": "Wikipedia · Lake Erie"
+      },
+      {
+        "text": "Southern Ohio's Serpent Mound impact structure records the strike of a meteorite. Erosion has removed much of the original crater.",
+        "source": "https://en.wikipedia.org/wiki/Serpent_Mound_crater",
+        "label": "Wikipedia · Serpent Mound crater"
+      }
+    ]
+  },
+  {
+    "id": "us-state-ok",
+    "name": "Oklahoma",
+    "options": [
+      {
+        "text": "Oklahoma reaches its highest elevation on Black Mesa in the tip of the Panhandle. The same tabletop formation rises higher across the state line in Colorado.",
+        "source": "https://en.wikipedia.org/wiki/Black_Mesa_(Oklahoma%2C_Colorado%2C_New_Mexico)",
+        "label": "Wikipedia · Black Mesa (Oklahoma, Colorado, New Mexico)"
+      },
+      {
+        "text": "Near the Great Salt Plains Reservoir, water evaporates from salt-rich ground, leaving a broad white salt flat in the middle of the plains.",
+        "source": "https://en.wikipedia.org/wiki/Great_Salt_Plains_State_Park",
+        "label": "Wikipedia · Great Salt Plains State Park"
+      },
+      {
+        "text": "The Glass Mountains of northwestern Oklahoma take their name from the way crystals of selenite gypsum catch the light.",
+        "source": "https://en.wikipedia.org/wiki/Gloss_Mountain_State_Park",
+        "label": "Wikipedia · Gloss Mountain State Park"
+      }
+    ]
+  },
+  {
+    "id": "us-state-or",
+    "name": "Oregon",
+    "options": [
+      {
+        "text": "Crater Lake fills part of the caldera left by the collapse of Mount Mazama. At roughly 1,943 feet deep, it is the deepest lake in the United States.",
+        "source": "https://en.wikipedia.org/wiki/Crater_Lake",
+        "label": "Wikipedia · Crater Lake"
+      },
+      {
+        "text": "The Columbia River cuts a passage through the Cascade Range, forming a gorge along the Oregon–Washington border.",
+        "source": "https://en.wikipedia.org/wiki/Columbia_River_Gorge",
+        "label": "Wikipedia · Columbia River Gorge"
+      },
+      {
+        "text": "Paulina Lake and East Lake occupy the same volcanic caldera at Newberry Volcano, just south of Bend.",
+        "source": "https://en.wikipedia.org/wiki/Newberry_Volcano",
+        "label": "Wikipedia · Newberry Volcano"
+      }
+    ]
+  },
+  {
+    "id": "us-state-pa",
+    "name": "Pennsylvania",
+    "options": [
+      {
+        "text": "The Eastern Continental Divide cuts across Pennsylvania. Water on one side drains toward the Atlantic seaboard, while water on the other can reach the Gulf via the Ohio and Mississippi.",
+        "source": "https://en.wikipedia.org/wiki/Eastern_Continental_Divide",
+        "label": "Wikipedia · Eastern Continental Divide"
+      },
+      {
+        "text": "The state's short Lake Erie shoreline sits in a tract called the Erie Triangle, bought by Pennsylvania from the federal government in 1792.",
+        "source": "https://en.wikipedia.org/wiki/Erie_Triangle",
+        "label": "Wikipedia · Erie Triangle"
+      },
+      {
+        "text": "Presque Isle is a curved sand peninsula reaching into Lake Erie. It shelters the harbour of the city of Erie from the open lake.",
+        "source": "https://en.wikipedia.org/wiki/Presque_Isle_State_Park",
+        "label": "Wikipedia · Presque Isle State Park"
+      }
+    ]
+  },
+  {
+    "id": "us-state-ri",
+    "name": "Rhode Island",
+    "options": [
+      {
+        "text": "Aquidneck Island, home to Newport, is officially named Rhode Island. It is the largest island in Narragansett Bay.",
+        "source": "https://en.wikipedia.org/wiki/Aquidneck_Island",
+        "label": "Wikipedia · Aquidneck Island"
+      },
+      {
+        "text": "Narragansett Bay cuts deep into Rhode Island from the ocean, forming New England's largest estuary and a series of sheltered natural harbours.",
+        "source": "https://en.wikipedia.org/wiki/Narragansett_Bay",
+        "label": "Wikipedia · Narragansett Bay"
+      },
+      {
+        "text": "Block Island sits about nine miles south of the Rhode Island mainland, out in the Atlantic between the mainland and the eastern tip of Long Island.",
+        "source": "https://en.wikipedia.org/wiki/Block_Island",
+        "label": "Wikipedia · Block Island"
+      }
+    ]
+  },
+  {
+    "id": "us-state-sc",
+    "name": "South Carolina",
+    "options": [
+      {
+        "text": "Congaree National Park protects a large area of old-growth hardwood forest on a floodplain where the river still spills over its banks.",
+        "source": "https://en.wikipedia.org/wiki/Congaree_National_Park",
+        "label": "Wikipedia · Congaree National Park"
+      },
+      {
+        "text": "Across the coastal plain, shallow oval depressions called Carolina bays often line up in a northwest–southeast direction.",
+        "source": "https://en.wikipedia.org/wiki/Carolina_bay",
+        "label": "Wikipedia · Carolina bay"
+      },
+      {
+        "text": "Two rivers, the Broad and the Saluda, meet at Columbia to form the Congaree. Farther downstream it joins the Wateree to become the Santee.",
+        "source": "https://www.nps.gov/cong/planyourvisit/upload/BlueTrailMap.pdf",
+        "label": "US National Park Service"
+      }
+    ]
+  },
+  {
+    "id": "us-state-sd",
+    "name": "South Dakota",
+    "options": [
+      {
+        "text": "The state's highest ground, Black Elk Peak, rises from granite in the Black Hills, well to the west of the open Missouri River plains.",
+        "source": "https://en.wikipedia.org/wiki/Black_Elk_Peak",
+        "label": "Wikipedia · Black Elk Peak"
+      },
+      {
+        "text": "In Badlands National Park, sharp pinnacles cut into layers of sediment stand right beside expanses of mixed-grass prairie.",
+        "source": "https://en.wikipedia.org/wiki/Badlands_National_Park",
+        "label": "Wikipedia · Badlands National Park"
+      },
+      {
+        "text": "Wind Cave has thin fins of calcite called boxwork. They form honeycomb patterns where softer surrounding rock has dissolved.",
+        "source": "https://en.wikipedia.org/wiki/Wind_Cave_National_Park",
+        "label": "Wikipedia · Wind Cave National Park"
+      }
+    ]
+  },
+  {
+    "id": "us-state-tn",
+    "name": "Tennessee",
+    "options": [
+      {
+        "text": "The shallow waters of Reelfoot Lake spread across land that sank during the New Madrid earthquakes of 1811–12.",
+        "source": "https://en.wikipedia.org/wiki/Reelfoot_Lake",
+        "label": "Wikipedia · Reelfoot Lake"
+      },
+      {
+        "text": "Kuwohi, formerly called Clingmans Dome, sits on the Tennessee–North Carolina line. It is the highest point in the Great Smoky Mountains.",
+        "source": "https://en.wikipedia.org/wiki/Clingmans_Dome",
+        "label": "Wikipedia · Clingmans Dome"
+      },
+      {
+        "text": "An underground lake called the Lost Sea fills a chamber of Craighead Caverns beneath eastern Tennessee.",
+        "source": "https://en.wikipedia.org/wiki/Craighead_Caverns",
+        "label": "Wikipedia · Craighead Caverns"
+      }
+    ]
+  },
+  {
+    "id": "us-state-tx",
+    "name": "Texas",
+    "options": [
+      {
+        "text": "The Caprock Escarpment marks a sharp change in West Texas from the flat, high surface of the Llano Estacado to lower rolling plains.",
+        "source": "https://en.wikipedia.org/wiki/Caprock_Escarpment",
+        "label": "Wikipedia · Caprock Escarpment"
+      },
+      {
+        "text": "In the Panhandle, the Prairie Dog Town Fork of the Red River carved Palo Duro Canyon into the edge of the High Plains.",
+        "source": "https://en.wikipedia.org/wiki/Palo_Duro_Canyon",
+        "label": "Wikipedia · Palo Duro Canyon"
+      },
+      {
+        "text": "At 8,751 feet, Guadalupe Peak is the highest point in Texas. It stands in mountains near the New Mexico border.",
+        "source": "https://en.wikipedia.org/wiki/Guadalupe_Peak",
+        "label": "Wikipedia · Guadalupe Peak"
+      }
+    ]
+  },
+  {
+    "id": "us-state-ut",
+    "name": "Utah",
+    "options": [
+      {
+        "text": "The Great Salt Lake has rivers flowing in and no river flowing out. Water evaporates and leaves dissolved salts behind.",
+        "source": "https://en.wikipedia.org/wiki/Great_Salt_Lake",
+        "label": "Wikipedia · Great Salt Lake"
+      },
+      {
+        "text": "Bryce Canyon is a series of natural amphitheatres. Frost and rain sculpt the rock into the slender spires known as hoodoos.",
+        "source": "https://en.wikipedia.org/wiki/Bryce_Canyon_National_Park",
+        "label": "Wikipedia · Bryce Canyon National Park"
+      },
+      {
+        "text": "The Bonneville Salt Flats mark part of the bed of prehistoric Lake Bonneville, which once covered a large part of western Utah.",
+        "source": "https://en.wikipedia.org/wiki/Bonneville_Salt_Flats",
+        "label": "Wikipedia · Bonneville Salt Flats"
+      }
+    ]
+  },
+  {
+    "id": "us-state-vt",
+    "name": "Vermont",
+    "options": [
+      {
+        "text": "Lake Champlain runs along the Vermont–New York boundary and extends into Quebec. Its outlet carries water north toward the St. Lawrence.",
+        "source": "https://en.wikipedia.org/wiki/Lake_Champlain",
+        "label": "Wikipedia · Lake Champlain"
+      },
+      {
+        "text": "Before Lake Champlain, a glacial lake filled the valley to a level roughly 500 feet above today's lake.",
+        "source": "https://en.wikipedia.org/wiki/Lake_Vermont",
+        "label": "Wikipedia · Lake Vermont"
+      },
+      {
+        "text": "At Lake Willoughby, glacial ice carved a deep trough between Mount Pisgah and Mount Hor. The steep rock walls still line the water.",
+        "source": "https://en.wikipedia.org/wiki/Lake_Willoughby",
+        "label": "Wikipedia · Lake Willoughby"
+      }
+    ]
+  },
+  {
+    "id": "us-state-va",
+    "name": "Virginia",
+    "options": [
+      {
+        "text": "Two capes mark the entrance to Chesapeake Bay from the Atlantic. Cape Charles stands on the Eastern Shore and Cape Henry on the Virginia Beach side.",
+        "source": "https://en.wikipedia.org/wiki/Chesapeake_Bay",
+        "label": "Wikipedia · Chesapeake Bay"
+      },
+      {
+        "text": "Cedar Creek passes beneath Natural Bridge, a limestone arch standing about 215 feet high in Virginia's Shenandoah Valley region.",
+        "source": "https://en.wikipedia.org/wiki/Natural_Bridge_(Virginia)",
+        "label": "Wikipedia · Natural Bridge (Virginia)"
+      },
+      {
+        "text": "Virginia's two Eastern Shore counties share a peninsula with Maryland and Delaware. The mouth of Chesapeake Bay separates them from the rest of Virginia.",
+        "source": "https://en.wikipedia.org/wiki/Eastern_Shore_of_Virginia",
+        "label": "Wikipedia · Eastern Shore of Virginia"
+      }
+    ]
+  },
+  {
+    "id": "us-state-wa",
+    "name": "Washington",
+    "options": [
+      {
+        "text": "When the north flank of Mount St. Helens collapsed in 1980, the eruption blasted sideways and left a horseshoe-shaped crater.",
+        "source": "https://en.wikipedia.org/wiki/Mount_St._Helens",
+        "label": "Wikipedia · Mount St. Helens"
+      },
+      {
+        "text": "The dry channels and giant abandoned waterfalls of the Channeled Scablands were cut by catastrophic ice-age floods.",
+        "source": "https://en.wikipedia.org/wiki/Channeled_Scablands",
+        "label": "Wikipedia · Channeled Scablands"
+      },
+      {
+        "text": "On the Olympic Peninsula, Pacific moisture helps sustain temperate rainforest on the western side of the mountains, while their summits carry glaciers.",
+        "source": "https://whc.unesco.org/en/list/151/",
+        "label": "UNESCO World Heritage Centre"
+      }
+    ]
+  },
+  {
+    "id": "us-state-wv",
+    "name": "West Virginia",
+    "options": [
+      {
+        "text": "The New River cuts a deep gorge across the Appalachian Plateau. Erosion exposed seams of coal in its walls.",
+        "source": "https://en.wikipedia.org/wiki/New_River_Gorge",
+        "label": "Wikipedia · New River Gorge"
+      },
+      {
+        "text": "Seneca Rocks rises above the North Fork valley as a narrow blade of resistant quartzite tilted nearly on end.",
+        "source": "https://en.wikipedia.org/wiki/Seneca_Rocks",
+        "label": "Wikipedia · Seneca Rocks"
+      },
+      {
+        "text": "Along much of West Virginia's boundary with Ohio, the boundary follows the low-water mark on the Ohio side, leaving the river itself in West Virginia.",
+        "source": "https://en.wikipedia.org/wiki/Ohio_River",
+        "label": "Wikipedia · Ohio River"
+      }
+    ]
+  },
+  {
+    "id": "us-state-wi",
+    "name": "Wisconsin",
+    "options": [
+      {
+        "text": "In southwestern Wisconsin, the Driftless Area escaped the recent ice sheets that flattened much of the surrounding Midwest. Streams cut deep valleys through its hills.",
+        "source": "https://en.wikipedia.org/wiki/Driftless_Area",
+        "label": "Wikipedia · Driftless Area"
+      },
+      {
+        "text": "The Apostle Islands form a group of 22 islands in Lake Superior off the tip of Wisconsin's Bayfield Peninsula.",
+        "source": "https://en.wikipedia.org/wiki/Apostle_Islands",
+        "label": "Wikipedia · Apostle Islands"
+      },
+      {
+        "text": "Wisconsin's Kettle Moraine formed between two lobes of an ice sheet. Melting blocks of buried ice left hollows called kettles.",
+        "source": "https://en.wikipedia.org/wiki/Kettle_Moraine",
+        "label": "Wikipedia · Kettle Moraine"
+      }
+    ]
+  },
+  {
+    "id": "us-state-wy",
+    "name": "Wyoming",
+    "options": [
+      {
+        "text": "Yellowstone sits above a volcanic hot spot. Heat from below powers the geysers and hot springs spread across the park.",
+        "source": "https://whc.unesco.org/en/list/28/",
+        "label": "UNESCO World Heritage Centre"
+      },
+      {
+        "text": "In southern Wyoming the Continental Divide forks and rejoins around the Great Divide Basin. Water inside the loop reaches neither the Pacific nor the Atlantic.",
+        "source": "https://en.wikipedia.org/wiki/Great_Divide_Basin",
+        "label": "Wikipedia · Great Divide Basin"
+      },
+      {
+        "text": "Devils Tower rises over the Belle Fourche River. Its great stone columns formed as a body of molten rock cooled and contracted.",
+        "source": "https://en.wikipedia.org/wiki/Devils_Tower",
+        "label": "Wikipedia · Devils Tower"
+      }
+    ]
   }
 ]
