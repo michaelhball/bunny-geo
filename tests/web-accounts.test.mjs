@@ -7,7 +7,9 @@ import {mkdtempSync,writeFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {generateKeyPair,exportJWK,SignJWT} from "jose";
-import {webAccounts} from "../server/web-accounts.mjs";
+import {linkedTestAccount, webAccounts} from "../server/web-accounts.mjs";
+import {signInTestCollections} from "../server/signin-test.mjs";
+import {memoryFirestore} from "./fixtures/memory-firestore.mjs";
 
 const audience = "/projects/123/locations/europe-west1/services/web";
 const owner = {subject:"101",email:"owner@example.com"};
@@ -29,6 +31,41 @@ test("only the configured owner can use the live policy", async () => {
   }
   await assert.rejects(identify(await token(guest)),{status:403});
   await assert.rejects(identify(undefined),{status:403});
+});
+
+test("the invited Google and password identities reopen one durable test schedule", async t => {
+  const project = "test-geo", tenant = "test-tenant", uid = "invited-uid";
+  const identify = linkedTestAccount({audience, email:guest.email, project, tenant, uid, keys:publicKey});
+  const prefix = `securetoken.google.com/${project}/${tenant}:`;
+  const claims = {sub:uid,email:guest.email,email_verified:true,firebase:{tenant,sign_in_provider:"google.com"}};
+  const signed = (inner, outer={}) => token(guest,{sub:prefix+uid,email:prefix+guest.email,gcip:JSON.stringify(inner),...outer});
+  const google = await identify(await signed(claims));
+  const password = await identify(await signed({...claims,firebase:{tenant,sign_in_provider:"password"}}));
+  assert.equal(google,password);
+  for (const other of [{email_verified:false},{sub:"another-uid"},{email:owner.email},
+    {firebase:{tenant:"other",sign_in_provider:"password"}},{firebase:{tenant,sign_in_provider:"anonymous"}}])
+    await assert.rejects(identify(await signed({...claims,...other})),{status:403});
+  await assert.rejects(identify(await signed(claims,{sub:"accounts.google.com:202"})),{status:403});
+  await assert.rejects(identify(await signed(claims,{aud:"another service"})),{status:403});
+  const dir = mkdtempSync(join(tmpdir(),"bunny-linked-test-"));
+  const docs = memoryFirestore();
+  let collections = signInTestCollections(docs,dir);
+  t.after(async()=>{await collections.close();rmSync(dir,{recursive:true,force:true});});
+  await collections.run(google,s=>{
+    assert.equal(s.queue().counts.new,8);
+    const q=s.question();
+    s.check(q.token,{reveal:true});
+    s.review(q.token,1);
+    s.setSettings({newPerDay:4});
+  });
+  await collections.close();
+  collections=signInTestCollections(docs,dir);
+  await collections.run(password,s=>{
+    assert.equal(s.settings().newPerDay,4);
+    assert.equal(s.stats().reviews,1);
+    assert.equal(s.history()[0].grade,1);
+  });
+  assert.equal(await docs.get("bunnyGeoState/live"),undefined);
 });
 
 test("hosted API routes select study data from authenticated identity through a review", {timeout:30000}, async t => {

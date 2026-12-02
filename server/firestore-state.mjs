@@ -13,9 +13,10 @@ const blockSize = 128 * 1024;
 const digest = data => createHash("sha256").update(data).digest("hex");
 const unavailable = message => Object.assign(Error(message), {status:503});
 
-export function firestoreDocuments(project, token) {
+export function firestoreDocuments(project, token, database = "(default)") {
   if (!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(project)) throw Error("Invalid Firestore project.");
-  const root = "projects/"+project+"/databases/(default)/documents";
+  if (database !== "(default)" && !/^[a-z][a-z0-9-]{2,61}[a-z0-9]$/.test(database)) throw Error("Invalid Firestore database.");
+  const root = "projects/"+project+"/databases/"+database+"/documents";
   async function request(path, options = {}) {
     const result = await fetch("https://firestore.googleapis.com/v1/"+root+path, {
       ...options, headers:{Authorization:"Bearer "+await token(), "Content-Type":"application/json"},
@@ -77,7 +78,7 @@ async function readChunks(documents, paths) {
   return buffers;
 }
 
-export function cloudCollection(documents, directory, accountKey = "owner") {
+export function cloudCollection(documents, directory, accountKey = "owner", initialPlaces = []) {
   if (accountKey !== "owner" && !/^[a-f0-9]{64}$/.test(accountKey)) throw Error("Invalid account key.");
   const live = accountKey === "owner" ? ownerManifest : "bunnyGeoAccounts/" + accountKey;
   let store, workspace, filename, version, blocks = [], tail = Promise.resolve();
@@ -143,7 +144,7 @@ export function cloudCollection(documents, directory, accountKey = "owner") {
     } else if (accountKey !== "owner") {
       // A new account starts with default settings and an empty journal.
       // Its first catalog refresh and request are committed together.
-      store = createStore(filename);
+      store = createStore(filename, initialPlaces);
     } else {
       const source = (await documents.get(initial))?.fields;
       if (!source) throw unavailable("The cloud collection has not been imported.");

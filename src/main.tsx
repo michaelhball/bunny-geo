@@ -176,6 +176,7 @@ function App() {
   const tab = useSyncExternalStore(subscribeNavigation, currentTab);
   const section = tab === "continents" ? "games" : tab;
   const [storage, setStorage] = useState<"local" | "cloud" | "test" | null>(null);
+  const [linkedSignIn, setLinkedSignIn] = useState(false);
   const [stats, setStats] = useState<any>(null),
     [settings, setSettings] = useState<any>(null),
     [regions, setRegions] = useState<string[]>([]),
@@ -201,6 +202,7 @@ function App() {
   async function refresh() {
     const overview = await api("/study/overview");
     setStorage(overview.storage);
+    setLinkedSignIn(overview.linkedSignIn === true);
     setStats(overview.stats);
     setSettings(overview.settings);
     setRegions(overview.regions);
@@ -496,9 +498,9 @@ function App() {
             </button>
           ))}
         </nav>
-        {storage && <div className="local" title={storage === "test" ? "Sample progress resets when the test service restarts." : storage === "cloud" ? "Reviews sync with your signed-in phone." : "Reviews are saved on this computer."}>
+        {storage && <div className="local" title={linkedSignIn ? "Reviews are saved in the separate test database." : storage === "test" ? "Sample progress resets when the test service restarts." : storage === "cloud" ? "Reviews sync with your signed-in phone." : "Reviews are saved on this computer."}>
           <i />
-          {storage === "test" ? "Sign-in test · temporary data" : storage === "cloud" ? "Cloud sync" : "Local only"}
+          {linkedSignIn ? "Sign-in test" : storage === "test" ? "Sign-in test · temporary data" : storage === "cloud" ? "Cloud sync" : "Local only"}
         </div>}
       </header>
       {error && (
@@ -1307,6 +1309,10 @@ function App() {
                 </p>
               </section>
               {storage === "cloud" && location.hostname === "127.0.0.1" && <LocalAccountControls />}
+              {linkedSignIn && <section className="settings-section">
+                <h2>Test account</h2>
+                <a className="secondary" href="/?gcp-iap-mode=GCIP_SIGNOUT">Sign out</a>
+              </section>}
               </div>
             </main>
           )}

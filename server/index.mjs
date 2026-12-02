@@ -13,9 +13,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defaultDataDir, ownerOperation, ownerSocket } from "./owner-access.mjs";
 import { prepareStorage } from "./private-storage.mjs";
-import {invitedTestAccount, webAccounts} from "./web-accounts.mjs";
+import {invitedTestAccount, linkedTestAccount, webAccounts} from "./web-accounts.mjs";
 import {accountCollections, firestoreDocuments, runtimeIdentity} from "./firestore-state.mjs";
-import {disposableCollections} from "./signin-test.mjs";
+import {signInTestCollections} from "./signin-test.mjs";
 import { createStore } from "./store.mjs";
 import { studyDay } from "./study-day.mjs";
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url))),
@@ -41,11 +41,17 @@ if (signInTest && process.env.GEO_FIRESTORE_PROJECT)
 const cloud = process.env.K_SERVICE && process.env.GEO_FIRESTORE_PROJECT
   ? accountCollections(firestoreDocuments(process.env.GEO_FIRESTORE_PROJECT, runtimeIdentity()), runtime)
   : null;
-const accounts = signInTest ? disposableCollections() : cloud;
+const linkedSignIn = signInTest && !!process.env.GEO_SIGNIN_TEST_TENANT;
+const testDocuments = linkedSignIn ? firestoreDocuments(process.env.GEO_SIGNIN_TEST_PROJECT,
+  runtimeIdentity(), "bunny-geo-signin-test") : null;
+const accounts = signInTest ? signInTestCollections(testDocuments, runtime) : cloud;
 // The pre-existing Android/desktop transport is a separate, owner-only IAM
 // service. Every browser deployment requires an IAP identity before any route.
 const legacyOwner = process.env.K_SERVICE === "bunny-geo" && process.env.GEO_PRIVATE_OWNER_TRANSPORT === "iam";
-const identify = signInTest ? invitedTestAccount({
+const identify = linkedSignIn ? linkedTestAccount({
+  audience:process.env.GEO_IAP_AUDIENCE, email:process.env.GEO_SIGNIN_TEST_EMAIL,
+  project:process.env.GEO_SIGNIN_TEST_PROJECT, tenant:process.env.GEO_SIGNIN_TEST_TENANT, uid:process.env.GEO_SIGNIN_TEST_UID,
+}) : signInTest ? invitedTestAccount({
   audience:process.env.GEO_IAP_AUDIENCE, email:process.env.GEO_SIGNIN_TEST_EMAIL,
 }) : process.env.K_SERVICE && !legacyOwner ? webAccounts({
   audience:process.env.GEO_IAP_AUDIENCE,
@@ -164,7 +170,7 @@ async function api(req, res, url, owner = false, store = localStore, readBody = 
     });
   if (p === "/api/study/overview" && m === "GET") {
     const regions = new Set(store.places().filter(p => !p.archived && !["population","vocabulary"].includes(p.kind)).map(p => p.region));
-    return json(res, {storage:signInTest ? "test" : cloud ? "cloud" : "local", stats:store.stats(), settings:store.settings(), regions:[...regions].sort()});
+    return json(res, {storage:signInTest ? "test" : cloud ? "cloud" : "local", ...(linkedSignIn && {linkedSignIn:true}), stats:store.stats(), settings:store.settings(), regions:[...regions].sort()});
   }
   if (p === "/api/browse" && m === "GET") {
     const places = store.places().filter(p => !p.archived && !["population","vocabulary"].includes(p.kind))
