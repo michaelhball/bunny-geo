@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Sign in · bunny geo</title>
+  <link rel="stylesheet" href="./signin.css">
+</head>
+<body>
+  <main>
+    <header>bunny geo</header>
+    <h1 id="heading">Sign in</h1>
+    <p id="status" role="status">Opening the test site…</p>
+    <div id="options" hidden>
+      <button id="google" type="button">Continue with Google</button>
+      <div class="divider">or</div>
+      <form id="login">
+        <label>Email <input id="email" type="email" autocomplete="username" required></label>
+        <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
+        <button type="submit">Sign in</button>
+        <button id="reset" class="link" type="button">Set or reset password by email</button>
+      </form>
+    </div>
+    <form id="link-password" hidden>
+      <label>New password <input id="new-password" type="password" autocomplete="new-password" required></label>
+      <button type="submit">Save password and continue</button>
+      <button id="skip" class="link" type="button">Continue with Google only</button>
+    </form>
+    <a id="open" hidden>Open the test site</a>
+  </main>
+  <script type="module" src="./signin.js"></script>
+</body>
+</html>
