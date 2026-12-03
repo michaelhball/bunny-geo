@@ -116,8 +116,8 @@ public final class StudyActivity extends Activity {
         identity.setGravity(Gravity.CENTER_VERTICAL);
         identity.setPadding(dp(16), 0, dp(12), 0);
         ImageView mark = new ImageView(this);
-        mark.setImageResource(R.drawable.brand_earth);
-        identity.addView(mark, dp(25), dp(25));
+        mark.setImageResource(R.mipmap.ic_launcher);
+        identity.addView(mark, dp(30), dp(30));
         TextView brand = label("bunny geo", 20, true);
         brand.setPadding(dp(9), 0, dp(8), 0);
         identity.addView(brand, weight());
