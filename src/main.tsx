@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  Globe2,
   ArrowRight,
   Check,
   X,
@@ -480,7 +479,7 @@ function App() {
             navigate("study");
           }}
         >
-          <Globe2 size={25} strokeWidth={1.6} />
+          <img src="/bunny-atlas.png" width={30} height={30} alt="" />
           <span>bunny geo</span>
         </a>
         <nav aria-label="Main navigation">

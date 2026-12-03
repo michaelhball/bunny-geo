@@ -143,8 +143,10 @@ header {
   text-decoration: none;
   color: #283b2f;
 }
-.brand svg {
-  color: #42644f;
+.brand img {
+  display: block;
+  flex: none;
+  border-radius: 6px;
 }
 nav {
   align-self: stretch;
@@ -1071,8 +1073,10 @@ kbd {
     font-size: 16px;
     gap: 7px;
   }
-  .brand svg {
-    width: 21px;
+  .brand img {
+    width: 24px;
+    height: 24px;
+    border-radius: 5px;
   }
   nav {
     gap: 13px;

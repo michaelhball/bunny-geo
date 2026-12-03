@@ -2,7 +2,8 @@
 * { box-sizing: border-box; }
 body { margin: 0; padding: 8vh 1rem 2rem; }
 main { max-width: 25rem; margin: auto; padding: 2rem; background: white; border: 1px solid #d5dfd6; border-radius: .75rem; }
-header { color: #456b55; font-size: 1.1rem; font-weight: 650; }
+header { display: flex; align-items: center; gap: .6rem; color: #456b55; font-size: 1.1rem; font-weight: 650; }
+header img { border-radius: 6px; }
 h1 { margin: 1.3rem 0 1rem; font-size: 1.7rem; }
 p { line-height: 1.5; }
 p:empty { display: none; }
