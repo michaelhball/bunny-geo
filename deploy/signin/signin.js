@@ -23,8 +23,9 @@ function message(error) {
     case "auth/too-many-requests": return "Too many attempts. Please try again later.";
     case "auth/invalid-email": return "Enter a valid email address.";
     case "auth/invalid-credential": return "Check your email and password, or choose Forgot password.";
+    case "auth/password-does-not-meet-requirements": return "Choose Forgot password? to set a password of at least 15 characters.";
     case "auth/network-request-failed": return "Could not reach Google. Check your connection and try again.";
-    case "auth/admin-restricted-operation": return "This test is invitation only. Use your invited address.";
+    case "auth/admin-restricted-operation": return "Access is invitation only. Use your invited address.";
     default: return "Sign-in could not finish. Please try again.";
   }
 }
@@ -81,7 +82,7 @@ function choosePassword(auth) {
       switch (error.code) {
         case "auth/weak-password":
         case "auth/password-does-not-meet-requirements":
-          status.textContent = "Choose a stronger password and try again.";
+          status.textContent = "Use a passphrase of at least 15 characters.";
           newPassword.focus();
           break;
         case "auth/invalid-action-code":
@@ -188,17 +189,17 @@ function startSignIn(auth) {
 
 async function boot() {
   const response = await fetch("./config.json",{cache:"no-store"});
-  if (!response.ok) throw Error("Missing staging configuration");
+  if (!response.ok) throw Error("Missing authentication configuration");
   const config = await response.json();
   open.href = config.studyOrigin;
-  const auth = getAuth(initializeApp({projectId:config.projectId,apiKey:config.apiKey,authDomain:location.hostname}));
+  const auth = getAuth(initializeApp({projectId:config.projectId,apiKey:config.apiKey,authDomain:config.authDomain || location.hostname}));
   auth.tenantId = config.tenantId;
   if (isSignInWithEmailLink(auth,location.href)) {
     choosePassword(auth);
     return;
   }
   if (!location.search) {
-    status.textContent = "Open the test site to start a sign-in session.";
+    status.textContent = "Return to bunny geo to sign in.";
     open.hidden = false;
     return;
   }
@@ -216,4 +217,4 @@ async function boot() {
     handleError(error) { options.hidden = true; status.textContent = message(error); open.hidden = false; },
   }).start();
 }
-boot().catch(()=>{status.textContent = "The test sign-in page could not load. Please reload it.";});
+boot().catch(()=>{status.textContent = "The sign-in page could not load. Please reload it.";});
