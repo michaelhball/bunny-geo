@@ -1,3 +1,4 @@
+import {studyRoute} from "./study-route.mjs";
 import http from "node:http";
 import {createGzip} from "node:zlib";
 import {
@@ -97,10 +98,6 @@ const json = (res, data, status = 200) => {
     encoder.end(body);
   } else res.end(body);
 };
-const cardResponse = (card) => ({
-  ...card,
-  dueDay: card.state === 2 ? studyDay(new Date(card.due)) : null,
-});
 async function body(req, limit) {
   const tooLarge = () => Object.assign(Error("Request body exceeds the size limit."), { status: 413 });
   if (Number(req.headers["content-length"]) > limit) throw tooLarge();
@@ -163,130 +160,11 @@ async function api(req, res, url, owner = false, store = localStore, readBody = 
   const limit = largeInput ? 40 * 1024 * 1024 : 256 * 1024;
   const input = ["POST", "PATCH", "PUT"].includes(m) ? await readBody(limit) : {};
   if (owner) return ownerApi(res, p, m, input);
-  if (p === "/api/lake-review" && m === "GET") return json(res, store.lakeReview());
-  if (p === "/api/health" && m === "GET")
-    return json(res, {
-      ok: true,
-      app: "bunny-geo",
-      version: 1,
-      ...store.health(),
-    });
-  if (p === "/api/study/overview" && m === "GET") {
-    const regions = new Set(store.places().filter(p => !p.archived && !["population","vocabulary"].includes(p.kind)).map(p => p.region));
-    return json(res, {storage:signInTest ? "test" : cloud ? "cloud" : "local", ...((linkedSignIn || identityPlatform) && {linkedSignIn:true}), stats:store.stats(), settings:store.settings(), regions:[...regions].sort()});
-  }
-  if (p === "/api/browse" && m === "GET") {
-    const places = store.places().filter(p => !p.archived && !["population","vocabulary"].includes(p.kind))
-      .map(({id,name,kind,region,aliases}) => ({id,name,kind,region,aliases}));
-    const cards = store.db.prepare("SELECT id,place_id,mode,suspended,state,due FROM cards").all()
-      .map(card => cardResponse({...card, suspended:!!card.suspended}));
-    return json(res, {places,cards});
-  }
-  if (p === "/api/stats" && m === "GET") return json(res, store.stats());
-  if (p === "/api/analytics" && m === "GET")
-    return json(
-      res,
-      store.analytics({
-        from: url.searchParams.get("from") || undefined,
-        to: url.searchParams.get("to") || undefined,
-        cardId: url.searchParams.get("cardId") || undefined,
-      }),
-    );
-  if (p === "/api/settings")
-    return json(
-      res,
-      m === "GET"
-        ? store.settings()
-        : m === "PATCH"
-          ? store.setSettings(input)
-          : { error: "Method not allowed" },
-      ["GET", "PATCH"].includes(m) ? 200 : 405,
-    );
-  if (p === "/api/continent-game" && m === "GET") {
-    const regions = store.continents.regions();
-    if (!url.searchParams.has("region")) return json(res, regions);
-    const region = regions.find(r => r.id === url.searchParams.get("region")) ?? regions[0];
-    return json(res, {regions, region, game:store.continents.open(region.id)});
-  }
-  const game = p.match(/^\/api\/continent-game\/([a-z]+)(?:\/(answer|restart|remaining))?$/);
-  if (game) {
-    if (m === "GET" && !game[2]) return json(res, store.continents.open(game[1]));
-    if (m === "GET" && game[2] === "remaining") return json(res, store.continents.remaining(game[1]));
-    if (m === "POST" && (game[2] === "answer" || game[2] === "restart")) return json(res, store.continents[game[2]](game[1], input));
-  }
-  if (p === "/api/populations" && m === "GET") return json(res, store.populations());
-  if (p === "/api/vocabulary" && m === "GET") return json(res, store.vocabulary());
-  if (p === "/api/places" && m === "GET")
-    return json(
-      res,
-      store
-        .places()
-        .filter(
-          (p) => url.searchParams.get("archived") === "true" || !p.archived,
-        )
-        .map(({ geometry, ...p }) =>
-          url.searchParams.get("geometry") === "true" ? { ...p, geometry } : p,
-        ),
-    );
-  const pm = p.match(/^\/api\/places\/([\w-]+)$/);
-  if (pm) {
-    const id = pm[1];
-    if (m === "GET") return json(res, store.place(id));
-  }
-  if (p === "/api/cards" && m === "GET")
-    return json(
-      res,
-      store
-        .cards()
-        .filter(
-          (c) =>
-            !url.searchParams.get("placeId") ||
-            c.place_id === url.searchParams.get("placeId"),
-        )
-        .map(cardResponse),
-    );
-  const cm = p.match(/^\/api\/cards\/([^/]+)$/);
-  if (cm) {
-    const id = decodeURIComponent(cm[1]);
-    if (m === "GET") return json(res, cardResponse(store.getCard(id)));
-    if (m === "PATCH") return json(res, cardResponse(store.updateCard(id, input)));
-  }
-  if (p === "/api/queue" && m === "GET") {
-    const q = store.queue();
-    return json(res, {
-      ...q,
-      next: q.next ? { id: q.next.id, mode: q.next.mode } : null,
-    });
-  }
-  if (p === "/api/study/offline/pack" && m === "POST") return json(res, store.offlinePack(input.shuffle));
-  if (p === "/api/study/offline/review" && m === "POST") return json(res, store.syncOffline(input));
-  if (p === "/api/study/upcoming" && m === "POST")
-    return json(res, store.upcoming(input.token,input.shuffle));
-  if (p === "/api/study/next" && m === "POST")
-    return json(res, store.question(input));
-  if (p === "/api/study/check" && m === "POST")
-    return json(res, store.check(input.token, input.answer, input));
-  if (p === "/api/study/rate" && m === "POST") {
-    const saved = input.nextShuffle === undefined
-      ? store.review(input.token, input.rating)
-      : store.advance(input.token, input.rating, input.nextShuffle, input.offline);
-    if (saved.next?.card?.geometry && saved.next.token === input.preparedToken) {
-      saved.next = {...saved.next, card:{...saved.next.card, geometry:undefined}, reusePreparedGeometry:true};
-    }
-    return json(res, saved.card ? { ...saved, card: cardResponse(saved.card) } : saved);
-  }
-  if (p === "/api/study/log" && m === "GET")
-    return json(
-      res,
-      store.studyLog({
-        cardId: url.searchParams.get("cardId") || undefined,
-        limit: Number(url.searchParams.get("limit") || 100),
-        offset: Number(url.searchParams.get("offset") || 0),
-        includePractice: url.searchParams.get("includePractice") === "true",
-      }),
-    );
-  if (p === "/api/reviews" && m === "GET") return json(res, store.history());
-  if (p === "/api/reviews/undo" && m === "POST") return json(res, store.undo());
+  const result = studyRoute(store, url, m, input, {
+    storage:signInTest ? "test" : cloud ? "cloud" : "local",
+    ...((linkedSignIn || identityPlatform) && {linkedSignIn:true}),
+  });
+  if (result !== undefined) return json(res, result);
   if (p === "/api/docs" && m === "GET")
     return json(
       res,

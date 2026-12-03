@@ -282,6 +282,13 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     db.close();
     throw error;
   }
+  return openStudyCollection(db, seed, clock, () => JSON.parse(
+    readFileSync(new URL("../data/places.json", import.meta.url), "utf8")
+  ).find(place => place.id === "celtic-sea"));
+}
+
+// Both runtimes open the same collection against their own SQLite connection.
+export function openStudyCollection(db, seed, clock, celticSeaReference) {
   db.prepare("INSERT OR IGNORE INTO settings VALUES(1,?)").run(
     encode(defaults),
   );
@@ -462,8 +469,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     const p = parse(row.data);
     if (p.kind !== "water" || p.source !== "Approximate study location (self-graded)" ||
         !p.approximate || p.geometry.type !== "Point" || !isDeepStrictEqual(p.geometry.coordinates, [-7.5, 50])) return;
-    const reference = parse(readFileSync(new URL("../data/places.json", import.meta.url), "utf8"))
-      .find(place => place.id === "celtic-sea");
+    const reference = celticSeaReference();
     db.prepare("UPDATE places SET data=? WHERE id=?").run(
       encode({...p, geometry:reference.geometry, approximate:false, source:reference.source}), p.id);
     db.prepare("UPDATE cards SET version=version+1 WHERE place_id=?").run(p.id);
