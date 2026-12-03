@@ -50,6 +50,30 @@ def subpolys(fs,box):
             if x1<x<x2 and y1<y<y2: result.append({'geometry':{'type':'Polygon','coordinates':poly}})
     return result
 
+def celtic_sea(land):
+    """Clip the published limits to the same Natural Earth land as the atlas."""
+    from shapely.geometry import Polygon, Point
+    from shapely.ops import unary_union
+
+    # Inland waypoints connect the coastal endpoints. Subtracting the land
+    # exposes the real shore in between and leaves holes for offshore islands.
+    limits = Polygon([
+        (-11.5, 51), (-9.821, 51.45),  # Mizen Head
+        (-9, 52.3), (-7.5, 52.6), (-6.363, 52.173),  # Carnsore Point
+        (-5.309, 51.908), (-4.8, 51.82), (-4.925, 51.597),  # St David's and St Govan's
+        (-4.525, 51.021), (-4.3, 50.72), (-5.2, 50.19), (-5.715, 50.068),  # Hartland to Land's End
+        (-4.570, 48.641), (-4.25, 48.4), (-4.373, 47.798),  # Île Vierge to Penmarc'h
+        (-5 - 32/60, 46.5), (-11.5, 49),
+    ])
+    shores = [Polygon(poly[0]) for name in ('Ireland', 'Wales', 'England', 'France')
+              for unit in match(land, name) for poly in polygons(unit)]
+    water = limits.difference(unary_union([shore for shore in shores if shore.intersects(limits)]))
+    parts = water.geoms if water.geom_type == 'MultiPolygon' else [water]
+    sea, = [part for part in parts if part.contains(Point(-7.5, 50))]
+    rings = [list(ring.coords) for ring in [sea.exterior, *sea.interiors]]
+    return {'geometry': {'type': 'Polygon', 'coordinates': rings},
+            'properties': {'label_x': -7.5, 'label_y': 50}}
+
 def pacific_extent(fs):
     """Generalized study envelope, including water between the region's islands.
 
@@ -86,7 +110,7 @@ boxes={'Canary Islands':('Spain',[-19,27,-13,30]),'Hawaii':('United States of Am
 region_names={'European Union','Scandinavia','Balkan Peninsula','Polynesia','Melanesia','Micronesia','Europe','Asia','Africa','North America','South America','Oceania','Antarctica'}
 # Broad cultural regions have no single agreed boundary. These are explicit,
 # approximate study extents and are self-graded, never precise auto-grading.
-approx={'Polynesia':[-150,-10,3500],'Melanesia':[161,-10,2400],'Micronesia':[152,10,2400],'Scandinavia':[16,64,900], 'Bering Strait':[-168.9,65.9,100], 'Celtic Sea':[-7.5,50,280]}
+approx={'Polynesia':[-150,-10,3500],'Melanesia':[161,-10,2400],'Micronesia':[152,10,2400],'Scandinavia':[16,64,900], 'Bering Strait':[-168.9,65.9,100]}
 deck=[]
 for n in notes:
     name=n['name'];water='UG::Oceans+Seas' in n['tags'];kind='water' if water else 'region' if name in region_names else 'country' if 'UG::Sovereign_State' in n['tags'] else 'territory'
@@ -96,6 +120,9 @@ for n in notes:
         if len(fs)!=4: raise ValueError('Missing source region for Oceania')
         g=pacific_extent(fs)
         source='Generalized study extent enclosing Natural Earth Australia, Melanesia, Micronesia and Polynesia, including intervening ocean'
+    elif name=='Celtic Sea':
+        fs=[celtic_sea(land)]
+        source='IHO sea limits (NOAA NCEI); Natural Earth 1:10m coastlines'
     elif name in grouped:
         pool=marine+lakes if water else land
         fs=[f for part in grouped[name] for f in match(pool,part)]

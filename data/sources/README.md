@@ -12,7 +12,9 @@ Natural Earth vectors: `nvkelso/natural-earth-vector`, revision
 
 Natural Earth data is public domain: https://www.naturalearthdata.com/about/terms-of-use/
 
-The source downloads are ignored by Git. Use `scripts/download-geography.py` to obtain them. `scripts/prepare-geography.py` strips unused attributes, simplifies and rounds geometry, maps it to the place list, combines constituent units where needed, and identifies the two approximate markers. The prepared geometry is checked into the repository.
+The source downloads are ignored by Git. Use `scripts/download-geography.py` to obtain them. `scripts/prepare-geography.py` strips unused attributes, simplifies and rounds geometry, maps it to the place list, combines constituent units where needed, and retains an approximate marker for the Bering Strait. The prepared geometry is checked into the repository.
+
+The Celtic Sea uses the headland and offshore limits in [NOAA NCEI’s Celtic Sea record](https://www.ncei.noaa.gov/archive/archive-management-system/OAS/bin/prd/jquery/seaname/details/51). The generator uses Shapely to subtract Natural Earth land, including offshore islands, so the highlight and pin grading use the same water polygon.
 
 Oceania is a generalized study envelope enclosing Natural Earth's Australia, Melanesia, Micronesia, and Polynesia regions (including New Zealand). The definition follows the broad geographic region described by [National Geographic](https://education.nationalgeographic.org/resource/oceania-physical-geography/). The generator constructs a convex hull in Pacific-centered longitude, including intervening ocean such as the Tasman Sea, then splits it at ±180° for GeoJSON rendering and answer checking. The extent is deliberately a study convention, not an official maritime or political boundary.
 

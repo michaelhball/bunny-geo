@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { DatabaseSync } from "node:sqlite";
-import { mkdirSync, existsSync } from "node:fs";
+import { mkdirSync, existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { createEmptyCard, fsrs } from "ts-fsrs";
@@ -455,6 +455,19 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
       if (!db.prepare("SELECT id FROM places WHERE id=?").get(p.id))
         putPlace(p);
     db.prepare("INSERT INTO meta VALUES('seeded','1')").run();
+  }
+  function upgradeCelticSeaMarker() {
+    const row = db.prepare("SELECT data FROM places WHERE id='celtic-sea'").get();
+    if (!row) return;
+    const p = parse(row.data);
+    if (p.kind !== "water" || p.source !== "Approximate study location (self-graded)" ||
+        !p.approximate || p.geometry.type !== "Point" || !isDeepStrictEqual(p.geometry.coordinates, [-7.5, 50])) return;
+    const reference = parse(readFileSync(new URL("../data/places.json", import.meta.url), "utf8"))
+      .find(place => place.id === "celtic-sea");
+    db.prepare("UPDATE places SET data=? WHERE id=?").run(
+      encode({...p, geometry:reference.geometry, approximate:false, source:reference.source}), p.id);
+    db.prepare("UPDATE cards SET version=version+1 WHERE place_id=?").run(p.id);
+    placeCache = catalogCache = undefined;
   }
   function addOptionalCards(enabled) {
     catalogCache = undefined;
@@ -1155,6 +1168,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
       studyLog.restore(logData);
       editorial.restore(data.factReview ?? []);
       continents.restore(data.continentGame ?? [], ids);
+      upgradeCelticSeaMarker();
     });
     placeCache = catalogCache = undefined;
     attempts.clear();
@@ -1181,7 +1195,10 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
       placeCache = catalogCache = undefined;
     }
   }
-  tx(() => installMapPacks(settings()));
+  tx(() => {
+    upgradeCelticSeaMarker();
+    installMapPacks(settings());
+  });
   return {
     continents,
     editorial,

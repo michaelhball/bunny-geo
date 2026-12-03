@@ -595,7 +595,35 @@ test("all bundled places have usable geometry and unique independent IDs", () =>
   assert.equal(atlas.length, 321);
   assert.equal(new Set(atlas.map((p) => p.id)).size, atlas.length);
   for (const p of atlas) validateGeometry(p.geometry);
-  assert.equal(atlas.filter((p) => p.approximate).length, 2);
+  assert.deepEqual(atlas.filter(p => p.approximate).map(p => p.id), ["bering-strait"]);
+});
+test("Celtic Sea grades the sea area, excluding land and adjoining waters", () => {
+  const sea = atlas.find(p => p.id === "celtic-sea");
+  for (const point of [[-7.5,50], [-10.8,50.4], [-7,48.25]])
+    assert.equal(checkAnswer(sea, "locate", {point}).correct, true, String(point));
+  for (const point of [
+    [-8.47,51.90], [-5.07,50.27], [-4.49,48.39], // Cork, Truro, Brest
+    [-5.086,48.464], // Ushant, an island inside the sea
+    [-5,53.35], [-3.6,51.2], [-2.2,49.7], [-5,46], // Irish Sea, Bristol Channel, English Channel, Biscay
+  ]) assert.equal(checkAnswer(sea, "locate", {point}).correct, false, String(point));
+});
+test("an original Celtic Sea marker upgrades without losing study history or personal edits", () => {
+  const ref = atlas.find(p => p.id === "celtic-sea");
+  const db = createStore(":memory:", [ref]);
+  try {
+    const marker = {type:"Point", coordinates:[-7.5,50]};
+    db.updatePlace(ref.id, {geometry:marker, approximate:true, source:"Approximate study location (self-graded)", info:"My note"});
+    const {q} = answer(db);
+    const previous = db.exportData();
+    db.restore(previous);
+    assert.deepEqual(db.place(ref.id).geometry, ref.geometry);
+    assert.equal(db.place(ref.id).info, "My note");
+    assert.equal(db.stats().reviews, 1);
+    assert.deepEqual(db.getCard(q.card.id).memory, previous.cards.find(c => c.id === q.card.id).memory);
+    previous.places[0].geometry = {type:"Point", coordinates:[-8,50]};
+    db.restore(previous);
+    assert.deepEqual(db.place(ref.id).geometry, previous.places[0].geometry);
+  } finally { db.db.close(); }
 });
 test("Oceania covers its land and intervening ocean on both sides of the date line", () => {
   const p = atlas.find((p) => p.id === "oceania");
