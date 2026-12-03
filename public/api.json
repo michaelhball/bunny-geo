@@ -899,7 +899,7 @@
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 5000,
-                        "default": 200
+                        "default": 150
                       },
                       "retention": {
                         "type": "number",
@@ -1265,7 +1265,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 5000,
-            "default": 200,
+            "default": 150,
             "description": "Distinct long-term review cards per local study day. New cards and short learning/relearning steps do not count. Zero pauses long-term reviews."
           },
           "retention": {

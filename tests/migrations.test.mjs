@@ -64,6 +64,7 @@ test("v1 collections migrate with review history and scheduling intact", () => {
       {
         id: "test",
         name: "Test",
+        kind: "country",
         geometry: { type: "Point", coordinates: [1, 2] },
       },
     ]);
@@ -175,7 +176,7 @@ test("adopting an existing on-disk database keeps a pre-migration snapshot", () 
 });
 
 test("the population-mode migration preserves rated and open attempts with their checks", () => {
-  const original = createStore(":memory:", [{id:"sample",name:"Sample",geometry:{type:"Point",coordinates:[1,2]}}]);
+  const original = createStore(":memory:", [{id:"sample",name:"Sample",kind:"country",geometry:{type:"Point",coordinates:[1,2]}}]);
   try {
     const q = original.question();
     original.check(q.token, {reveal:true});

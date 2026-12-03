@@ -48,9 +48,9 @@ export const defaults = {
   cityCountries: [],
   activeDeck: "geography",
   newPerDay: 15,
-  reviewsPerDay: 200,
+  reviewsPerDay: 150,
   retention: 0.9,
-  kinds: ["country", "territory", "water", "region"],
+  kinds: ["country"],
   regions: [],
   modes: ["locate", "identify"],
   burySiblings: true,
@@ -104,7 +104,7 @@ function withCitySelection(input) {
   return {...input, cityCountries, cityCountry:cityCountries[0] ?? ""};
 }
 export function validateSettings(s) {
-  s = { lakeMinimumKm2:0, lakeCutoffKm2:0, cityCountry:"", cityCountries:[], activeDeck: "geography", reviewsPerDay: defaults.reviewsPerDay, ...withCitySelection(s) };
+  s = { lakeMinimumKm2:0, lakeCutoffKm2:0, cityCountry:"", cityCountries:[], activeDeck: "geography", reviewsPerDay: 200, ...withCitySelection(s) };
   if (!Number.isFinite(s.lakeCutoffKm2) || s.lakeCutoffKm2 < 0) throw Error("Lake cutoff must be a nonnegative area in km².");
   if (!Number.isFinite(s.lakeMinimumKm2) || s.lakeMinimumKm2 < 0 || s.lakeMinimumKm2 > s.lakeCutoffKm2) throw Error("Small lake minimum must be between zero and the inland lake cutoff.");
   if (!["geography","flags","capitals","vocabulary","populations","outlines"].includes(s.activeDeck)) throw Error("Invalid deck.");
@@ -326,7 +326,7 @@ export function openStudyCollection(db, seed, clock, celticSeaReference) {
     }
   };
   const settings = () =>
-    ({ ...defaults, ...withCitySelection(parse(db.prepare("SELECT data FROM settings WHERE id=1").get().data)) });
+    ({ ...defaults, reviewsPerDay:200, kinds:["country","territory","water","region"], ...withCitySelection(parse(db.prepare("SELECT data FROM settings WHERE id=1").get().data)) });
   const scheduler = () =>
     fsrs({
       request_retention: settings().retention,

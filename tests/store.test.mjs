@@ -168,7 +168,8 @@ test("new and due cards take priority over early learning repeats", () => {
 
 test("daily review limit preserves deferred cards and resets at local 4am", () => {
   const { store: s, setTime } = setup(4);
-  assert.equal(s.settings().reviewsPerDay, 200);
+  assert.equal(s.settings().reviewsPerDay, 150);
+  assert.deepEqual(s.settings().kinds, ["country"]);
   s.setSettings({ modes: ["locate"], reviewsPerDay: 2 });
   const old = Array.from({ length: 3 }, () => answer(s, 4).q.card.id);
   for (const id of old) s.updateCard(id, { due: "2026-11-10T10:00:00" });
@@ -398,10 +399,12 @@ test("SQLite survives restart, and a restore is not overwritten by seed data", (
     rmSync(dir, { recursive: true, force: true });
   }
 });
-test("regions are included by default and can still be filtered by place type", () => {
+test("regions are opt-in and retain progress when toggled", () => {
   const s = createStore(":memory:", [{ ...seed[0], kind: "region" }]);
+  assert.equal(s.question().card,null);
+  s.setSettings({kinds:["region"]});
   const q = s.question();
-  assert.ok(q.card, "A region is eligible without changing settings.");
+  assert.ok(q.card);
   s.check(q.token, { reveal: true });
   s.review(q.token, 4);
   assert.equal(s.getCard(q.card.id).reps, 1);
@@ -611,6 +614,7 @@ test("an original Celtic Sea marker upgrades without losing study history or per
   const ref = atlas.find(p => p.id === "celtic-sea");
   const db = createStore(":memory:", [ref]);
   try {
+    db.setSettings({kinds:["water"]});
     const marker = {type:"Point", coordinates:[-7.5,50]};
     db.updatePlace(ref.id, {geometry:marker, approximate:true, source:"Approximate study location (self-graded)", info:"My note"});
     const {q} = answer(db);
@@ -1108,7 +1112,7 @@ test("US states are optional and share Alaska and Hawaii's original card histori
     s.updateCard("alaska:identify", {suspended:true});
     const alaska = s.getCard("alaska:identify");
     s.setSettings({kinds:[...original.kinds,"usState"]});
-    assert.equal(studied().length, before + 48);
+    assert.equal(studied().length, before + 50);
     assert.deepEqual(s.getCard("alaska:identify"), alaska);
     s.setSettings({kinds:["usState"]});
     assert.equal(studied().length, 50);
