@@ -4,6 +4,7 @@ import { mkdirSync, existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { createEmptyCard, fsrs } from "ts-fsrs";
+import {deviceProfileKey, deviceEvent} from "./device-reviews.mjs";
 import { booleanPointInPolygon } from "@turf/boolean-point-in-polygon";
 import { migrate, schemaVersion } from "./migrations.mjs";
 import { createStudyLog, validateStudyLog } from "./study-log.mjs";
@@ -288,7 +289,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
 }
 
 // Both runtimes open the same collection against their own SQLite connection.
-export function openStudyCollection(db, seed, clock, celticSeaReference) {
+export function openStudyCollection(db, seed, clock, celticSeaReference, timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone) {
   db.prepare("INSERT OR IGNORE INTO settings VALUES(1,?)").run(
     encode(defaults),
   );
@@ -639,7 +640,7 @@ export function openStudyCollection(db, seed, clock, celticSeaReference) {
       studyPool: {places: new Set(pool.map(c => c.place_id)).size, cards: pool.length},
       studyDay: day,
       nextDayAt: end.toISOString(),
-      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      timeZone: timeZone(),
       counts: {
         new: Math.min(remaining, newCount),
         review: Math.min(review.length, reviewRemaining),
@@ -858,7 +859,7 @@ export function openStudyCollection(db, seed, clock, celticSeaReference) {
       const offlineWon = current.version === a.card.version + 1 && db.prepare(`
         SELECT 1 FROM reviews r JOIN study_attempts a ON a.review_id=r.id
         WHERE r.card_id=? AND r.undone=0 AND json_extract(r.before_card,'$.version')=?
-        AND json_extract(r.after_card,'$.version')=? AND json_extract(a.snapshot,'$.offline.status')='applied'
+        AND json_extract(r.after_card,'$.version')=? AND (json_extract(a.snapshot,'$.offline.status')='applied' OR json_extract(a.snapshot,'$.deviceStatus')='applied')
       `).get(current.id, a.card.version, current.version);
       if (offlineWon && !current.suspended && !place(current.place_id).archived) {
         const now = clock();
@@ -883,8 +884,7 @@ export function openStudyCollection(db, seed, clock, celticSeaReference) {
     return a.saved;
   }
   // Called in the same transaction as the first check/receipt for offline ratings.
-  function writeRating(token, current, grade, result, at, duration, conflict) {
-    const reviewId = randomUUID();
+  function writeRating(token, current, grade, result, at, duration, conflict, reviewId = randomUUID(), day = studyDay(at)) {
     let after = current;
     if (!conflict) {
       const scheduled = scheduleStudyDay(scheduler().next(hydrate(current.memory), at, grade).card, at);
@@ -893,7 +893,7 @@ export function openStudyCollection(db, seed, clock, celticSeaReference) {
       saveCard(after);
     }
     db.prepare(`INSERT INTO reviews(id,card_id,place_id,at,day,grade,correct,is_new,before_card,after_card,duration_ms)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?)`).run(reviewId, current.id, current.place_id, at.toISOString(), studyDay(at),
+      VALUES(?,?,?,?,?,?,?,?,?,?,?)`).run(reviewId, current.id, current.place_id, at.toISOString(), day,
       grade, result.correct === null ? null : Number(result.correct), Number(!conflict && current.state === 0),
       encode(current), encode(after), Math.min(3600000, Math.max(0, duration)));
     if (conflict) db.prepare("INSERT INTO offline_review_conflicts VALUES(?)").run(reviewId);
@@ -939,6 +939,76 @@ export function openStudyCollection(db, seed, clock, celticSeaReference) {
       studyLog.check(row.id, e.answer, result, undefined, +e.checkedAt - +e.start, e.checkedAt);
       writeRating(row.id, current, e.rating, result, e.end, +e.end - +e.start, conflict);
       return {status:issued.status};
+    });
+  }
+  // A phone can have studied an optional deck that this account has never opened.
+  // Materialize only public templates. Private card state never comes from the device.
+  function deviceCard(id) {
+    if (!db.prepare("SELECT 1 FROM cards WHERE id=?").get(id)) {
+      const [placeId, mode] = id.split(":");
+      const kind = Object.keys(subdivisionPacks).find(k => subdivisionPacks[k].some(p => p.id === placeId))
+        ?? physicalPlaces.find(p => p.id === placeId)?.kind ?? (lakePlaces.some(p => p.id === placeId) ? "lake" : null);
+      const country = placeId.startsWith("city-") && Object.keys(cities).find(code =>
+        cities[code].some(([key]) => "city-" + key === placeId));
+      installMapPacks({...defaults, modes:[mode], cityCountries:country ? [country] : [], kinds:kind ? [kind] : []});
+      if (mode === "outline" || Object.hasOwn(optionalModes,mode)) addOptionalCards([mode]);
+    }
+    return getCard(id);
+  }
+  function linkDevice({profile, settings:preferences, games = [], paused = []}) {
+    const key = deviceProfileKey(profile);
+    return tx(() => {
+      if (db.prepare("SELECT 1 FROM meta WHERE key=?").get(key)) return {profile};
+      if (!db.prepare("SELECT 1 FROM reviews LIMIT 1").get() && isDeepStrictEqual(settings(), defaults)) {
+        const s = validateSettings(preferences);
+        installMapPacks(s);
+        addOptionalCards(s.modes);
+        db.prepare("UPDATE settings SET data=? WHERE id=1").run(encode(s));
+        if (!Array.isArray(paused)) throw Error("Invalid paused cards.");
+        for (const id of paused) {
+          deviceCard(id);
+          db.prepare("UPDATE cards SET suspended=1,version=version+1 WHERE id=? AND suspended=0").run(id);
+        }
+      }
+      continents.mergeSolved(games);
+      db.prepare("INSERT INTO meta(key,value) VALUES(?,?)").run(key,"1");
+      return {profile};
+    });
+  }
+  function importDeviceReviews({profile, events}) {
+    const key = deviceProfileKey(profile);
+    if (!Array.isArray(events) || !events.length || events.length > 8) throw Error("Send one to eight device reviews.");
+    return tx(() => {
+      if (!db.prepare("SELECT 1 FROM meta WHERE key=?").get(key)) throw Error("Link the device profile first.");
+      const receipts = events.map(raw => {
+        const e = deviceEvent(raw, clock()), token = "device/" + e.id;
+        const prior = db.prepare("SELECT snapshot FROM study_attempts WHERE id=?").get(token);
+        if (prior) {
+          const s = parse(prior.snapshot);
+          if (s.deviceReceipt !== e.receipt || s.deviceProfile !== profile)
+            throw Object.assign(Error("This review ID was already used for a different event."), {status:409});
+          return {id:e.id, status:s.deviceStatus};
+        }
+        const card = deviceCard(e.cardId), p = place(card.place_id);
+        const previous = db.prepare(`SELECT r.id, r.after_card FROM reviews r
+          LEFT JOIN offline_review_conflicts c ON r.id=c.review_id WHERE card_id=? AND undone=0 AND c.review_id IS NULL
+          ORDER BY r.rowid DESC LIMIT 1`).get(card.id);
+        const sameSchedule = previous ? previous.id === e.parent && parse(previous.after_card).version === card.version
+          : e.parent === null && card.state === 0 && card.version === 0;
+        const conflict = !sameSchedule || card.suspended || p.archived || Date.parse(card.memory.last_review) > Date.parse(e.at);
+        const status = conflict ? "conflict" : "applied";
+        studyLog.start(token,card,p,settings(),false);
+        db.prepare(`UPDATE study_attempts SET started_at=?,snapshot=json_set(snapshot,
+          '$.deviceProfile',?,'$.deviceReceipt',?,'$.deviceStatus',?) WHERE id=?`).run(e.started,profile,e.receipt,status,token);
+        let result;
+        for (const c of e.checks) {
+          result = checkAnswer(p,card.mode,c.answer);
+          studyLog.check(token,c.answer,result,undefined,c.elapsed,new Date(c.at));
+        }
+        writeRating(token,card,e.grade,result,new Date(e.at),Date.parse(e.at)-Date.parse(e.started),conflict,e.id,e.day);
+        return {id:e.id,status};
+      });
+      return {profile, receipts};
     });
   }
   function review(token, grade) {
@@ -1004,6 +1074,7 @@ export function openStudyCollection(db, seed, clock, celticSeaReference) {
     studyLog: studyLog.exportData(),
     factReview: editorial.backup(),
     continentGame: continents.backup(),
+    linkedDevices: db.prepare("SELECT key FROM meta WHERE key LIKE 'device-link/%'").all().map(row => row.key.slice(12)),
   });
   function restore(data) {
     if (
@@ -1174,6 +1245,8 @@ export function openStudyCollection(db, seed, clock, celticSeaReference) {
       studyLog.restore(logData);
       editorial.restore(data.factReview ?? []);
       continents.restore(data.continentGame ?? [], ids);
+      db.prepare("DELETE FROM meta WHERE key LIKE 'device-link/%'").run();
+      for (const id of data.linkedDevices ?? []) db.prepare("INSERT INTO meta VALUES(?,?)").run(deviceProfileKey(id),"1");
       upgradeCelticSeaMarker();
     });
     placeCache = catalogCache = undefined;
@@ -1251,6 +1324,8 @@ export function openStudyCollection(db, seed, clock, celticSeaReference) {
     getCard,
     queue,
     question,
+    linkDevice,
+    importDeviceReviews,
     offlinePack,
     syncOffline,
     upcoming,

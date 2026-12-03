@@ -71,6 +71,16 @@ export function continentGame(db, tx, places, checkAnswer) {
     answer: (region,input) => change(region,input,false),
     restart: (region,input) => change(region,input,true),
     backup: () => [...regions.keys()].filter(region => get.get(key(region))).map(region => ({region,...read(region)})),
+    mergeSolved(entries) {
+      if (!Array.isArray(entries) || entries.length > regions.size) throw Error("Invalid device game rounds.");
+      for (const entry of entries) {
+        const countries = new Set(roster(entry.region).map(p => p.id));
+        if (!Array.isArray(entry.solved) || entry.solved.some(id => !countries.has(id))) throw Error("Invalid solved country.");
+        const state = read(entry.region);
+        state.solved = [...new Set([...state.solved,...entry.solved])];
+        put.run(key(entry.region),JSON.stringify(state));
+      }
+    },
     restore(entries, placeIds) {
       if (!Array.isArray(entries)) throw Error("Invalid continent game backup.");
       const seen = new Set();

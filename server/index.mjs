@@ -160,6 +160,8 @@ async function api(req, res, url, owner = false, store = localStore, readBody = 
   const limit = largeInput ? 40 * 1024 * 1024 : 256 * 1024;
   const input = ["POST", "PATCH", "PUT"].includes(m) ? await readBody(limit) : {};
   if (owner) return ownerApi(res, p, m, input);
+  if (m === "POST" && p === "/api/study/device/link") return json(res, store.linkDevice(input));
+  if (m === "POST" && p === "/api/study/device/reviews") return json(res, store.importDeviceReviews(input));
   const result = studyRoute(store, url, m, input, {
     storage:signInTest ? "test" : cloud ? "cloud" : "local",
     ...((linkedSignIn || identityPlatform) && {linkedSignIn:true}),
@@ -229,7 +231,7 @@ const server = http.createServer({ headersTimeout: 15000, requestTimeout: 60000 
           return json(res, {error:"Your signed-in account changed. Reload this page."}, 409);
         let payload;
         const readBody = limit => payload ??= body(req, limit);
-        const conditionalWrite = req.method === "POST" && ["/api/study/next","/api/study/check","/api/study/rate","/api/study/offline/review"].includes(url.pathname);
+        const conditionalWrite = req.method === "POST" && ["/api/study/next","/api/study/check","/api/study/rate","/api/study/offline/review","/api/study/device/reviews","/api/study/device/link"].includes(url.pathname);
         const reply = await accounts.run(account, async store => {
           const captured = {capture:true};
           await api(req,captured,url,false,store,readBody);
