@@ -19,14 +19,9 @@
         <label>Email <input id="email" type="email" autocomplete="username" required></label>
         <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
         <button type="submit">Sign in</button>
-        <button id="reset" class="link" type="button">Set or reset password by email</button>
+        <button id="send-password-email" class="link" type="button">Set or reset password by email</button>
       </form>
     </div>
-    <form id="link-password" hidden>
-      <label>New password <input id="new-password" type="password" autocomplete="new-password" required></label>
-      <button type="submit">Save password and continue</button>
-      <button id="skip" class="link" type="button">Continue with Google only</button>
-    </form>
     <a id="open" hidden>Open the test site</a>
   </main>
   <script type="module" src="./signin.js"></script>
