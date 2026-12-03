@@ -12,7 +12,7 @@ Set `GEO_ORIGIN` to the primary web origin and list any additional HTTPS origins
 
 The isolated sign-in service (`bunny-geo-signin-test`) reports `storage: "test"` and offers eight sample countries. In linked sign-in mode the overview also returns `linkedSignIn: true`. IAP must attest to the configured Identity Platform tenant, invited UID, verified email and an enabled sign-in method (Google or password). Both methods open the same schedule in the named `bunny-geo-signin-test` Firestore database. The Google-only smoke-test configuration uses an in-memory schedule.
 
-On the isolated sign-in page, **Continue with Google** opens the study site directly. To add or change a password, enter the invited address on the sign-in page and choose **Set or reset password by email**. The link in the email lets the account owner set a password for the same account.
+On the isolated sign-in page, **Continue with Google** opens the study site directly. **Create a password** emails a one-time sign-in link to verify the invited address before setting its first password. This requires email-link sign-in on the test tenant. Returning users can sign in with their existing password or use **Forgot password?** for recovery.
 
 ## CLI
 
