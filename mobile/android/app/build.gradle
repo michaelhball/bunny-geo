@@ -25,8 +25,8 @@ android {
         targetSdk 36
         buildConfigField 'String', 'API_URL', '"https://geo.agiantbunny.com/api/"'
         buildConfigField 'String', 'WEB_CLIENT_ID', '"' + webClientId + '"'
-        versionCode 15
-        versionName '0.0.12'
+        versionCode 16
+        versionName '0.0.13'
     }
     buildTypes {
         debug {
