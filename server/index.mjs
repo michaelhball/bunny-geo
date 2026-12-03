@@ -48,6 +48,8 @@ const accounts = signInTest ? signInTestCollections(testDocuments, runtime) : cl
 // The pre-existing Android/desktop transport is a separate, owner-only IAM
 // service. Every browser deployment requires an IAP identity before any route.
 const legacyOwner = process.env.K_SERVICE === "bunny-geo" && process.env.GEO_PRIVATE_OWNER_TRANSPORT === "iam";
+const identityPlatform = process.env.GEO_IDENTITY_TENANT || process.env.GEO_IDENTITY_PROJECT
+  ? {tenant:process.env.GEO_IDENTITY_TENANT, project:process.env.GEO_IDENTITY_PROJECT} : undefined;
 const identify = linkedSignIn ? linkedTestAccount({
   audience:process.env.GEO_IAP_AUDIENCE, email:process.env.GEO_SIGNIN_TEST_EMAIL,
   project:process.env.GEO_SIGNIN_TEST_PROJECT, tenant:process.env.GEO_SIGNIN_TEST_TENANT, uid:process.env.GEO_SIGNIN_TEST_UID,
@@ -55,7 +57,8 @@ const identify = linkedSignIn ? linkedTestAccount({
   audience:process.env.GEO_IAP_AUDIENCE, email:process.env.GEO_SIGNIN_TEST_EMAIL,
 }) : process.env.K_SERVICE && !legacyOwner ? webAccounts({
   audience:process.env.GEO_IAP_AUDIENCE,
-  owner:{subject:process.env.GEO_OWNER_SUB, email:process.env.GEO_OWNER_EMAIL},
+  owner:{subject:process.env.GEO_OWNER_SUB, email:process.env.GEO_OWNER_EMAIL, uid:process.env.GEO_OWNER_UID},
+  identityPlatform,
   guests:JSON.parse(process.env.GEO_IAP_GUESTS || "[]"),
 }) : null;
 const localStore = accounts ? null : createStore(
@@ -170,7 +173,7 @@ async function api(req, res, url, owner = false, store = localStore, readBody = 
     });
   if (p === "/api/study/overview" && m === "GET") {
     const regions = new Set(store.places().filter(p => !p.archived && !["population","vocabulary"].includes(p.kind)).map(p => p.region));
-    return json(res, {storage:signInTest ? "test" : cloud ? "cloud" : "local", ...(linkedSignIn && {linkedSignIn:true}), stats:store.stats(), settings:store.settings(), regions:[...regions].sort()});
+    return json(res, {storage:signInTest ? "test" : cloud ? "cloud" : "local", ...((linkedSignIn || identityPlatform) && {linkedSignIn:true}), stats:store.stats(), settings:store.settings(), regions:[...regions].sort()});
   }
   if (p === "/api/browse" && m === "GET") {
     const places = store.places().filter(p => !p.archived && !["population","vocabulary"].includes(p.kind))

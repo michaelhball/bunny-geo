@@ -498,9 +498,9 @@ function App() {
             </button>
           ))}
         </nav>
-        {storage && <div className="local" title={linkedSignIn ? "Reviews are saved in the separate test database." : storage === "test" ? "Sample progress resets when the test service restarts." : storage === "cloud" ? "Reviews sync with your signed-in phone." : "Reviews are saved on this computer."}>
+        {storage && <div className="local" title={storage === "test" && linkedSignIn ? "Reviews are saved in the separate test database." : storage === "test" ? "Sample progress resets when the test service restarts." : storage === "cloud" ? "Reviews sync with your signed-in phone." : "Reviews are saved on this computer."}>
           <i />
-          {linkedSignIn ? "Sign-in test" : storage === "test" ? "Sign-in test · temporary data" : storage === "cloud" ? "Cloud sync" : "Local only"}
+          {storage === "test" && linkedSignIn ? "Sign-in test" : storage === "test" ? "Sign-in test · temporary data" : storage === "cloud" ? "Cloud sync" : "Local only"}
         </div>}
       </header>
       {error && (
@@ -1310,7 +1310,7 @@ function App() {
               </section>
               {storage === "cloud" && location.hostname === "127.0.0.1" && <LocalAccountControls />}
               {linkedSignIn && <section className="settings-section">
-                <h2>Test account</h2>
+                <h2>{storage === "test" ? "Test account" : "Account"}</h2>
                 <a className="secondary" href="/?gcp-iap-mode=GCIP_SIGNOUT">Sign out</a>
               </section>}
               </div>

@@ -33,6 +33,32 @@ test("only the configured owner can use the live policy", async () => {
   await assert.rejects(identify(undefined),{status:403});
 });
 
+const identityPlatform = {project:"test-geo",tenant:"production-tenant"};
+function linkedToken(account,provider,overrides = {}) {
+  const {project,tenant} = identityPlatform;
+  const prefix = `securetoken.google.com/${project}/${tenant}:`;
+  return token(account,{sub:prefix+account.uid,email:prefix+account.email,
+    gcip:{sub:account.uid,email:account.email,email_verified:true,firebase:{tenant,sign_in_provider:provider}},...overrides});
+}
+
+test("production pins tenant identities and preserves the existing owner and guest collection keys", async () => {
+  const invitedOwner = {...owner,uid:"owner-uid"}, invitedGuest = {email:guest.email,uid:"guest-uid"};
+  const identify = webAccounts({audience,owner:invitedOwner,guests:[invitedGuest],identityPlatform,keys:publicKey});
+  for (const provider of ["google.com","password"]) assert.equal(await identify(await linkedToken(invitedOwner,provider)),"owner");
+  const key = await identify(await linkedToken(invitedGuest,"password"));
+  assert.match(key,/^[a-f0-9]{64}$/);
+  assert.equal(await identify(await linkedToken(invitedGuest,"google.com")),key);
+  await assert.rejects(identify(await token(guest)),{status:403});
+  for (const rejected of [
+    linkedToken({...invitedOwner,uid:"unknown"},"password"),linkedToken({...invitedGuest,email:owner.email},"google.com"),
+    linkedToken(invitedOwner,"anonymous"),linkedToken(invitedOwner,"password",{aud:"test-service"}),
+    linkedToken(invitedOwner,"password",{gcip:{}}),
+  ]) await assert.rejects(identify(await rejected),{status:403});
+  const upgradedGuest = webAccounts({audience,owner:invitedOwner,guests:[{...guest,uid:"guest-uid"}],identityPlatform,keys:publicKey});
+  assert.equal(await upgradedGuest(await linkedToken(invitedGuest,"password")),await upgradedGuest(await token(guest)));
+  assert.throws(()=>webAccounts({audience,owner:invitedOwner,guests:[{...invitedGuest,uid:invitedOwner.uid}],identityPlatform,keys:publicKey}));
+});
+
 test("the invited Google and password identities reopen one durable test schedule", async t => {
   const project = "test-geo", tenant = "test-tenant", uid = "invited-uid";
   const identify = linkedTestAccount({audience, email:guest.email, project, tenant, uid, keys:publicKey});
@@ -75,7 +101,8 @@ test("hosted API routes select study data from authenticated identity through a 
     env:{...process.env,K_SERVICE:"test-web",GEO_HOST:"127.0.0.1",PORT:"0",GEO_DATA_DIR:dir,
       GEO_ORIGIN:"https://service.example",GEO_CUSTOM_ORIGINS:"https://geo.example https://second.example",
       GEO_FIRESTORE_PROJECT:"test-geo",GEO_OWNER_SUB:owner.subject,GEO_OWNER_EMAIL:owner.email,
-      GEO_IAP_AUDIENCE:audience,GEO_IAP_GUESTS:JSON.stringify([guest])},stdio:["ignore","pipe","pipe"],
+      GEO_IDENTITY_PROJECT:identityPlatform.project,GEO_IDENTITY_TENANT:identityPlatform.tenant,GEO_OWNER_UID:"owner-uid",
+      GEO_IAP_AUDIENCE:audience,GEO_IAP_GUESTS:JSON.stringify([{...guest,uid:"guest-uid"}])},stdio:["ignore","pipe","pipe"],
   });
   const exited = once(child,"exit");
   t.after(async()=>{child.kill();await exited;rmSync(dir,{recursive:true,force:true});});
@@ -86,7 +113,8 @@ test("hosted API routes select study data from authenticated identity through a 
       output+=chunk;const match=output.match(/http:\/\/127\.0\.0\.1:\d+/);if(match)resolve(match[0]);
     });}),exited.then(()=>{throw Error(stderr || "Test service exited");}),
   ]);
-  const ownerJWT = await token(owner), guestJWT = await token(guest);
+  const ownerJWT = await linkedToken({...owner,uid:"owner-uid"},"google.com");
+  const guestJWT = await linkedToken({...guest,uid:"guest-uid"},"password");
   async function call(jwt,route,method="GET",input,headers={}) {
     const r=await fetch(base+"/api/"+route,{method,headers:{"Content-Type":"application/json",
       "X-Goog-IAP-JWT-Assertion":jwt,...headers},body:JSON.stringify(input)});
