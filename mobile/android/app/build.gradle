@@ -21,10 +21,10 @@ android {
         applicationId 'me.mhsb.geo'
         minSdk 24
         targetSdk 36
-        buildConfigField 'String', 'API_URL', '"https://bunny-geo-myv3zj5mra-ew.a.run.app/api/"'
+        buildConfigField 'String', 'API_URL', '"https://geo.agiantbunny.com/api/"'
         buildConfigField 'String', 'WEB_CLIENT_ID', '"' + webClientId + '"'
-        versionCode 11
-        versionName '0.9.0'
+        versionCode 12
+        versionName '0.10.0'
     }
     buildTypes {
         debug {
@@ -94,6 +94,7 @@ tasks.named('preBuild').configure { dependsOn(packAtlas, referenceAssets) }
 
 
 dependencies {
+    testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.robolectric:robolectric:4.15.1'
     implementation 'com.caverock:androidsvg-aar:1.4'

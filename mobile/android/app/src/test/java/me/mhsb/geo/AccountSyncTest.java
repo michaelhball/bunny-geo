@@ -1,0 +1,140 @@
+package me.mhsb.geo;
+
+import android.content.Context;
+import okhttp3.mockwebserver.Dispatcher;
+import okhttp3.mockwebserver.MockResponse;
+import okhttp3.mockwebserver.MockWebServer;
+import okhttp3.mockwebserver.RecordedRequest;
+import java.io.IOException;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.*;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+import static org.junit.Assert.*;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 35, manifest = Config.NONE)
+public class AccountSyncTest {
+    private static final String A = "owner", B = "b".repeat(64);
+    private Context context;
+    private MockWebServer server;
+    private PhoneStore phone;
+    private String api;
+    private final AtomicBoolean wrongReceipt = new AtomicBoolean();
+    private final AtomicInteger ownerPosts = new AtomicInteger(), guestPosts = new AtomicInteger();
+
+    @Before
+    public void open() throws Exception {
+        context = RuntimeEnvironment.getApplication();
+        context.deleteDatabase("bunny-geo.db");
+        server = new MockWebServer();
+        server.setDispatcher(new Dispatcher() {
+            @Override
+            public MockResponse dispatch(RecordedRequest request) {
+                String bearer = request.getHeader("Authorization");
+                String actual = "Bearer first".equals(bearer) ? A : "Bearer second".equals(bearer) ? B : "";
+                boolean matches =
+                    actual.equals(request.getHeader("X-Bunny-Geo-Account")) && !actual.isEmpty();
+                if (matches)
+                    (actual.equals(A) ? ownerPosts : guestPosts).incrementAndGet();
+                return new MockResponse()
+                    .setResponseCode(matches ? 200 : 409)
+                    .setHeader("X-Bunny-Geo-Account", wrongReceipt.get() ? B : actual)
+                    .setBody("{\"status\":\"applied\"}");
+            }
+        });
+        server.start();
+        api = server.url("/api/").toString();
+        phone = new PhoneStore(context, api, true);
+    }
+    @After
+    public void close() throws IOException {
+        phone.close();
+        server.shutdown();
+        context.deleteDatabase("bunny-geo.db");
+    }
+    private void login(String account, String token) throws Exception {
+        phone.signIn = new StudySignIn(new StudySignIn.Configuration("test", "tenant"),
+            new StudySignIn.Tokens("uid-" + token, token, "refresh", Long.MAX_VALUE), account,
+            phone.credentials);
+    }
+    private void saveOffline(String scope, String account, String token) throws Exception {
+        long now = System.currentTimeMillis();
+        JSONObject pack = new JSONObject()
+                              .put("nextDayAt", OfflineStudy.time(now + 60000))
+                              .put("questions",
+                                  new JSONArray().put(new JSONObject()
+                                          .put("token", token)
+                                          .put("card", new JSONObject())
+                                          .put("offlinePlace", new JSONObject())));
+        phone.offline.download(scope, account, pack, now);
+        phone.offline.start(scope, now);
+        JSONObject question = phone.offline.read(scope, now).active();
+        phone.offline.check(scope, question,
+            new JSONObject().put("elapsedMs", 200).put("answer", new JSONObject().put("text", "Paris")),
+            new JSONArray());
+        phone.offline.rate(scope, phone.offline.read(scope, now).active(), 3, now + 200);
+    }
+
+    @Test
+    public void switchingAccountsAndRetryingNeverUploadsAnotherUsersOfflineRating() throws Exception {
+        login(A, "first");
+        String owner = phone.scope();
+        phone.save("session", new JSONObject().put("rating", 3));
+        saveOffline(owner, A, "shared-token");
+        phone.close();
+        phone = new PhoneStore(context, api, true);
+        assertNull(phone.scope());
+        assertEquals(0, phone.state("session").length());
+        login(B, "second");
+        String guest = phone.scope();
+        assertEquals(0, phone.state("session").length());
+        assertEquals(0, phone.offline.read(guest, System.currentTimeMillis()).pending());
+        assertThrows(IOException.class, () -> phone.syncOffline(owner));
+        assertThrows(
+            IOException.class, () -> phone.request("study/offline/review", "POST", new JSONObject(), A));
+        assertEquals(0, guestPosts.get());
+        saveOffline(guest, B, "shared-token");
+        phone.syncOffline(guest);
+        assertEquals(1, guestPosts.get());
+        assertNotNull(phone.offline.firstPending(owner));
+
+        login(A, "first");
+        assertEquals(3, phone.state("session").getInt("rating"));
+        wrongReceipt.set(true);
+        assertThrows(IOException.class, () -> phone.syncOffline(owner));
+        assertNotNull(phone.offline.firstPending(owner));
+        wrongReceipt.set(false);
+        phone.syncOffline(owner);
+        assertEquals(2, ownerPosts.get());
+        assertNull(phone.offline.firstPending(owner));
+        assertEquals(0, phone.syncOffline(owner));
+        assertEquals(2, ownerPosts.get());
+    }
+
+    @Test
+    public void legacyPendingAnswersAreRecoveredOnlyIntoTheConfirmedOwnerScope() throws Exception {
+        String legacy = PhoneStore.LEGACY_API + "#123456";
+        phone.getWritableDatabase().execSQL("INSERT INTO state VALUES(?,?)",
+            new Object[] {legacy + "/session", PhoneStore.pack("{\"rating\":4}")});
+        saveOffline(legacy, A, "old-token");
+        login(B, "second");
+        assertEquals(0, phone.state("session").length());
+        assertEquals(0, phone.syncOffline(phone.scope()));
+        login(A, "first");
+        phone.migrateOwnerCache(phone.scope());
+        assertEquals(4, phone.state("session").getInt("rating"));
+        assertEquals("old-token", phone.offline.firstPending(phone.scope()).token());
+        phone.clearSession();
+        phone.migrateOwnerCache(phone.scope());
+        assertEquals(0, phone.state("session").length());
+        phone.syncOffline(phone.scope());
+        assertEquals(1, ownerPosts.get());
+        assertEquals(0, guestPosts.get());
+    }
+}

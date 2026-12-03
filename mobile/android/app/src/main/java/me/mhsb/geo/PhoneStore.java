@@ -25,27 +25,21 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 final class PhoneStore extends SQLiteOpenHelper {
-    volatile String googleIdToken;
+    private final String apiUrl;
+    private final boolean requireAccount;
+    volatile StudySignIn signIn;
     final SavedSignIn credentials;
     final OfflineStudy offline = new OfflineStudy(this);
     static boolean hosted() { return BuildConfig.API_URL.startsWith("https://"); }
-
-    boolean hasFreshCredential() {
-        String token = googleIdToken;
-        if (token == null) return false;
-        // Only a refresh hint. Cloud Run validates the token on each request.
-        try {
-            String claims = token.split("\\.")[1];
-            byte[] json = android.util.Base64.decode(claims, android.util.Base64.URL_SAFE);
-            return new JSONObject(new String(json, StandardCharsets.UTF_8)).getLong("exp")
-                > System.currentTimeMillis() / 1000 + 60;
-        } catch (JSONException | IllegalArgumentException | IndexOutOfBoundsException invalid) {
-            return false;
-        }
-    }
+    static final String LEGACY_API = "https://bunny-geo-myv3zj5mra-ew.a.run.app/api/";
 
     PhoneStore(Context context) {
+        this(context, BuildConfig.API_URL, hosted());
+    }
+    PhoneStore(Context context, String apiUrl, boolean requireAccount) {
         super(context, "bunny-geo.db", null, 2);
+        this.apiUrl = apiUrl;
+        this.requireAccount = requireAccount;
         credentials = new SavedSignIn(context);
         setWriteAheadLoggingEnabled(true);
     }
@@ -82,44 +76,66 @@ final class PhoneStore extends SQLiteOpenHelper {
         return read(new GZIPInputStream(new ByteArrayInputStream(bytes)));
     }
     String scope() {
-        if (!hosted()) return BuildConfig.API_URL + "#local";
-        String token = googleIdToken;
-        if (token == null) return null;
-        // The subject only partitions the local cache. The server verifies the
-        // credential and confirms the account on every hosted offline request.
-        try {
-            byte[] data = android.util.Base64.decode(token.split("\\.")[1], android.util.Base64.URL_SAFE);
-            String subject = new JSONObject(new String(data, StandardCharsets.UTF_8)).getString("sub");
-            return subject.matches("[0-9]{1,32}") ? BuildConfig.API_URL + "#" + subject : null;
-        } catch (JSONException | IllegalArgumentException | IndexOutOfBoundsException invalid) {
-            return null;
-        }
+        if (!requireAccount)
+            return apiUrl + "#local";
+        StudySignIn login = signIn;
+        return login != null && login.active() ? apiUrl + "#" + login.account : null;
     }
     private String stateKey(String id) {
-        if (!hosted() || !(id.equals("stats") || id.equals("session"))) return id;
+        if (!requireAccount || !(id.equals("stats") || id.equals("session")))
+            return id;
         String scope = scope();
         return scope == null ? null : scope + "/" + id;
     }
-    boolean hasLegacyState() {
-        if (!hosted()) return false;
-        try (Cursor c = getReadableDatabase().rawQuery("SELECT 1 FROM state WHERE id IN ('stats','session') LIMIT 1", null)) {
-            return c.moveToFirst();
+
+    void authorize(StudySignIn.Configuration config, StudySignIn.Tokens tokens) throws Exception {
+        // Discover the same immutable account the web API uses before opening any cached data.
+        HttpURLConnection c = connection("stats", "GET", null, tokens.id(), null);
+        try {
+            int status = c.getResponseCode();
+            if (status == 401 || status == 403)
+                throw new IOException("Access denied. Verify your invited email and sign in again.");
+            if (status != 200)
+                throw new IOException("Could not open your study account. Please try again.");
+            String account = c.getHeaderField("X-Bunny-Geo-Account");
+            StudySignIn login = new StudySignIn(config, tokens, account, credentials);
+            if ("owner".equals(account))
+                migrateOwnerCache(apiUrl + "#owner");
+            login.activate();
+            signIn = login;
+        } finally {
+            c.disconnect();
         }
     }
-    void recoverOwnerState() throws IOException, JSONException {
-        if (!hasLegacyState()) return;
-        // The v1 app only supported the owner. Establish that account with the
-        // service before showing or replaying a previous installation's data.
-        request("stats","GET",null,"owner");
+
+    // Only the original owner could download questions through the legacy IAM service.
+    // Called after the new service confirms this is that owner's account.
+    void migrateOwnerCache(String destination) throws IOException {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransactionNonExclusive();
         try {
+            String marker = destination + "/legacy-cache-migrated";
+            if (android.database.DatabaseUtils.longForQuery(
+                    db, "SELECT count(*) FROM state WHERE id=?", new String[] {marker})
+                != 0)
+                return;
             for (String id : new String[]{"session","stats"}) {
-                db.execSQL("UPDATE OR IGNORE state SET id=? WHERE id=?",new Object[]{stateKey(id),id});
+                // Scoped rows superseded v1's unscoped copy. Keep the originals in case
+                // an interrupted upgrade left multiple drafts.
+                db.execSQL(
+                    "INSERT OR IGNORE INTO state(id,value) SELECT ?,value FROM state WHERE id=? OR id LIKE ? "
+                        + "ORDER BY (id=?) ASC,rowid DESC LIMIT 1",
+                    new Object[] {destination + "/" + id, id, LEGACY_API + "#%/" + id, id});
             }
+            db.execSQL("UPDATE offline_cards SET scope=? WHERE scope LIKE ? AND account='owner'",
+                new Object[] {destination, LEGACY_API + "#%"});
+            db.execSQL("INSERT INTO state(id,value) VALUES(?,?)", new Object[] {marker, pack("{}")});
             db.setTransactionSuccessful();
-        } finally { db.endTransaction(); }
+        } finally {
+            db.endTransaction();
+        }
     }
+
     JSONObject state(String id) throws IOException, JSONException {
         String key = stateKey(id);
         if (key == null) return new JSONObject();
@@ -153,16 +169,24 @@ final class PhoneStore extends SQLiteOpenHelper {
         }
     }
     private HttpURLConnection connect(String route, String method, JSONObject body, String expectedAccount) throws IOException {
-        HttpURLConnection c =
-            (HttpURLConnection) new URL(BuildConfig.API_URL + route).openConnection();
-        if (hosted()) {
-            String token = googleIdToken;
-            if (token == null) throw new IOException("Sign in to sync with the private server.");
+        if (!requireAccount)
+            return connection(route, method, body, null, null);
+        StudySignIn login = signIn;
+        if (login == null || !login.active())
+            throw new IOException("Sign in to sync with bunny geo.");
+        if (expectedAccount != null && !expectedAccount.isEmpty() && !expectedAccount.equals(login.account))
+            throw new IOException("These saved reviews belong to another account.");
+        return connection(route, method, body, login.token(), login.account);
+    }
+    private HttpURLConnection connection(
+        String route, String method, JSONObject body, String token, String account) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(apiUrl + route).openConnection();
+        if (token != null)
             c.setRequestProperty("Authorization", "Bearer " + token);
-            if (expectedAccount != null && !expectedAccount.isEmpty())
-                c.setRequestProperty("X-Bunny-Geo-Account",expectedAccount);
-        }
-        c.setConnectTimeout(hosted() ? 15000 : 3500);
+        if (account != null)
+            c.setRequestProperty("X-Bunny-Geo-Account", account);
+        c.setRequestProperty("Accept", "application/json");
+        c.setConnectTimeout(requireAccount ? 15000 : 3500);
         c.setReadTimeout(20000);
         c.setInstanceFollowRedirects(false);
         if (body != null) {
@@ -185,11 +209,10 @@ final class PhoneStore extends SQLiteOpenHelper {
         HttpURLConnection c = connect(route, method, body, expectedAccount);
         try {
             int status = c.getResponseCode();
-            if (hosted() && (status == 401 || status == 403)) {
-                String rejected = googleIdToken;
-                googleIdToken = null;
-                if (rejected != null && rejected.equals(credentials.restore())) credentials.clear();
-                throw new IOException("Sign in with the Google account allowed to use bunny geo.");
+            if (requireAccount && (status == 401 || status == 403)) {
+                if (signIn != null)
+                    signIn.close();
+                throw new IOException("Sign in again with your invited account.");
             }
             if (status != 200) {
                 InputStream error = c.getErrorStream();
@@ -199,18 +222,31 @@ final class PhoneStore extends SQLiteOpenHelper {
                 throw new IOException(message);
             }
             String account = c.getHeaderField("X-Bunny-Geo-Account");
-            if (expectedAccount != null && hosted() && (account == null || account.isEmpty()
-                    || (!expectedAccount.isEmpty() && !expectedAccount.equals(account))))
+            if (requireAccount && (signIn == null || !signIn.account.equals(account)))
                 throw new IOException("The signed-in account does not match these saved reviews.");
             String response = read(c.getInputStream());
             if (response.startsWith("[")) return new JSONObject().put("items", new JSONArray(response));
             JSONObject json = new JSONObject(response);
-            if (expectedAccount != null) json.put("authenticatedAccount",hosted() ? account : "local");
+            if (expectedAccount != null)
+                json.put("authenticatedAccount", requireAccount ? account : "local");
             return json;
         } finally {
             c.disconnect();
         }
     }
+    int syncOffline(String scope) throws Exception {
+        if (scope == null || !scope.equals(scope()))
+            throw new IOException("Sign in to the account that saved these reviews.");
+        int conflicts = 0;
+        for (OfflineStudy.Pending row; (row = offline.firstPending(scope)) != null;) {
+            JSONObject receipt = request("study/offline/review", "POST", row.event(), row.account());
+            offline.acknowledge(scope, row, receipt);
+            if ("conflict".equals(receipt.getString("status")))
+                conflicts++;
+        }
+        return conflicts;
+    }
+
     private static void copy(JsonReader in, JsonWriter out) throws IOException {
         switch (in.peek()) {
             case BEGIN_ARRAY:
@@ -255,6 +291,9 @@ final class PhoneStore extends SQLiteOpenHelper {
         HttpURLConnection c = connect("places?geometry=true", "GET", null, null);
         try (JsonReader in =
                  new JsonReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
+            if (requireAccount
+                && (signIn == null || !signIn.account.equals(c.getHeaderField("X-Bunny-Geo-Account"))))
+                throw new IOException("The signed-in account changed.");
             SQLiteDatabase db = getWritableDatabase();
             db.beginTransactionNonExclusive();
             int count = 0;

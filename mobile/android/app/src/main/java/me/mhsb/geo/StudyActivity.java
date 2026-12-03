@@ -52,7 +52,9 @@ public final class StudyActivity extends Activity {
     private AtlasView map;
     private TextView notice;
     private EditText entry;
-    private Button check, account;
+    private Button check;
+    private SignInScreen loginScreen;
+    private boolean restartingAccount;
     private JSONObject session = new JSONObject(), stats = new JSONObject();
     private OfflineStudy.Snapshot savedCards = OfflineStudy.Snapshot.empty();
     private android.net.ConnectivityManager connectivity;
@@ -119,12 +121,11 @@ public final class StudyActivity extends Activity {
         TextView brand = label("bunny geo", 20, true);
         brand.setPadding(dp(9), 0, dp(8), 0);
         identity.addView(brand, weight());
-        if (PhoneStore.hosted()) {
-            account = button(identity, "Sign in", this::signIn);
-            account.setVisibility(View.GONE);
-        }
+        loginScreen = new SignInScreen(this);
         header.addView(identity);
         tabs = row();
+        if (PhoneStore.hosted())
+            tabs.setVisibility(View.GONE);
         header.addView(tabs);
         page.addView(header);
         headerRule = new View(this);
@@ -170,22 +171,38 @@ public final class StudyActivity extends Activity {
         work(
             ()
                 -> {
-                if (PhoneStore.hosted()) db.googleIdToken = db.credentials.restore();
+                if (PhoneStore.hosted())
+                    db.signIn = StudySignIn.restore(db.credentials);
                 JSONObject stored = db.state("session"), totals = db.state("stats");
                 var savedPack = db.offline.read(db.scope(),System.currentTimeMillis());
                 ui(() -> {
+                    if (PhoneStore.hosted()
+                        && (saved == null || db.scope() == null
+                            || !db.scope().equals(saved.getString("studyScope")))) {
+                        draft = "";
+                        pins = new JSONArray();
+                    }
                     session = stored;
                     savedCards = savedPack;
                     stats = totals;
                     JSONObject current = visibleQuestion();
-                    if (current.has("pins")) pins = current.optJSONArray("pins");
+                    if (current.has("pins"))
+                        pins = current.optJSONArray("pins");
                 });
             },
             () -> {
                 ready = true;
-                if (tab.equals("study")) renderStudy(true);
-                else if (tab.equals("browse")) openTab();
-                else retry(tab, this::openTab);
+                updateAccount();
+                if (signedOut()) {
+                    showSignIn();
+                    return;
+                }
+                if (tab.equals("study"))
+                    renderStudy(true);
+                else if (tab.equals("browse"))
+                    openTab();
+                else
+                    retry(tab, this::openTab);
                 syncWhenReady();
             });
     }
@@ -296,16 +313,19 @@ public final class StudyActivity extends Activity {
         super.onStop();
     }
     private void syncWhenReady() {
+        if (restartingAccount)
+            return;
         openRequestedTab();
         if (!ready || !started || busy || offlineSyncing || !syncRequested) return;
         syncRequested = false;
-        if (PhoneStore.hosted() && connectivity.getActiveNetwork() == null) return;
-        if (savedCards.active().has("card")) {
-            if (savedCards.pending() > 0 && (!PhoneStore.hosted() || db.hasFreshCredential())) syncSavedInBackground();
+        if (signedOut()) {
+            showSignIn();
             return;
         }
-        if (PhoneStore.hosted() && !db.hasFreshCredential()) {
-            signIn(true);
+        if (PhoneStore.hosted() && connectivity.getActiveNetwork() == null) return;
+        if (savedCards.active().has("card")) {
+            if (savedCards.pending() > 0)
+                syncSavedInBackground();
             return;
         }
         syncStudy();
@@ -314,6 +334,7 @@ public final class StudyActivity extends Activity {
     protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         rememberDraft();
+        state.putString("studyScope", db.scope());
         state.putString("draft", draft);
         state.putString("tab", tab);
         state.putBoolean("sidebarHidden", sidebarHidden);
@@ -335,7 +356,7 @@ public final class StudyActivity extends Activity {
     int dp(float n) {
         return Math.round(n * getResources().getDisplayMetrics().density);
     }
-    private LinearLayout column() {
+    LinearLayout column() {
         LinearLayout x = new LinearLayout(this);
         x.setOrientation(LinearLayout.VERTICAL);
         return x;
@@ -456,7 +477,7 @@ public final class StudyActivity extends Activity {
     }
     private void ui(Runnable r) {
         runOnUiThread(() -> {
-            if (!isFinishing() && !isDestroyed())
+            if (!restartingAccount && !isFinishing() && !isDestroyed())
                 r.run();
         });
     }
@@ -486,8 +507,9 @@ public final class StudyActivity extends Activity {
                         if (pins == null) pins = new JSONArray();
                         draft = "";
                     } else if (tab.equals("study")) rememberDraft();
-                    if (PhoneStore.hosted() && db.scope() == null) resetStudyAccount();
-                    if (tab.equals("study")) {
+                    if (signedOut()) {
+                        showSignIn();
+                    } else if (tab.equals("study")) {
                         renderStudy(false);
                     }
                     message(e instanceof java.net.ConnectException
@@ -531,6 +553,11 @@ public final class StudyActivity extends Activity {
     }
     private void openRequestedTab() {
         if (requestedTab == null || busy || !ready || !started) return;
+        if (signedOut()) {
+            requestedTab = null;
+            showSignIn();
+            return;
+        }
         String dest = requestedTab;
         requestedTab = null;
         if (tab.equals(dest) && (dest.equals("study") || dest.equals("browse"))) return;
@@ -587,42 +614,60 @@ public final class StudyActivity extends Activity {
             message("Could not draw this shape.");
         }
     }
+    private boolean signedOut() {
+        return PhoneStore.hosted() && db.scope() == null;
+    }
     private void updateAccount() {
-        if (account != null)
-            account.setVisibility(signingIn || db.hasFreshCredential() ? View.GONE : View.VISIBLE);
+        tabs.setVisibility(signedOut() ? View.GONE : View.VISIBLE);
     }
-    private void signIn() {
-        signIn(false);
-    }
-    private void signIn(boolean returningAccount) {
-        if (BuildConfig.WEB_CLIENT_ID.isEmpty()) {
-            updateAccount();
-            message("This build still needs its Google sign-in client ID.");
-            return;
-        }
-        busy = signingIn = true;
+    private void showSignIn() {
+        resetStudyAccount();
         updateAccount();
-        GoogleSignIn.start(this, io, returningAccount, token -> {
-            String oldScope = db.scope();
-            db.credentials.save(token);
-            db.googleIdToken = token;
-            String newScope = db.scope();
-            ui(() -> {
+        tab = "study";
+        sidebarHidden = false;
+        setMapVisible(false);
+        loginScreen.open();
+    }
+    void signInPassword(String email, String password) {
+        keyboardOff();
+        work(() -> {
+            var config = StudySignIn.configuration();
+            db.authorize(config, StudySignIn.password(config, email, password));
+        }, this::restartAccount);
+    }
+    void signInGoogle() {
+        if (busy)
+            return;
+        busy = signingIn = true;
+        GoogleSignIn.start(this, this::runOnUiThread,
+            token -> ui(() -> {
                 busy = signingIn = false;
-                if (!java.util.Objects.equals(oldScope,newScope)) {
-                    resetStudyAccount();
-                    if (tab.equals("study")) renderStudy(true);
-                }
-                updateAccount();
-                syncRequested = true;
-                syncWhenReady();
-            });
-        }, error -> ui(() -> {
-            busy = signingIn = false;
-            updateAccount();
-            message(returningAccount ? "Sign in to sync with the private server." : error);
-            openRequestedTab();
-        }));
+                work(() -> {
+                    var config = StudySignIn.configuration();
+                    db.authorize(config, StudySignIn.google(config, token));
+                }, this::restartAccount);
+            }),
+            error -> ui(() -> {
+                busy = signingIn = false;
+                message(error);
+            }));
+    }
+    void addSignOut() {
+        if (!PhoneStore.hosted())
+            return;
+        button(panel, "Sign out", () -> work(() -> {
+            if (db.signIn != null)
+                db.signIn.close();
+            db.signIn = null;
+        }, this::restartAccount));
+    }
+    private void restartAccount() {
+        restartingAccount = true;
+        resetStudyAccount();
+        tab = "study";
+        requestedTab = null;
+        panel.removeAllViews();
+        recreate();
     }
     private void resetStudyAccount() {
         session = new JSONObject(); stats = new JSONObject(); savedCards = OfflineStudy.Snapshot.empty();
@@ -638,28 +683,20 @@ public final class StudyActivity extends Activity {
         var state = db.offline.read(scope,System.currentTimeMillis());
         ui(() -> { if (java.util.Objects.equals(scope,db.scope())) savedCards = state; });
     }
-    private int flushOffline(PhoneStore store, String scope) throws Exception {
-        int conflicts = 0;
-        for (OfflineStudy.Pending row; (row = store.offline.firstPending(scope)) != null;) {
-            var receipt = store.request("study/offline/review","POST",row.event(),row.account());
-            store.offline.acknowledge(scope,row,receipt);
-            if (receipt.getString("status").equals("conflict")) conflicts++;
-        }
-        return conflicts;
-    }
     private void reportOverlaps(int count) {
         if (count > 0) message("Offline reviews synced. A newer schedule was kept for " + count + (count==1 ? " card." : " cards."));
     }
     private void syncSavedInBackground() {
         // Keep a slow upload off the executor that persists answers and paints the next card.
-        String scope = db.scope(), token = db.googleIdToken;
+        String scope = db.scope();
+        StudySignIn identity = db.signIn;
         offlineSyncing = true;
         offlineIO.execute(() -> {
             Exception failure = null;
             int conflicts = 0;
             try (PhoneStore uploader = new PhoneStore(getApplicationContext())) {
-                uploader.googleIdToken = token;
-                conflicts = flushOffline(uploader,scope);
+                uploader.signIn = identity;
+                conflicts = uploader.syncOffline(scope);
             } catch (Exception e) { failure = e; }
             int overlaps = conflicts;
             Exception error = failure;
@@ -667,6 +704,10 @@ public final class StudyActivity extends Activity {
                 try { updateSavedCards(scope); } catch (Exception e) { ui(() -> message(e.getMessage())); }
                 ui(() -> {
                     offlineSyncing = false;
+                    if (signedOut()) {
+                        showSignIn();
+                        return;
+                    }
                     if (java.util.Objects.equals(scope,db.scope())) {
                         if (error == null) {
                             reportOverlaps(overlaps);
@@ -685,7 +726,6 @@ public final class StudyActivity extends Activity {
         int[] conflicts = {0};
         String scope = db.scope();
         work(() -> {
-            db.recoverOwnerState();
             // Always reload after authorization: newly selected accounts have their own drafts.
             JSONObject stored = db.state("session");
             if (stored.has("card") && !session.has("card")) {
@@ -693,8 +733,11 @@ public final class StudyActivity extends Activity {
                 return;
             }
             if (scope != null) {
-                try { conflicts[0] = flushOffline(db,scope); }
-                finally { updateSavedCards(scope); }
+                try {
+                    conflicts[0] = db.syncOffline(scope);
+                } finally {
+                    updateSavedCards(scope);
+                }
             }
             if (session.has("rating")) uploadRating();
             else {
@@ -1142,12 +1185,12 @@ public final class StudyActivity extends Activity {
     private void downloadPlaces(boolean force) {
         if (downloadingPlaces) return;
         downloadingPlaces = true;
-        String token = db.googleIdToken;
+        StudySignIn identity = db.signIn;
         String day = stats.optString("studyDay");
         int count = stats.optInt("places", -1);
         catalogIO.execute(() -> {
             try (PhoneStore store = new PhoneStore(getApplicationContext())) {
-                store.googleIdToken = token;
+                store.signIn = identity;
                 JSONObject previous = store.state("catalogSync");
                 if (!force && day.equals(previous.optString("day")) && count == previous.optInt("places", -2)) return;
                 store.syncPlaces();

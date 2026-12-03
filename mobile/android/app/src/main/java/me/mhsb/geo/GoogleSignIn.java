@@ -8,23 +8,17 @@ import androidx.credentials.GetCredentialRequest;
 import androidx.credentials.GetCredentialResponse;
 import androidx.credentials.exceptions.GetCredentialException;
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
 final class GoogleSignIn {
-    static void start(Activity activity, Executor executor, boolean returningAccount, Consumer<String> success, Consumer<String> failure) {
-        var builder = new GetCredentialRequest.Builder();
-        if (returningAccount) {
-            builder.setPreferImmediatelyAvailableCredentials(true);
-            builder.addCredentialOption(new GetGoogleIdOption.Builder()
-                .setServerClientId(BuildConfig.WEB_CLIENT_ID)
-                .setFilterByAuthorizedAccounts(true).setAutoSelectEnabled(true).build());
-        } else {
-            builder.addCredentialOption(new GetSignInWithGoogleOption.Builder(BuildConfig.WEB_CLIENT_ID).build());
-        }
-        var request = builder.build();
+    static void start(
+        Activity activity, Executor executor, Consumer<String> success, Consumer<String> failure) {
+        var request =
+            new GetCredentialRequest.Builder()
+                .addCredentialOption(new GetSignInWithGoogleOption.Builder(BuildConfig.WEB_CLIENT_ID).build())
+                .build();
         CredentialManager.create(activity).getCredentialAsync(activity, request, null, executor,
             new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
                 public void onResult(GetCredentialResponse response) {

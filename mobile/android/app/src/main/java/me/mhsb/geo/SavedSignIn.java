@@ -14,7 +14,10 @@ import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
-/** Reuse the short-lived Google ID token after process death. The encryption key stays in Android Keystore. */
+/**
+ * Keep the renewable study sign-in private after process death. The encryption key stays in Android
+ * Keystore.
+ */
 final class SavedSignIn {
     private static final String KEY = "bunny-geo-google-id";
     private final SharedPreferences preferences;
@@ -36,7 +39,7 @@ final class SavedSignIn {
         return generator.generateKey();
     }
 
-    void save(String token) {
+    void save(String token) throws IOException {
         try {
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.ENCRYPT_MODE, key());
@@ -44,7 +47,7 @@ final class SavedSignIn {
             preferences.edit().putString("iv", Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP))
                 .putString("token", Base64.encodeToString(encrypted, Base64.NO_WRAP)).apply();
         } catch (GeneralSecurityException | IOException e) {
-            clear();
+            throw new IOException("Could not securely save sign-in on this device.", e);
         }
     }
 
