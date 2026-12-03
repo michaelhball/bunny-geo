@@ -138,9 +138,11 @@ final class OfflineStudy {
         }
     }
     void acknowledge(String scope, Pending row, JSONObject receipt) throws IOException, JSONException {
+        if (!row.account().equals(receipt.optString("authenticatedAccount")))
+            throw new IOException("The sync receipt belongs to another account.");
         String status = receipt.getString("status");
         if (!status.equals("applied") && !status.equals("conflict")) throw new IOException("Unexpected offline review receipt.");
-        store.getWritableDatabase().delete("offline_cards","scope=? AND token=? AND phase='queued'",
-            new String[]{scope,row.token()});
+        store.getWritableDatabase().delete("offline_cards","scope=? AND token=? AND account=? AND phase='queued'",
+            new String[]{scope,row.token(),row.account()});
     }
 }

@@ -71,10 +71,10 @@ public class OfflineStudyTest {
         phone.offline.check(A,second,check,new JSONArray());
         phone.offline.rate(A,phone.offline.read(A,NOW+2000).active(),2,NOW+2600);
         assertEquals(2,phone.offline.read(A,NOW+2600).pending());
-        phone.offline.acknowledge(A,restored,new JSONObject().put("status","conflict"));
+        phone.offline.acknowledge(A,restored,new JSONObject().put("status","conflict").put("authenticatedAccount","server-a"));
         var next = phone.offline.firstPending(A);
         assertEquals("second",next.token());
-        phone.offline.acknowledge(A,next,new JSONObject().put("status","applied"));
+        phone.offline.acknowledge(A,next,new JSONObject().put("status","applied").put("authenticatedAccount","server-a"));
         assertNull(phone.offline.firstPending(A));
         assertEquals(1,phone.offline.read(B,NOW).available());
     }
