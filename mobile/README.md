@@ -46,3 +46,5 @@ The app retrieves its production tenant configuration from the hosted sign-in pa
 Build the preview with `mobile/android/gradlew -p mobile/android :app:assembleHosted`. Google sign-in uses Android Credential Manager. Its web client ID must match the Google provider configured in the website’s Identity Platform tenant. The Android OAuth registration must match the installed package (`me.mhsb.geo.preview` for the preview) and its signing certificate.
 
 The Play release uses `com.agiantbunny.geo`. Register this package and the Play app signing certificate with the Google sign-in provider when preparing the Play release. For a separate, signed-out install alongside the preview, build `:app:assembleOfflineTest`. Its launcher label is **bunny geo test**.
+
+Use `0.0.X` for pre-release Android builds. Reserve `0.1` for the first official tester release and keep increasing `versionCode` for every distributed update.
