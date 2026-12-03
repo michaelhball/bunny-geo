@@ -1,0 +1,25 @@
+import {openStudyCollection} from "../../server/store.mjs";
+import {deviceReviewPage} from "../../server/device-reviews.mjs";
+import {studyRoute} from "../../server/study-route.mjs";
+
+const db = {
+  exec(sql) { deviceSql("run", sql, []); },
+  prepare(sql) {
+    return {
+      get(...args) { return JSON.parse(deviceSql("get", sql, args)) ?? undefined; },
+      all(...args) { return JSON.parse(deviceSql("all", sql, args)); },
+      run(...args) { deviceSql("run", sql, args); },
+    };
+  },
+};
+let collection;
+export function request(path, query, method, input) {
+  collection ??= openStudyCollection(db, [], () => new Date(), undefined, deviceZone);
+  if (path === "device/reviews") return JSON.stringify(deviceReviewPage(db,input.cursor));
+  if (path === "device/profile") return JSON.stringify({settings:collection.settings(), games:collection.continents.backup(),
+    paused:db.prepare("SELECT id FROM cards WHERE suspended=1").all().map(row => row.id)});
+  const searchParams = new Map(Object.entries(query));
+  const result = studyRoute(collection, {pathname:"/api/" + path, searchParams}, method, input);
+  if (result === undefined) throw Error("Unknown study operation.");
+  return JSON.stringify(Array.isArray(result) ? {items:result} : result);
+}

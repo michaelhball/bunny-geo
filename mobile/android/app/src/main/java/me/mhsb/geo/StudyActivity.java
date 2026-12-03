@@ -173,6 +173,7 @@ public final class StudyActivity extends Activity {
                 -> {
                 if (PhoneStore.hosted())
                     db.signIn = StudySignIn.restore(db.credentials);
+                if (PhoneStore.hosted() && db.signIn == null) db.openDevice();
                 JSONObject stored = db.state("session"), totals = db.state("stats");
                 var savedPack = db.offline.read(db.scope(),System.currentTimeMillis());
                 ui(() -> {
@@ -194,7 +195,7 @@ public final class StudyActivity extends Activity {
                 ready = true;
                 updateAccount();
                 if (signedOut()) {
-                    showSignIn();
+                    resumeDeviceStudy();
                     return;
                 }
                 if (tab.equals("study"))
@@ -295,7 +296,7 @@ public final class StudyActivity extends Activity {
         networkCallback = new android.net.ConnectivityManager.NetworkCallback() {
             @Override public void onAvailable(android.net.Network network) {
                 ui(() -> {
-                    if (started && savedCards.pending() > 0) {
+                    if (started && ready && !db.onDevice() && db.scope() != null) {
                         syncRequested = true;
                         syncWhenReady();
                     }
@@ -319,10 +320,10 @@ public final class StudyActivity extends Activity {
         if (!ready || !started || busy || offlineSyncing || !syncRequested) return;
         syncRequested = false;
         if (signedOut()) {
-            showSignIn();
+            resumeDeviceStudy();
             return;
         }
-        if (PhoneStore.hosted() && connectivity.getActiveNetwork() == null) return;
+        if (!db.onDevice() && PhoneStore.hosted() && connectivity.getActiveNetwork() == null) return;
         if (savedCards.active().has("card")) {
             if (savedCards.pending() > 0)
                 syncSavedInBackground();
@@ -508,7 +509,7 @@ public final class StudyActivity extends Activity {
                         draft = "";
                     } else if (tab.equals("study")) rememberDraft();
                     if (signedOut()) {
-                        showSignIn();
+                        resumeDeviceStudy();
                     } else if (tab.equals("study")) {
                         renderStudy(false);
                     }
@@ -555,7 +556,7 @@ public final class StudyActivity extends Activity {
         if (requestedTab == null || busy || !ready || !started) return;
         if (signedOut()) {
             requestedTab = null;
-            showSignIn();
+            resumeDeviceStudy();
             return;
         }
         String dest = requestedTab;
@@ -620,13 +621,9 @@ public final class StudyActivity extends Activity {
     private void updateAccount() {
         tabs.setVisibility(signedOut() ? View.GONE : View.VISIBLE);
     }
-    private void showSignIn() {
-        resetStudyAccount();
-        updateAccount();
-        tab = "study";
-        sidebarHidden = false;
-        setMapVisible(false);
-        loginScreen.open();
+    private void resumeDeviceStudy() {
+        // Expired cloud credentials leave pending work under its original account.
+        if (!restartingAccount && db.signIn != null && !db.signIn.active()) restartAccount();
     }
     void signInPassword(String email, String password) {
         keyboardOff();
@@ -652,14 +649,23 @@ public final class StudyActivity extends Activity {
                 message(error);
             }));
     }
-    void addSignOut() {
-        if (!PhoneStore.hosted())
-            return;
-        button(panel, "Sign out", () -> work(() -> {
-            if (db.signIn != null)
-                db.signIn.close();
-            db.signIn = null;
-        }, this::restartAccount));
+    void addCloudSettings() {
+        if (!PhoneStore.hosted()) return;
+        menuRow(group("Account"), "Cloud", "", this::cloudSettings);
+    }
+    void cloudSettings() {
+        resetPanel();
+        panel.addView(label("Cloud", 23, true));
+        if (db.onDevice()) {
+            panel.addView(label("Your study history is saved on this device. Link an invited account to add these reviews to your cloud history.", 15, false));
+            button(panel, "Link an invited account", loginScreen::open);
+        } else {
+            button(panel, "Sign out", () -> work(() -> {
+                if (db.signIn != null) db.signIn.close();
+                db.signIn = null;
+            }, this::restartAccount));
+        }
+        button(panel, "Back to settings", settingsScreen::open);
     }
     private void restartAccount() {
         restartingAccount = true;
@@ -705,7 +711,7 @@ public final class StudyActivity extends Activity {
                 ui(() -> {
                     offlineSyncing = false;
                     if (signedOut()) {
-                        showSignIn();
+                        resumeDeviceStudy();
                         return;
                     }
                     if (java.util.Objects.equals(scope,db.scope())) {
@@ -720,7 +726,7 @@ public final class StudyActivity extends Activity {
         });
     }
     private void syncStudy() {
-        message("Syncing…");
+        message(db.onDevice() ? "" : "Syncing…");
         boolean pending = session.has("pendingCheck") || session.has("rating");
         String visibleToken = visibleQuestion().optString("token");
         int[] conflicts = {0};
@@ -732,7 +738,7 @@ public final class StudyActivity extends Activity {
                 ui(() -> {session = stored; syncRequested = true;});
                 return;
             }
-            if (scope != null) {
+            if (!db.onDevice() && scope != null) {
                 try {
                     conflicts[0] = db.syncOffline(scope);
                 } finally {
@@ -752,12 +758,15 @@ public final class StudyActivity extends Activity {
                 openTab();
             }
             reportOverlaps(conflicts[0]);
-            downloadPlaces(false);
+            if (!db.onDevice()) downloadPlaces(false);
         });
     }
     void request(String route, String method, JSONObject body, java.util.function.Consumer<JSONObject> done) {
         JSONObject[] response = new JSONObject[1];
-        work(() -> response[0] = db.request(route, method, body), () -> done.accept(response[0]));
+        work(() -> response[0] = db.request(route, method, body), () -> {
+            if (db.onDevice() && route.equals("settings") && method.equals("PATCH")) placeNames = null;
+            done.accept(response[0]);
+        });
     }
 
     void retry(String title, Runnable reload) {
@@ -768,8 +777,8 @@ public final class StudyActivity extends Activity {
 
     private void refresh() {
         renderStudy(true);
-        if (savedCards.available() > 0 || (PhoneStore.hosted() && connectivity.getActiveNetwork()==null)) return;
-        message("Syncing…");
+        if (savedCards.available() > 0 || (!db.onDevice() && PhoneStore.hosted() && connectivity.getActiveNetwork()==null)) return;
+        message(db.onDevice() ? "" : "Syncing…");
         work(this::downloadStats, () -> renderStudy(false));
     }
     private void downloadStats() throws Exception {
@@ -835,14 +844,14 @@ public final class StudyActivity extends Activity {
                 panel.addView(label("All caught up", 19, true));
             if (savedCards.pending() > 0) {
                 panel.addView(label(savedCards.pending() + " offline " + (savedCards.pending()==1 ? "review" : "reviews") + " waiting to sync",14,false));
-            } else if (savedCards.available()==0 && db.scope()!=null && counts != null &&
+            } else if (!db.onDevice() && savedCards.available()==0 && db.scope()!=null && counts != null &&
                     counts.optInt("new") + counts.optInt("learning") + counts.optInt("review") > 0) {
                 button(panel,"Download offline map cards",this::downloadOffline);
             }
             LinearLayout tools = row();
             panel.addView(tools);
             button(tools, "Study deck", () -> settingsScreen.pickDeck(this::refresh));
-            button(tools, "Sync", () -> { syncRequested = true; syncWhenReady(); });
+            if (!db.onDevice()) button(tools, "Sync", () -> { syncRequested = true; syncWhenReady(); });
             return;
         }
         if (savedCards.active().has("card")) {
@@ -1154,7 +1163,7 @@ public final class StudyActivity extends Activity {
             previewShownAt = System.currentTimeMillis();
             renderStudy(true);
         }
-        message("Syncing rating…");
+        message(db.onDevice() ? "Saving rating…" : "Syncing rating…");
         work(this::uploadRating, () -> {
             boolean matched = preview != null && preview.optString("token").equals(session.optString("token"));
             JSONObject early = queuedCheck;
@@ -1183,7 +1192,7 @@ public final class StudyActivity extends Activity {
         });
     }
     private void downloadPlaces(boolean force) {
-        if (downloadingPlaces) return;
+        if (db.onDevice() || downloadingPlaces) return;
         downloadingPlaces = true;
         StudySignIn identity = db.signIn;
         String day = stats.optString("studyDay");
@@ -1266,7 +1275,7 @@ public final class StudyActivity extends Activity {
         search.setSingleLine(true);
         search.setText(query);
         tools.addView(search, weight());
-        button(tools, "Sync places", () -> {
+        if (!db.onDevice()) button(tools, "Sync places", () -> {
             keyboardOff();
             message("Downloading places…");
             downloadPlaces(true);

@@ -1,0 +1,61 @@
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+import {mkdirSync, mkdtempSync, readFileSync, rmSync, copyFileSync, writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {build} from "vite";
+import {createStore} from "../server/store.mjs";
+import {DatabaseSync} from "node:sqlite";
+import {migrations, schemaVersion} from "../server/migrations.mjs";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const outDir = path.resolve(process.argv[2]);
+mkdirSync(outDir, {recursive:true});
+// Only checked-in seed data can enter an APK. Construct the template in a fresh directory.
+const scratch = mkdtempSync(path.join(tmpdir(), "bunny-geo-seed-"));
+try {
+  const file = path.join(scratch,"catalog.db");
+  const places = JSON.parse(readFileSync(path.join(root,"data/places.json"),"utf8"));
+  const study = createStore(file, places);
+  study.db.exec("DELETE FROM meta WHERE key='study_shuffle_seed'; PRAGMA wal_checkpoint(TRUNCATE);");
+  study.db.close();
+  copyFileSync(file, path.join(outDir,"catalog.db"));
+} finally { rmSync(scratch, {recursive:true, force:true}); }
+
+// Ask SQLite itself to delimit each migration statement (including triggers and quoted semicolons).
+const blank = new DatabaseSync(":memory:");
+try {
+  const steps = migrations.map(source => {
+    const statements = [];
+    let remaining = source.trim();
+    while (remaining) {
+      const statement = blank.prepare(remaining);
+      statements.push(statement.sourceSQL);
+      statement.run();
+      remaining = remaining.slice(statement.sourceSQL.length).trim();
+    }
+    return statements;
+  });
+  writeFileSync(path.join(outDir,"migrations.json"), JSON.stringify(steps));
+} finally { blank.close(); }
+
+const host = path.join(root,"mobile/engine/native.mjs");
+// The handset has a prepared database and no collection editing interface.
+const adapters = {
+  "node:sqlite": "export class DatabaseSync {}",
+  "node:fs": "export const mkdirSync=undefined,existsSync=undefined,readFileSync=undefined;",
+  "node:path": "export default {};",
+  "./migrations.mjs": `export const schemaVersion=${schemaVersion}, migrate=undefined;`,
+  "./fact-review.mjs": `import facts from ${JSON.stringify(path.join(root,"data/approved-facts.json"))}; export const factReview=()=>({current:id=>facts[id] ?? null});`,
+};
+await build({
+  configFile:false, publicDir:false, root,
+  plugins:[{name:"android-study",enforce:"pre",
+    resolveId(id, importer) {
+      if (id === "node:crypto" || id === "node:util") return host;
+      if (Object.hasOwn(adapters,id) && importer?.endsWith("/server/store.mjs")) return "\0android:"+id;
+    },
+    load(id) { if (id.startsWith("\0android:")) return adapters[id.slice(9)]; },
+  }],
+  build:{outDir,emptyOutDir:false,target:"es2022",minify:true,
+    lib:{entry:path.join(root,"mobile/engine/study.mjs"),name:"bunnyStudy",formats:["iife"],fileName:()=>"study.js"}},
+});

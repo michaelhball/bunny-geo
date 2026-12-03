@@ -2,6 +2,7 @@ import groovy.json.JsonSlurper
 
 plugins {
     id 'com.android.application' version '8.13.2'
+    id 'org.jetbrains.kotlin.android' version '2.4.21'
 }
 
 def webClientId = providers.gradleProperty('bunnyGeoWebClientId').getOrElse('')
@@ -19,12 +20,13 @@ android {
     }
     defaultConfig {
         applicationId 'me.mhsb.geo'
+        resValue 'string', 'app_name', 'bunny geo'
         minSdk 24
         targetSdk 36
         buildConfigField 'String', 'API_URL', '"https://geo.agiantbunny.com/api/"'
         buildConfigField 'String', 'WEB_CLIENT_ID', '"' + webClientId + '"'
-        versionCode 12
-        versionName '0.10.0'
+        versionCode 13
+        versionName '0.11.0'
     }
     buildTypes {
         debug {
@@ -36,7 +38,18 @@ android {
             applicationIdSuffix '.preview'
             signingConfig signingConfigs.debug
         }
+        offlineTest {
+            initWith hosted
+            applicationIdSuffix '.offlineTest'
+            debuggable true
+            resValue 'string', 'app_name', 'bunny geo test'
+        }
     }
+}
+
+// Existing debug and sideloaded preview installs keep their update path and OAuth registration.
+androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
+    variant.applicationId.set("com.agiantbunny.geo")
 }
 
 // Pack the same polygons as the desktop map, without parsing GeoJSON on the phone.
@@ -88,12 +101,27 @@ def referenceAssets = tasks.register('copyStudyAssets', Sync) {
     from(rootProject.file('../../public/flags')) { into 'flags' }
     into referenceDir
 }
+def projectRoot = rootProject.file('../..')
+def studyAssets = layout.buildDirectory.dir('generated/local-study')
+def buildLocalStudy = tasks.register('buildLocalStudy', Exec) {
+    workingDir projectRoot
+    inputs.files(fileTree(new File(projectRoot, 'server')), fileTree(new File(projectRoot, 'mobile/engine')))
+    inputs.files(['data/places.json','data/approved-facts.json','data/vocabulary.json','scripts/build-android-study.mjs','package-lock.json'].collect { new File(projectRoot, it) })
+    outputs.dir(studyAssets)
+    commandLine 'node', 'scripts/build-android-study.mjs', studyAssets.get().asFile
+}
+android.sourceSets.main.assets.srcDir(studyAssets)
 android.sourceSets.main.assets.srcDir(referenceDir)
 android.sourceSets.main.assets.srcDir(atlasAssets)
-tasks.named('preBuild').configure { dependsOn(packAtlas, referenceAssets) }
+tasks.named('preBuild').configure { dependsOn(packAtlas, referenceAssets, buildLocalStudy) }
 
+
+kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }
 
 dependencies {
+    implementation 'io.github.dokar3:quickjs-kt:1.0.15'
+    implementation 'androidx.sqlite:sqlite-bundled:2.6.2'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0'
     testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.robolectric:robolectric:4.15.1'

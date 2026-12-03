@@ -92,6 +92,7 @@ final class SignInScreen {
                 address = email.getText().toString();
                 show("recover");
             });
+            app.button(form, "Back to Cloud", app::cloudSettings);
         } else
             app.button(form, "Back to sign in", () -> {
                 address = email.getText().toString();

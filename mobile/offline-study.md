@@ -1,4 +1,4 @@
-# Offline scheduled study
+# Offline packs for linked accounts
 
 The phone should be able to download today's work, finish several reviews in airplane mode, survive a restart and sync automatically when the app next has a connection. The web and phone can show different due counts while the phone has unsent reviews. After sync they should agree on each card's schedule and the history of what the learner actually did.
 

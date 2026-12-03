@@ -1,11 +1,30 @@
 """Verify the study assets inside the built APK after Android resource processing."""
 import gzip
+import json
+import sqlite3
+import tempfile
 from pathlib import Path
 from zipfile import ZipFile
 
 root = Path(__file__).resolve().parents[1]
 apk = root / "mobile/android/app/build/outputs/apk/hosted/app-hosted.apk"
 with ZipFile(apk) as package:
+    assert package.getinfo("assets/study.js").file_size > 0
+    steps = json.loads(package.read("assets/migrations.json"))
+    with tempfile.TemporaryDirectory() as work:
+        db_file = Path(work) / "catalog.db"
+        db_file.write_bytes(package.read("assets/catalog.db"))
+        db = sqlite3.connect(db_file)
+        try:
+            assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+            assert db.execute("PRAGMA user_version").fetchone() == (len(steps),)
+            for table in ("reviews", "study_attempts", "study_checks"):
+                assert db.execute(f"SELECT count(*) FROM {table}").fetchone() == (0,)
+            assert db.execute("SELECT count(*) FROM cards WHERE version<>0 OR reps<>0 OR suspended<>0").fetchone() == (0,)
+            settings = json.loads(db.execute("SELECT data FROM settings WHERE id=1").fetchone()[0])
+            assert (settings["newPerDay"], settings["reviewsPerDay"], settings["kinds"]) == (15, 150, ["country"])
+        finally:
+            db.close()
     assert package.getinfo("assets/world.bin").file_size > 0
     assert package.read("assets/cityCountries.json") == (root / "src/cityCountries.json").read_bytes()
     # Android decompresses .gz assets and strips that suffix during packaging.

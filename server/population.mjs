@@ -1,8 +1,11 @@
 import cities from "./city-populations.json" with {type:"json"};
 
-const millions = new Intl.NumberFormat("en", {maximumSignificantDigits:2, notation:"compact", compactDisplay:"long"});
-const rounded = new Intl.NumberFormat("en", {maximumSignificantDigits:2});
-const format = people => people >= 1e6 ? millions.format(people) : rounded.format(people);
+// The population deck uses English labels with two significant digits in both runtimes.
+function format(people) {
+  const rounded = Number(people.toPrecision(2));
+  if (people >= 1e6) return (rounded / 1e6) + " million";
+  return String(rounded).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
 const scales = {k:1000, thousand:1000, m:1e6, million:1e6};
 export const populationPlaces = cities.map(({id, name, country, people, year, area, source}) => ({
   id, name, kind:"population", region:country, population:{people, year, area},

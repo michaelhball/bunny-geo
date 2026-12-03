@@ -25,6 +25,9 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 final class PhoneStore extends SQLiteOpenHelper {
+    private final Context appContext;
+    private String deviceId;
+    private DeviceStudy device;
     private final String apiUrl;
     private final boolean requireAccount;
     volatile StudySignIn signIn;
@@ -37,7 +40,8 @@ final class PhoneStore extends SQLiteOpenHelper {
         this(context, BuildConfig.API_URL, hosted());
     }
     PhoneStore(Context context, String apiUrl, boolean requireAccount) {
-        super(context, "bunny-geo.db", null, 2);
+        super(context, "bunny-geo.db", null, 3);
+        appContext = context.getApplicationContext();
         this.apiUrl = apiUrl;
         this.requireAccount = requireAccount;
         credentials = new SavedSignIn(context);
@@ -50,10 +54,36 @@ final class PhoneStore extends SQLiteOpenHelper {
                    + "TEXT, geometry BLOB)");
         db.execSQL("CREATE INDEX names ON places(name COLLATE NOCASE)");
         OfflineStudy.create(db);
+        createProfiles(db);
     }
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         if (oldVersion < 2) OfflineStudy.create(db);
+        if (oldVersion < 3) createProfiles(db);
+    }
+    private static void createProfiles(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE device_profiles(id TEXT PRIMARY KEY, account TEXT, cursor INTEGER NOT NULL DEFAULT 0, finished INTEGER NOT NULL DEFAULT 0)");
+        db.execSQL("CREATE UNIQUE INDEX unlinked_device ON device_profiles((1)) WHERE account IS NULL");
+    }
+    boolean onDevice() { return deviceId != null; }
+    void openDevice() {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransactionNonExclusive();
+        try {
+            try (Cursor row = db.rawQuery("SELECT id FROM device_profiles WHERE account IS NULL", null)) {
+                if (row.moveToFirst()) deviceId = row.getString(0);
+                else {
+                    deviceId = java.util.UUID.randomUUID().toString();
+                    db.execSQL("INSERT INTO device_profiles(id) VALUES(?)", new Object[]{deviceId});
+                }
+            }
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+        device = new DeviceStudy(appContext, deviceId);
+    }
+    @Override public synchronized void close() {
+        if (device != null) { device.close(); device = null; }
+        super.close();
     }
     static byte[] pack(String text) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -76,6 +106,7 @@ final class PhoneStore extends SQLiteOpenHelper {
         return read(new GZIPInputStream(new ByteArrayInputStream(bytes)));
     }
     String scope() {
+        if (onDevice()) return "device/" + deviceId;
         if (!requireAccount)
             return apiUrl + "#local";
         StudySignIn login = signIn;
@@ -101,7 +132,20 @@ final class PhoneStore extends SQLiteOpenHelper {
             StudySignIn login = new StudySignIn(config, tokens, account, credentials);
             if ("owner".equals(account))
                 migrateOwnerCache(apiUrl + "#owner");
+            if (onDevice()) {
+                JSONObject draft = state("session");
+                if (draft.has("rating")) {
+                    if (draft.has("pendingCheck"))
+                        device.request("study/check", "POST", draft.getJSONObject("pendingCheck"));
+                    device.request("study/rate", "POST", new JSONObject()
+                        .put("token", draft.getString("token")).put("rating", draft.getInt("rating")));
+                }
+                // Commit ownership before any upload. An interrupted link can only resume for this account.
+                getWritableDatabase().execSQL("UPDATE device_profiles SET account=? WHERE id=? AND account IS NULL",
+                    new Object[]{apiUrl + "#" + account, deviceId});
+            }
             login.activate();
+            if (device != null) { device.close(); device = null; deviceId = null; }
             signIn = login;
         } finally {
             c.disconnect();
@@ -206,6 +250,10 @@ final class PhoneStore extends SQLiteOpenHelper {
         return request(route,method,body,null);
     }
     JSONObject request(String route, String method, JSONObject body, String expectedAccount) throws IOException, JSONException {
+        if (onDevice()) {
+            if (expectedAccount != null) throw new IOException("Link an invited account to sync.");
+            return device.request(route, method, body);
+        }
         HttpURLConnection c = connect(route, method, body, expectedAccount);
         try {
             int status = c.getResponseCode();
@@ -234,10 +282,60 @@ final class PhoneStore extends SQLiteOpenHelper {
             c.disconnect();
         }
     }
+    private int uploadDeviceProfiles(String scope) throws Exception {
+        int conflicts = 0;
+        try (Cursor profiles = getReadableDatabase().rawQuery(
+                "SELECT id,cursor FROM device_profiles WHERE account=? AND finished=0 ORDER BY rowid", new String[]{scope})) {
+            while (profiles.moveToNext()) {
+                String profile = profiles.getString(0);
+                long cursor = profiles.getLong(1);
+                String account = scope.substring(scope.lastIndexOf('#') + 1);
+                try (DeviceStudy journal = new DeviceStudy(appContext, profile)) {
+                    if (cursor == 0) {
+                        JSONObject info = journal.request("device/profile", "GET", null).put("profile", profile);
+                        JSONObject reply = request("study/device/link", "POST", info, account);
+                        if (!profile.equals(reply.getString("profile"))) throw new IOException("Unexpected profile acknowledgement.");
+                    }
+                    while (true) {
+                        JSONObject page = journal.request("device/reviews", "GET", new JSONObject().put("cursor",cursor));
+                        JSONArray events = page.getJSONArray("events");
+                        if (events.length() == 0) {
+                            getWritableDatabase().execSQL("UPDATE device_profiles SET finished=1 WHERE id=? AND account=?",
+                                new Object[]{profile,scope});
+                            break;
+                        }
+                        int n = uploadDeviceBatch(profile, account, events);
+                        long next = page.getLong("cursor");
+                        if (next <= cursor) throw new IOException("Invalid device review cursor.");
+                        getWritableDatabase().execSQL("UPDATE device_profiles SET cursor=max(cursor,?) WHERE id=? AND account=?",
+                            new Object[]{next,profile,scope});
+                        cursor = next;
+                        conflicts += n;
+                    }
+                }
+            }
+        }
+        return conflicts;
+    }
+    private int uploadDeviceBatch(String profile, String account, JSONArray events) throws Exception {
+        JSONObject reply = request("study/device/reviews","POST",new JSONObject().put("profile",profile).put("events",events),account);
+        JSONArray receipts = reply.getJSONArray("receipts");
+        if (!profile.equals(reply.getString("profile")) || receipts.length() != events.length())
+            throw new IOException("Incomplete device review acknowledgement.");
+        int conflicts = 0;
+        for (int i=0; i<events.length(); i++) {
+            JSONObject receipt = receipts.getJSONObject(i);
+            String status = receipt.getString("status");
+            if (!events.getJSONObject(i).getString("id").equals(receipt.getString("id")) ||
+                !("applied".equals(status) || "conflict".equals(status))) throw new IOException("Unexpected device review acknowledgement.");
+            if ("conflict".equals(status)) conflicts++;
+        }
+        return conflicts;
+    }
     int syncOffline(String scope) throws Exception {
         if (scope == null || !scope.equals(scope()))
             throw new IOException("Sign in to the account that saved these reviews.");
-        int conflicts = 0;
+        int conflicts = uploadDeviceProfiles(scope);
         for (OfflineStudy.Pending row; (row = offline.firstPending(scope)) != null;) {
             JSONObject receipt = request("study/offline/review", "POST", row.event(), row.account());
             offline.acknowledge(scope, row, receipt);
@@ -344,6 +442,7 @@ final class PhoneStore extends SQLiteOpenHelper {
     }
 
     java.util.List<PlaceName> placeNames() {
+        if (onDevice()) return device.names();
         var names = new java.util.ArrayList<PlaceName>();
         try (Cursor c = getReadableDatabase().rawQuery(
                 "SELECT id,name,kind FROM places ORDER BY name COLLATE NOCASE", null)) {
@@ -356,6 +455,7 @@ final class PhoneStore extends SQLiteOpenHelper {
         return names;
     }
     JSONObject place(String id) throws JSONException, IOException {
+        if (onDevice()) return device.request("places/"+id, "GET", null);
         try (Cursor c = getReadableDatabase().rawQuery(
                  "SELECT name,center,geometry FROM places WHERE id=?", new String[] {id})) {
             if (!c.moveToFirst())
