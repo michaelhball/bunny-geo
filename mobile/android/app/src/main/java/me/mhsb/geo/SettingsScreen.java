@@ -25,26 +25,6 @@ final class SettingsScreen {
         app.request("settings", "GET", null, this::render);
     }
 
-    void pickDeck(Runnable changed) {
-        app.request("settings","GET",null,data->{
-            settings=data;
-            List<Integer> enabled=new ArrayList<>();
-            Set<String> modes=selections("modes");
-            for (int i=0;i<DECKS.length;i++)
-                if (!Collections.disjoint(modes,Arrays.asList(DIRECTIONS[i]))) enabled.add(i);
-            String[] labels=new String[enabled.size()];
-            int selected=-1;
-            for (int i=0;i<labels.length;i++) {
-                int index=enabled.get(i);
-                labels[i]=TITLES[index];
-                if (DECKS[index].equals(settings.optString("activeDeck"))) selected=i;
-            }
-            new AlertDialog.Builder(app).setTitle("Study deck").setSingleChoiceItems(labels,selected,(dialog,i)->{
-                dialog.dismiss();
-                app.request("settings","PATCH",StudyActivity.obj("activeDeck",DECKS[enabled.get(i)]),ignored->changed.run());
-            }).setNegativeButton("Cancel",null).show();
-        });
-    }
     private void save(String key, Object value) {
         app.request("settings", "PATCH", StudyActivity.obj(key,value), this::render);
     }
@@ -109,11 +89,14 @@ final class SettingsScreen {
                 }).show();
         });
         multi("Question directions","modes",directionKeys.toArray(new String[0]),directionNames.toArray(new String[0]));
-        List<String> choices = new ArrayList<>();
-        for(int i:enabled) choices.add(TITLES[i]);
-        int active = Arrays.asList(DECKS).indexOf(settings.optString("activeDeck","geography"));
-        action("Active study deck · " + TITLES[Math.max(0,active)], () -> new AlertDialog.Builder(app)
-            .setTitle("Study deck").setItems(choices.toArray(new String[0]),(d,i)->save("activeDeck",DECKS[enabled.get(i)])).show());
+        if (enabled.size() > 1) {
+            List<String> choices = new ArrayList<>();
+            for (int i : enabled) choices.add(TITLES[i]);
+            int active = Arrays.asList(DECKS).indexOf(settings.optString("activeDeck", "geography"));
+            action("Active study deck · " + TITLES[Math.max(0, active)], () -> new AlertDialog.Builder(app)
+                .setTitle("Study deck").setItems(choices.toArray(new String[0]),
+                    (dialog, i) -> save("activeDeck", DECKS[enabled.get(i)])).show());
+        }
         group = app.group("Reference");
         action("Words and definitions",()->app.request("vocabulary","GET",null,r->reference(r.optJSONArray("items"),false)));
         action("Review lake sizes",()->app.request("lake-review","GET",null,r->reference(r.optJSONArray("lakes"),true)));

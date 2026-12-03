@@ -848,10 +848,8 @@ public final class StudyActivity extends Activity {
                     counts.optInt("new") + counts.optInt("learning") + counts.optInt("review") > 0) {
                 button(panel,"Download offline map cards",this::downloadOffline);
             }
-            LinearLayout tools = row();
-            panel.addView(tools);
-            button(tools, "Study deck", () -> settingsScreen.pickDeck(this::refresh));
-            if (!db.onDevice()) button(tools, "Sync", () -> { syncRequested = true; syncWhenReady(); });
+            if (!db.onDevice())
+                button(panel, "Sync", () -> { syncRequested = true; syncWhenReady(); });
             return;
         }
         if (savedCards.active().has("card")) {
