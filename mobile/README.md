@@ -6,11 +6,43 @@ Each local profile has its own private SQLite database. Updates reuse that datab
 
 In landscape, tap **Hide sidebar** on the map for more room to explore. Tap **Show sidebar** or use Android Back to return to the controls.
 
+## Install a standalone preview
+
+From the repository root, install the JavaScript dependencies and build the hosted preview with Node.js 24+, JDK 17 and Android SDK 36. This build starts in on-device mode. Android 7.0 (API 24) is the minimum.
+
+```sh
+npm ci
+mobile/android/gradlew -p mobile/android :app:assembleHosted
+adb install -r mobile/android/app/build/outputs/apk/hosted/app-hosted.apk
+```
+
+Open **bunny geo** on the phone. For later updates, use the same build variant and signing key. The sideloaded preview and Play release install as separate apps and have separate local databases.
+
 ## Optional cloud sync
 
 Open **settings → Cloud → Link an invited account** to combine local reviews with that account’s web history. Review IDs make interrupted uploads safe to retry. When two devices studied the same version of a card, both reviews count in history and the existing cloud schedule takes precedence. An established account keeps its study preferences. Signing out returns to on-device study. Pending account uploads stay associated with their original owner.
 
-## Run over USB
+## Offline packs for linked accounts
+
+From **study**, tap **Download offline map cards** while connected, then **Study saved cards**. A pack contains up to four scheduled naming or location prompts from the active deck. Submit your answer, compare it with the saved map solution, and rate your recall. The phone saves your rating and opens the next card in one SQLite transaction. You can close the app and continue later. Start saved cards before the end of the server's study day. A card already on screen can be finished afterward.
+
+Queued ratings sync when you return to the app, reconnect while it is open, or tap **Sync**. Each review keeps its original time and identity. If the same card changed elsewhere, the server records the offline attempt and keeps the newer schedule. When an ordinary online map question loses connectivity mid-card, **Show saved solution** also lets you rate that single card locally.
+
+The native app includes the continent game, settings, statistics and all scheduled study decks. Under settings, enable the directions you want and choose the active study deck. Linked accounts load their games and settings from the server. Stats includes period filters, per-card history and a JSON export.
+
+## Build variants and Google sign-in
+
+The hosted preview and release use the same invited accounts as [the website](https://geo.agiantbunny.com). Choose **Continue with Google** or enter the email and password used on the website. **Create a password** and **Forgot password?** send an email link. After choosing a password, return to the app to sign in.
+
+The app retrieves its production tenant configuration from the hosted sign-in page and authenticates directly with Google Identity Platform. It encrypts the renewable session using Android Keystore. The study API identifies the account before the phone opens its saved drafts, offline cards or pending reviews. To switch accounts, choose **Sign out** under **settings → Cloud**. Pending reviews stay on the phone and resume syncing when their owner signs back in. The USB debug build uses its own package and local database.
+
+Google sign-in uses Android Credential Manager. Its web client ID must match the Google provider configured in the website’s Identity Platform tenant. The Android OAuth registration must match the installed package (`me.mhsb.geo.preview` for the preview) and its signing certificate.
+
+The Play release uses `com.agiantbunny.geo`. Build a release bundle with `mobile/android/gradlew -p mobile/android :app:bundleRelease`. The resulting AAB needs an upload signature for Play. For Google sign-in on Play-installed builds, register the release package and the **Play app signing certificate** with the Google sign-in provider. For a separate, signed-out install alongside the preview, build `:app:assembleOfflineTest`. Its launcher label is **bunny geo test**.
+
+Use `0.0.X` for pre-release Android builds. Reserve `0.1` for the first official tester release and keep increasing `versionCode` for every distributed update.
+
+## Develop against a local web server over USB
 
 Start the desktop server with `npm start`. Enable USB debugging on the phone and authorize the computer, or start an emulator. With Node.js 24+, Android SDK 36 and JDK 17 or newer installed, run these commands from the repository root.
 
@@ -28,23 +60,3 @@ With several devices connected, use `adb -s SERIAL` for each device command. For
 ```sh
 GEO_ORIGIN=http://127.0.0.1:4387 PORT=4391 GEO_DATA_DIR="$(mktemp -d)" npm start
 ```
-
-## Offline packs for linked accounts
-
-From **study**, tap **Download offline map cards** while connected, then **Study saved cards**. A pack contains up to four scheduled naming or location prompts from the active deck. Submit your answer, compare it with the saved map solution, and rate your recall. The phone saves your rating and opens the next card in one SQLite transaction. You can close the app and continue later. Start saved cards before the end of the server's study day. A card already on screen can be finished afterward.
-
-Queued ratings sync when you return to the app, reconnect while it is open, or tap **Sync**. Each review keeps its original time and identity. If the same card changed elsewhere, the server records the offline attempt and keeps the newer schedule. When an ordinary online map question loses connectivity mid-card, **Show saved solution** also lets you rate that single card locally.
-
-The native app includes the continent game, settings, statistics and all scheduled study decks. Under settings, enable the directions you want and choose the active study deck. Linked accounts load their games and settings from the server. Stats includes period filters, per-card history and a JSON export. Build an unsigned release bundle with `mobile/android/gradlew -p mobile/android :app:bundleRelease`.
-
-## Internet build
-
-The hosted preview and release use the same invited accounts as [the website](https://geo.agiantbunny.com). Choose **Continue with Google** or enter the email and password used on the website. **Create a password** and **Forgot password?** send an email link. After choosing a password, return to the app to sign in.
-
-The app retrieves its production tenant configuration from the hosted sign-in page and authenticates directly with Google Identity Platform. It encrypts the renewable session using Android Keystore. The study API identifies the account before the phone opens its saved drafts, offline cards or pending reviews. To switch accounts, choose **Sign out** under **settings → Cloud**. Pending reviews stay on the phone and resume syncing when their owner signs back in. The USB debug build uses its own package and local database.
-
-Build the preview with `mobile/android/gradlew -p mobile/android :app:assembleHosted`. Google sign-in uses Android Credential Manager. Its web client ID must match the Google provider configured in the website’s Identity Platform tenant. The Android OAuth registration must match the installed package (`me.mhsb.geo.preview` for the preview) and its signing certificate.
-
-The Play release uses `com.agiantbunny.geo`. Register this package and the Play app signing certificate with the Google sign-in provider when preparing the Play release. For a separate, signed-out install alongside the preview, build `:app:assembleOfflineTest`. Its launcher label is **bunny geo test**.
-
-Use `0.0.X` for pre-release Android builds. Reserve `0.1` for the first official tester release and keep increasing `versionCode` for every distributed update.
