@@ -37,7 +37,7 @@ const subdivisionBounds = {
 const vocabularyModes = ["term", "define"];
 const vocabularyPlaces = vocabulary.map(({term, definition, group, aliases = []}) => ({
   id: "vocab-" + term.replaceAll(" ", "-"), kind: "vocabulary", name: term, info: definition,
-  region: group, aliases, tags: [], source: "bunny geo vocabulary", geometry: null, center: null,
+  region: group, aliases, tags: [], source: "bunnygeo vocabulary", geometry: null, center: null,
   approximate: false, small: false, archived: false,
 }));
 const optionalModes = { capital: "capital", fromCapital: "capital", flag: "flag", fromFlag: "flag" };
@@ -348,8 +348,8 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
       .all()
       .map(row => {
         const place = parse(row.data);
-        if (place.kind === "vocabulary" && ["Migs Geo vocabulary", "Bunny Geo vocabulary"].includes(place.source))
-          place.source = "bunny geo vocabulary";
+        if (place.kind === "vocabulary" && ["Migs Geo vocabulary", "Bunny Geo vocabulary", "bunny geo vocabulary"].includes(place.source))
+          place.source = "bunnygeo vocabulary";
         return { ...place, archived: !!row.archived };
       }));
   function selectedKind(p, s) {
@@ -1110,7 +1110,7 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
       !Array.isArray(data.places) ||
       !Array.isArray(data.reviews)
     )
-      throw Error("This is not a supported Bunny Geo backup.");
+      throw Error("This is not a supported bunnygeo backup.");
     const restoredSettings = validateSettings(data.settings);
     const ids = new Set(data.places.map((p) => p.id));
     if (ids.size !== data.places.length) throw Error("Duplicate place IDs.");

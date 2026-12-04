@@ -4,7 +4,7 @@ import { defaultDataDir, ownerOperation, ownerSocket } from "../server/owner-acc
 export async function localApi(route, options = {}, env = process.env) {
   const base = new URL(env.GEO_URL || "http://127.0.0.1:4387");
   const url = new URL(route, base);
-  if (url.origin !== base.origin) throw Error("Use a path on the configured Bunny Geo server.");
+  if (url.origin !== base.origin) throw Error("Use a path on the configured bunnygeo server.");
   const method = options.method || "GET";
   if (!ownerOperation(method, url.pathname)) return fetch(url, options);
   if (base.protocol !== "http:" || !["localhost", "127.0.0.1", "[::1]"].includes(base.hostname))

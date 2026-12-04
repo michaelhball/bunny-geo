@@ -296,7 +296,7 @@ const server = http.createServer({ headersTimeout: 15000, requestTimeout: 60000 
 server.on("error", (error) => {
   console.error(
     error.code === "EADDRINUSE"
-      ? `Port ${port} is already in use. Open http://${host}:${port} if Bunny Geo is already running, or choose another PORT.`
+      ? `Port ${port} is already in use. Open http://${host}:${port} if bunnygeo is already running, or choose another PORT.`
       : error.message,
   );
   localStore?.db.close();
@@ -314,7 +314,7 @@ const ownerServer = http.createServer(async (req, res) => {
 server.listen(port, host, () => {
   port = server.address().port;
   const ready = () => console.log(
-    `Bunny Geo is running at http://${host}:${port}\nLocal database: ${runtime}/geography.sqlite`,
+    `bunnygeo is running at http://${host}:${port}\nLocal database: ${runtime}/geography.sqlite`,
   );
   if (accounts || process.platform === "win32") return ready();
   if (statSync(runtime).mode & 0o022)

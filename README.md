@@ -1,4 +1,4 @@
-# bunny geo
+# bunnygeo
 
 <img src="mobile/play/icon-512.png" alt="Bunny ears above a globe" width="88" height="88">
 
@@ -31,11 +31,11 @@ mobile/android/gradlew -p mobile/android :app:assembleHosted
 adb install -r mobile/android/app/build/outputs/apk/hosted/app-hosted.apk
 ```
 
-Open **bunny geo** on the device. You can disconnect USB immediately. For an update, install over the existing app using the same package and signing key to keep your progress. Uninstalling or clearing app storage erases the local database. [Android builds and signing](mobile/README.md)
+Open **bunnygeo** on the device. You can disconnect USB immediately. For an update, install over the existing app using the same package and signing key to keep your progress. Uninstalling or clearing app storage erases the local database. [Android builds and signing](mobile/README.md)
 
 ## Optional sync and the website
 
-If you have an invitation, open **settings → Cloud → Link an invited account** on Android. Use Google or your invited email and password. Sign in with the same account on the website to study across devices. The catalog is shared, and each account has its own progress, stats, settings and games. [Open bunny geo on the web](https://geo.agiantbunny.com)
+If you have an invitation, open **settings → Cloud → Link an invited account** on Android. Use Google or your invited email and password. Sign in with the same account on the website to study across devices. The catalog is shared, and each account has its own progress, stats, settings and games. [Open bunnygeo on the web](https://geo.agiantbunny.com)
 
 Linking imports the reviews you already completed on the phone. Retrying an interrupted upload counts each review once. If both devices reviewed the same card before syncing, both attempts appear in history and the existing cloud schedule takes precedence. An established account keeps its study preferences. Once linked, use **Download offline map cards** in **study** before going offline. Saved ratings sync when the phone reconnects. [Offline packs and account switching](mobile/README.md#offline-packs-for-linked-accounts)
 

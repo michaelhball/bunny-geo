@@ -89,7 +89,7 @@ function choosePassword(auth) {
         case "auth/expired-action-code":
         case "auth/invalid-email":
         case "auth/invalid-credential":
-          status.textContent = "Check that the email matches the link. If the link has expired or was already used, return to bunny geo to request another.";
+          status.textContent = "Check that the email matches the link. If the link has expired or was already used, return to bunnygeo to request another.";
           open.hidden = false;
           break;
         default: status.textContent = message(error); open.hidden = false;
@@ -101,12 +101,12 @@ function choosePassword(auth) {
     setup.reset();
     setup.hidden = true;
     heading.textContent = "Password created";
-    status.textContent = "Opening bunny geo…";
+    status.textContent = "Opening bunnygeo…";
     try {
       await updateCurrentUser(auth,verifiedUser);
       location.replace(open.href);
     } catch {
-      status.textContent = "Your password is ready. Return to bunny geo to sign in.";
+      status.textContent = "Your password is ready. Return to bunnygeo to sign in.";
       open.hidden = false;
     }
   };
@@ -152,7 +152,7 @@ function startSignIn(auth) {
         }
         login.reset();
         options.hidden = true;
-        status.textContent = "Opening bunny geo…";
+        status.textContent = "Opening bunnygeo…";
         resolve(credential);
       } catch (error) {status.textContent = message(error);}
       finally {busy(false);}
@@ -199,7 +199,7 @@ async function boot() {
     return;
   }
   if (!location.search) {
-    status.textContent = "Return to bunny geo to sign in.";
+    status.textContent = "Return to bunnygeo to sign in.";
     open.hidden = false;
     return;
   }

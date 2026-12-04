@@ -481,7 +481,7 @@ function App() {
           }}
         >
           <img src="/favicon.svg?v=earth" width={30} height={30} alt="" />
-          <span>bunny geo</span>
+          <span>bunnygeo</span>
         </a>
         <nav aria-label="Main navigation">
           {["study", "browse", "games", "stats", "settings"].map((t) => (

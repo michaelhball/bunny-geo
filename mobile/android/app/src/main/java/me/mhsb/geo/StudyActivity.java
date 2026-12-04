@@ -124,7 +124,7 @@ public final class StudyActivity extends Activity {
         ImageView mark = new ImageView(this);
         mark.setImageResource(R.mipmap.ic_launcher);
         identity.addView(mark, dp(30), dp(30));
-        TextView brand = label("bunny geo", 20, true);
+        TextView brand = label(getString(R.string.app_name), 20, true);
         brand.setPadding(dp(9), 0, dp(8), 0);
         identity.addView(brand, weight());
         loginScreen = new SignInScreen(this);

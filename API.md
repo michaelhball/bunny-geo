@@ -1,4 +1,4 @@
-# Bunny Geo API
+# bunnygeo API
 
 The web study API is available at `http://127.0.0.1:4387/api`. It binds to loopback by default; the local API works independently of Anki and the browser. `GET /api/docs` returns the machine-readable OpenAPI contract. Requests that change data use `Content-Type: application/json`. Errors return a non-2xx status and `{ "error": "…" }`.
 

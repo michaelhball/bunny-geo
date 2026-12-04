@@ -41,9 +41,9 @@ function chooser(res, account) {
   const options = Object.entries(accounts).map(([id,a]) =>
     '<form method="post" action="/preview/use/' + id + '"><button>' +
     (id === "owner" ? "Owner" : "Guest") + ' · ' + a.email + '</button></form>').join('');
-  reply(res,200,'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Local accounts · bunny geo</title>' +
+  reply(res,200,'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Local accounts · bunnygeo</title>' +
     '<style>body{background:#f5f7f3;color:#263c30;font:1rem/1.5 system-ui;margin:0}main{max-width:31rem;margin:10vh auto;padding:1.75rem;background:white;border:1px solid #d5dfd6;border-radius:.75rem}h1{font-size:1.6rem;margin:0}button{width:100%;margin:.3rem 0;text-align:left;background:white;border:1px solid #b6c8ba;border-radius:.4rem;padding:.7rem 1rem;font:inherit;color:inherit;cursor:pointer}button:focus-visible,button:hover{outline:2px solid #447459}</style>' +
-    '<main><h1>Local test accounts</h1><p>Choose an account to try bunny geo with disposable progress. These sample identities simulate Google sign-in.</p>' +
+    '<main><h1>Local test accounts</h1><p>Choose an account to try bunnygeo with disposable progress. These sample identities simulate Google sign-in.</p>' +
     who + options + signOut + '</main></html>',{"Content-Type":"text/html; charset=utf-8",
       "Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"});
 }
@@ -126,7 +126,7 @@ try {
   for await (const chunk of child.stdout) {
     if (backend) continue;
     output += chunk;
-    const match = /Bunny Geo is running at http:\/\/127\.0\.0\.1:(\d+)/.exec(output);
+    const match = /bunnygeo is running at http:\/\/127\.0\.0\.1:(\d+)/.exec(output);
     if (match) {
       backend = Number(match[1]);
       console.log("Local account preview ready at "+origin+"/preview/accounts");

@@ -1,4 +1,4 @@
-# bunny geo for Android
+# bunnygeo for Android
 
 A fresh install opens on **study**. The public atlas, study collection and scheduler ship in the app. Reviews, settings, statistics and continent games work on the phone with or without a connection. Fresh profiles start with countries worldwide, naming and locating, 15 new cards per day and up to 150 scheduled reviews per day.
 
@@ -16,7 +16,7 @@ mobile/android/gradlew -p mobile/android :app:assembleHosted
 adb install -r mobile/android/app/build/outputs/apk/hosted/app-hosted.apk
 ```
 
-Open **bunny geo** on the phone. For later updates, use the same build variant and signing key. The sideloaded preview and Play release install as separate apps and have separate local databases.
+Open **bunnygeo** on the phone. For later updates, use the same build variant and signing key. The sideloaded preview and Play release install as separate apps and have separate local databases.
 
 ## Optional cloud sync
 
@@ -38,7 +38,7 @@ The app retrieves its production tenant configuration from the hosted sign-in pa
 
 Google sign-in uses Android Credential Manager. Its web client ID must match the Google provider configured in the website’s Identity Platform tenant. The Android OAuth registration must match the installed package (`me.mhsb.geo.preview` for the preview) and its signing certificate.
 
-The Play release uses `com.agiantbunny.geo`. Install NDK `27.3.13750724` in Android Studio’s SDK Manager for native crash symbols, then build a release bundle with `mobile/android/gradlew -p mobile/android :app:bundleRelease`. GitHub Actions signs the tested bundle and publishes it to the internal track when checks on `main` pass and its version code exceeds the one already on that track. A bundle built locally needs an upload signature for Play. For Google sign-in on Play-installed builds, register the release package and the **Play app signing certificate** with the Google sign-in provider. For a separate, signed-out install alongside the preview, build `:app:assembleOfflineTest`. Its launcher label is **bunny geo test**.
+The Play release uses `com.agiantbunny.geo`. Install NDK `27.3.13750724` in Android Studio’s SDK Manager for native crash symbols, then build a release bundle with `mobile/android/gradlew -p mobile/android :app:bundleRelease`. GitHub Actions signs the tested bundle and publishes it to the internal track when checks on `main` pass and its version code exceeds the one already on that track. A bundle built locally needs an upload signature for Play. For Google sign-in on Play-installed builds, register the release package and the **Play app signing certificate** with the Google sign-in provider. For a separate, signed-out install alongside the preview, build `:app:assembleOfflineTest`. Its launcher label is **bunnygeo test**.
 
 Use `0.0.X` for pre-release Android builds. Reserve `0.1` for the first official tester release and keep increasing `versionCode` for every distributed update.
 

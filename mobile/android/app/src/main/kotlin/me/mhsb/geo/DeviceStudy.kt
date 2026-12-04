@@ -62,7 +62,7 @@ internal class DeviceStudy(context: Context, profile: String) : Closeable {
     private fun migrate(context: Context, file: File) {
         val steps = context.assets.open("migrations.json").bufferedReader().use { JSONArray(it.readText()) }
         val version = db.prepare("PRAGMA user_version").use { it.step(); it.getInt(0) }
-        check(version <= steps.length()) { "Open this collection with a newer version of bunny geo." }
+        check(version <= steps.length()) { "Open this collection with a newer version of bunnygeo." }
         if (version == steps.length()) return
         val backup = File(file.parentFile, file.name + ".before-v" + steps.length())
         if (!backup.exists()) {

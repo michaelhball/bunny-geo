@@ -21,13 +21,13 @@ android {
     }
     defaultConfig {
         applicationId 'me.mhsb.geo'
-        resValue 'string', 'app_name', 'bunny geo'
+        resValue 'string', 'app_name', 'bunnygeo'
         minSdk 24
         targetSdk 36
         buildConfigField 'String', 'API_URL', '"https://geo.agiantbunny.com/api/"'
         buildConfigField 'String', 'WEB_CLIENT_ID', '"' + webClientId + '"'
-        versionCode 23
-        versionName '0.0.20'
+        versionCode 24
+        versionName '0.0.21'
     }
     buildTypes {
         release {
@@ -46,7 +46,7 @@ android {
             initWith hosted
             applicationIdSuffix '.offlineTest'
             debuggable true
-            resValue 'string', 'app_name', 'bunny geo test'
+            resValue 'string', 'app_name', 'bunnygeo test'
         }
     }
 }

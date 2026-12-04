@@ -216,7 +216,7 @@ final class PhoneStore extends SQLiteOpenHelper {
         if (!requireAccount)
             return connection(route, method, body, null, null);
         if (login == null || !login.active())
-            throw new IOException("Sign in to sync with bunny geo.");
+            throw new IOException("Sign in to sync with bunnygeo.");
         if (expectedAccount != null && !expectedAccount.isEmpty() && !expectedAccount.equals(login.account))
             throw new IOException("These saved reviews belong to another account.");
         return connection(route, method, body, login.token(), login.account);
