@@ -38,9 +38,11 @@ The app retrieves its production tenant configuration from the hosted sign-in pa
 
 Google sign-in uses Android Credential Manager. Its web client ID must match the Google provider configured in the website’s Identity Platform tenant. The Android OAuth registration must match the installed package (`me.mhsb.geo.preview` for the preview) and its signing certificate.
 
-The Play release uses `com.agiantbunny.geo`. Install NDK `27.3.13750724` in Android Studio’s SDK Manager for native crash symbols, then build a release bundle with `mobile/android/gradlew -p mobile/android :app:bundleRelease`. GitHub Actions signs the tested bundle and publishes it to the internal track when checks on `main` pass and its version code exceeds the one already on that track. A bundle built locally needs an upload signature for Play. For Google sign-in on Play-installed builds, register the release package and the **Play app signing certificate** with the Google sign-in provider. For a separate, signed-out install alongside the preview, build `:app:assembleOfflineTest`. Its launcher label is **bunnygeo test**.
+The Play release uses `com.agiantbunny.geo`. Install NDK `27.3.13750724` in Android Studio’s SDK Manager for native crash symbols, then build a release bundle with `mobile/android/gradlew -p mobile/android :app:bundleRelease`. On a new version tag, GitHub Actions builds and checks the tagged commit, signs the tested bundle, and publishes it with release notes to the internal track. [Tagging a release](../README.md#development)
 
-Use `0.0.X` for pre-release Android builds. Reserve `0.1` for the first official tester release and keep increasing `versionCode` for every distributed update.
+A bundle built locally needs an upload signature for Play. For Google sign-in on Play-installed builds, register the release package and the **Play app signing certificate** with the Google sign-in provider. For a separate, signed-out install alongside the preview, build `:app:assembleOfflineTest`. Its launcher label is **bunnygeo test**.
+
+Use `v0.0.X` tags for pre-release Android builds and reserve `v0.1.0` for the first official tester release. The workflow derives an increasing Play version code from the tag. For example, `v0.0.22` produces version code 25.
 
 ## Develop against a local web server over USB
 

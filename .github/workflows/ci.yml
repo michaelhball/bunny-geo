@@ -2,6 +2,7 @@ name: Checks
 on:
   push:
     branches: [main]
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
   pull_request:
   workflow_dispatch:
   schedule:
@@ -40,10 +41,24 @@ jobs:
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      release_code: ${{ steps.version.outputs.code }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
+      - name: Set the Android version for a new release tag
+        id: version
+        if: github.event_name == 'push' && github.event.created && github.ref_type == 'tag' && github.repository == 'michaelhball/bunny-geo'
+        run: |
+          git merge-base --is-ancestor HEAD origin/main || { echo "Tag a commit on main to release."; exit 1; }
+          code=$(python3 deploy/play/version.py "$GITHUB_REF_NAME")
+          echo "ORG_GRADLE_PROJECT_bunnyGeoVersionCode=$code" >> "$GITHUB_ENV"
+          echo "ORG_GRADLE_PROJECT_bunnyGeoVersionName=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: Test release versioning and publishing
+        run: python3 -B -m unittest discover -s deploy/play
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 24
@@ -60,13 +75,13 @@ jobs:
       - name: Verify packaged Android study assets
         run: python3 scripts/check-android-assets.py
       - name: Collect the tested Play bundle
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'michaelhball/bunny-geo' && vars.BUNNY_GEO_PLAY_INTERNAL == 'true'
+        if: steps.version.outputs.code != '' && vars.BUNNY_GEO_PLAY_INTERNAL == 'true'
         run: |
           mkdir "$RUNNER_TEMP/play"
           cp mobile/android/app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/play/"
           cp mobile/android/app/build/intermediates/bundle_manifest/release/processApplicationManifestReleaseForBundle/AndroidManifest.xml "$RUNNER_TEMP/play/"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'michaelhball/bunny-geo' && vars.BUNNY_GEO_PLAY_INTERNAL == 'true'
+        if: steps.version.outputs.code != '' && vars.BUNNY_GEO_PLAY_INTERNAL == 'true'
         with:
           name: play-bundle
           path: ${{ runner.temp }}/play/
@@ -76,7 +91,7 @@ jobs:
   play:
     name: Publish to internal testing
     needs: [test, android, container]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'michaelhball/bunny-geo' && vars.BUNNY_GEO_PLAY_INTERNAL == 'true'
+    if: needs.android.outputs.release_code != '' && vars.BUNNY_GEO_PLAY_INTERNAL == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: play-internal
@@ -90,6 +105,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: play-bundle
@@ -117,7 +133,7 @@ jobs:
       - name: Publish a newer Android version to the internal track
         env:
           PLAY_ACCESS_TOKEN: ${{ steps.publisher.outputs.access_token }}
-        run: python3 deploy/play/internal.py "$RUNNER_TEMP/play/internal.aab" "$RUNNER_TEMP/play/AndroidManifest.xml"
+        run: python3 deploy/play/internal.py "$RUNNER_TEMP/play/internal.aab" "$RUNNER_TEMP/play/AndroidManifest.xml" "$GITHUB_REF_NAME"
   container:
     needs: test
     runs-on: ubuntu-latest
@@ -131,6 +147,8 @@ jobs:
           node-version: 26
       - name: Validate Compose configuration
         run: docker compose config --quiet
+      - name: Test tagged Cloud Run rollouts
+        run: python3 -B -m unittest discover -s deploy/cloud-run
       - name: Build production image
         run: docker build --tag bunny-geo:ci .
       - name: Check health, SQLite, persistence, and backups
@@ -148,7 +166,7 @@ jobs:
             ghcr.io/aquasecurity/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb \
             image --input /image.tar --scanners vuln --pkg-types os --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
       - name: Save tested release image
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'michaelhball/bunny-geo'
+        if: github.event_name == 'push' && github.event.created && github.ref_type == 'tag' && github.repository == 'michaelhball/bunny-geo'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: production-image
@@ -159,7 +177,7 @@ jobs:
   deploy:
     name: Deploy to Cloud Run
     needs: [test, android, container]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'michaelhball/bunny-geo'
+    if: needs.android.outputs.release_code != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production
@@ -172,37 +190,22 @@ jobs:
     env:
       PROJECT_ID: ${{ vars.BUNNY_GEO_GCP_PROJECT }}
       REGION: europe-west1
+      RELEASE_CODE: ${{ needs.android.outputs.release_code }}
     steps:
-      - name: Check that the release is current
-        id: current
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
-          if [[ "$head" == "$GITHUB_SHA" ]]; then
-            echo "release=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "A newer commit is on main. Skipping this deployment." >> "$GITHUB_STEP_SUMMARY"
-          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: steps.current.outputs.release == 'true'
         with:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: steps.current.outputs.release == 'true'
         with:
           name: production-image
           path: ${{ runner.temp }}
       - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
-        if: steps.current.outputs.release == 'true'
         with:
           project_id: ${{ env.PROJECT_ID }}
           workload_identity_provider: ${{ vars.BUNNY_GEO_WIF_PROVIDER }}
           service_account: bunny-geo-deploy@${{ env.PROJECT_ID }}.iam.gserviceaccount.com
       - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
-        if: steps.current.outputs.release == 'true'
       - name: Publish the tested image and roll out both services
-        if: steps.current.outputs.release == 'true'
         run: |
           registry="$REGION-docker.pkg.dev"
           tag="$registry/$PROJECT_ID/bunny-geo/app:$GITHUB_SHA"
@@ -211,4 +214,4 @@ jobs:
           docker tag bunny-geo:ci "$tag"
           docker push --platform linux/amd64 "$tag"
           image=$(gcloud artifacts docker images describe "$tag" --format='value(image_summary.fully_qualified_digest)')
-          python3 deploy/cloud-run/release.py "$image" >> "$GITHUB_STEP_SUMMARY"
+          python3 deploy/cloud-run/release.py "$image" "$RELEASE_CODE" >> "$GITHUB_STEP_SUMMARY"

@@ -1,4 +1,4 @@
-"""Promote a signed bunny geo bundle to the Google Play internal track."""
+"""Promote a signed bunnygeo bundle to the Google Play internal track."""
 import json
 import os
 import re
@@ -7,6 +7,9 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import build_opener, HTTPRedirectHandler, Request
 from xml.etree import ElementTree
+
+from notes import release_notes
+from version import version_code
 
 PACKAGE = "com.agiantbunny.geo"
 HOST = "https://androidpublisher.googleapis.com"
@@ -38,9 +41,9 @@ def request(method, path, data=None, *, media=False):
         raise RuntimeError(f"Play returned HTTP {error.code} for {method} {path}. {detail}") from None
 
 
-def publish(bundle, code, name, call=request):
-    if code <= 0 or not re.fullmatch(r"[0-9]+(?:\.[0-9]+){1,2}", name):
-        raise ValueError("Invalid Android release version")
+def publish(bundle, code, name, tag, call=request):
+    if tag != "v" + name or code != version_code(tag):
+        raise ValueError("The tested Android bundle version does not match the release tag")
     edit_id = call("POST", EDITS, {})["id"]
     if not re.fullmatch(r"[a-zA-Z0-9_-]+", edit_id):
         raise ValueError("Unexpected Play edit identifier")
@@ -58,13 +61,17 @@ def publish(bundle, code, name, call=request):
             return
         if not current:
             raise RuntimeError("Publish the first internal release in Play Console before enabling automated updates.")
+        notes = release_notes(tag, current)
         result = call("POST", edit + "/bundles?uploadType=media", bundle, media=True)
         if int(result["versionCode"]) != code:
             raise RuntimeError("The uploaded bundle has a different version code from the tested build.")
-        call("PUT", track, {"track":"internal","releases":[{"name":name,"versionCodes":[str(code)],"status":"completed"}]})
+        call("PUT", track, {"track": "internal", "releases": [{
+            "name": name, "versionCodes": [str(code)], "status": "completed",
+            "releaseNotes": [{"language": "en-GB", "text": notes}],
+        }]})
         call("POST", edit + ":commit")
         committed = True
-        print(f"Published {PACKAGE} {name} ({code}) to internal testing.")
+        print(f"Published {PACKAGE} {name} ({code}) to internal testing.\n{notes}")
     finally:
         if not committed:
             try:
@@ -78,4 +85,5 @@ if __name__ == "__main__":
     if manifest.attrib["package"] != PACKAGE:
         raise ValueError("Unexpected Play application ID")
     android = "{http://schemas.android.com/apk/res/android}"
-    publish(Path(sys.argv[1]), int(manifest.attrib[android + "versionCode"]), manifest.attrib[android + "versionName"])
+    publish(Path(sys.argv[1]), int(manifest.attrib[android + "versionCode"]),
+            manifest.attrib[android + "versionName"], sys.argv[3])

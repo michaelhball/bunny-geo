@@ -63,7 +63,16 @@ npm run build
 
 Tests use temporary databases. To try switching accounts locally, run `node scripts/account-preview.mjs` after building the frontend and open the [local account chooser](http://127.0.0.1:4392/preview/accounts). It uses eight sample countries and discards the test progress when stopped.
 
-GitHub Actions runs the web checks, Android build and tests, and a container smoke test and vulnerability scan. Successful checks on the current push to `main` promote the tested image to Cloud Run. A higher Android version code also sends an update to the Play internal testing track. [CI and deployment workflow](.github/workflows/ci.yml)
+GitHub Actions checks every push to `main`. To release a tested version to Cloud Run and Google Play internal testing, push a new version tag on a commit from `main`. The tag sets the Android version and the workflow publishes English (UK) release notes from the Android changes since the last version on the internal track. [CI and deployment workflow](.github/workflows/ci.yml)
+
+For example, to release version 0.0.22 from the current commit on `main`:
+
+```sh
+git tag v0.0.22
+git push origin v0.0.22
+```
+
+For hand-written Play notes, use an annotated tag with the release text as its message (up to 500 characters). Closed testing and public Play releases are promoted separately.
 
 ## Atlas and licenses
 

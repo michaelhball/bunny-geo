@@ -27,16 +27,27 @@ def route(service, revision):
         raise RuntimeError(f"{service} did not switch to {revision}")
 
 
-def release(image):
+def release(image, code):
     repo = f"{os.environ['REGION']}-docker.pkg.dev/{os.environ['PROJECT_ID']}/bunny-geo/app"
     if not re.fullmatch(re.escape(repo) + r"@sha256:[0-9a-f]{64}", image):
         raise ValueError("Expected a bunny geo Artifact Registry image digest.")
-    previous = {}
+    previous = {service: serving(service) for service in ("bunny-geo", "bunny-geo-web")}
     ready = {}
-    for service in ("bunny-geo", "bunny-geo-web"):
-        previous[service] = serving(service)
+    for service, revision in previous.items():
+        spec = json.loads(run("revisions", "describe", revision))["spec"]
+        env = spec["containers"][0].get("env", [])
+        current = int(next((e["value"] for e in env if e["name"] == "BUNNY_GEO_RELEASE_CODE"), "0"))
+        if current > code:
+            print(f"{service} already serves a newer release. Skipping this rollout.")
+            return
+        if current == code:
+            ready[service] = revision
+    for service in previous:
+        if service in ready:
+            continue
         # With pinned traffic, latestReadyRevisionName can still point at the serving revision.
         revision = run("services", "update", service, f"--image={image}", "--no-traffic",
+                       f"--update-env-vars=BUNNY_GEO_RELEASE_CODE={code}",
                        output="value(status.latestCreatedRevisionName)")
         status = json.loads(run("revisions", "describe", revision))["status"]
         healthy = any(c["type"] == "Ready" and c["status"] == "True" for c in status["conditions"])
@@ -70,4 +81,4 @@ def release(image):
 
 
 if __name__ == "__main__":
-    release(sys.argv[1])
+    release(sys.argv[1], int(sys.argv[2]))
