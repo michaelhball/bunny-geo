@@ -19,6 +19,17 @@ final class SettingsScreen {
     private static final String[] KIND_NAMES = {"Countries","Territories and islands","Oceans, seas & gulfs","Inland lakes","Small lakes","Rivers","Mountain ranges","Deserts","Regions and continents","US states","Canadian provinces and territories","Australian states and territories"};
     SettingsScreen(StudyActivity app) { this.app = app; }
 
+    static String kindName(String kind) {
+        int index = Arrays.asList(KINDS).indexOf(kind);
+        if (index >= 0) return KIND_NAMES[index];
+        return switch (kind) {
+            case "city" -> "Cities";
+            case "population" -> "City populations";
+            case "vocabulary" -> "Geography vocabulary";
+            default -> kind;
+        };
+    }
+
     void open() {
         app.retry("Settings", this::open);
         app.addCloudSettings();

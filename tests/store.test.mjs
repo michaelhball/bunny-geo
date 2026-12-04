@@ -835,19 +835,19 @@ test("unseen counts selected directions after the daily allowance is exhausted",
   const {store} = setup(2);
   try {
     store.setSettings({newPerDay:1, burySiblings:true});
-    assert.deepEqual(store.stats().studyPool, {places:2, cards:4, unseen:4});
+    assert.deepEqual(store.stats().studyPool, {places:2, cards:4, unseen:4, byKind:[{kind:"country", cards:4, unseen:4}]});
     const q = store.question();
     store.check(q.token, {reveal:true}, {previewShuffle:"test"});
     assert.equal(store.stats().studyPool.unseen, 4);
     store.review(q.token, 1);
     const stats = store.stats();
     assert.equal(stats.counts.new, 0);
-    assert.deepEqual(stats.studyPool, {places:2, cards:4, unseen:3});
+    assert.deepEqual(stats.studyPool, {places:2, cards:4, unseen:3, byKind:[{kind:"country", cards:4, unseen:3}]});
     store.setSettings({modes:[q.card.mode]});
-    assert.deepEqual(store.stats().studyPool, {places:2, cards:2, unseen:1});
+    assert.deepEqual(store.stats().studyPool, {places:2, cards:2, unseen:1, byKind:[{kind:"country", cards:2, unseen:1}]});
     const other = store.cards().find(c => c.mode === q.card.mode && c.id !== q.card.id);
     store.updateCard(other.id, {suspended:true});
-    assert.deepEqual(store.stats().studyPool, {places:1, cards:1, unseen:0});
+    assert.deepEqual(store.stats().studyPool, {places:1, cards:1, unseen:0, byKind:[{kind:"country", cards:1, unseen:0}]});
     store.undo();
     assert.equal(store.stats().studyPool.unseen, 1);
   } finally {
@@ -871,7 +871,7 @@ test("multiple city countries share the geography queue and round-trip through b
     assert.equal(activeCities().length, 20);
     s.setSettings({cityCountries:["DE"]});
     assert.equal(activeCities().length, 10);
-    assert.deepEqual(s.stats().studyPool, {places:10, cards:20, unseen:20});
+    assert.deepEqual(s.stats().studyPool, {places:10, cards:20, unseen:20, byKind:[{kind:"city", cards:20, unseen:20}]});
     assert.ok(activeCities().every(p => s.place(p.id).countryCode === "DE"));
     const legacy = s.exportData();
     delete legacy.settings.cityCountries;
@@ -879,7 +879,7 @@ test("multiple city countries share the geography queue and round-trip through b
     assert.deepEqual(s.settings().cityCountries, ["DE"]);
     s.setSettings({cityCountries:[]});
     assert.equal(s.question().card, null);
-    assert.deepEqual(s.stats().studyPool, {places:0, cards:0, unseen:0});
+    assert.deepEqual(s.stats().studyPool, {places:0, cards:0, unseen:0, byKind:[]});
     assert.equal(s.cards().length, 40);
   } finally {
     s.db.close();
@@ -1017,6 +1017,8 @@ test("a lake cutoff partitions scheduled cards and preserves small-lake reviews"
     s.setSettings({lakeCutoffKm2:1000000});
     assert.equal(s.question().card,null);
     s.setSettings({kinds:["smallLake"]});assert.ok(s.question().card);
+    const pool = s.stats().studyPool;
+    assert.deepEqual(pool.byKind, [{kind:"smallLake", cards:pool.cards, unseen:pool.cards - 1}]);
     assert.deepEqual(s.getCard(card.id),card);
     const largest=Math.max(...index.lakes.map(l=>l.area));
     s.setSettings({lakeMinimumKm2:largest});
@@ -1169,6 +1171,7 @@ test("US states are optional and share Alaska and Hawaii's original card histori
     assert.deepEqual(s.getCard("alaska:identify"), alaska);
     s.setSettings({kinds:["usState"]});
     assert.equal(studied().length, 50);
+    assert.deepEqual(s.stats().studyPool.byKind, [{kind:"usState", cards:99, unseen:99}]);
     const ids = new Set(studied().map(p => p.id));
     assert.equal(s.cards().filter(c => ids.has(c.place_id)).length, 100);
     for (const placeId of ["alaska","hawaii","us-state-ga","us-state-ri"]) {

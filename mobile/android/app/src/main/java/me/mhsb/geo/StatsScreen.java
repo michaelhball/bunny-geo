@@ -49,6 +49,10 @@ final class StatsScreen {
             int cards = pool.optInt("cards");
             app.panel.addView(app.label(String.format(Locale.getDefault(), "%,d unseen of %,d selected %s",
                 pool.optInt("unseen"), cards, cards == 1 ? "card" : "cards"), 16, true));
+            JSONArray groups = pool.optJSONArray("byKind");
+            if (groups != null && groups.length() > 0) {
+                app.menuRow(app.panel, "By place type", "", () -> showSelectedKinds(groups));
+            }
         }
         String[] ranges={"All time","Last 7 days","Last 30 days","Last 90 days"};
         int[] periods={0,7,30,90};
@@ -82,6 +86,17 @@ final class StatsScreen {
                 .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"bunny-geo-statistics.json");
             app.startActivityForResult(intent,EXPORT);
         });
+    }
+
+    private void showSelectedKinds(JSONArray groups) {
+        List<String> rows = new ArrayList<>();
+        for (int i = 0; i < groups.length(); i++) {
+            JSONObject group = groups.optJSONObject(i);
+            rows.add(String.format(Locale.getDefault(), "%s\n%,d unseen of %,d selected",
+                SettingsScreen.kindName(group.optString("kind")), group.optInt("unseen"), group.optInt("cards")));
+        }
+        new AlertDialog.Builder(app).setTitle("By place type").setItems(rows.toArray(new String[0]), null)
+            .setPositiveButton("Close", null).show();
     }
 
     private void metric(LinearLayout row, String title, String value) {

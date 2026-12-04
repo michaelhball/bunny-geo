@@ -53,6 +53,8 @@ const names: Record<string, string> = {
   usState: "US states", canadaProvince: "Canadian provinces and territories", australiaState: "Australian states and territories",
   territory: "Territories / islands",
   water: "Bodies of water",
+  lake: "Inland lakes", smallLake: "Small lakes", river: "Rivers", range: "Mountain ranges",
+  desert: "Deserts", city: "Cities", vocabulary: "Geography vocabulary",
   region: "Regions / continents",
   new: "New",
   learning: "Learning",
@@ -220,7 +222,7 @@ export function Statistics({
 }: {
   api: (route: string) => Promise<any>;
   studyDay: string;
-  studyPool?: {cards: number; unseen?: number};
+  studyPool?: {cards: number; unseen?: number; byKind?: {kind: string; cards: number; unseen: number}[]};
   reviewCards: number;
   learningCards: number;
   onOpenPlace: (id: string) => void;
@@ -288,10 +290,24 @@ export function Statistics({
       <div className="page-content">
         <div className="analytics-controls">
           {studyPool?.unseen != null && (
-            <p className="analytics-selection">
+            <div className="analytics-selection">
               <strong>{studyPool.unseen.toLocaleString()} unseen</strong>
               {" of "}{studyPool.cards.toLocaleString()} selected {studyPool.cards === 1 ? "card" : "cards"}
-            </p>
+              {!!studyPool.byKind?.length && (
+                <details>
+                  <summary>By place type</summary>
+                  <table aria-label="Current selection by place type">
+                    <thead><tr><th>Place type</th><th>Unseen</th><th>Selected</th></tr></thead>
+                    <tbody>{studyPool.byKind.map(group => (
+                      <tr key={group.kind}>
+                        <th scope="row">{names[group.kind] ?? group.kind}</th>
+                        <td>{group.unseen.toLocaleString()}</td><td>{group.cards.toLocaleString()}</td>
+                      </tr>
+                    ))}</tbody>
+                  </table>
+                </details>
+              )}
+            </div>
           )}
           <label>
             <span className="sr-only">Statistics period</span>

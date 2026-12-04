@@ -352,28 +352,29 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
           place.source = "bunny geo vocabulary";
         return { ...place, archived: !!row.archived };
       }));
-  function enabledPlace(p, s) {
-    if (p.kind === "population") return !p.archived && s.activeDeck === "populations";
-    if (p.kind === "vocabulary") return !p.archived && s.activeDeck === "vocabulary";
-    if (p.archived || (s.regions.length && !s.regions.includes(p.region))) return false;
-    if (s.activeDeck === "outlines") return hasCountryOutline(p);
-    if (s.activeDeck === "flags" || s.activeDeck === "capitals") return true;
-    if (p.kind === "city") return s.cityCountries.includes(p.countryCode);
-    if (p.kind === "territory" && s.kinds.includes(subdivisionKind(p))) return true;
+  function selectedKind(p, s) {
+    if (p.archived) return null;
+    if (p.kind === "population") return s.activeDeck === "populations" ? p.kind : null;
+    if (p.kind === "vocabulary") return s.activeDeck === "vocabulary" ? p.kind : null;
+    if (s.regions.length && !s.regions.includes(p.region)) return null;
+    if (s.activeDeck === "outlines") return hasCountryOutline(p) ? p.kind : null;
+    if (s.activeDeck === "flags" || s.activeDeck === "capitals") return p.kind;
+    if (p.kind === "city") return s.cityCountries.includes(p.countryCode) ? p.kind : null;
+    if (p.kind === "territory" && s.kinds.includes(subdivisionKind(p))) return subdivisionKind(p);
     let kind = p.kind;
     if (kind === "lake") {
       const area = areaKm2(p.geometry);
-      if (area < s.lakeMinimumKm2) return false;
+      if (area < s.lakeMinimumKm2) return null;
       if (area < s.lakeCutoffKm2) kind = "smallLake";
     }
-    return s.kinds.includes(kind);
+    return s.kinds.includes(kind) ? kind : null;
   }
   const editorial = factReview(db, tx, () => {
     const s = settings();
     const eligible = new Set(cards().filter(c => !c.suspended && s.modes.includes(c.mode) &&
       cardDeck(c.mode) === s.activeDeck).map(c => c.place_id));
     return places().filter(p => !p.archived && !textOnly(p.kind)).map(p => ({
-      id:p.id, name:p.name, studying:enabledPlace(p,s) && eligible.has(p.id),
+      id:p.id, name:p.name, studying:eligible.has(p.id) && selectedKind(p,s) !== null,
     }));
   });
   const place = (id) => {
@@ -575,12 +576,21 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
       today.filter((r) => r.previous_state === 2).map((r) => r.card_id),
     ).size;
     const reviewRemaining = Math.max(0, s.reviewsPerDay - reviewed);
-    const ps = new Map(places().map((p) => [p.id, p]));
+    const kinds = new Map(places().map(p => [p.id, selectedKind(p, s)]));
     const allCards = db.prepare("SELECT id,place_id,mode,due,state,suspended FROM cards").all();
     const pool = allCards.filter(c =>
       !skipped.has(c.id) && !c.suspended && s.modes.includes(c.mode) && cardDeck(c.mode) === s.activeDeck &&
-      enabledPlace(ps.get(c.place_id), s) && (!mapOnly || ["identify","locate"].includes(c.mode))
+      kinds.get(c.place_id) && (!mapOnly || ["identify","locate"].includes(c.mode))
     );
+    const byKind = new Map();
+    for (const card of pool) {
+      const kind = kinds.get(card.place_id);
+      if (!byKind.has(kind)) byKind.set(kind, {kind, cards:0, unseen:0});
+      const group = byKind.get(kind);
+      group.cards++;
+      if (card.state === 0) group.unseen++;
+    }
+    const groups = [...byKind.values()].sort((a,b) => b.unseen - a.unseen || a.kind.localeCompare(b.kind));
     const eligible = s.burySiblings
       ? pool.filter(c => !seenPlaces.has(c.place_id) || seenCards.has(c.id))
       : pool;
@@ -645,7 +655,8 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
       studyPool: {
         places: new Set(pool.map(c => c.place_id)).size,
         cards: pool.length,
-        unseen: pool.reduce((count, card) => count + Number(card.state === 0), 0),
+        unseen: groups.reduce((count, group) => count + group.unseen, 0),
+        byKind: groups,
       },
       studyDay: day,
       nextDayAt: end.toISOString(),

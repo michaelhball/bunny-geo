@@ -85,7 +85,7 @@
       "get": {
         "operationId": "statistics",
         "summary": "Selected study pool, queue counts, learned cards, and daily review statistics",
-        "description": "studyPool.unseen counts never-rated cards among studyPool.cards in the current selection, independent of daily limits.",
+        "description": "studyPool.unseen counts never-rated cards among studyPool.cards in the current selection, independent of daily limits. studyPool.byKind breaks down selected and unseen cards by place type.",
         "responses": {
           "200": {
             "description": "Success",
