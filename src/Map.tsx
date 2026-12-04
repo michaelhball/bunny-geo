@@ -287,7 +287,7 @@ export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
             lakeLayer ??= L.geoJSON(band.geometry, {
             coordsToLatLng: shiftCoordinates(offset),
             pane: "lakes", interactive: false,
-            style: { color: "#96abb0", weight: 0.65, fillColor: "#e5eff0", fillOpacity: 1 },
+            style: { color: "#96abb0", weight: 0.65, fillColor: "#d9eaf2", fillOpacity: 1 },
             });
             base.addLayer(lakeLayer);
           };

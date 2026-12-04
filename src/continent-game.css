@@ -1,11 +1,11 @@
-.continent-map .leaflet-container { background: #e5eff0; }
+.continent-map .leaflet-container { background: #d9eaf2; }
 .continent-panel { display: block; overflow-y: auto; padding: 24px; }
 .continent-panel form, .continent-panel > .primary { margin: 12px 0; }
 .continent-panel form { display: grid; gap: 12px; }
 .continent-panel label { font-size: 1.15rem; font-weight: 600; }
 .continent-panel input { width: 100%; }
 .continent-round-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.continent-count { color: #596a60; font-variant-numeric: tabular-nums; }
+.continent-count { color: #6c6357; font-variant-numeric: tabular-nums; }
 .continent-restart { margin-block: 12px; }
 .continent-restart p { margin: 0 0 8px; }
 .continent-restart button + button { margin-inline-start: 8px; }
@@ -26,14 +26,14 @@
   border-radius: 6px;
   text-decoration: none;
 }
-.game-link:hover { background: #f1f5ef; }
+.game-link:hover { background: #f6f3ee; }
 .continent-hints { display: flex; gap: 16px; flex-wrap: wrap; margin-block: 8px; }
 .remaining-countries h2 { font-size: 17px; margin-top: 16px; }
 .remaining-countries .continent-list { margin-top: 8px; }
 .remaining-countries li { padding: 0; }
 .remaining-countries button {
   width: 100%; text-align: left; padding: 8px 4px; background: none; border: 0;
-  color: var(--green); text-decoration: underline; text-underline-offset: 3px;
+  color: var(--accent); text-decoration: underline; text-underline-offset: 3px;
 }
 .remaining-countries button[aria-pressed="true"] { background: #f7eddb; }
 
@@ -41,7 +41,7 @@
   position: absolute; z-index: 500; bottom: 12px; left: 12px; max-width: calc(100% - 24px);
   display: flex; flex-wrap: wrap; gap: 5px 12px; padding: 6px 10px;
   background: #fffffff2; border: 1px solid var(--line); border-radius: 6px;
-  color: #354a40; font-size: 12px; pointer-events: none;
+  color: #294856; font-size: 12px; pointer-events: none;
 }
 .game-map-key span { display: inline-flex; align-items: center; gap: 5px; }
 .game-map-key i { width: 10px; height: 10px; border: 1.5px solid; border-radius: 50%; }

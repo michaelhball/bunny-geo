@@ -11,9 +11,9 @@
 }
 .analytics-controls { justify-content: flex-end; flex-wrap: wrap; margin-bottom: 14px; }
 .analytics-selection { margin: 0 auto 0 0; color: var(--muted); }
-.analytics-selection strong { color: var(--green); }
+.analytics-selection strong { color: var(--accent); }
 .analytics-selection details { margin-top: 4px; font-size: 13px; }
-.analytics-selection summary { color: var(--green); cursor: pointer; }
+.analytics-selection summary { color: var(--accent); cursor: pointer; }
 .analytics-controls:has(details[open]) { align-items: flex-start; }
 .analytics-controls .secondary {
   display: inline-flex;
@@ -49,7 +49,7 @@
   font-size: 12px;
 }
 .analytics-coverage {
-  background: #eef2ec;
+  background: #f3f0eb;
   border-radius: 7px;
   padding: 12px 16px;
   font-size: 13px;
@@ -98,7 +98,7 @@
 .analytics-page th,
 .analytics-page td {
   padding: 12px 10px;
-  border-bottom: 1px solid #edf0e9;
+  border-bottom: 1px solid #f1ede8;
   vertical-align: middle;
 }
 .analytics-page th:first-child,
@@ -134,7 +134,7 @@
 .analytics-meter {
   height: 3px;
   width: 82px;
-  background: #edf1ea;
+  background: #f2eee9;
   margin-top: 5px;
   border-radius: 2px;
   overflow: hidden;
@@ -142,7 +142,7 @@
 .analytics-meter i {
   display: block;
   height: 100%;
-  background: #5e8d70;
+  background: #3b7a99;
 }
 .analytics-chart {
   display: block;
@@ -152,7 +152,7 @@
 }
 .analytics-chart text {
   font-size: 11px;
-  fill: #788477;
+  fill: #8a8071;
 }
 .analytics-chart-key {
   display: flex;
@@ -171,15 +171,15 @@
   width: 8px;
   height: 8px;
   border-radius: 2px;
-  background: #38674f;
+  background: #0b4f6c;
 }
 .analytics-chart-key span:last-child i {
-  background: #b6cbbb;
+  background: #b9d3df;
 }
 .analytics-daily-table summary {
   cursor: pointer;
   font-size: 12px;
-  color: #4d6a55;
+  color: #0b4f6c;
 }
 .analytics-daily-table[open] summary {
   margin-bottom: 8px;
@@ -188,7 +188,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: #315f4b;
+  color: #0b4f6c;
   text-align: left;
   font-weight: 500;
 }
@@ -196,7 +196,7 @@
   text-decoration: underline;
 }
 .analytics-selected {
-  background: #f3f6f0;
+  background: #f7f4ef;
 }
 .analytics-answer-history {
   border-top: 1px solid var(--line);

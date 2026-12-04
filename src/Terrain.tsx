@@ -66,7 +66,7 @@ export default function Terrain({view}: {view: TerrainView}) {
       renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
       el.append(renderer.domElement);
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color("#e5eff0");
+      scene.background = new THREE.Color("#d9eaf2");
       const geometry = surface(values, view);
       const material = new THREE.MeshLambertMaterial({vertexColors: true, side: THREE.DoubleSide});
       scene.add(new THREE.Mesh(geometry, material));

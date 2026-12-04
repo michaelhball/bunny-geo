@@ -1,22 +1,22 @@
-:root { color-scheme: light; font-family: system-ui, sans-serif; color: #23392d; background: #f5f7f3; }
+:root { color-scheme: light; font-family: system-ui, sans-serif; color: #1a3642; background: #f4efe5; }
 * { box-sizing: border-box; }
 body { margin: 0; padding: 8vh 1rem 2rem; }
-main { max-width: 25rem; margin: auto; padding: 2rem; background: white; border: 1px solid #d5dfd6; border-radius: .75rem; }
-header { display: flex; align-items: center; gap: .6rem; color: #456b55; font-size: 1.1rem; font-weight: 650; }
+main { max-width: 25rem; margin: auto; padding: 2rem; background: white; border: 1px solid #e0dbd4; border-radius: .75rem; }
+header { display: flex; align-items: center; gap: .6rem; color: #0b4f6c; font-size: 1.1rem; font-weight: 650; }
 header img { border-radius: 6px; }
 h1 { margin: 1.3rem 0 1rem; font-size: 1.7rem; }
 p { line-height: 1.5; }
 p:empty { display: none; }
 form, label { display: grid; gap: .45rem; }
 form { gap: 1rem; }
-button, input { width: 100%; padding: .7rem; font: inherit; border: 1px solid #aebfb2; border-radius: .4rem; }
-button { cursor: pointer; color: white; background: #365d49; font-weight: 600; }
+button, input { width: 100%; padding: .7rem; font: inherit; border: 1px solid #c1b8ac; border-radius: .4rem; }
+button { cursor: pointer; color: white; background: #0b4f6c; font-weight: 600; }
 button:disabled { opacity: .6; cursor: wait; }
-#google { background: white; color: #263c30; }
-.divider { text-align: center; margin: .8rem 0; color: #607066; }
-.link, a { color: #365d49; text-decoration: underline; }
+#google { background: white; color: #1d3945; }
+.divider { text-align: center; margin: .8rem 0; color: #726a5e; }
+.link, a { color: #0b4f6c; text-decoration: underline; }
 .link { background: transparent; border: 0; font-weight: 400; }
-:focus-visible { outline: 2px solid #456b55; outline-offset: 3px; }
+:focus-visible { outline: 2px solid #0b4f6c; outline-offset: 3px; }
 [hidden] { display: none; }
 #password-options:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; margin-top: .5rem; }
 #password-options .link { width: auto; padding: .65rem 0; }

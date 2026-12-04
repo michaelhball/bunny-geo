@@ -114,7 +114,7 @@ function DailyChart({ rows }: { rows: Group[] }) {
               x2="744"
               y1={height - f * 130}
               y2={height - f * 130}
-              stroke="#e3e8e0"
+              stroke="#e9e5df"
             />
             <text x="29" y={height - f * 130 + 4} textAnchor="end">
               {Math.round(max * f)}
@@ -137,7 +137,7 @@ function DailyChart({ rows }: { rows: Group[] }) {
                 y={height - totalHeight}
                 width={barWidth}
                 height={totalHeight}
-                fill="#b6cbbb"
+                fill="#b9d3df"
                 rx="2"
               />
               <rect
@@ -145,7 +145,7 @@ function DailyChart({ rows }: { rows: Group[] }) {
                 y={height - newHeight}
                 width={barWidth}
                 height={newHeight}
-                fill="#38674f"
+                fill="#0b4f6c"
                 rx="2"
               />
             </g>
