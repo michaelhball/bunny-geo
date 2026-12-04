@@ -83,7 +83,6 @@ function encodingQuality(req, name) {
   return wildcard;
 }
 const json = (res, data, status = 200) => {
-  if (res.capture) { res.reply = {data,status}; return; }
   const body = JSON.stringify(data);
   const compress = body.length >= 8192 && encodingQuality(res.req,"gzip") > 0 &&
     /^\/api\/(study\/(upcoming|check|rate|next|overview|offline\/pack)|stats|analytics|browse|places|cards|continent-game)([/?]|$)/.test(res.req.url);
@@ -142,7 +141,8 @@ function ownerApi(res, p, m, input) {
   }
   return json(res, { error: "Unknown owner operation." }, 404);
 }
-async function api(req, res, url, owner = false, store = localStore, readBody = limit => body(req, limit)) {
+const deviceSyncRoutes = new Set(["/api/study/device/link", "/api/study/device/reviews", "/api/study/offline/review"]);
+async function api(req, res, url, owner = false, account) {
   const p = url.pathname,
     m = req.method;
   // A fresh Cloud Run instance has an ephemeral filesystem. Keep study closed until
@@ -158,29 +158,40 @@ async function api(req, res, url, owner = false, store = localStore, readBody = 
     return json(res, { error: "Use Content-Type: application/json." }, 415);
   const largeInput = p === "/api/restore" || p === "/api/places" || p.startsWith("/api/places/");
   const limit = largeInput ? 40 * 1024 * 1024 : 256 * 1024;
-  const input = ["POST", "PATCH", "PUT"].includes(m) ? await readBody(limit) : {};
+  const deviceSync = m === "POST" && deviceSyncRoutes.has(p);
+  if (accounts) {
+    res.setHeader("X-Bunny-Geo-Account", account);
+    const expectedAccount = req.headers["x-bunny-geo-account"];
+    if (deviceSync && identify && !expectedAccount)
+      return json(res, {error:"Confirm the signed-in account before syncing saved reviews."}, 409);
+    if (expectedAccount !== undefined && expectedAccount !== account)
+      return json(res, {error:"Your signed-in account changed. Reload this page."}, 409);
+  }
+  // Finish receiving the request before reserving this account's collection.
+  const input = ["POST", "PATCH", "PUT"].includes(m) ? await body(req, limit) : {};
   if (owner) return ownerApi(res, p, m, input);
-  if (m === "POST" && p === "/api/study/device/link") return json(res, store.linkDevice(input));
-  if (m === "POST" && p === "/api/study/device/reviews") return json(res, store.importDeviceReviews(input));
+  const run = store => studyReply(store, url, m, input);
+  const conditionalWrite = deviceSync || (m === "POST" && ["/api/study/next","/api/study/check","/api/study/rate"].includes(p));
+  const reply = accounts
+    ? await accounts.run(account, run, {conditionalWrite, preview:m === "POST" && p === "/api/study/upcoming"})
+    : run(localStore);
+  return json(res, reply.data, reply.status);
+}
+function studyReply(store, url, m, input) {
+  const p = url.pathname;
+  if (m === "POST" && p === "/api/study/device/link") return {data:store.linkDevice(input)};
+  if (m === "POST" && p === "/api/study/device/reviews") return {data:store.importDeviceReviews(input)};
   const result = studyRoute(store, url, m, input, {
     storage:signInTest ? "test" : cloud ? "cloud" : "local",
     ...((linkedSignIn || identityPlatform) && {linkedSignIn:true}),
   });
-  if (result !== undefined) return json(res, result);
+  if (result !== undefined) return {data:result};
   if (p === "/api/docs" && m === "GET")
-    return json(
-      res,
-      JSON.parse(readFileSync(path.join(root, "public/api.json"), "utf8")),
-    );
-  return json(
-    res,
-    { error: "Unknown endpoint or method. See GET /api/docs." },
-    404,
-  );
+    return {data:JSON.parse(readFileSync(path.join(root, "public/api.json"), "utf8"))};
+  return {data:{error:"Unknown endpoint or method. See GET /api/docs."}, status:404};
 }
 const worldVersionFile = path.join(root, "dist/data/world.json.version");
 const worldVersion = existsSync(worldVersionFile) ? readFileSync(worldVersionFile, "utf8").trim() : "";
-const deviceSyncRoutes = new Set(["/api/study/device/link", "/api/study/device/reviews", "/api/study/offline/review"]);
 const mime = {
   ".html": "text/html",
   ".js": "text/javascript",
@@ -227,25 +238,7 @@ const server = http.createServer({ headersTimeout: 15000, requestTimeout: 60000 
     if (url.pathname.startsWith("/api/")) {
       if (req.headers["sec-fetch-site"] === "cross-site")
         return json(res, { error: "Cross-site API access is disabled." }, 403);
-      if (accounts) {
-        res.setHeader("X-Bunny-Geo-Account", account);
-        const expectedAccount = req.headers["x-bunny-geo-account"];
-        const deviceSync = req.method === "POST" && deviceSyncRoutes.has(url.pathname);
-        if (deviceSync && identify && !expectedAccount)
-          return json(res, {error:"Confirm the signed-in account before syncing saved reviews."}, 409);
-        if (expectedAccount !== undefined && expectedAccount !== account)
-          return json(res, {error:"Your signed-in account changed. Reload this page."}, 409);
-        let payload;
-        const readBody = limit => payload ??= body(req, limit);
-        const conditionalWrite = deviceSync || (req.method === "POST" && ["/api/study/next","/api/study/check","/api/study/rate"].includes(url.pathname));
-        const reply = await accounts.run(account, async store => {
-          const captured = {capture:true};
-          await api(req,captured,url,false,store,readBody);
-          return captured.reply;
-        }, {conditionalWrite, preview:req.method === "POST" && url.pathname === "/api/study/upcoming"});
-        return json(res,reply.data,reply.status);
-      }
-      return await api(req, res, url);
+      return await api(req, res, url, false, account);
     }
     if (vite)
       return vite.middlewares(req, res, () => {
