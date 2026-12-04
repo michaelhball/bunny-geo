@@ -49,6 +49,11 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
+      - name: Ensure the native symbol tools are installed
+        run: |
+          if [[ ! -d "$ANDROID_HOME/ndk/27.0.12077973" ]]; then
+            sdkmanager 'ndk;27.0.12077973'
+          fi
       - name: Build and lint the Android client
         working-directory: mobile/android
         run: JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew --no-daemon :app:assembleDebug :app:assembleHosted :app:bundleRelease :app:testDebugUnitTest :app:lintDebug

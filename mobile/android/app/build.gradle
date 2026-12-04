@@ -14,6 +14,7 @@ android {
     buildFeatures { buildConfig true }
     namespace 'me.mhsb.geo'
     compileSdk 36
+    ndkVersion '27.0.12077973'
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -25,10 +26,13 @@ android {
         targetSdk 36
         buildConfigField 'String', 'API_URL', '"https://geo.agiantbunny.com/api/"'
         buildConfigField 'String', 'WEB_CLIENT_ID', '"' + webClientId + '"'
-        versionCode 19
-        versionName '0.0.16'
+        versionCode 20
+        versionName '0.0.17'
     }
     buildTypes {
+        release {
+            ndk.debugSymbolLevel 'SYMBOL_TABLE'
+        }
         debug {
             applicationIdSuffix '.debug'
             buildConfigField 'String', 'API_URL', '"http://127.0.0.1:4387/api/"'

@@ -37,3 +37,13 @@ with ZipFile(apk) as package:
                 raise ValueError(f"Packaged asset differs from source: {asset}")
 print("Android study assets verified")
 
+bundle = root / "mobile/android/app/build/outputs/bundle/release/app-release.aab"
+with ZipFile(bundle) as package:
+    libraries = [name.removeprefix("base/lib/") for name in package.namelist()
+                 if name.startswith("base/lib/") and name.endswith(".so")]
+    assert libraries, "No native libraries in the Play bundle"
+    for lib in libraries:
+        symbols = package.read(f"BUNDLE-METADATA/com.android.tools.build.debugsymbols/{lib}.sym")
+        assert symbols.startswith(b"\x7fELF") and b".symtab\0" in symbols, f"Missing symbol table for {lib}"
+print(f"Verified crash symbols for {len(libraries)} native libraries in the Play bundle")
+
