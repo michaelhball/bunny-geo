@@ -51,8 +51,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Ensure the native symbol tools are installed
         run: |
-          if [[ ! -d "$ANDROID_HOME/ndk/27.0.12077973" ]]; then
-            sdkmanager 'ndk;27.0.12077973'
+          if [[ ! -d "$ANDROID_HOME/ndk/27.3.13750724" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;27.3.13750724'
           fi
       - name: Build and lint the Android client
         working-directory: mobile/android
