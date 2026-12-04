@@ -473,6 +473,24 @@ test("regional spellings match in typed names, aliases and geography terms", () 
   for (const [name,text] of [["dyke","dike"],["savanna","savannah"],["fjord","fiord"],["veld","veldt"]])
     assert.equal(checkAnswer({...place, kind:"vocabulary", name}, "term", {text}).correct, true, text);
 });
+test("study identifies a close spelling and distinguishes a different known place", t => {
+  const places = atlas.filter(p => ["caribbean-sea","iran","iraq"].includes(p.id));
+  const store = createStore(":memory:", places);
+  t.after(() => store.db.close());
+  function check(placeId, answer) {
+    const q = store.question({practice:true, placeId, mode:"identify"});
+    return store.check(q.token, answer);
+  }
+  const close = check("caribbean-sea",{text:"Caribbaean Sea"});
+  assert.equal(close.correct,false);
+  assert.equal(close.spellingHint,true);
+  assert.equal(close.place.name,"Caribbean Sea");
+  assert.equal(check("caribbean-sea",{text:"Caribbean Sea"}).correct,true);
+  assert.equal(check("caribbean-sea",{reveal:true}).spellingHint,undefined);
+  const other = check("iran",{text:"Iraq"});
+  assert.equal(other.correct,false);
+  assert.equal(other.spellingHint,undefined);
+});
 test("the article in the two Congo republic names is optional", () => {
   const republic = atlas.find(p => p.id === "republic-of-the-congo");
   const democratic = atlas.find(p => p.id === "democratic-republic-of-the-congo");

@@ -12,7 +12,7 @@ import { analytics } from "./analytics.mjs";
 import {offlineEvent, offlineTargetHash} from "./offline-answer.mjs";
 import { studyDay, nextStudyDay, scheduleStudyDay } from "./study-day.mjs";
 
-import { normalizePlaceName as normalize, normalizeTerm } from "./place-names.mjs";
+import { normalizePlaceName as normalize, normalizeTerm, placeSpellingHint } from "./place-names.mjs";
 import { continentGame } from "./continent-game.mjs";
 import { factReview } from "./fact-review.mjs";
 import approvedFacts from "../data/approved-facts.json" with { type: "json" };
@@ -764,6 +764,12 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
   }
   function evaluate(a, p, answer) {
     const result = checkAnswer(p, a.card.mode, answer);
+    if (result.correct === false && !result.revealed &&
+        ["identify", "fromCapital", "fromFlag", "outline", "term"].includes(a.card.mode) &&
+        placeSpellingHint(answer.text, p, places)) {
+      result.spellingHint = true;
+      result.message = "Close spelling. Compare your answer with the name shown.";
+    }
     if (a.card.mode === "population") result.population = populationFeedback(p, places());
     if (a.card.mode === "locate" && result.correct === false && !answer.reveal) {
       const pack = subdivisionKind(p);

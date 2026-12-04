@@ -637,7 +637,7 @@
       "post": {
         "operationId": "checkAnswer",
         "summary": "Check/reveal; return answer geometry, next intervals and an approved placeFact on correct answers where available",
-        "description": "Typed names accept regional spellings such as harbour/harbor. Vocabulary terms also accept variants such as dyke/dike. Each interval includes rating, due, seconds, and days. days is the whole study-day interval for reviews, or null for short learning steps. Study days start at 04:00 in the server local timezone.",
+        "description": "Typed names accept regional spellings such as harbour/harbor. Vocabulary terms also accept variants such as dyke/dike. A near miss on a typed place name or vocabulary term can include spellingHint: true with correct: false. Each interval includes rating, due, seconds, and days. days is the whole study-day interval for reviews, or null for short learning steps. Study days start at 04:00 in the server local timezone.",
         "responses": {
           "200": {
             "description": "Success",

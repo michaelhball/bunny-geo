@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import {
   ArrowRight,
   Check,
+  SpellCheck,
   X,
   Search,
   Pause,
@@ -773,13 +774,15 @@ function App() {
                                 "feedback " +
                                 (result.correct === true
                                   ? "correct"
-                                  : result.correct === false
+                                  : result.correct === false && !result.spellingHint
                                     ? "incorrect"
                                     : "neutral")
                               }
                             >
                               {result.correct === true ? (
                                 <Check size={18} />
+                              ) : result.spellingHint ? (
+                                <SpellCheck size={18} />
                               ) : result.correct === false ? (
                                 <X size={18} />
                               ) : (
@@ -790,9 +793,11 @@ function App() {
                                   ? "Answer shown"
                                   : result.correct === true
                                     ? "Correct"
-                                    : result.correct === false
-                                      ? "Not quite"
-                                      : "Check your answer"}
+                                    : result.spellingHint
+                                      ? "Close spelling"
+                                      : result.correct === false
+                                        ? "Not quite"
+                                        : "Check your answer"}
                               </span>
                             </div>
                             <h2>{populationQuestion ? `About ${result.population.label} people` : question.card.mode === "capital" ? result.facts.capital : result.place.name}</h2>

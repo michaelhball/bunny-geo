@@ -52,10 +52,10 @@ function closeSpelling(guess, name) {
   return previous[name.length] <= limit;
 }
 
-export function countrySpellingHint(text, target, places) {
+export function placeSpellingHint(text, target, otherPlaces) {
   if (text.length > 160) return false;
   const guess = normalizePlaceName(text);
   if (guess.length < 3 || ![target.name,...target.aliases].some(n=>closeSpelling(guess,normalizePlaceName(n)))) return false;
-  return !places.some(p => p.id !== target.id && (p.kind === "country" || p.kind === "territory") &&
+  return !otherPlaces().some(p => p.id !== target.id &&
     [p.name,...p.aliases].some(n=>normalizePlaceName(n) === guess));
 }
