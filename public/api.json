@@ -85,6 +85,7 @@
       "get": {
         "operationId": "statistics",
         "summary": "Selected study pool, queue counts, learned cards, and daily review statistics",
+        "description": "studyPool.unseen counts never-rated cards among studyPool.cards in the current selection, independent of daily limits.",
         "responses": {
           "200": {
             "description": "Success",
@@ -111,7 +112,7 @@
       "get": {
         "operationId": "queue",
         "summary": "Eligible queue counts, daily review allowance, next card, and next learning timestamp",
-        "description": "studyPool counts distinct places and cards matching the active deck and filters before daily scheduling. reviewLimit contains limit, reviewed, remaining, and deferred counts. Only distinct cards rated from the long-term review state consume the allowance; new cards and short learning/relearning steps do not. The allowance resets at local 04:00.",
+        "description": "studyPool counts distinct places, cards, and never-rated cards (unseen) matching the active deck and filters before daily scheduling. reviewLimit contains limit, reviewed, remaining, and deferred counts. Only distinct cards rated from the long-term review state consume the allowance; new cards and short learning/relearning steps do not. The allowance resets at local 04:00.",
         "responses": {
           "200": {
             "description": "Success",

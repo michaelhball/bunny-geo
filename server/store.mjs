@@ -642,7 +642,11 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
     return {
       next: next && getCard(next.id),
       ...(candidate && {eligible:[fresh, due, early].some(list => list.some(c => c.id === candidate))}),
-      studyPool: {places: new Set(pool.map(c => c.place_id)).size, cards: pool.length},
+      studyPool: {
+        places: new Set(pool.map(c => c.place_id)).size,
+        cards: pool.length,
+        unseen: pool.reduce((count, card) => count + Number(card.state === 0), 0),
+      },
       studyDay: day,
       nextDayAt: end.toISOString(),
       timeZone: timeZone(),

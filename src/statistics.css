@@ -10,6 +10,8 @@
   gap: 16px;
 }
 .analytics-controls { justify-content: flex-end; flex-wrap: wrap; margin-bottom: 14px; }
+.analytics-selection { margin: 0 auto 0 0; color: var(--muted); }
+.analytics-selection strong { color: var(--green); }
 .analytics-controls .secondary {
   display: inline-flex;
   align-items: center;

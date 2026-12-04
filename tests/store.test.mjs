@@ -831,6 +831,30 @@ test("city packs switch countries without losing city progress", () => {
   s.db.close();
 });
 
+test("unseen counts selected directions after the daily allowance is exhausted", () => {
+  const {store} = setup(2);
+  try {
+    store.setSettings({newPerDay:1, burySiblings:true});
+    assert.deepEqual(store.stats().studyPool, {places:2, cards:4, unseen:4});
+    const q = store.question();
+    store.check(q.token, {reveal:true}, {previewShuffle:"test"});
+    assert.equal(store.stats().studyPool.unseen, 4);
+    store.review(q.token, 1);
+    const stats = store.stats();
+    assert.equal(stats.counts.new, 0);
+    assert.deepEqual(stats.studyPool, {places:2, cards:4, unseen:3});
+    store.setSettings({modes:[q.card.mode]});
+    assert.deepEqual(store.stats().studyPool, {places:2, cards:2, unseen:1});
+    const other = store.cards().find(c => c.mode === q.card.mode && c.id !== q.card.id);
+    store.updateCard(other.id, {suspended:true});
+    assert.deepEqual(store.stats().studyPool, {places:1, cards:1, unseen:0});
+    store.undo();
+    assert.equal(store.stats().studyPool.unseen, 1);
+  } finally {
+    store.db.close();
+  }
+});
+
 test("multiple city countries share the geography queue and round-trip through backups", () => {
   const s = createStore(":memory:", []);
   try {
@@ -847,7 +871,7 @@ test("multiple city countries share the geography queue and round-trip through b
     assert.equal(activeCities().length, 20);
     s.setSettings({cityCountries:["DE"]});
     assert.equal(activeCities().length, 10);
-    assert.deepEqual(s.stats().studyPool, {places:10, cards:20});
+    assert.deepEqual(s.stats().studyPool, {places:10, cards:20, unseen:20});
     assert.ok(activeCities().every(p => s.place(p.id).countryCode === "DE"));
     const legacy = s.exportData();
     delete legacy.settings.cityCountries;
@@ -855,7 +879,7 @@ test("multiple city countries share the geography queue and round-trip through b
     assert.deepEqual(s.settings().cityCountries, ["DE"]);
     s.setSettings({cityCountries:[]});
     assert.equal(s.question().card, null);
-    assert.deepEqual(s.stats().studyPool, {places:0, cards:0});
+    assert.deepEqual(s.stats().studyPool, {places:0, cards:0, unseen:0});
     assert.equal(s.cards().length, 40);
   } finally {
     s.db.close();

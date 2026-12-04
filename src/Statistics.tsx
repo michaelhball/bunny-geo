@@ -213,12 +213,14 @@ function DailyChart({ rows }: { rows: Group[] }) {
 export function Statistics({
   api,
   studyDay,
+  studyPool,
   reviewCards,
   learningCards,
   onOpenPlace,
 }: {
   api: (route: string) => Promise<any>;
   studyDay: string;
+  studyPool?: {cards: number; unseen?: number};
   reviewCards: number;
   learningCards: number;
   onOpenPlace: (id: string) => void;
@@ -285,6 +287,12 @@ export function Statistics({
       <h1 className="sr-only">stats</h1>
       <div className="page-content">
         <div className="analytics-controls">
+          {studyPool?.unseen != null && (
+            <p className="analytics-selection">
+              <strong>{studyPool.unseen.toLocaleString()} unseen</strong>
+              {" of "}{studyPool.cards.toLocaleString()} selected {studyPool.cards === 1 ? "card" : "cards"}
+            </p>
+          )}
           <label>
             <span className="sr-only">Statistics period</span>
             <select

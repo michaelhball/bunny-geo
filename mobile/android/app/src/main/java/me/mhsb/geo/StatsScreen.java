@@ -44,6 +44,12 @@ final class StatsScreen {
     private void render(JSONObject stats) {
         app.resetPanel();
         app.panel.addView(app.label("stats",24,true));
+        JSONObject pool = stats.optJSONObject("studyPool");
+        if (pool != null && pool.has("unseen")) {
+            int cards = pool.optInt("cards");
+            app.panel.addView(app.label(String.format(Locale.getDefault(), "%,d unseen of %,d selected %s",
+                pool.optInt("unseen"), cards, cards == 1 ? "card" : "cards"), 16, true));
+        }
         String[] ranges={"All time","Last 7 days","Last 30 days","Last 90 days"};
         int[] periods={0,7,30,90};
         app.button(app.panel,days==0?ranges[0]:"Last "+days+" days",()->new AlertDialog.Builder(app)
