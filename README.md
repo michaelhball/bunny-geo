@@ -74,6 +74,8 @@ git push origin v0.0.22
 
 For hand-written Play notes, use an annotated tag with the release text as its message (up to 500 characters). Closed testing and public Play releases are promoted separately.
 
+Signed-out visitors and link previews see the Firebase-hosted sign-in page. When updating the branding, build it with `npm run build:signin-test` and publish its HTML, CSS and icons to both the test and live sign-in sites, preserving each site's own `config.json`. The share preview uses the same PNG as the Play listing. [Sign-in page](deploy/signin/index.html)
+
 ## Atlas and licenses
 
 The prepared map ships with the app. Natural Earth coastlines and borders are generalized for this scale. The project includes public-domain material from Ultimate Geography and attribution for individual flags. The application code is MIT-licensed. [Map sources and preparation](data/sources/README.md) · [Ultimate Geography license](data/sources/ULTIMATE-GEOGRAPHY-LICENSE.md) · [Flag credits](public/flags/LICENSE.md) · [Code license](LICENSE)
