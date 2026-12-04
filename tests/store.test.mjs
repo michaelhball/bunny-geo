@@ -462,6 +462,17 @@ test("typed place names accept an ampersand for and", () => {
   const trinidad = atlas.find(place => place.id === "trinidad-and-tobago");
   assert.equal(checkAnswer(trinidad, "identify", {text:"Trinidad&Tobago"}).correct, true);
 });
+test("regional spellings match in typed names, aliases and geography terms", () => {
+  const place = { ...seed[0], name: "Grey Harbour", aliases: ["Centre Island"] };
+  for (const text of ["Gray Harbor", "Grey Harbor", "Center Island"])
+    assert.equal(checkAnswer(place, "identify", {text}).correct, true, text);
+  assert.equal(checkAnswer({...place, name:"Gray Harbor"}, "outline", {text:"Grey Harbour"}).correct, true);
+  assert.equal(checkAnswer({...place, kind:"lake", name:"Lake Gray"}, "identify", {text:"Grey Lake"}).correct, true);
+  assert.equal(checkAnswer({...place, name:"Greyton"}, "identify", {text:"Grayton"}).correct, false);
+  assert.equal(checkAnswer({...place, name:"Savannah"}, "identify", {text:"Savanna"}).correct, false);
+  for (const [name,text] of [["dyke","dike"],["savanna","savannah"],["fjord","fiord"],["veld","veldt"]])
+    assert.equal(checkAnswer({...place, kind:"vocabulary", name}, "term", {text}).correct, true, text);
+});
 test("the article in the two Congo republic names is optional", () => {
   const republic = atlas.find(p => p.id === "republic-of-the-congo");
   const democratic = atlas.find(p => p.id === "democratic-republic-of-the-congo");

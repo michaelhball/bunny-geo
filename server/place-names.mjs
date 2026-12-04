@@ -1,3 +1,15 @@
+// Match complete words so an English spelling rule cannot change part of a proper name.
+const regionalSpellings = new Map([
+  ["centre", "center"], ["centres", "centers"],
+  ["colour", "color"], ["colours", "colors"],
+  ["grey", "gray"],
+  ["harbour", "harbor"], ["harbours", "harbors"],
+  ["metre", "meter"], ["metres", "meters"],
+  ["kilometre", "kilometer"], ["kilometres", "kilometers"],
+  ["sulphur", "sulfur"],
+  ["theatre", "theater"], ["theatres", "theaters"],
+]);
+
 export const normalizePlaceName = (s) =>
   s
     .normalize("NFKD")
@@ -6,8 +18,19 @@ export const normalizePlaceName = (s) =>
     .trim()
     .replace(/^the\s+/, "")
     .replace(/\brepublic\s+of\s+the\b/g, "republic of")
+    .replace(/\b[a-z]+\b/g, word => regionalSpellings.get(word) ?? word)
     .replaceAll("&", "and")
     .replace(/[^a-z0-9]/g, "");
+
+// Vocabulary variants apply to terms. Savannah, for example, is also a city name.
+const termSpellings = new Map([
+  ["dike", "dyke"], ["fiord", "fjord"], ["savannah", "savanna"], ["veldt", "veld"],
+]);
+
+export function normalizeTerm(text) {
+  const term = normalizePlaceName(text);
+  return termSpellings.get(term) ?? term;
+}
 
 // Count inserting, deleting, replacing, or swapping adjacent letters as one edit.
 function closeSpelling(guess, name) {

@@ -12,7 +12,7 @@ import { analytics } from "./analytics.mjs";
 import {offlineEvent, offlineTargetHash} from "./offline-answer.mjs";
 import { studyDay, nextStudyDay, scheduleStudyDay } from "./study-day.mjs";
 
-import { normalizePlaceName as normalize } from "./place-names.mjs";
+import { normalizePlaceName as normalize, normalizeTerm } from "./place-names.mjs";
 import { continentGame } from "./continent-game.mjs";
 import { factReview } from "./fact-review.mjs";
 import approvedFacts from "../data/approved-facts.json" with { type: "json" };
@@ -191,6 +191,14 @@ function lakeName(value) {
   return normalize(name.replace(/^lake\s+|\s+lake$/gi, ""));
 }
 
+function matchesPlaceName(place, text) {
+  const normalizeName = place.kind === "vocabulary" ? normalizeTerm : normalize;
+  const guess = normalizeName(text);
+  const lake = place.kind === "lake" && lakeName(text);
+  return [place.name, ...place.aliases].some(name =>
+    normalizeName(name) === guess || (lake && lakeName(name) === lake));
+}
+
 export function checkAnswer(p, mode, answer) {
   if (answer?.reveal)
     return {
@@ -206,10 +214,7 @@ export function checkAnswer(p, mode, answer) {
     const cityList = value => value.split(",").map(normalize).sort().join(",");
     const correct = mode === "define" ? answer.text === p.info : mode === "capital" ? cityList(fact.capital) === cityList(answer.text)
       : mode === "flag" ? answer.text === p.id
-      : [p.name, ...p.aliases].some(
-      (n) => normalize(n) === normalize(answer.text) ||
-        (p.kind === "lake" && lakeName(n) !== "" && lakeName(n) === lakeName(answer.text)),
-    );
+      : matchesPlaceName(p, answer.text);
     return {
       correct,
       message: correct

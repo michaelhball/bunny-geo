@@ -86,6 +86,16 @@ test("misspellings get a retry cue without credit or disclosure; another real co
   } finally {store.db.close();}
 });
 
+test("a regional spelling of an alias solves the country on the first attempt", t => {
+  const store = createStore(":memory:", [{id:"island", name:"Island", aliases:["Harbour Island"],
+    kind:"territory", region:"Europe", geometry:{type:"Polygon",coordinates:[[[0,0],[1,0],[0,1],[0,0]]]}}]);
+  t.after(() => store.db.close());
+  const result = store.continents.answer("europe",{round:"first",countryId:"island",text:"Harbor Island"});
+  assert.equal(result.correct,true);
+  assert.equal(result.spellingHint,false);
+  assert.deepEqual(result.solved,[{id:"island",name:"Island"}]);
+});
+
 test("the five game maps cover every seeded country and territory exactly once, excluding areas covered by their constituents", () => {
   const seed=JSON.parse(readFileSync(new URL("../data/places.json",import.meta.url)));
   const store=createStore(":memory:",seed);
