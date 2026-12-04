@@ -83,3 +83,68 @@ jobs:
             --volume "${{ runner.temp }}/bunny-geo.tar:/image.tar:ro" \
             ghcr.io/aquasecurity/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb \
             image --input /image.tar --scanners vuln --pkg-types os --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+      - name: Save tested release image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'michaelhball/bunny-geo'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: production-image
+          path: ${{ runner.temp }}/bunny-geo.tar
+          retention-days: 1
+          overwrite: true
+          if-no-files-found: error
+  deploy:
+    name: Deploy to Cloud Run
+    needs: [test, android, container]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'michaelhball/bunny-geo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: bunny-geo-production
+      queue: max
+    env:
+      PROJECT_ID: ${{ vars.BUNNY_GEO_GCP_PROJECT }}
+      REGION: europe-west1
+    steps:
+      - name: Check that the release is current
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$head" == "$GITHUB_SHA" ]]; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "A newer commit is on main. Skipping this deployment." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.current.outputs.release == 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.current.outputs.release == 'true'
+        with:
+          name: production-image
+          path: ${{ runner.temp }}
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        if: steps.current.outputs.release == 'true'
+        with:
+          project_id: ${{ env.PROJECT_ID }}
+          workload_identity_provider: ${{ vars.BUNNY_GEO_WIF_PROVIDER }}
+          service_account: bunny-geo-deploy@${{ env.PROJECT_ID }}.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+        if: steps.current.outputs.release == 'true'
+      - name: Publish the tested image and roll out both services
+        if: steps.current.outputs.release == 'true'
+        run: |
+          registry="$REGION-docker.pkg.dev"
+          tag="$registry/$PROJECT_ID/bunny-geo/app:$GITHUB_SHA"
+          gcloud auth configure-docker "$registry" --quiet
+          docker load --input "$RUNNER_TEMP/bunny-geo.tar"
+          docker tag bunny-geo:ci "$tag"
+          docker push "$tag"
+          image=$(gcloud artifacts docker images describe "$tag" --format='value(image_summary.fully_qualified_digest)')
+          python3 deploy/cloud-run/release.py "$image" >> "$GITHUB_STEP_SUMMARY"

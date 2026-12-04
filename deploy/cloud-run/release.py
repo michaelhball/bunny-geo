@@ -1,0 +1,71 @@
+"""Promote a tested image by digest on the production API and website."""
+import json
+import os
+import re
+import subprocess
+import sys
+
+
+def run(*args, output="json"):
+    return subprocess.check_output([
+        "gcloud", "run", *args, "--quiet", f"--project={os.environ['PROJECT_ID']}",
+        f"--region={os.environ['REGION']}", f"--format={output}",
+    ], text=True).strip()
+
+
+def serving(service):
+    info = json.loads(run("services", "describe", service))
+    traffic = [t for t in info["status"]["traffic"] if t.get("percent", 0)]
+    if len(traffic) != 1 or traffic[0]["percent"] != 100:
+        raise RuntimeError(f"{service} has a traffic split. Finish that rollout before replacing it.")
+    return traffic[0]["revisionName"]
+
+
+def route(service, revision):
+    run("services", "update-traffic", service, f"--to-revisions={revision}=100", output="none")
+    if serving(service) != revision:
+        raise RuntimeError(f"{service} did not switch to {revision}")
+
+
+def release(image):
+    repo = f"{os.environ['REGION']}-docker.pkg.dev/{os.environ['PROJECT_ID']}/bunny-geo/app"
+    if not re.fullmatch(re.escape(repo) + r"@sha256:[0-9a-f]{64}", image):
+        raise ValueError("Expected a bunny geo Artifact Registry image digest.")
+    previous = {}
+    ready = {}
+    for service in ("bunny-geo", "bunny-geo-web"):
+        previous[service] = serving(service)
+        revision = run("services", "update", service, f"--image={image}", "--no-traffic",
+                       output="value(status.latestReadyRevisionName)")
+        digest = run("revisions", "describe", revision, output="value(status.imageDigest)")
+        if digest != image:
+            raise RuntimeError(f"{service} has not prepared the tested image.")
+        ready[service] = revision
+
+    switching = []
+    try:
+        for service, revision in ready.items():
+            current = serving(service)
+            if current == revision:
+                continue
+            if current != previous[service]:
+                raise RuntimeError(f"{service} traffic changed during deployment.")
+            switching.append(service)
+            route(service, revision)
+    except Exception as error:
+        rollback_errors = []
+        for service in reversed(switching):
+            try:
+                if serving(service) == ready[service]:
+                    route(service, previous[service])
+            except Exception as rollback_error:
+                rollback_errors.append(f"{service}: {rollback_error}")
+        if rollback_errors:
+            raise RuntimeError("Rollback needs attention: " + ", ".join(rollback_errors)) from error
+        raise
+    for service, revision in ready.items():
+        print(f"- {service} is serving {revision} at 100%.")
+
+
+if __name__ == "__main__":
+    release(sys.argv[1])
