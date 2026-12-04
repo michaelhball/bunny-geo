@@ -179,4 +179,5 @@ def main():
     print("wrote mobile/android/app/src/main/res/drawable/icon_background.xml")
 
 
-main()
+if __name__ == "__main__":
+    main()
