@@ -54,6 +54,65 @@ jobs:
         run: JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew --no-daemon :app:assembleDebug :app:assembleHosted :app:bundleRelease :app:testDebugUnitTest :app:lintDebug
       - name: Verify packaged Android study assets
         run: python3 scripts/check-android-assets.py
+      - name: Collect the tested Play bundle
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'michaelhball/bunny-geo' && vars.BUNNY_GEO_PLAY_INTERNAL == 'true'
+        run: |
+          mkdir "$RUNNER_TEMP/play"
+          cp mobile/android/app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/play/"
+          cp mobile/android/app/build/intermediates/bundle_manifest/release/processApplicationManifestReleaseForBundle/AndroidManifest.xml "$RUNNER_TEMP/play/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'michaelhball/bunny-geo' && vars.BUNNY_GEO_PLAY_INTERNAL == 'true'
+        with:
+          name: play-bundle
+          path: ${{ runner.temp }}/play/
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
+  play:
+    name: Publish to internal testing
+    needs: [test, android, container]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'michaelhball/bunny-geo' && vars.BUNNY_GEO_PLAY_INTERNAL == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: play-internal
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: bunny-geo-play-internal
+      queue: max
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: play-bundle
+          path: ${{ runner.temp }}/play
+      - name: Sign and verify the tested bundle
+        working-directory: ${{ runner.temp }}/play
+        env:
+          PLAY_UPLOAD_P12: ${{ secrets.PLAY_UPLOAD_P12 }}
+          PLAY_UPLOAD_PASSWORD: ${{ secrets.PLAY_UPLOAD_PASSWORD }}
+        run: |
+          umask 077
+          trap 'rm -f upload.p12' EXIT
+          printf '%s' "$PLAY_UPLOAD_P12" | base64 --decode > upload.p12
+          signer=("$JAVA_HOME_17_X64/bin/jarsigner" -keystore upload.p12 -storetype PKCS12 -storepass:env PLAY_UPLOAD_PASSWORD)
+          "${signer[@]}" -digestalg SHA-256 -sigalg SHA256withRSA -signedjar internal.aab app-release.aab bunny-geo-upload
+          "${signer[@]}" -verify -strict internal.aab bunny-geo-upload
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        id: publisher
+        with:
+          workload_identity_provider: ${{ vars.BUNNY_GEO_PLAY_WIF_PROVIDER }}
+          service_account: bunny-geo-play@${{ vars.BUNNY_GEO_GCP_PROJECT }}.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+      - name: Publish a newer Android version to the internal track
+        env:
+          PLAY_ACCESS_TOKEN: ${{ steps.publisher.outputs.access_token }}
+        run: python3 deploy/play/internal.py "$RUNNER_TEMP/play/internal.aab" "$RUNNER_TEMP/play/AndroidManifest.xml"
   container:
     needs: test
     runs-on: ubuntu-latest
