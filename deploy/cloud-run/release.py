@@ -35,11 +35,13 @@ def release(image):
     ready = {}
     for service in ("bunny-geo", "bunny-geo-web"):
         previous[service] = serving(service)
+        # With pinned traffic, latestReadyRevisionName can still point at the serving revision.
         revision = run("services", "update", service, f"--image={image}", "--no-traffic",
-                       output="value(status.latestReadyRevisionName)")
-        digest = run("revisions", "describe", revision, output="value(status.imageDigest)")
-        if digest != image:
-            raise RuntimeError(f"{service} has not prepared the tested image.")
+                       output="value(status.latestCreatedRevisionName)")
+        status = json.loads(run("revisions", "describe", revision))["status"]
+        healthy = any(c["type"] == "Ready" and c["status"] == "True" for c in status["conditions"])
+        if status.get("imageDigest") != image or not healthy:
+            raise RuntimeError(f"Revision {revision} is not ready with the tested image.")
         ready[service] = revision
 
     switching = []

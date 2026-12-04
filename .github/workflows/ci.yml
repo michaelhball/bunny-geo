@@ -145,6 +145,6 @@ jobs:
           gcloud auth configure-docker "$registry" --quiet
           docker load --input "$RUNNER_TEMP/bunny-geo.tar"
           docker tag bunny-geo:ci "$tag"
-          docker push "$tag"
+          docker push --platform linux/amd64 "$tag"
           image=$(gcloud artifacts docker images describe "$tag" --format='value(image_summary.fully_qualified_digest)')
           python3 deploy/cloud-run/release.py "$image" >> "$GITHUB_STEP_SUMMARY"
