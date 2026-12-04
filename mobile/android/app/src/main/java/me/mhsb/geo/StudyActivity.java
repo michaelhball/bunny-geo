@@ -44,6 +44,7 @@ public final class StudyActivity extends Activity {
     private boolean sidebarHidden;
     private android.window.OnBackInvokedCallback mapOnlyBack;
     private boolean wide;
+    private boolean studyDock;
     private ListView browseList;
     LinearLayout panel;
     private SettingsScreen settingsScreen;
@@ -77,9 +78,10 @@ public final class StudyActivity extends Activity {
     private final class SidePanel extends LinearLayout {
         SidePanel() { super(StudyActivity.this); setOrientation(VERTICAL); }
         @Override protected void onMeasure(int width, int height) {
-            if (!wide && mapPane.getVisibility() == VISIBLE) {
+            if ((!wide || studyDock) && mapPane.getVisibility() == VISIBLE) {
                 int available = MeasureSpec.getSize(height);
-                int cap = Math.round(available * (tab.equals("browse") ? .5f : .52f));
+                int cap = studyDock ? Math.min(available, Math.max(dp(144), available / 2))
+                    : Math.round(available * (tab.equals("browse") ? .5f : .52f));
                 height = MeasureSpec.makeMeasureSpec(cap, tab.equals("browse") ? MeasureSpec.EXACTLY : MeasureSpec.AT_MOST);
             }
             super.onMeasure(width, height);
@@ -240,12 +242,30 @@ public final class StudyActivity extends Activity {
         sidebarToggle.setVisibility(wide && mapped ? View.VISIBLE : View.GONE);
         sidebarToggle.setText(mapOnly ? "Show sidebar" : "Hide sidebar");
         int sideWidth = Math.min(dp(256), dp(config.screenWidthDp * .38f));
-        side.setLayoutParams(new LinearLayout.LayoutParams(wide && mapped ? sideWidth : -1,
-            !wide && mapped ? -2 : -1));
-        side.setBackgroundColor(mapped ? PAPER : BACK);
-        int gutter = mapped ? dp(wide ? 10 : 16) : Math.max(dp(16), dp((config.screenWidthDp - 680) / 2f));
-        panel.setPadding(gutter, dp(12), gutter, dp(12));
-        scroll.setLayoutParams(new LinearLayout.LayoutParams(-1, tab.equals("browse") ? -2 : -1));
+        if (studyDock) {
+            if (side.getParent() != mapPane) {
+                body.removeView(side);
+                mapPane.addView(side);
+            }
+            FrameLayout.LayoutParams dock = new FrameLayout.LayoutParams(wide ? dp(300) : -1, -2,
+                Gravity.BOTTOM | Gravity.END);
+            dock.setMargins(dp(10), 0, dp(10), dp(10));
+            side.setLayoutParams(dock);
+            side.setBackground(surface(PAPER, LINE, 14));
+        } else {
+            if (side.getParent() != body) {
+                mapPane.removeView(side);
+                body.addView(side);
+            }
+            side.setLayoutParams(new LinearLayout.LayoutParams(wide && mapped ? sideWidth : -1,
+                !wide && mapped ? -2 : -1));
+            side.setBackgroundColor(mapped ? PAPER : BACK);
+        }
+        side.setClickable(studyDock);
+        side.setElevation(studyDock ? dp(3) : 0);
+        int gutter = studyDock ? dp(12) : mapped ? dp(wide ? 10 : 16) : Math.max(dp(16), dp((config.screenWidthDp - 680) / 2f));
+        panel.setPadding(gutter, dp(studyDock ? 4 : 12), gutter, dp(12));
+        scroll.setLayoutParams(new LinearLayout.LayoutParams(-1, studyDock || tab.equals("browse") ? -2 : -1));
     }
     private void setMapVisible(boolean visible) {
         mapPane.setVisibility(visible ? View.VISIBLE : View.GONE);
@@ -385,6 +405,9 @@ public final class StudyActivity extends Activity {
         return immediateButton(parent, name, () -> { if (!busy) click.run(); });
     }
     private Button immediateButton(LinearLayout parent, String name, Runnable click) {
+        return actionButton(parent, name, v -> click.run());
+    }
+    private Button actionButton(LinearLayout parent, String name, View.OnClickListener click) {
         Button v = new Button(this, null, android.R.attr.borderlessButtonStyle);
         v.setText(name);
         v.setAllCaps(false);
@@ -397,7 +420,7 @@ public final class StudyActivity extends Activity {
         v.setLetterSpacing(0);
         v.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         styleButton(v,PAPER,LINE,INK);
-        v.setOnClickListener(w -> click.run());
+        v.setOnClickListener(click);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(parent.getOrientation()==LinearLayout.VERTICAL ? -1 : -2,-2);
         if (parent.getOrientation()==LinearLayout.VERTICAL) lp.topMargin=dp(6);
         else lp.setMarginStart(dp(4));
@@ -588,6 +611,13 @@ public final class StudyActivity extends Activity {
             refresh();
     }
     void resetPanel() {
+        resetPanel(false);
+    }
+    private void resetPanel(boolean dock) {
+        if (studyDock != dock) {
+            studyDock = dock;
+            adaptLayout();
+        }
         if (browseList != null) {
             side.removeView(browseList);
             browseList = null;
@@ -824,9 +854,11 @@ public final class StudyActivity extends Activity {
             });
     }
     private void renderStudy(boolean frame) {
-        resetPanel();
         JSONObject visible = visibleQuestion();
         JSONObject card = visible.optJSONObject("card"), result = visible.optJSONObject("result");
+        String mode = card == null ? "" : card.optString("mode");
+        boolean locating = mode.equals("locate"), identify = mode.equals("identify");
+        resetPanel((locating || identify) && result == null && !visible.has("rating") && !visible.has("pendingCheck"));
         if (card == null) {
             setMapVisible(true);
             geometry(null, null, AtlasView.GREEN);
@@ -867,8 +899,6 @@ public final class StudyActivity extends Activity {
             int left = savedCards.available()+1;
             panel.addView(label("Offline study · " + left + (left==1 ? " saved card left" : " saved cards left"),13,false));
         }
-        String mode = card.optString("mode");
-        boolean locating = mode.equals("locate"), identify = mode.equals("identify");
         boolean trace = card.optBoolean("trace");
         setMapVisible(locating || identify);
         JSONObject place = result == null ? card : result.optJSONObject("place");
@@ -940,7 +970,7 @@ public final class StudyActivity extends Activity {
         }
         String prompt = "Name the highlighted place";
         switch (mode) {
-            case "locate": prompt = card.optString("name"); break;
+            case "locate": prompt = (trace ? "Trace " : "Find ") + card.optString("name"); break;
             case "outline":
                 panel.addView(DeckVisuals.outline(this,card.optJSONObject("geometry")),-1,dp(260));
                 prompt = "Which country is this?"; break;
@@ -955,11 +985,29 @@ public final class StudyActivity extends Activity {
             case "population": prompt = "About how many people lived in " + card.optString("name") +
                 ", " + card.optString("country") + "?"; break;
         }
-        panel.addView(label(prompt, 22, true));
+        LinearLayout heading = row();
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        panel.addView(heading);
+        heading.addView(label(prompt, 20, true), weight());
+        addQuestionMenu(heading, trace);
         if (mode.equals("population"))
             panel.addView(label(card.optString("area") + " · " + card.optInt("year") + " · Within 25% counts",16,false));
         if (!card.optString("hint").isEmpty()) panel.addView(label(card.optString("hint"),16,false));
         boolean choice = mode.equals("flag") || mode.equals("define");
+        LinearLayout answerRow = row();
+        answerRow.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        check = immediateButton(answerRow, locating && !trace ? "Check pin" : "Check", () -> check(false));
+        check.setContentDescription(locating && !trace ? "Check pin" : "Check answer");
+        check.setMinimumHeight(dp(48));
+        StateListDrawable checkSurface = new StateListDrawable();
+        checkSurface.addState(new int[]{-android.R.attr.state_enabled}, surface(0xfff1f2f0,LINE,8));
+        checkSurface.addState(new int[]{}, surface(ACCENT,ACCENT,8));
+        check.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33ffffff),checkSurface,null));
+        check.setTextColor(new ColorStateList(new int[][]{{-android.R.attr.state_enabled},{}},new int[]{MUTED,PAPER}));
+        LinearLayout.LayoutParams checkLayout = new LinearLayout.LayoutParams(-2,-2);
+        checkLayout.setMarginStart(dp(8));
+        check.setLayoutParams(checkLayout);
+        check.setEnabled(locating ? pins.length() >= (trace ? 2 : 1) : !draft.trim().isEmpty());
         if (choice) {
             JSONArray options = card.optJSONArray(mode.equals("flag") ? "choices" : "definitions");
             RadioGroup group = new RadioGroup(this);
@@ -980,17 +1028,20 @@ public final class StudyActivity extends Activity {
                 }
                 group.addView(option);
                 option.setChecked(value.equals(draft));
-                option.setOnCheckedChangeListener((b,on)->{ if (on) draft=value; });
+                option.setOnCheckedChangeListener((b,on)->{ if (on) { draft=value; check.setEnabled(true); } });
             }
         } else if (locating) {
-            panel.addView(label(
-                trace ? "Tap points along the feature." : "Tap the map to place your pin.", 15, false));
+            String instruction = trace ? "Tap points along the feature" : "Tap the map to place a pin";
+            String placedHint = trace && pins.length() == 1 ? "Tap another point" : "Drag to adjust";
+            TextView guidance = label(pins.length() == 0 ? instruction : placedHint,15,false);
+            answerRow.addView(guidance, 0, weight());
             map.onTap = (x, y) -> {
                 if ((busy && preview == null) || queuedCheck != null) return;
                 if (!trace)
                     pins = new JSONArray();
                 pins.put(new JSONArray(java.util.Arrays.asList(x, y)));
                 map.setPins(pins);
+                guidance.setText(trace && pins.length() < 2 ? "Tap another point" : "Drag to adjust");
                 check.setEnabled(pins.length() >= (trace ? 2 : 1));
             };
             map.onMovePin = (index, x, y) -> {
@@ -1002,34 +1053,50 @@ public final class StudyActivity extends Activity {
                 }
                 map.postInvalidateOnAnimation();
             };
-            if (trace)
-                immediateButton(panel, "Clear trace", () -> {
-                    if (queuedCheck != null || (busy && preview == null)) return;
-                    pins = new JSONArray();
-                    map.setPins(pins);
-                    check.setEnabled(false);
-                });
         } else {
             entry = field("Place name");
             entry.setSingleLine(true);
             entry.setHint(mode.equals("population") ? "Population, e.g. 250k" : mode.equals("term") ? "Word" : mode.equals("capital") ? "Capital" : "Place name");
             entry.setText(draft);
             entry.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-            panel.addView(entry);
+            answerRow.addView(entry, 0, weight());
+            Button submit = check;
+            entry.addTextChangedListener(new android.text.TextWatcher() {
+                public void beforeTextChanged(CharSequence s,int start,int count,int after) {}
+                public void onTextChanged(CharSequence s,int start,int before,int count) {
+                    submit.setEnabled(queuedCheck == null && !s.toString().trim().isEmpty());
+                }
+                public void afterTextChanged(android.text.Editable s) {}
+            });
             entry.setOnEditorActionListener((v, action, e) -> {
-                if (!busy || preview != null)
-                    check(entry.getText().toString().trim().isEmpty());
+                if (submit.isEnabled()) check(false);
                 return true;
             });
         }
-        check = immediateButton(panel, "Check answer", () -> check(false));
-        primary(check);
-        if (locating)
-            check.setEnabled(pins.length() >= (trace ? 2 : 1));
-        LinearLayout actions = row();
-        panel.addView(actions);
-        immediateButton(actions, "Show answer", () -> check(true));
-        button(actions, "End session", this::end);
+        panel.addView(answerRow);
+    }
+    private void addQuestionMenu(LinearLayout heading, boolean trace) {
+        Button more = actionButton(heading, "⋮", anchor -> {
+            PopupMenu menu = new PopupMenu(this, anchor);
+            menu.getMenu().add("Show answer").setOnMenuItemClickListener(item -> { check(true); return true; });
+            if (trace && pins.length() > 0) menu.getMenu().add("Clear trace").setOnMenuItemClickListener(item -> {
+                if ((!busy || preview != null) && queuedCheck == null) {
+                    pins = new JSONArray();
+                    renderStudy(false);
+                }
+                return true;
+            });
+            menu.getMenu().add("End session").setOnMenuItemClickListener(item -> {
+                if (!busy && queuedCheck == null) new AlertDialog.Builder(this).setMessage("End this session?")
+                    .setNegativeButton("Keep studying", null).setPositiveButton("End session", (d,w) -> end()).show();
+                return true;
+            });
+            menu.show();
+        });
+        more.setContentDescription("Study options");
+        more.setTextSize(22);
+        more.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));
+        more.setBackground(new RippleDrawable(ColorStateList.valueOf(0x200b4f6c), null, null));
     }
     private String formatInterval(JSONObject i) {
         if (!i.isNull("days"))
