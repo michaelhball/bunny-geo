@@ -44,7 +44,7 @@ public final class StudyActivity extends Activity {
     private boolean sidebarHidden;
     private android.window.OnBackInvokedCallback mapOnlyBack;
     private boolean wide;
-    private boolean studyDock;
+    private boolean studyMapPanel;
     private ListView browseList;
     LinearLayout panel;
     private SettingsScreen settingsScreen;
@@ -78,11 +78,15 @@ public final class StudyActivity extends Activity {
     private final class SidePanel extends LinearLayout {
         SidePanel() { super(StudyActivity.this); setOrientation(VERTICAL); }
         @Override protected void onMeasure(int width, int height) {
-            if ((!wide || studyDock) && mapPane.getVisibility() == VISIBLE) {
+            if (!wide && mapPane.getVisibility() == VISIBLE) {
                 int available = MeasureSpec.getSize(height);
-                int cap = studyDock ? Math.min(available, Math.max(dp(144), available / 2))
-                    : Math.round(available * (tab.equals("browse") ? .5f : .52f));
-                height = MeasureSpec.makeMeasureSpec(cap, tab.equals("browse") ? MeasureSpec.EXACTLY : MeasureSpec.AT_MOST);
+                boolean browsing = tab.equals("browse");
+                int cap = Math.round(available * (browsing ? .5f : .52f));
+                if (studyMapPanel) {
+                    // Reserve the same space for the prompt, feedback and recall buttons.
+                    cap = Math.min(cap, dp(232 * getResources().getConfiguration().fontScale));
+                }
+                height = MeasureSpec.makeMeasureSpec(cap, studyMapPanel || browsing ? MeasureSpec.EXACTLY : MeasureSpec.AT_MOST);
             }
             super.onMeasure(width, height);
         }
@@ -152,7 +156,6 @@ public final class StudyActivity extends Activity {
         side = new SidePanel();
         body.addView(side);
         scroll = new ScrollView(this);
-        scroll.setFillViewport(false);
         side.addView(scroll);
         panel = column();
         panel.setFocusableInTouchMode(true);
@@ -242,30 +245,15 @@ public final class StudyActivity extends Activity {
         sidebarToggle.setVisibility(wide && mapped ? View.VISIBLE : View.GONE);
         sidebarToggle.setText(mapOnly ? "Show sidebar" : "Hide sidebar");
         int sideWidth = Math.min(dp(256), dp(config.screenWidthDp * .38f));
-        if (studyDock) {
-            if (side.getParent() != mapPane) {
-                body.removeView(side);
-                mapPane.addView(side);
-            }
-            FrameLayout.LayoutParams dock = new FrameLayout.LayoutParams(wide ? dp(300) : -1, -2,
-                Gravity.BOTTOM | Gravity.END);
-            dock.setMargins(dp(10), 0, dp(10), dp(10));
-            side.setLayoutParams(dock);
-            side.setBackground(surface(PAPER, LINE, 14));
-        } else {
-            if (side.getParent() != body) {
-                mapPane.removeView(side);
-                body.addView(side);
-            }
-            side.setLayoutParams(new LinearLayout.LayoutParams(wide && mapped ? sideWidth : -1,
-                !wide && mapped ? -2 : -1));
-            side.setBackgroundColor(mapped ? PAPER : BACK);
-        }
-        side.setClickable(studyDock);
-        side.setElevation(studyDock ? dp(3) : 0);
-        int gutter = studyDock ? dp(12) : mapped ? dp(wide ? 10 : 16) : Math.max(dp(16), dp((config.screenWidthDp - 680) / 2f));
-        panel.setPadding(gutter, dp(studyDock ? 4 : 12), gutter, dp(12));
-        scroll.setLayoutParams(new LinearLayout.LayoutParams(-1, studyDock || tab.equals("browse") ? -2 : -1));
+        side.setLayoutParams(new LinearLayout.LayoutParams(wide && mapped ? sideWidth : -1,
+            !wide && mapped ? -2 : -1));
+        side.setBackgroundColor(mapped ? PAPER : BACK);
+        int gutter = mapped ? dp(wide ? 10 : 16) : Math.max(dp(16), dp((config.screenWidthDp - 680) / 2f));
+        panel.setPadding(gutter, dp(12), gutter, dp(12));
+        panel.setGravity(studyMapPanel && !wide ? Gravity.CENTER_VERTICAL : Gravity.TOP);
+        scroll.setFillViewport(studyMapPanel);
+        scroll.setLayoutParams(studyMapPanel ? new LinearLayout.LayoutParams(-1, 0, 1)
+            : new LinearLayout.LayoutParams(-1, tab.equals("browse") ? -2 : -1));
     }
     private void setMapVisible(boolean visible) {
         mapPane.setVisibility(visible ? View.VISIBLE : View.GONE);
@@ -613,9 +601,12 @@ public final class StudyActivity extends Activity {
     void resetPanel() {
         resetPanel(false);
     }
-    private void resetPanel(boolean dock) {
-        if (studyDock != dock) {
-            studyDock = dock;
+    private void resetPanel(boolean mapCard) {
+        if (studyMapPanel != mapCard) {
+            studyMapPanel = mapCard;
+            // An in-flight check or sync message belongs inside the reserved space.
+            ((LinearLayout) notice.getParent()).removeView(notice);
+            (mapCard ? side : page).addView(notice, -1, -2);
             adaptLayout();
         }
         if (browseList != null) {
@@ -858,7 +849,7 @@ public final class StudyActivity extends Activity {
         JSONObject card = visible.optJSONObject("card"), result = visible.optJSONObject("result");
         String mode = card == null ? "" : card.optString("mode");
         boolean locating = mode.equals("locate"), identify = mode.equals("identify");
-        resetPanel((locating || identify) && result == null && !visible.has("rating") && !visible.has("pendingCheck"));
+        resetPanel(locating || identify);
         if (card == null) {
             setMapVisible(true);
             geometry(null, null, AtlasView.GREEN);
