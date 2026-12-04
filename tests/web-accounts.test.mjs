@@ -139,7 +139,11 @@ test("hosted API routes select study data from authenticated identity through a 
   assert.equal(downloaded.offlinePlace.name,"Alpha");
   const at = new Date().toISOString();
   const event = {token:downloaded.token, answer:{text:"Alpha"}, rating:3, elapsedMs:0, startedAt:at, reviewedAt:at};
-  assert.equal((await call(guestJWT,"study/offline/review","POST",event)).status,404);
+  for (const route of ["study/device/link","study/device/reviews","study/offline/review"]) {
+    assert.equal((await call(guestJWT,route,"POST",{})).status,409);
+    assert.equal((await call(guestJWT,route,"POST",{},{"X-Bunny-Geo-Account":a.key})).status,409);
+  }
+  assert.equal((await call(guestJWT,"study/offline/review","POST",event,{"X-Bunny-Geo-Account":b.key})).status,404);
   for (let i=0;i<2;i++) {
     const reply = await call(ownerJWT,"study/offline/review","POST",event,{"X-Bunny-Geo-Account":a.key});
     assert.equal(reply.status,200);

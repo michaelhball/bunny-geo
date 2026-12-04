@@ -180,6 +180,7 @@ async function api(req, res, url, owner = false, store = localStore, readBody = 
 }
 const worldVersionFile = path.join(root, "dist/data/world.json.version");
 const worldVersion = existsSync(worldVersionFile) ? readFileSync(worldVersionFile, "utf8").trim() : "";
+const deviceSyncRoutes = new Set(["/api/study/device/link", "/api/study/device/reviews", "/api/study/offline/review"]);
 const mime = {
   ".html": "text/html",
   ".js": "text/javascript",
@@ -228,11 +229,15 @@ const server = http.createServer({ headersTimeout: 15000, requestTimeout: 60000 
         return json(res, { error: "Cross-site API access is disabled." }, 403);
       if (accounts) {
         res.setHeader("X-Bunny-Geo-Account", account);
-        if (req.headers["x-bunny-geo-account"] && req.headers["x-bunny-geo-account"] !== account)
+        const expectedAccount = req.headers["x-bunny-geo-account"];
+        const deviceSync = req.method === "POST" && deviceSyncRoutes.has(url.pathname);
+        if (deviceSync && identify && !expectedAccount)
+          return json(res, {error:"Confirm the signed-in account before syncing saved reviews."}, 409);
+        if (expectedAccount !== undefined && expectedAccount !== account)
           return json(res, {error:"Your signed-in account changed. Reload this page."}, 409);
         let payload;
         const readBody = limit => payload ??= body(req, limit);
-        const conditionalWrite = req.method === "POST" && ["/api/study/next","/api/study/check","/api/study/rate","/api/study/offline/review","/api/study/device/reviews","/api/study/device/link"].includes(url.pathname);
+        const conditionalWrite = deviceSync || (req.method === "POST" && ["/api/study/next","/api/study/check","/api/study/rate"].includes(url.pathname));
         const reply = await accounts.run(account, async store => {
           const captured = {capture:true};
           await api(req,captured,url,false,store,readBody);
