@@ -26,7 +26,7 @@ final class AtlasView extends View {
     interface Tap {
         void select(double longitude, double latitude);
     }
-    static final int GREEN = 0xff397451, RED = 0xffb7453f, OCEAN = 0xffe5eff0;
+    static final int GREEN = 0xff397451, RED = 0xffb7453f, OCEAN = 0xffd9eaf2;
     static final class Shape {
         final Path path = new Path();
         final RectF bounds = new RectF();

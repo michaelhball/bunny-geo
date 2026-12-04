@@ -45,12 +45,12 @@ final class DailyReviewsView extends View {
         float left=32*dp, right=getWidth()-4*dp, top=18*dp, bottom=getHeight()-26*dp;
         if (right<=left || bottom<=top) return;
         paint.setTextSize(11*dp);
-        paint.setColor(0xff607065);
+        paint.setColor(0xff726a5e);
         canvas.drawText(Integer.toString(peak),0,top+4*dp,paint);
         canvas.drawText("0",0,bottom,paint);
         canvas.drawText(first,left,getHeight()-5*dp,paint);
         if (!first.equals(last)) canvas.drawText(last,right-paint.measureText(last),getHeight()-5*dp,paint);
-        paint.setColor(0xffdce4df);
+        paint.setColor(0xffe5e1db);
         canvas.drawLine(left,top,right,top,paint);
         canvas.drawLine(left,bottom,right,bottom,paint);
         float step=(right-left)/(dates[dates.length-1]-dates[0]+1);
@@ -58,9 +58,9 @@ final class DailyReviewsView extends View {
         for (int i=0;i<dates.length;i++) {
             float x=left+(dates[i]-dates[0]+.5f)*step;
             float y=bottom-(bottom-top)*totals[i]/peak;
-            paint.setColor(0xffb5cbbd);
+            paint.setColor(0xffb9d3df);
             canvas.drawRect(x-width/2,y,x+width/2,bottom,paint);
-            paint.setColor(0xff37634c);
+            paint.setColor(0xff0b4f6c);
             canvas.drawRect(x-width/2,bottom-(bottom-top)*introduced[i]/peak,x+width/2,bottom,paint);
         }
     }

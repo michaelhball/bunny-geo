@@ -33,7 +33,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 public final class StudyActivity extends Activity {
-    static final int INK = 0xff283830, MUTED = 0xff657168, GREEN = 0xff315f4b, LINE = 0xffdfe4dd, PAPER = 0xffffffff, BACK = 0xfff6f7f4;
+    static final int INK = 0xff173540, MUTED = 0xff766d60, ACCENT = 0xff0b4f6c, LINE = 0xffe5e1dc, PAPER = 0xffffffff, BACK = 0xfff4efe5;
     private static final ExecutorService io = Executors.newSingleThreadExecutor();
     private final String shuffle = UUID.randomUUID().toString();
     private PhoneStore db;
@@ -135,7 +135,7 @@ public final class StudyActivity extends Activity {
             Button nav = immediateButton(tabs, dest, () -> requestTab(dest));
             nav.setLayoutParams(new LinearLayout.LayoutParams(0, -1, 1));
             nav.setPadding(0, 0, 0, 0);
-            nav.setBackground(new RippleDrawable(ColorStateList.valueOf(0x20315f4b), null, new ColorDrawable(PAPER)));
+            nav.setBackground(new RippleDrawable(ColorStateList.valueOf(0x200b4f6c), null, new ColorDrawable(PAPER)));
         }
         settingsScreen = new SettingsScreen(this);
         statsScreen = new StatsScreen(this);
@@ -263,7 +263,7 @@ public final class StudyActivity extends Activity {
             control.setPadding(0,0,0,0);
             control.setTextSize(21);
             control.setLayoutParams(new LinearLayout.LayoutParams(size, size));
-            control.setBackground(new RippleDrawable(ColorStateList.valueOf(0x20315f4b), null, new ColorDrawable(PAPER)));
+            control.setBackground(new RippleDrawable(ColorStateList.valueOf(0x200b4f6c), null, new ColorDrawable(PAPER)));
         }
         FrameLayout.LayoutParams pos = new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.START);
         pos.setMargins(dp(10),dp(10),dp(10),0);
@@ -412,8 +412,8 @@ public final class StudyActivity extends Activity {
         return shape;
     }
     void styleButton(Button b, int fill, int edge, int ink) {
-        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x20315f4b), surface(fill, edge, 6), null));
-        b.setTextColor(new ColorStateList(new int[][]{{-android.R.attr.state_enabled},{}},new int[]{0xff79867d,ink}));
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x200b4f6c), surface(fill, edge, 6), null));
+        b.setTextColor(new ColorStateList(new int[][]{{-android.R.attr.state_enabled},{}},new int[]{0xff8c8273,ink}));
     }
     EditText field(String hint) {
         EditText input = new EditText(this);
@@ -425,7 +425,7 @@ public final class StudyActivity extends Activity {
         input.setPadding(dp(12),dp(6),dp(12),dp(6));
         input.setMinHeight(dp(48));
         StateListDrawable outline = new StateListDrawable();
-        outline.addState(new int[]{android.R.attr.state_focused}, surface(PAPER,GREEN,6));
+        outline.addState(new int[]{android.R.attr.state_focused}, surface(PAPER,ACCENT,6));
         outline.addState(new int[]{}, surface(PAPER,LINE,6));
         input.setBackground(outline);
         input.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
@@ -459,7 +459,7 @@ public final class StudyActivity extends Activity {
         row.setMinimumHeight(dp(48));
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setFocusable(true);
-        row.setBackground(new RippleDrawable(ColorStateList.valueOf(0x18315f4b),null,new ColorDrawable(PAPER)));
+        row.setBackground(new RippleDrawable(ColorStateList.valueOf(0x180b4f6c),null,new ColorDrawable(PAPER)));
         row.addView(label(title,15,true),weight());
         TextView end = label(value.isEmpty() ? "›" : value+"   ›",14,false);
         end.setPadding(dp(10),0,0,0);
@@ -470,7 +470,7 @@ public final class StudyActivity extends Activity {
         card.addView(row);
     }
     void primary(Button b) {
-        styleButton(b,GREEN,GREEN,PAPER);
+        styleButton(b,ACCENT,ACCENT,PAPER);
     }
     void message(String t) {
         notice.setText(t);
@@ -603,7 +603,7 @@ public final class StudyActivity extends Activity {
             boolean active = b.getText().equals(tab);
             b.setSelected(active);
             b.setTextColor(active ? INK : MUTED);
-            android.graphics.drawable.Drawable indicator = new ColorDrawable(active ? GREEN : Color.TRANSPARENT);
+            android.graphics.drawable.Drawable indicator = new ColorDrawable(active ? ACCENT : Color.TRANSPARENT);
             indicator.setBounds(0, 0, dp(34), dp(2));
             b.setCompoundDrawables(null, null, null, indicator);
         }
@@ -904,7 +904,7 @@ public final class StudyActivity extends Activity {
                 panel.addView(label(fact.optString("text"), 16, false));
             if (fact != null) {
                 View note = panel.getChildAt(panel.getChildCount()-1);
-                note.setBackground(surface(0xfff4f6f1,Color.TRANSPARENT,6));
+                note.setBackground(surface(0xfff7f4f0,Color.TRANSPARENT,6));
                 note.setPadding(dp(12),dp(10),dp(12),dp(10));
             }
             panel.addView(label("How well did you remember?", 13, false));
