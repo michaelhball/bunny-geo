@@ -212,10 +212,9 @@ final class PhoneStore extends SQLiteOpenHelper {
             db.endTransaction();
         }
     }
-    private HttpURLConnection connect(String route, String method, JSONObject body, String expectedAccount) throws IOException {
+    private HttpURLConnection connect(String route, String method, JSONObject body, String expectedAccount, StudySignIn login) throws IOException {
         if (!requireAccount)
             return connection(route, method, body, null, null);
-        StudySignIn login = signIn;
         if (login == null || !login.active())
             throw new IOException("Sign in to sync with bunny geo.");
         if (expectedAccount != null && !expectedAccount.isEmpty() && !expectedAccount.equals(login.account))
@@ -254,12 +253,12 @@ final class PhoneStore extends SQLiteOpenHelper {
             if (expectedAccount != null) throw new IOException("Link an invited account to sync.");
             return device.request(route, method, body);
         }
-        HttpURLConnection c = connect(route, method, body, expectedAccount);
+        StudySignIn login = signIn;
+        HttpURLConnection c = connect(route, method, body, expectedAccount, login);
         try {
             int status = c.getResponseCode();
             if (requireAccount && (status == 401 || status == 403)) {
-                if (signIn != null)
-                    signIn.close();
+                login.close();
                 throw new IOException("Sign in again with your invited account.");
             }
             if (status != 200) {
@@ -270,9 +269,9 @@ final class PhoneStore extends SQLiteOpenHelper {
                 throw new IOException(message);
             }
             String account = c.getHeaderField("X-Bunny-Geo-Account");
-            if (requireAccount && (signIn == null || !signIn.account.equals(account)))
-                throw new IOException("The signed-in account does not match these saved reviews.");
             String response = read(c.getInputStream());
+            if (requireAccount && (login != signIn || !login.active() || !login.account.equals(account)))
+                throw new IOException("The signed-in account does not match these saved reviews.");
             if (response.startsWith("[")) return new JSONObject().put("items", new JSONArray(response));
             JSONObject json = new JSONObject(response);
             if (expectedAccount != null)
@@ -386,11 +385,12 @@ final class PhoneStore extends SQLiteOpenHelper {
         return text.toString();
     }
     int syncPlaces() throws IOException {
-        HttpURLConnection c = connect("places?geometry=true", "GET", null, null);
+        StudySignIn login = signIn;
+        HttpURLConnection c = connect("places?geometry=true", "GET", null, null, login);
         try (JsonReader in =
                  new JsonReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
             if (requireAccount
-                && (signIn == null || !signIn.account.equals(c.getHeaderField("X-Bunny-Geo-Account"))))
+                && (login != signIn || !login.active() || !login.account.equals(c.getHeaderField("X-Bunny-Geo-Account"))))
                 throw new IOException("The signed-in account changed.");
             SQLiteDatabase db = getWritableDatabase();
             db.beginTransactionNonExclusive();

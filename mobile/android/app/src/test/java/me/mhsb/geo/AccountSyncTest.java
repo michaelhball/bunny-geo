@@ -118,6 +118,24 @@ public class AccountSyncTest {
     }
 
     @Test
+    public void anExpiredRequestCannotSignOutTheNextAccount() throws Exception {
+        login(B, "second");
+        StudySignIn next = phone.signIn;
+        login(A, "first");
+        StudySignIn original = phone.signIn;
+        server.setDispatcher(new Dispatcher() {
+            @Override
+            public MockResponse dispatch(RecordedRequest request) {
+                phone.signIn = next;
+                return new MockResponse().setResponseCode(401);
+            }
+        });
+        assertThrows(IOException.class, () -> phone.request("stats", "GET", null));
+        assertFalse(original.active());
+        assertTrue(next.active());
+    }
+
+    @Test
     public void legacyPendingAnswersAreRecoveredOnlyIntoTheConfirmedOwnerScope() throws Exception {
         String legacy = PhoneStore.LEGACY_API + "#123456";
         phone.getWritableDatabase().execSQL("INSERT INTO state VALUES(?,?)",
