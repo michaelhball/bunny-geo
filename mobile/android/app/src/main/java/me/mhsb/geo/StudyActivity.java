@@ -596,6 +596,7 @@ public final class StudyActivity extends Activity {
         entry = null;
         check = null;
         map.onTap = null;
+        map.onMovePin = null;
         scroll.scrollTo(0, 0);
         for (int i = 0; i < tabs.getChildCount(); i++) {
             Button b = (Button) tabs.getChildAt(i);
@@ -991,6 +992,15 @@ public final class StudyActivity extends Activity {
                 pins.put(new JSONArray(java.util.Arrays.asList(x, y)));
                 map.setPins(pins);
                 check.setEnabled(pins.length() >= (trace ? 2 : 1));
+            };
+            map.onMovePin = (index, x, y) -> {
+                if ((busy && preview == null) || queuedCheck != null || index >= pins.length()) return;
+                try {
+                    pins.put(index, new JSONArray(java.util.Arrays.asList(x, y)));
+                } catch (JSONException e) {
+                    throw new IllegalStateException(e);
+                }
+                map.postInvalidateOnAnimation();
             };
             if (trace)
                 immediateButton(panel, "Clear trace", () -> {

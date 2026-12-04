@@ -26,6 +26,9 @@ final class AtlasView extends View {
     interface Tap {
         void select(double longitude, double latitude);
     }
+    interface MovePin {
+        void move(int index, double longitude, double latitude);
+    }
     static final int GREEN = 0xff397451, RED = 0xffb7453f, OCEAN = 0xffd9eaf2;
     static final class Shape {
         final Path path = new Path();
@@ -96,6 +99,10 @@ final class AtlasView extends View {
     private JSONArray center, pins = new JSONArray();
     private final RectF visible = new RectF();
     Tap onTap;
+    MovePin onMovePin;
+    private int grabbedPin = -1;
+    private float pinOffsetX, pinOffsetY;
+    private boolean movingPin;
     private final GestureDetector drag;
     private final ScaleGestureDetector pinch;
     private boolean multiple;
@@ -111,7 +118,10 @@ final class AtlasView extends View {
             }
             @Override
             public boolean onScroll(MotionEvent start, MotionEvent end, float dx, float dy) {
-                if (!pinch.isInProgress()) {
+                if (grabbedPin >= 0 && !multiple && onMovePin != null) {
+                    movingPin = true;
+                    moveGrabbedPin(end);
+                } else if (!pinch.isInProgress() && !multiple) {
                     lon = wrap(lon + dx / scale());
                     south = limit(south + dy / scale(), -85, 85);
                     invalidate();
@@ -152,13 +162,48 @@ final class AtlasView extends View {
     }
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        if (event.getActionMasked() == MotionEvent.ACTION_DOWN)
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
             multiple = false;
-        if (event.getPointerCount() > 1)
+            movingPin = false;
+            grabbedPin = onMovePin == null ? -1 : findPin(event.getX(), event.getY());
+        }
+        if (event.getPointerCount() > 1) {
             multiple = true;
+            grabbedPin = -1;
+        }
         pinch.onTouchEvent(event);
         drag.onTouchEvent(event);
+        if (action == MotionEvent.ACTION_UP && movingPin && grabbedPin >= 0 && onMovePin != null)
+            moveGrabbedPin(event);
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) grabbedPin = -1;
         return true;
+    }
+    private int findPin(float x, float y) {
+        float s = scale();
+        float touchLon = lon + (x - getWidth()/2f) / s;
+        float touchSouth = south + (y - getHeight()/2f) / s;
+        double closest = 24 * dp;
+        int hit = -1;
+        for (int i = 0; i < pins.length(); i++) {
+            JSONArray point = pins.optJSONArray(i);
+            if (point == null) continue;
+            float dx = wrap((float)point.optDouble(0) - touchLon) * s;
+            float dy = (-(float)point.optDouble(1) - touchSouth) * s;
+            double distance = Math.hypot(dx, dy);
+            if (distance <= closest) {
+                closest = distance;
+                hit = i;
+                pinOffsetX = dx;
+                pinOffsetY = dy;
+            }
+        }
+        return hit;
+    }
+    private void moveGrabbedPin(MotionEvent event) {
+        float x = wrap(lon + (event.getX() + pinOffsetX - getWidth()/2f) / scale());
+        float y = limit(-(south + (event.getY() + pinOffsetY - getHeight()/2f) / scale()), -90, 90);
+        onMovePin.move(grabbedPin, x, y);
     }
     private static float limit(float n, float low, float high) {
         return Math.min(high, Math.max(low, n));
@@ -192,6 +237,7 @@ final class AtlasView extends View {
         invalidate();
     }
     void setPins(JSONArray values) {
+        if (values != pins) grabbedPin = -1;
         pins = values;
         invalidate();
     }
