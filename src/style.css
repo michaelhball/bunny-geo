@@ -1347,3 +1347,45 @@ kbd {
 }
 
 .rate.saving:disabled { opacity: 1; outline: 2px solid currentColor; }
+
+.selection-marker.leaflet-interactive { pointer-events: auto; cursor: grab; }
+.selection-marker.leaflet-marker-draggable:active { cursor: grabbing; }
+
+@media (max-width: 720px) and (orientation: portrait) {
+  .app:has(.study-page) { height: 100dvh; display: flex; flex-direction: column; }
+  .app > header { flex: none; }
+  .study-page { flex: 1; min-height: 0; width: 100%; }
+  .study-page > .study-layout { height: 100%; }
+  .study-page .atlas { flex: 1; min-height: 0; height: auto; }
+  .study-page .study-panel { flex: 0 1 auto; max-height: 52%; overflow-y: auto; }
+  .study-page .study-status, .study-page .panel-content, .study-page .panel-foot { padding: 10px 16px; }
+  .study-page .session-summary { margin: 8px 0; }
+  .study-layout[data-map-card] .study-panel { flex: 0 0 min(52%, 14.5rem); }
+  .study-layout[data-map-card] .study-status:not(:has(select)), .study-layout[data-map-card] .card-meta,
+  .study-layout[data-map-card] .shortcut, .study-layout[data-map-card] .ratings + .small-note { display: none; }
+  .study-layout[data-map-card] .panel-content { flex: none; }
+  .study-layout[data-map-card] h2 { font-size: 1.15rem; margin-block: 4px; }
+  .study-layout[data-map-card] .rating-label { margin: 6px 0; }
+  .study-layout[data-map-card] .ratings { grid-template-columns: repeat(2, 1fr); gap: 5px; }
+  .study-layout[data-map-card] .rate { min-height: 44px; padding: 5px 10px; }
+  .study-layout[data-map-card] .panel-content:has(.reveal) {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px;
+  }
+  .study-layout[data-map-card] .panel-content:has(.reveal) > * { grid-column: 1 / -1; }
+  .study-layout[data-map-card] .panel-content:has(.reveal) > :is(form, .selection) { grid-column: 1; }
+  .study-layout[data-map-card] .primary.full { grid-column: 2; width: auto; margin: 0; min-height: 44px; }
+  .study-layout[data-map-card] .panel-content input { margin: 0; }
+  .study-layout[data-map-card] .reveal { margin: 0; min-height: 44px; }
+  .study-layout[data-map-card] .answer-instructions { margin: 2px 0; }
+}
+
+@media (min-width: 480px) and (max-width: 720px) and (orientation: landscape) {
+  .app:has(.study-page) { height: 100dvh; display: flex; flex-direction: column; }
+  .app > header { flex: none; }
+  .study-page { flex: 1; min-height: 0; width: 100%; }
+  .study-page > .study-layout { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) min(38%, 256px); }
+  .study-page .atlas { height: 100%; min-height: 0; }
+  .study-page .study-panel { overflow-y: auto; border-top: 0; border-left: 1px solid var(--line); }
+  .study-page .panel-content, .study-page .study-status, .study-page .panel-foot { padding: 10px 12px; }
+  .study-page .ratings { grid-template-columns: repeat(2, 1fr); }
+}

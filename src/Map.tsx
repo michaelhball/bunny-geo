@@ -478,9 +478,14 @@ export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
           iconSize: [22, 22],
           iconAnchor: [11, 11],
         }),
-        interactive: false,
+        interactive: !!props.active,
+        draggable: !!props.active,
         keyboard: false,
       }).addTo(group));
+      for (const marker of markers) marker.on("dragend", () => {
+        const point = marker.getLatLng().wrap();
+        if (latest.current.active) latest.current.onSelect?.([point.lng, Math.max(-90, Math.min(90, point.lat))]);
+      });
       // A separate DOM marker stays anchored and scales on every zoom frame
       // without redrawing the detailed map. Keep a small visible minimum.
       const resizePin = () => {
@@ -493,7 +498,7 @@ export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
         m.off("zoom", resizePin);
       };
     }
-  }, [props.point, props.trace]);
+  }, [props.point, props.trace, props.active]);
   return (
     <div className={"atlas " + (props.active ? "selectable" : "")}>
       <div

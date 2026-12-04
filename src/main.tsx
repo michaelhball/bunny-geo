@@ -532,7 +532,7 @@ function App() {
           {tab === "study" && (
             <main className="study-page">
               <h1 className="sr-only">study</h1>
-              <div className="study-layout">
+              <div className="study-layout" data-map-card={mapModes.includes(question?.card?.mode) || undefined}>
                 {vocabularyDeck && !question?.card ? <div className="fact-display"><a href="/vocabulary.html">Geography vocabulary list</a></div>
                 : activeSubject && ["populations", "outlines"].includes(activeSubject.id) && !question?.card ? (
                   <div className="fact-display"><strong>{activeSubject.name}</strong></div>
@@ -701,9 +701,9 @@ function App() {
                                 : question.card.kind === "australiaState" ? "Name the highlighted state or territory"
                                 : "Name the highlighted place"}
                             </h2>
-                            {!vocabularyModes.includes(question.card.mode) && question.card.mode !== "outline" && <p>
+                            {!vocabularyModes.includes(question.card.mode) && question.card.mode !== "outline" && <p className="answer-instructions">
                               {question.card.mode === "locate"
-                                ? question.card.trace ? "Click successive points along the river, then check your trace." : "Click the map to select your answer. Drag to move and scroll to zoom."
+                                ? question.card.trace ? "Mark successive points along the river, then check your trace." : "Place a pin on the map. Drag the pin to adjust your answer."
                                 : populationQuestion ? "An estimate within 25% counts. You can enter 250k or 1.5 million."
                                 : question.card.mode === "flag" ? "Select a flag, then check your answer." : "Type the name, then check your answer."}
                             </p>}
