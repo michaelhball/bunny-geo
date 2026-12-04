@@ -479,7 +479,7 @@ function App() {
             navigate("study");
           }}
         >
-          <img src="/favicon.svg?v=globe" width={30} height={30} alt="" />
+          <img src="/favicon.svg?v=earth" width={30} height={30} alt="" />
           <span>bunny geo</span>
         </a>
         <nav aria-label="Main navigation">
