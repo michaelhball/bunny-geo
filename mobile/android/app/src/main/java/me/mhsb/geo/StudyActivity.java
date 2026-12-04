@@ -649,9 +649,18 @@ public final class StudyActivity extends Activity {
                 message(error);
             }));
     }
-    void addCloudSettings() {
-        if (!PhoneStore.hosted()) return;
-        menuRow(group("Account"), "Cloud", "", this::cloudSettings);
+    private static final String PRIVACY_URL = "https://github.com/michaelhball/bunny-geo/blob/main/PRIVACY.md";
+    private void openPrivacy(String section) {
+        try {
+            startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                android.net.Uri.parse(PRIVACY_URL + section)));
+        } catch (android.content.ActivityNotFoundException e) {
+            message("Open the privacy policy at " + PRIVACY_URL);
+        }
+    }
+    void addSettingsLinks() {
+        if (PhoneStore.hosted()) menuRow(group("Account"), "Cloud", "", this::cloudSettings);
+        menuRow(group("About"), "Privacy policy", "", () -> openPrivacy(""));
     }
     void cloudSettings() {
         resetPanel();
@@ -665,6 +674,7 @@ public final class StudyActivity extends Activity {
                 db.signIn = null;
             }, this::restartAccount));
         }
+        button(panel, "Request account deletion", () -> openPrivacy("#delete-your-account-and-synced-data"));
         button(panel, "Back to settings", settingsScreen::open);
     }
     private void restartAccount() {

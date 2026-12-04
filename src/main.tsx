@@ -1312,6 +1312,7 @@ function App() {
                   follow its conventions. Celtic Sea, Bering Strait, Balkan
                   Peninsula, and Oceania use approximate study markers.
                 </p>
+                <p><a href="https://github.com/michaelhball/bunny-geo/blob/main/PRIVACY.md" target="_blank" rel="noreferrer">Privacy policy</a></p>
               </section>
               {storage === "cloud" && location.hostname === "127.0.0.1" && <LocalAccountControls />}
               {linkedSignIn && <section className="settings-section">
