@@ -25,8 +25,12 @@ NAME = "bunny geo"
 LINE = "Learn geography on an interactive map"
 
 
-def world(lon0=12, x0=512, y0=300, scale=3.3, tol=0.7, min_area=4):
-    """Land without Antarctica as one equirectangular path: x = x0 + (lon - lon0) * scale."""
+def world(lon0=5, x0=512, y0=288, scale=2.8, tol=0.6, min_area=2):
+    """Land without Antarctica as one equirectangular path: x = x0 + (lon - lon0) * scale.
+
+    The defaults fit every longitude from Alaska (168°W) to New Zealand (178°E) and every latitude
+    from northern Greenland (83°N) to Tierra del Fuego (56°S) inside the 1024 x 500 graphic.
+    """
     data = json.loads((ROOT / "public/data/world.json").read_text())
     out = []
     for feature in data["features"]:
