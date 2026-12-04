@@ -1,0 +1,555 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		5950522A6925142B65865DB6 /* StudyEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29E3A8169B43D475C3B7C934 /* StudyEngineTests.swift */; };
+		72C1720F657F0BDA1FB33B16 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8AE540B62E7983FD69E5A967 /* Assets.xcassets */; };
+		7D49F77993D315394665D4E6 /* AtlasUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0D0FEA40FFF313A911F1A01 /* AtlasUITests.swift */; };
+		8B9E4AE74F2856FFA7D34FAE /* bridge.js in Resources */ = {isa = PBXBuildFile; fileRef = 709AB5D83BF181957819DA5E /* bridge.js */; };
+		971A8B51FACE251B32E68BF6 /* AtlasResourceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E2402A78E55F428EE08DC81 /* AtlasResourceTests.swift */; };
+		A1FAD0BA892F1847D4DF3C7B /* AtlasViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35D1B365992AD33B3D7A6AB7 /* AtlasViewController.swift */; };
+		E1EF4FAB39CB261E1E3B24C6 /* StudyEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE0C7CA7A8EDB8C3487BB12E /* StudyEngine.swift */; };
+		EA3B4D975208EFA0B60DB2A5 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3490661E500EEC448F91A07F /* AppDelegate.swift */; };
+		F6981525F766FA389C32C3DD /* StudyDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8018F38D944E3FF424C9EF23 /* StudyDatabase.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		239F43EBB965C2ADB40F17DA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E634668DAD77606295B705B5 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 6511B0B3769F4DA38257CDD2;
+			remoteInfo = BunnyGeo;
+		};
+		2EDBBB1FE0819BEDC139B7DF /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E634668DAD77606295B705B5 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 6511B0B3769F4DA38257CDD2;
+			remoteInfo = BunnyGeo;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		15EE18CC29FC3EF947C64FAB /* BunnyGeoTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = BunnyGeoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		299A12F04C1F3EA7BA9BD1BF /* BunnyGeoUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = BunnyGeoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		29E3A8169B43D475C3B7C934 /* StudyEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyEngineTests.swift; sourceTree = "<group>"; };
+		3490661E500EEC448F91A07F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		35D1B365992AD33B3D7A6AB7 /* AtlasViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlasViewController.swift; sourceTree = "<group>"; };
+		3E2402A78E55F428EE08DC81 /* AtlasResourceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlasResourceTests.swift; sourceTree = "<group>"; };
+		709AB5D83BF181957819DA5E /* bridge.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = bridge.js; sourceTree = "<group>"; };
+		8018F38D944E3FF424C9EF23 /* StudyDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyDatabase.swift; sourceTree = "<group>"; };
+		8AE540B62E7983FD69E5A967 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		AB60B55C2D873DBF4BD40A39 /* BunnyGeo.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = BunnyGeo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AE0C7CA7A8EDB8C3487BB12E /* StudyEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyEngine.swift; sourceTree = "<group>"; };
+		E0D0FEA40FFF313A911F1A01 /* AtlasUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlasUITests.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		2F97612B21CF2DFF71AFDAFC = {
+			isa = PBXGroup;
+			children = (
+				392E0B76813221D2B1A5E392 /* App */,
+				D12E41F0378459DE0EF30EF8 /* Tests */,
+				81F4CD228A3E01900869D816 /* UITests */,
+				AE90527F0C0DDEF4B60C45E3 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		392E0B76813221D2B1A5E392 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				3490661E500EEC448F91A07F /* AppDelegate.swift */,
+				8AE540B62E7983FD69E5A967 /* Assets.xcassets */,
+				35D1B365992AD33B3D7A6AB7 /* AtlasViewController.swift */,
+				709AB5D83BF181957819DA5E /* bridge.js */,
+				8018F38D944E3FF424C9EF23 /* StudyDatabase.swift */,
+				AE0C7CA7A8EDB8C3487BB12E /* StudyEngine.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		81F4CD228A3E01900869D816 /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				E0D0FEA40FFF313A911F1A01 /* AtlasUITests.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
+		AE90527F0C0DDEF4B60C45E3 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AB60B55C2D873DBF4BD40A39 /* BunnyGeo.app */,
+				15EE18CC29FC3EF947C64FAB /* BunnyGeoTests.xctest */,
+				299A12F04C1F3EA7BA9BD1BF /* BunnyGeoUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		D12E41F0378459DE0EF30EF8 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				3E2402A78E55F428EE08DC81 /* AtlasResourceTests.swift */,
+				29E3A8169B43D475C3B7C934 /* StudyEngineTests.swift */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		2EEAB3806509574828DDCB43 /* BunnyGeoTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CF77152D0B956C95CC4EDDB8 /* Build configuration list for PBXNativeTarget "BunnyGeoTests" */;
+			buildPhases = (
+				A6FA9256C5E86350E6E1D0B8 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				3C5ACC6EE5CB0B2AFA56EE49 /* PBXTargetDependency */,
+			);
+			name = BunnyGeoTests;
+			packageProductDependencies = (
+			);
+			productName = BunnyGeoTests;
+			productReference = 15EE18CC29FC3EF947C64FAB /* BunnyGeoTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		6511B0B3769F4DA38257CDD2 /* BunnyGeo */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 78E118CA4F5F18582F89C5FD /* Build configuration list for PBXNativeTarget "BunnyGeo" */;
+			buildPhases = (
+				7DF1161FE40C31DC2BF121EF /* Sources */,
+				04CFCDEDB04DB65FEDB4B746 /* Resources */,
+				0D7F9476922614CAF38F334C /* Bundle offline atlas and scheduler */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = BunnyGeo;
+			packageProductDependencies = (
+			);
+			productName = BunnyGeo;
+			productReference = AB60B55C2D873DBF4BD40A39 /* BunnyGeo.app */;
+			productType = "com.apple.product-type.application";
+		};
+		71797807FCDEA6DE7429292A /* BunnyGeoUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6DECAFFE02EBAF368B1B230D /* Build configuration list for PBXNativeTarget "BunnyGeoUITests" */;
+			buildPhases = (
+				DFFCAFEC87BD15C23DDEB735 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A34E3AF8B0DED3A4308E9A24 /* PBXTargetDependency */,
+			);
+			name = BunnyGeoUITests;
+			packageProductDependencies = (
+			);
+			productName = BunnyGeoUITests;
+			productReference = 299A12F04C1F3EA7BA9BD1BF /* BunnyGeoUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		E634668DAD77606295B705B5 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					71797807FCDEA6DE7429292A = {
+						TestTargetID = 6511B0B3769F4DA38257CDD2;
+					};
+				};
+			};
+			buildConfigurationList = 514710E6B6D83F2DD458AC2F /* Build configuration list for PBXProject "BunnyGeo" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 2F97612B21CF2DFF71AFDAFC;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				6511B0B3769F4DA38257CDD2 /* BunnyGeo */,
+				2EEAB3806509574828DDCB43 /* BunnyGeoTests */,
+				71797807FCDEA6DE7429292A /* BunnyGeoUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		04CFCDEDB04DB65FEDB4B746 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				72C1720F657F0BDA1FB33B16 /* Assets.xcassets in Resources */,
+				8B9E4AE74F2856FFA7D34FAE /* bridge.js in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		0D7F9476922614CAF38F334C /* Bundle offline atlas and scheduler */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Bundle offline atlas and scheduler";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"$SRCROOT/build-assets.sh\"";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		7DF1161FE40C31DC2BF121EF /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EA3B4D975208EFA0B60DB2A5 /* AppDelegate.swift in Sources */,
+				A1FAD0BA892F1847D4DF3C7B /* AtlasViewController.swift in Sources */,
+				F6981525F766FA389C32C3DD /* StudyDatabase.swift in Sources */,
+				E1EF4FAB39CB261E1E3B24C6 /* StudyEngine.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A6FA9256C5E86350E6E1D0B8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				971A8B51FACE251B32E68BF6 /* AtlasResourceTests.swift in Sources */,
+				5950522A6925142B65865DB6 /* StudyEngineTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DFFCAFEC87BD15C23DDEB735 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7D49F77993D315394665D4E6 /* AtlasUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		3C5ACC6EE5CB0B2AFA56EE49 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 6511B0B3769F4DA38257CDD2 /* BunnyGeo */;
+			targetProxy = 239F43EBB965C2ADB40F17DA /* PBXContainerItemProxy */;
+		};
+		A34E3AF8B0DED3A4308E9A24 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 6511B0B3769F4DA38257CDD2 /* BunnyGeo */;
+			targetProxy = 2EDBBB1FE0819BEDC139B7DF /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		1BD02F8935E9FD98A2317295 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.agiantbunny.geo.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = BunnyGeo;
+			};
+			name = Release;
+		};
+		30325E00FB80863A062F7E27 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.agiantbunny.geo.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = BunnyGeo;
+			};
+			name = Debug;
+		};
+		3D369E541E7EB1DFDA686131 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = bunnygeo;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.agiantbunny.geo;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		5E7E1740C1CD868CC1E99B02 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.agiantbunny.geo.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BunnyGeo.app/BunnyGeo";
+			};
+			name = Release;
+		};
+		5FA486F16C7FEC5D8664155D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = bunnygeo;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.agiantbunny.geo;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B32BD895F298F827CBD06B76 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 0.0.1;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		BFAC0E194AFA5BCE05353086 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.agiantbunny.geo.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BunnyGeo.app/BunnyGeo";
+			};
+			name = Debug;
+		};
+		C5F03B14A5A8AA50FB933BB4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 0.0.1;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		514710E6B6D83F2DD458AC2F /* Build configuration list for PBXProject "BunnyGeo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B32BD895F298F827CBD06B76 /* Debug */,
+				C5F03B14A5A8AA50FB933BB4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		6DECAFFE02EBAF368B1B230D /* Build configuration list for PBXNativeTarget "BunnyGeoUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				30325E00FB80863A062F7E27 /* Debug */,
+				1BD02F8935E9FD98A2317295 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		78E118CA4F5F18582F89C5FD /* Build configuration list for PBXNativeTarget "BunnyGeo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5FA486F16C7FEC5D8664155D /* Debug */,
+				3D369E541E7EB1DFDA686131 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		CF77152D0B956C95CC4EDDB8 /* Build configuration list for PBXNativeTarget "BunnyGeoTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BFAC0E194AFA5BCE05353086 /* Debug */,
+				5E7E1740C1CD868CC1E99B02 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = E634668DAD77606295B705B5 /* Project object */;
+}

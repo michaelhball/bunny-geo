@@ -5,10 +5,12 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 export type TerrainView = { lon: number; lat: number; width: number };
 let heights: Promise<Int16Array> | undefined;
 function grid() {
-  return heights ??= fetch("/data/relief.i16.gz").then(async response => {
-    if (!response.ok || !response.body) throw Error();
-    const stream = response.body.pipeThrough(new DecompressionStream("gzip"));
-    const values = new Int16Array(await new Response(stream).arrayBuffer());
+  const bundled = import.meta.env.MODE === "ios";
+  return heights ??= fetch(bundled ? "/data/relief.i16" : "/data/relief.i16.gz").then(async response => {
+    if (!response.ok) throw Error();
+    const bytes = bundled ? await response.arrayBuffer()
+      : await new Response(response.body!.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+    const values = new Int16Array(bytes);
     if (values.length !== 2160 * 1080) throw Error();
     return values;
   }).catch(error => { heights = undefined; throw error; });

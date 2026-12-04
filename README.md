@@ -33,6 +33,14 @@ adb install -r mobile/android/app/build/outputs/apk/hosted/app-hosted.apk
 
 Open **bunnygeo** on the device. You can disconnect USB immediately. For an update, install over the existing app using the same package and signing key to keep your progress. Uninstalling or clearing app storage erases the local database. [Android builds and signing](mobile/README.md)
 
+## Run the iOS app in Xcode
+
+The iPhone and iPad preview bundles the atlas and saves scheduled reviews, settings, statistics and continent games on the device. It uses the same catalogue and FSRS scheduler as Android. This preview supports local study. Account linking and cross-device sync are currently available on Android and the website.
+
+On a Mac with Xcode, an iOS Simulator runtime and Node.js 24 or later, run `npm ci` at the repository root. Open [BunnyGeo.xcodeproj](mobile/ios/BunnyGeo.xcodeproj), choose the **BunnyGeo** scheme and an iPhone or iPad simulator, then press **⌘R**. Press **⌘U** to run the SQLite, scheduling and interface tests. Xcode builds the bundled assets directly from the repository. The simulator build requires no Apple developer account.
+
+Android and iOS build their starting SQLite database from the same public seed. When changing the catalogue or schema, test both a fresh install and an upgrade with existing reviews on each platform. The iOS app copies the seed on first launch and backs up the saved database before applying migrations.
+
 ## Optional sync and the website
 
 If you have an invitation, open **settings → Cloud → Link an invited account** on Android. Use Google or your invited email and password. Sign in with the same account on the website to study across devices. The catalog is shared, and each account has its own progress, stats, settings and games. [Open bunnygeo on the web](https://geo.agiantbunny.com)

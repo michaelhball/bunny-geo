@@ -77,7 +77,7 @@ async function recoverRatings() {
   }
   return count;
 }
-const reviewShuffle = crypto.randomUUID();
+const reviewShuffle = Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
 const modeNames: Record<string,string> = {
   locate: "Place → map", identify: "Map → place", capital: "Place → capital",
   outline:"Outline → country", population:"City → population", term:"Definition → word", define:"Word → definition",
@@ -1258,7 +1258,10 @@ function App() {
                 </div>
                 <a className="vocabulary-list-link" href="/vocabulary.html">View words and definitions</a>
               </section>
-              <section className="settings-section">
+              {import.meta.env.MODE === "ios" ? <section className="settings-section">
+                <h2>Data</h2>
+                <p>Your reviews, settings and game progress are saved on this device.</p>
+              </section> : <><section className="settings-section">
                 <h2>Data</h2>
                 <p><a href="/lake-review.html">Review lake sizes and cutoff</a></p>
                 <p>Your progress is saved in SQLite. The server takes a snapshot on the first launch of each study day.</p>
@@ -1277,7 +1280,7 @@ function App() {
                 >
                   API reference <ExternalLink size={13} />
                 </a>
-              </section>
+              </section></>}
               <section className="settings-section about">
                 <h2>Sources</h2>
                 <p>

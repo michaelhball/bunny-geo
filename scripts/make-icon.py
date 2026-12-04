@@ -167,6 +167,7 @@ def main():
         # iOS and Google Play round the corners themselves.
         render(square(), 180, ROOT / "public/bunny-geo-touch.png", tmp)
         render(square(), 512, ROOT / "mobile/play/icon-512.png", tmp)
+        render(square(), 1024, ROOT / "mobile/ios/App/Assets.xcassets/AppIcon.appiconset/globe.png", tmp)
 
         # Launchers before Android 8 show this PNG as it is, so it carries its own corners.
         for density, size in [("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)]:

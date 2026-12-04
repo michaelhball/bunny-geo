@@ -1,10 +1,12 @@
 # bunnygeo privacy policy
 
-Effective 4 December 2026
+Effective 5 December 2026
 
 Michael Ball develops bunnygeo and is responsible for how the app handles your data. You can study on Android without an account. If you link an invited account, this policy also covers the cloud service that lets you continue studying on the website. For privacy questions, email [michael.h.s.ball+bunnygeo@gmail.com](mailto:michael.h.s.ball+bunnygeo@gmail.com).
 
 ## Studying on your phone
+
+The iOS preview comes with its own offline atlas and scheduler. It saves answers, schedules, settings and game progress in the app on your device. It has no account sign-in, advertising or analytics service. Device backups may include the study database, depending on your Apple backup settings. You can export statistics using the iOS share sheet or remove the local database by choosing **Delete App**.
 
 The atlas, starting cards and scheduler come with the Android app. In local study, your answers, map guesses, ratings, review times, schedule, settings, game progress and statistics stay in the app’s private storage. A map pin records your answer to a geography question. The app does not request your device’s location.
 

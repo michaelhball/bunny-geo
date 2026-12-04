@@ -1,0 +1,57 @@
+name: BunnyGeo
+options:
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: 0.0.1
+    CURRENT_PROJECT_VERSION: 1
+    TARGETED_DEVICE_FAMILY: "1,2"
+targets:
+  BunnyGeo:
+    type: application
+    platform: iOS
+    sources: [App]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.agiantbunny.geo
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: bunnygeo
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.education
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    postBuildScripts:
+      - name: Bundle offline atlas and scheduler
+        script: /bin/sh "$SRCROOT/build-assets.sh"
+        basedOnDependencyAnalysis: false
+  BunnyGeoTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: BunnyGeo
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.agiantbunny.geo.tests
+        GENERATE_INFOPLIST_FILE: YES
+  BunnyGeoUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: BunnyGeo
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.agiantbunny.geo.uitests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  BunnyGeo:
+    build:
+      targets:
+        BunnyGeo: all
+    test:
+      targets: [BunnyGeoTests, BunnyGeoUITests]

@@ -57,3 +57,8 @@ yarn-error.log*
 
 # Optional project-local Node.js distribution
 /.runtime/
+
+# Xcode per-user state and build products
+/mobile/ios/build/
+xcuserdata/
+*.xcuserstate
