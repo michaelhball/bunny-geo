@@ -38,7 +38,7 @@ The app retrieves its production tenant configuration from the hosted sign-in pa
 
 Google sign-in uses Android Credential Manager. Its web client ID must match the Google provider configured in the website’s Identity Platform tenant. The Android OAuth registration must match the installed package (`me.mhsb.geo.preview` for the preview) and its signing certificate.
 
-The Play release uses `com.agiantbunny.geo`. Build a release bundle with `mobile/android/gradlew -p mobile/android :app:bundleRelease`. The resulting AAB needs an upload signature for Play. For Google sign-in on Play-installed builds, register the release package and the **Play app signing certificate** with the Google sign-in provider. For a separate, signed-out install alongside the preview, build `:app:assembleOfflineTest`. Its launcher label is **bunny geo test**.
+The Play release uses `com.agiantbunny.geo`. Build a release bundle with `mobile/android/gradlew -p mobile/android :app:bundleRelease`. GitHub Actions signs the tested bundle and publishes it to the internal track when checks on `main` pass and its version code exceeds the one already on that track. A bundle built locally needs an upload signature for Play. For Google sign-in on Play-installed builds, register the release package and the **Play app signing certificate** with the Google sign-in provider. For a separate, signed-out install alongside the preview, build `:app:assembleOfflineTest`. Its launcher label is **bunny geo test**.
 
 Use `0.0.X` for pre-release Android builds. Reserve `0.1` for the first official tester release and keep increasing `versionCode` for every distributed update.
 
