@@ -124,6 +124,10 @@ test("the four-prompt buffer is read-only and follows mixed grades without dupli
     const batch=s.upcoming(q.token,"session");
     assert.deepEqual(s.upcoming(q.token,"session",1),batch.slice(0,1));
     assert.equal(batch.length,4);
+    const held = [batch[0].token, batch[1].token];
+    assert.deepEqual(s.upcoming(q.token,"session",4,false,held), [
+      ...held.map(token => ({token})), ...batch.slice(2),
+    ]);
     assert.equal(new Set(batch.map(p=>p.card.id)).size,4);
     assert.equal(s.studyLog({}).total,1);
     for (const [i,prepared] of batch.entries()) {
@@ -135,6 +139,23 @@ test("the four-prompt buffer is read-only and follows mixed grades without dupli
     }
     assert.equal(s.stats().reviews,4);
     assert.equal(s.studyLog({}).total,5);
+  } finally {s.db.close();}
+});
+test("batch pin outlines use the exact current versions without starting or checking a card", () => {
+  const {store:s} = setup();
+  try {
+    s.setSettings({modes:["locate"]});
+    const q=s.question(), batch=s.upcoming(q.token,"session");
+    const cards=batch.map(({card}) => ({id:card.id,version:card.version}));
+    assert.equal(cards.length,4);
+    const edited = s.getCard(cards[0].id);
+    s.updatePlace(edited.place_id,{geometry:{type:"Point",coordinates:[1,2]}});
+    const outlines = s.pinOutlines(cards);
+    assert.deepEqual(outlines, cards.slice(1).map(card => ({...card,geometry:shape})));
+    assert.deepEqual(s.pinOutlines([{id:"missing:locate",version:0}]),[]);
+    assert.throws(() => s.pinOutlines([...cards,cards[0]]), /up to four/);
+    assert.equal(s.studyLog({}).total,1);
+    assert.equal(s.stats().reviews,0);
   } finally {s.db.close();}
 });
 test("a paused preview is replaced and a lone learning card waits for its real grade", () => {

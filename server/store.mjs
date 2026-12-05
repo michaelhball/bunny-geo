@@ -852,17 +852,31 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
     }
     return prompts;
   }
-  function upcoming(token, shuffle, limit = 4, includePinGeometry = false) {
+  function upcoming(token, shuffle, limit = 4, includePinGeometry = false, heldTokens = []) {
     if (!Number.isInteger(limit) || limit < 0 || limit > 4) throw Error("Invalid preview limit.");
+    if (!Array.isArray(heldTokens) || heldTokens.length > 4 || heldTokens.some(t => typeof t !== "string"))
+      throw Error("Invalid held preview tokens.");
     const attempt = loadAttempt(token);
     const active = attempt && !attempt.practice && !attempt.saved;
-    const prompts = active && limit ? prepareUpcoming(token, attempt.card, shuffle, limit) : [];
+    const prompts = active && limit ? prepareUpcoming(token, attempt.card, shuffle, limit)
+      .map(prompt => heldTokens.includes(prompt.token) ? {token:prompt.token} : prompt) : [];
     if (!includePinGeometry) return prompts;
     const card = active && attempt.card;
     if (card && card.mode === "locate" && getCard(card.id).version === card.version) {
       return {prompts, pinGeometry:{version:card.version, geometry:place(card.place_id).geometry}};
     }
     return {prompts};
+  }
+  function pinOutlines(cards) {
+    if (!Array.isArray(cards) || cards.length > 4) throw Error("Expected up to four pin cards.");
+    const find = db.prepare("SELECT place_id FROM cards WHERE id=? AND version=? AND mode='locate'");
+    const outlines = [];
+    for (const card of cards) {
+      if (typeof card?.id !== "string" || !Number.isSafeInteger(card.version)) throw Error("Invalid pin card.");
+      const current = find.get(card.id, card.version);
+      if (current) outlines.push({id:card.id, version:card.version, geometry:place(current.place_id).geometry});
+    }
+    return outlines;
   }
   function check(token, answer, {checkId, elapsedMs, previewShuffle, preparedToken, questionGeometryVersion} = {}) {
     if (previewShuffle !== undefined && (typeof previewShuffle !== "string" || previewShuffle.length > 128))
@@ -1454,6 +1468,7 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
     exchangeOffline,
     gradeDownloaded(mode, place, answer) { return evaluate({card:{mode}}, place, answer); },
     upcoming,
+    pinOutlines,
     check,
     review,
     advance(token, rating, shuffle, offline = false) {

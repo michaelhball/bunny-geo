@@ -18,6 +18,7 @@ import { ContinentGame } from "./ContinentGame";
 import { CountryOutline } from "./CountryOutline";
 import { DismissKeyboard, StudyLayout, useTabletOrientation } from "./StudyLayout";
 import { Atlas } from "./Map";
+import { useUpcomingStudy } from "./useUpcomingStudy";
 import { Statistics } from "./Statistics";
 import "./style.css";
 let studyAccount: string | null = null;
@@ -25,7 +26,7 @@ let previewAccounts = false;
 async function api(route: string, method = "GET", data?: any, signal?: AbortSignal) {
   const r = await fetch("/api" + route, {
     method, signal,
-    ...(route === "/study/upcoming" && {priority:"low" as const}),
+    ...((route === "/study/upcoming" || route === "/study/pin-outlines") && {priority:"low" as const}),
     ...(route === "/study/rate" && {keepalive:true}),
     headers: { "Content-Type": "application/json", ...(studyAccount && {"X-Bunny-Geo-Account":studyAccount}) },
     ...(data === undefined ? {} : { body: JSON.stringify(data) }),
@@ -308,40 +309,7 @@ function App() {
     setTrace([]);
     setText("");
   }
-  // Key each prompt by its predecessor. Candidates have no study attempt until a
-  // rating is confirmed, and every check revalidates the head before displaying it.
-  const upcoming = useRef(new Map<string,any>());
-  const pinOutline = useRef<{token:string; version:number; geometry:any} | null>(null);
-  const previewRequest = useRef<AbortController | null>(null);
-  useEffect(() => {
-    const token = savedQuestion?.token;
-    if (tab !== "study" || !token) return;
-    const buffer = upcoming.current;
-    const first = buffer.get(token), second = first && buffer.get(first.token);
-    const buffered = second && buffer.has(second.token);
-    const locate = savedQuestion.card.mode === "locate";
-    if (buffered && !locate) return;
-    const controller = new AbortController();
-    previewRequest.current = controller;
-    api("/study/upcoming", "POST", {
-      token, shuffle:reviewShuffle, ...(locate && {includePinGeometry:true}), ...(buffered && {limit:0}),
-    }, controller.signal).then(preview => {
-      if (controller.signal.aborted) return;
-      if (preview.pinGeometry?.geometry && preview.pinGeometry.version === savedQuestion.card.version)
-        pinOutline.current = {token, ...preview.pinGeometry};
-      let previous = token;
-      for (const prompt of preview.prompts ?? preview) {
-        buffer.set(previous, prompt);
-        previous = prompt.token;
-      }
-      while (buffer.size > 12) buffer.delete(buffer.keys().next().value!);
-    }).catch(() => { /* The ordinary check and rating requests also supply the next card. */ });
-    return () => {
-      controller.abort();
-      pinOutline.current = null;
-      previewRequest.current = null;
-    };
-  }, [tab, savedQuestion?.token]);
+  const upcoming = useUpcomingStudy(tab === "study", savedQuestion, reviewShuffle, api);
   const start = () => run(() => next());
   const hasAnswer = question?.card?.mode === "locate"
     ? question.card.trace ? trace.length >= 2 : Boolean(point)
@@ -351,12 +319,8 @@ function App() {
   function check(reveal = false) {
     if (checkLocked) return;
     const send = async () => {
-      const cached = upcoming.current.get(question.token);
-      const outline = pinOutline.current;
-      const geometry = question.card.geometry ?? (outline && outline.token === question.token ? outline.geometry : undefined);
-      // An immediate pin check carries its own outline and next prompt. Free the
-      // connection if the background download hasn't delivered them yet.
-      if (question.card.mode === "locate" && !geometry) previewRequest.current?.abort();
+      const cached = upcoming.prompts.get(question.token);
+      const geometry = question.card.mode === "locate" ? upcoming.outlineForCheck(question.token) : question.card.geometry;
       const checked = await api("/study/check", "POST", {
         token: question.token, previewShuffle: reviewShuffle, preparedToken:cached?.token,
         ...(geometry && {questionGeometryVersion:question.card.version}),
