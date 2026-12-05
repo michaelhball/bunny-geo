@@ -586,20 +586,29 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
         c.version,
         c.id,
       );
-  function queue(shuffle = "", finishing = [], {now = clock(), mapOnly = false, candidate, heldCandidates} = {}) {
+  function queueInputs(now) {
     const s = settings(),
       day = studyDay(now),
       end = nextStudyDay(now);
     const activity = db
         .prepare(
-          "SELECT card_id,place_id,is_new,json_extract(before_card,'$.state') AS previous_state, x.review_id AS conflict FROM reviews r LEFT JOIN offline_review_conflicts x ON r.id=x.review_id WHERE day=? AND undone=0 ORDER BY at,r.rowid",
+          "SELECT r.card_id,r.place_id,r.is_new,c.mode,json_extract(r.before_card,'$.state') AS previous_state, x.review_id AS conflict FROM reviews r LEFT JOIN offline_review_conflicts x ON r.id=x.review_id LEFT JOIN cards c ON c.id=r.card_id WHERE r.day=? AND r.undone=0 ORDER BY r.at,r.rowid",
         )
         .all(day).filter(r => cardDeck(r.card_id.split(":").at(-1)) === s.activeDeck);
+    const kinds = new Map(places().map(p => [p.id, selectedKind(p, s)]));
+    const modes = s.modes.filter(mode => cardDeck(mode) === s.activeDeck);
+    const candidates = modes.length ? db.prepare(`SELECT id,place_id,mode,due,state FROM cards
+      WHERE suspended=0 AND mode IN (${modes.map(() => "?").join(",")})`).all(...modes)
+      .filter(c => kinds.get(c.place_id)) : [];
+    return {s, day, end, activity, kinds, candidates};
+  }
+  function queue(shuffle = "", finishing = [], {now = clock(), mapOnly = false, candidate, heldCandidates, inputs = queueInputs(now)} = {}) {
+    const {s, day, end, activity, kinds, candidates} = inputs;
     const today = activity.filter(row => !row.conflict);
     const skipped = new Set(finishing.map(card => card.id));
     for (const card of finishing) {
       if (cardDeck(card.mode) === s.activeDeck)
-        today.push({place_id:card.place_id, card_id:card.id, is_new:card.state === 0, previous_state:card.state});
+        today.push({place_id:card.place_id, card_id:card.id, mode:card.mode, is_new:card.state === 0, previous_state:card.state});
     }
     const seenPlaces = new Set(today.map((r) => r.place_id)),
       seenCards = new Set(today.map((r) => r.card_id));
@@ -609,11 +618,8 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
       today.filter((r) => r.previous_state === 2).map((r) => r.card_id),
     ).size;
     const reviewRemaining = Math.max(0, s.reviewsPerDay - reviewed);
-    const kinds = new Map(places().map(p => [p.id, selectedKind(p, s)]));
-    const allCards = db.prepare("SELECT id,place_id,mode,due,state,suspended FROM cards").all();
-    const pool = allCards.filter(c =>
-      !skipped.has(c.id) && !c.suspended && s.modes.includes(c.mode) && cardDeck(c.mode) === s.activeDeck &&
-      kinds.get(c.place_id) && (!mapOnly || ["identify","locate"].includes(c.mode))
+    const pool = candidates.filter(c =>
+      !skipped.has(c.id) && (!mapOnly || ["identify","locate"].includes(c.mode))
     );
     const byKind = new Map();
     for (const card of pool) {
@@ -648,8 +654,7 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
       );
     // Keep the daily shuffle stable across queue reads and restarts, but avoid
     // long runs of one direction whenever the other direction is available.
-    const cardModes = new Map(allCards.map((c) => [c.id, c.mode]));
-    const recentModes = today.slice(-2).map((r) => cardModes.get(r.card_id));
+    const recentModes = today.slice(-2).map(r => r.mode);
     function mixedDirection(pool, separateRepeats = false) {
       if (separateRepeats) {
         const otherPlaces = pool.filter(
@@ -847,13 +852,13 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
     }
     return result;
   }
-  function prepareUpcoming(token, card, shuffle, limit) {
+  function prepareUpcoming(token, card, shuffle, limit, now = clock(), inputs = queueInputs(now)) {
     if (typeof shuffle !== "string" || shuffle.length > 128) throw Error("Invalid preview shuffle.");
     const prompts = [], finishing = [card];
     while (prompts.length < limit) {
-      const queued = queue(shuffle, finishing), next = queued.next;
+      const queued = queue(shuffle, finishing, {now, inputs}), next = queued.next;
       // The order of early repeats depends on grades and time spent answering.
-      if (!next || ([1,3].includes(next.state) && next.due > +clock())) break;
+      if (!next || ([1,3].includes(next.state) && next.due > +now)) break;
       const prompt = question({shuffle}, queued, token, true);
       prompts.push({token:prompt.token, card:prompt.card});
       finishing.push(next);
@@ -865,13 +870,15 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
     if (!Number.isInteger(limit) || limit < 0 || limit > 4) throw Error("Invalid preview limit.");
     if (!Array.isArray(heldTokens) || heldTokens.length > 4 || heldTokens.some(t => typeof t !== "string"))
       throw Error("Invalid held preview tokens.");
-    let attempt = loadAttempt(token);
+    const now = clock();
+    let inputs, attempt = loadAttempt(token);
     if (!attempt && startKey !== undefined) {
-      const parent = openingParent(startKey), first = queue(shuffle).next;
+      inputs = queueInputs(now);
+      const parent = openingParent(startKey), first = queue(shuffle, [], {now,inputs}).next;
       if (first && promptToken(parent, first) === token) attempt = {card:first};
     }
     const active = attempt && !attempt.practice && !attempt.saved;
-    const prompts = active && limit ? prepareUpcoming(token, attempt.card, shuffle, limit)
+    const prompts = active && limit ? prepareUpcoming(token, attempt.card, shuffle, limit, now, inputs)
       .map(prompt => heldTokens.includes(prompt.token) ? {token:prompt.token} : prompt) : [];
     if (!includePinGeometry) return prompts;
     const card = active && attempt.card;
@@ -1003,9 +1010,9 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
   function offlinePack(shuffle = "") {
     if (typeof shuffle !== "string" || shuffle.length > 128) throw Error("Invalid shuffle key.");
     return tx(() => {
-      const now = clock(), questions = [], finishing = [];
+      const now = clock(), inputs = queueInputs(now), questions = [], finishing = [];
       while (questions.length < 4) {
-        const q = queue(shuffle, finishing, {now, mapOnly:true});
+        const q = queue(shuffle, finishing, {now, inputs, mapOnly:true});
         if (!q.next || ([1,3].includes(q.next.state) && q.next.due > +now)) break;
         questions.push(question({shuffle, offline:true}, q, undefined, false, true));
         finishing.push(q.next);
@@ -1056,7 +1063,8 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
         if (!snapshot.offline) throw Error("Unknown held question.");
         if (!row.review_id) waiting.push({token, card:getCard(row.card_id), snapshot});
       }
-      const baseline = queue(shuffle, [], {now, heldCandidates:new Set(waiting.map(w => w.card.id))});
+      const inputs = queueInputs(now);
+      const baseline = queue(shuffle, [], {now, inputs, heldCandidates:new Set(waiting.map(w => w.card.id))});
       for (const {token, card, snapshot} of waiting) {
         if (Date.parse(snapshot.offline.expiresAt) <= +now || card.version !== snapshot.card.version ||
             !baseline.eligibleHeld.has(card.id)) invalid.push(token);
@@ -1065,7 +1073,7 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
       delete baseline.eligibleHeld;
       const needed = Math.max(0, limit - finishing.length);
       while (questions.length < needed) {
-        const q = finishing.length ? queue(shuffle, finishing, {now}) : baseline;
+        const q = finishing.length ? queue(shuffle, finishing, {now, inputs}) : baseline;
         if (!q.next) break;
         const prompt = question({shuffle}, q, undefined, false, true);
         const p = place(q.next.place_id);
