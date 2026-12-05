@@ -28,6 +28,7 @@ final class PhoneStore extends SQLiteOpenHelper {
     private final Context appContext;
     private String deviceId;
     private DeviceStudy device, gradingCatalog;
+    private JSONObject preparedPinPlace;
     private boolean closed;
     private final String apiUrl;
     private final boolean requireAccount;
@@ -97,13 +98,29 @@ final class PhoneStore extends SQLiteOpenHelper {
         gradingCatalog.request("device/warm-grading","GET",null);
     }
 
-    JSONObject gradeDownloaded(JSONObject question, JSONObject answer) throws JSONException {
+    synchronized void preparePin(JSONObject question) throws JSONException {
+        JSONObject card = question.optJSONObject("card");
+        if (closed || card == null || !question.has("feedback") || !"locate".equals(card.optString("mode"))) return;
+        preparePinPlace(question.getJSONObject("offlinePlace"));
+    }
+
+    private void preparePinPlace(JSONObject place) throws JSONException {
+        // The downloaded snapshot can contain account-specific edits. Reuse only this exact place.
+        if (preparedPinPlace == place) return;
+        warmGrading();
+        gradingCatalog.request("device/prepare-pin","POST",place);
+        preparedPinPlace = place;
+    }
+
+    synchronized JSONObject gradeDownloaded(JSONObject question, JSONObject answer) throws JSONException {
         warmGrading();
         String mode = question.getJSONObject("card").getString("mode");
-        JSONObject place = question.getJSONObject("offlinePlace");
-        // Text answers need only the name, aliases and facts. Large coastlines never cross the JS bridge.
-        if (!mode.equals("locate") || answer.optBoolean("reveal"))
-            place = new JSONObject(place,new String[]{"id","name","kind","aliases","info","population","region"});
+        if (mode.equals("locate") && !answer.optBoolean("reveal")) {
+            preparePinPlace(question.getJSONObject("offlinePlace"));
+            return gradingCatalog.request("device/grade-pin","POST",answer);
+        }
+        JSONObject place = new JSONObject(question.getJSONObject("offlinePlace"),
+            new String[]{"id","name","kind","aliases","info","population","region"});
         return gradingCatalog.request("device/grade","POST",new JSONObject()
             .put("mode",mode).put("place",place).put("answer",answer));
     }

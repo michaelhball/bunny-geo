@@ -75,10 +75,10 @@ final class OfflineStudy {
         return question;
     }
 
-    void warmNext(String scope, long now) throws IOException, JSONException {
+    JSONObject warmNext(String scope, long now) throws IOException, JSONException {
         try (Cursor c = store.getReadableDatabase().rawQuery("SELECT token FROM offline_cards WHERE scope=? AND phase='ready' " +
                 "AND expires>? ORDER BY rowid LIMIT 1", new String[]{scope,Long.toString(now)})) {
-            if (c.moveToFirst()) prompt(scope,c.getString(0));
+            return c.moveToFirst() ? prompt(scope,c.getString(0)) : null;
         }
     }
 

@@ -212,9 +212,7 @@ public final class StudyActivity extends Activity {
             },
             () -> {
                 ready = true;
-                if (!db.onDevice() && db.scope() != null) atlasIO.execute(() -> {
-                    try { db.warmGrading(); } catch (Exception e) { android.util.Log.w("bunnygeo","Could not prepare local grading",e); }
-                });
+                if (!db.onDevice() && db.scope() != null) preloadSavedCards(db.scope(),savedCards);
                 updateAccount();
                 if (signedOut()) {
                     resumeDeviceStudy();
@@ -812,14 +810,19 @@ public final class StudyActivity extends Activity {
     }
     private void updateSavedCards(String scope) throws Exception {
         var state = db.offline.read(scope,System.currentTimeMillis());
-        if (state.available() > 0) warmNext(scope);
+        preloadSavedCards(scope,state);
         ui(() -> { if (java.util.Objects.equals(scope,db.scope())) savedCards = state; });
     }
-    private void warmNext(String scope) {
+    private void preloadSavedCards(String scope, OfflineStudy.Snapshot state) {
         atlasIO.execute(() -> {
             try (PhoneStore reader = new PhoneStore(getApplicationContext())) {
+                db.warmGrading();
+                boolean answering = state.active().has("card") && !state.active().has("result");
+                if (answering) db.preparePin(state.active());
+                if (state.available() == 0) return;
                 reader.offline.prompts = db.offline.prompts;
-                reader.offline.warmNext(scope,System.currentTimeMillis());
+                JSONObject next = reader.offline.warmNext(scope,System.currentTimeMillis());
+                if (!answering && next != null) db.preparePin(next);
             } catch (Exception e) { android.util.Log.w("bunnygeo","Could not preload study card",e); }
         });
     }
@@ -844,6 +847,7 @@ public final class StudyActivity extends Activity {
             ui(() -> io.execute(() -> {
                 try {
                     var pack = db.offline.read(scope,System.currentTimeMillis());
+                    preloadSavedCards(scope,pack);
                     JSONObject totals = db.state("stats");
                     ui(() -> {
                         offlineSyncing = false;
