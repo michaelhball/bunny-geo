@@ -169,6 +169,8 @@ Run `node scripts/collect-fact-review.mjs` for a single editorial collection pas
 
 `GET /api/vocabulary` lists the words, definitions, groups and accepted aliases before the pack is installed. The searchable list is at `/vocabulary.html`. Add `term` (type the word for a definition) and/or `define` (select a definition for a word) to the existing settings modes to enable the optional pack. Then set `activeDeck` to `vocabulary` to study it. Disabling both directions returns the active deck to geography. The daily limits are counted per deck. Word cards use the same check, rate, logging, backup and restore endpoints as geography cards.
 
+Built-in words include an `example` sentence in the glossary, question card and answer feedback. In a `term` question, the sentence uses `____` for the missing word. Choosing a definition, checking an answer or revealing it shows the complete sentence. Downloaded study packs include the same prompt and feedback for offline use.
+
 Vocabulary entries use `kind: "vocabulary"`, a word in `name`, its definition in `info`, a topic group in `region`, and null geometry and center. Installed entries and custom words can be managed through the places and cards API.
 
 ## City populations

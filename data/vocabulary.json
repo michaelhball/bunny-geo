@@ -5,7 +5,8 @@
     "group": "Coasts and oceans",
     "aliases": [
       "shelf"
-    ]
+    ],
+    "example": "The fishing fleet worked the shallow waters of the {term} before the seabed dropped away."
   },
   {
     "term": "archipelago",
@@ -13,87 +14,104 @@
     "group": "Coasts and oceans",
     "aliases": [
       "island group"
-    ]
+    ],
+    "example": "The ferry calls at three islands in the {term} before returning to the mainland."
   },
   {
     "term": "peninsula",
     "definition": "Land that extends into water and stays joined to a larger landmass on one side.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "From the hill we could see the sea on three sides of the {term}."
   },
   {
     "term": "isthmus",
     "definition": "A narrow strip of land joining two larger areas of land, with water on either side.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "A canal cuts across the narrow {term}, letting ships sail from one ocean to the other."
   },
   {
     "term": "strait",
     "definition": "A narrow natural passage of water connecting two larger bodies of water.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "The ferry crossed the {term} between the two islands in twenty minutes."
   },
   {
     "term": "channel",
     "definition": "A passage that water flows through, such as the waterway between two islands or the bed of a river.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "At low tide the pilot steered into the deeper {term} between the sandbanks."
   },
   {
     "term": "gulf",
     "definition": "A large arm of a sea or ocean partly enclosed by land.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "The Mississippi carries sediment into the {term} off Louisiana."
   },
   {
     "term": "bay",
     "definition": "A stretch of water where the shore curves inward. There is no strict size boundary between a bay and a gulf.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "The fishing boats sheltered from the storm in a curved {term}."
   },
   {
     "term": "inlet",
     "definition": "A narrow opening where water reaches into the land.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "We paddled through a narrow {term} where the sea reaches into the rocky coast."
   },
   {
     "term": "lagoon",
     "definition": "A shallow body of water partly cut off from a larger body of water by a reef, sandbank or barrier island.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "The water in the {term} stayed calm while waves broke on the reef outside."
   },
   {
     "term": "estuary",
     "definition": "The tidal stretch at a river mouth where river water meets the sea.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "As the tide rose, salt water moved farther up the {term}."
   },
   {
     "term": "fjord",
     "definition": "A steep-sided valley carved by a glacier and later flooded by the sea.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "The ferry followed the deep {term} between steep rock walls."
   },
   {
     "term": "atoll",
     "definition": "A ring or partial ring of coral reef around a lagoon, sometimes with low islands on the reef.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "From the air, the {term} looked like a broken ring around a blue lagoon."
   },
   {
     "term": "reef",
     "definition": "A ridge of rock or coral rising close to the water surface.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "At low tide the top of the {term} was close enough to the surface to see from the boat."
   },
   {
     "term": "barrier reef",
     "definition": "A coral reef running offshore with a lagoon between the reef and the coast.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "Divers crossed a wide lagoon to reach the {term} offshore."
   },
   {
     "term": "headland",
     "definition": "Land that projects from a coast into the water, often as a rocky point.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "As we rounded the rocky {term}, the lighthouse disappeared behind us."
   },
   {
     "term": "spit",
     "definition": "A narrow ridge of sand or gravel built by currents, attached to land at one end.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "A narrow {term} of sand grew out from the shore and partly closed the harbour mouth."
   },
   {
     "term": "seamount",
     "definition": "A mountain rising from the ocean floor whose summit stays underwater.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "The sonar chart showed a {term} rising from the deep ocean floor."
   },
   {
     "term": "ocean trench",
@@ -102,12 +120,14 @@
     "aliases": [
       "oceanic trench",
       "deep-sea trench"
-    ]
+    ],
+    "example": "As one plate bent beneath the other, a deep {term} formed offshore."
   },
   {
     "term": "intertidal zone",
     "definition": "The strip of shore covered at high tide and exposed at low tide.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "At low tide, pools in the {term} held tiny crabs until the sea returned."
   },
   {
     "term": "tidal flat",
@@ -116,52 +136,62 @@
     "aliases": [
       "mudflat",
       "tidal mudflat"
-    ]
+    ],
+    "example": "Thousands of shorebirds fed on the exposed {term} while the water was out."
   },
   {
     "term": "continental slope",
     "definition": "The steeper submerged slope connecting a continent’s shallow shelf to the deep ocean.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "Beyond the edge of the shelf, the cable descended the {term} into deeper water."
   },
   {
     "term": "upwelling",
     "definition": "The rise of deeper water towards the surface, often bringing nutrients up with it.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "Coastal {term} brought cold, nutrient-rich water to the sunlit surface."
   },
   {
     "term": "salinity",
     "definition": "The amount of dissolved salt in water.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "The {term} of the estuary fell after heavy rain sent fresh water downstream."
   },
   {
     "term": "brackish",
     "definition": "Describes water saltier than fresh water but less salty than typical seawater.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "The water around the reeds tasted {term} where the river met the tide."
   },
   {
     "term": "swell",
     "definition": "Waves that have travelled away from the winds that generated them.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "A storm far out at sea sent a long, rolling {term} towards the beach."
   },
   {
     "term": "tributary",
     "definition": "A stream or river that flows into a larger stream or river.",
-    "group": "Rivers and lakes"
+    "group": "Rivers and lakes",
+    "example": "After the storm, a muddy {term} joined the clear main river."
   },
   {
     "term": "distributary",
     "definition": "A channel that branches from a river and takes water away from its main course.",
-    "group": "Rivers and lakes"
+    "group": "Rivers and lakes",
+    "example": "The boat followed a {term} away from the main river and out across the delta."
   },
   {
     "term": "confluence",
     "definition": "The place where streams or rivers meet.",
-    "group": "Rivers and lakes"
+    "group": "Rivers and lakes",
+    "example": "At the {term} we could see the brown water of one river mixing with the clear water of the other."
   },
   {
     "term": "headwaters",
     "definition": "The streams and source areas where a river begins.",
-    "group": "Rivers and lakes"
+    "group": "Rivers and lakes",
+    "example": "Snow melting in the {term} fed the river long before rain reached the plains."
   },
   {
     "term": "drainage basin",
@@ -171,7 +201,8 @@
       "catchment",
       "catchment area",
       "watershed"
-    ]
+    ],
+    "example": "Rain falling anywhere in this {term} can eventually reach the same river mouth."
   },
   {
     "term": "drainage divide",
@@ -180,72 +211,86 @@
     "aliases": [
       "watershed divide",
       "water divide"
-    ]
+    ],
+    "example": "The ridge is a {term} between streams flowing to opposite coasts."
   },
   {
     "term": "delta",
     "definition": "Land built from sediment that a river deposits as it enters a lake or sea.",
-    "group": "Rivers and lakes"
+    "group": "Rivers and lakes",
+    "example": "New islands formed at the edge of the {term} as the river dropped its load of mud."
   },
   {
     "term": "floodplain",
     "definition": "Relatively flat land beside a river that the river can cover during floods.",
-    "group": "Rivers and lakes"
+    "group": "Rivers and lakes",
+    "example": "When the river overtopped its banks, water spread across the {term}."
   },
   {
     "term": "meander",
     "definition": "A winding bend in a stream or river.",
-    "group": "Rivers and lakes"
+    "group": "Rivers and lakes",
+    "example": "The river was cutting into the outer bank of the {term} below the old road."
   },
   {
     "term": "oxbow lake",
     "definition": "A curved lake left behind when a river cuts off one of its bends.",
-    "group": "Rivers and lakes"
+    "group": "Rivers and lakes",
+    "example": "The river cut across the narrow neck of a bend, leaving an {term} beside its new channel."
   },
   {
     "term": "runoff",
     "definition": "Water from rain or melting snow that flows over land into streams and lakes.",
-    "group": "Rivers and lakes"
+    "group": "Rivers and lakes",
+    "example": "Paving the hillside increased the {term} reaching the stream after heavy rain."
   },
   {
     "term": "discharge",
     "definition": "The volume of water flowing past a point in a river per unit of time.",
-    "group": "Rivers and lakes"
+    "group": "Rivers and lakes",
+    "example": "The gauge showed that the river’s {term} had doubled to 600 cubic metres per second."
   },
   {
     "term": "sediment",
     "definition": "Loose material such as sand, silt or clay that water, wind or ice can carry and deposit.",
-    "group": "Rivers and lakes"
+    "group": "Rivers and lakes",
+    "example": "When the current slowed, the {term} settled in a thin layer on the riverbed."
   },
   {
     "term": "silt",
     "definition": "Tiny mineral grains finer than sand but coarser than clay.",
-    "group": "Rivers and lakes"
+    "group": "Rivers and lakes",
+    "example": "When the flood receded, a fine coat of {term} covered the steps."
   },
   {
     "term": "reservoir",
     "definition": "A body of water stored for later use, often a lake formed by damming a river.",
-    "group": "Rivers and lakes"
+    "group": "Rivers and lakes",
+    "example": "The town draws drinking water from a {term} upstream of the dam."
   },
   {
     "term": "aquifer",
     "definition": "A layer of rock or loose material that stores groundwater and lets it flow through.",
-    "group": "Rivers and lakes"
+    "group": "Rivers and lakes",
+    "example": "Rain soaking into the exposed sandstone replenishes the {term} that supplies the town’s wells."
   },
   {
     "term": "groundwater",
     "definition": "Water beneath the land surface in saturated rock, sand or soil.",
-    "group": "Rivers and lakes"
+    "group": "Rivers and lakes",
+    "example": "During the dry season, {term} continued to seep into the stream from below."
   },
   {
     "term": "spring",
     "definition": "A place where groundwater flows naturally out onto the surface.",
-    "group": "Rivers and lakes"
+    "group": "Rivers and lakes",
+    "example": "The walkers filled their bottles at a {term} where water emerged from the hillside."
   },
   {
     "term": "wadi",
     "definition": "A valley or streambed in a dry region that usually carries water only after rain.",
-    "group": "Rivers and lakes"
+    "group": "Rivers and lakes",
+    "example": "The dry bed of the {term} filled within minutes of the desert storm."
   },
   {
     "term": "salt flat",
@@ -253,7 +298,8 @@
     "group": "Rivers and lakes",
     "aliases": [
       "salt pan"
-    ]
+    ],
+    "example": "After the shallow lake evaporated, sunlight glared off the white {term}."
   },
   {
     "term": "endorheic basin",
@@ -262,277 +308,332 @@
     "aliases": [
       "closed basin",
       "internal drainage basin"
-    ]
+    ],
+    "example": "Water from the surrounding mountains collects in a lake inside the {term} and leaves mainly by evaporation."
   },
   {
     "term": "water table",
     "definition": "The upper surface of the ground zone where pores and cracks are filled with water.",
-    "group": "Rivers and lakes"
+    "group": "Rivers and lakes",
+    "example": "After a wet winter, the {term} rose until water stood in the bottom of the pit."
   },
   {
     "term": "rapids",
     "definition": "A stretch of river where a steep or rocky bed makes the water fast and turbulent.",
-    "group": "Rivers and lakes"
+    "group": "Rivers and lakes",
+    "example": "The canoeists carried their boats around the {term} where water churned over rocks."
   },
   {
     "term": "plateau",
     "definition": "A broad area of relatively level land raised above the surrounding country.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "The road climbed through a steep pass and then ran level for miles across the {term}."
   },
   {
     "term": "escarpment",
     "definition": "A long, steep slope separating two areas of land at different heights.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "The village sits below the {term}, where the high plain ends in a long, steep slope."
   },
   {
     "term": "gorge",
     "definition": "A narrow, deep valley with steep sides, often cut by a river.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "From the bridge we could see the river far below, squeezed between the walls of the {term}."
   },
   {
     "term": "ravine",
     "definition": "A small, steep-sided valley, usually cut by running water.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "Rainwater rushed down the narrow {term} and washed gravel onto the road below."
   },
   {
     "term": "ridge",
     "definition": "A long, narrow crest of high ground.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "The trail stayed on the {term}, with a valley falling away on either side."
   },
   {
     "term": "basin",
     "definition": "A hollow or low-lying area surrounded by higher ground.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "From the rim we could see a lake in the lowest part of the {term}."
   },
   {
     "term": "erosion",
     "definition": "The wearing away and removal of material by water, wind or ice.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "Bare patches on the hillside widened as {term} carried soil into the stream."
   },
   {
     "term": "weathering",
     "definition": "The breakdown of rock in place by chemical reactions or physical forces.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "Frost wedged the crack open a little farther each winter, a sign of {term} at work."
   },
   {
     "term": "deposition",
     "definition": "The settling or accumulation of material carried by water, wind or ice.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "A new patch of sand appeared behind the fallen tree as {term} built up the riverbank."
   },
   {
     "term": "dune",
     "definition": "A mound or ridge of loose sand built by wind or flowing water.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "Wind drove sand up one side of the {term} and over its crest."
   },
   {
     "term": "glacier",
     "definition": "A mass of ice formed from accumulated snow that moves under its own weight.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "The {term} carried boulders downhill and dropped them as the ice melted."
   },
   {
     "term": "moraine",
     "definition": "A ridge or accumulation of rock and sediment deposited by a glacier.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "A curved {term} of loose rock marks the former end of the glacier."
   },
   {
     "term": "drumlin",
     "definition": "A smooth, elongated hill shaped beneath moving ice, often occurring in groups.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "Seen from above, the long axis of the {term} points along the path the ice once took."
   },
   {
     "term": "karst",
     "definition": "Terrain where dissolving rock, usually limestone, creates caves, sinkholes and underground streams.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "Rain vanished into cracks in the limestone and flowed through caves beneath the {term} landscape."
   },
   {
     "term": "sinkhole",
     "definition": "A hollow that forms when material dissolves underground or the ground collapses into a cavity.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "Part of the field collapsed into a {term} above an underground cavity."
   },
   {
     "term": "stalactite",
     "definition": "A mineral deposit that grows down from a cave ceiling.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "A drop hung from the tip of a {term} on the cave ceiling."
   },
   {
     "term": "stalagmite",
     "definition": "A mineral deposit that grows up from a cave floor.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "Minerals left by falling drops slowly built a {term} on the cave floor."
   },
   {
     "term": "limestone",
     "definition": "A rock made mainly of calcium carbonate, often from shells or other marine remains.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "The stream disappears into a cave dissolved out of the {term}."
   },
   {
     "term": "sandstone",
     "definition": "Rock made of sand grains compacted and cemented together.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "Individual sand grains were still visible in the block of {term} under a hand lens."
   },
   {
     "term": "basalt",
     "definition": "A dark, fine-grained rock formed when relatively fluid lava cools.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "When the lava flow cooled, it left a dark layer of {term}."
   },
   {
     "term": "granite",
     "definition": "A coarse-grained rock whose visible crystals grew as molten rock cooled slowly underground.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "Large crystals of quartz and feldspar were visible in the pale {term} boulder."
   },
   {
     "term": "tectonic plate",
     "definition": "A moving slab of Earth’s rigid outer layer that can carry continents, ocean floor or both.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "The island is moving a few centimetres a year along with the {term} beneath it."
   },
   {
     "term": "rift",
     "definition": "A long zone where Earth’s crust is being pulled apart.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "As the crust pulled apart, the valley floor sank along faults within the {term}."
   },
   {
     "term": "fault",
     "definition": "A break in Earth’s crust along which the rock on either side has moved.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "The two ends of the old fence no longer lined up after the ground shifted along the {term}."
   },
   {
     "term": "magma",
     "definition": "Molten or partly molten rock beneath Earth’s surface.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "Gas bubbles expanded in the {term} as it rose towards the volcanic vent."
   },
   {
     "term": "lava",
     "definition": "Molten rock that has reached Earth’s surface, or the rock formed when it cools.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "The glowing {term} flowed over the crater rim and cooled into black rock."
   },
   {
     "term": "caldera",
     "definition": "A large volcanic hollow formed mainly when the ground collapses above a partly emptied magma reservoir.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "After the summit collapsed, a lake gradually filled the broad {term}."
   },
   {
     "term": "crater",
     "definition": "A bowl-shaped hollow, often made by a volcanic eruption or an impact from space.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "The impact left a circular {term} with a raised rim in the desert."
   },
   {
     "term": "lava tube",
     "definition": "A tunnel left when the surface of a lava flow hardens and the molten rock inside drains away.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "Long after the molten rock drained away, the hollow {term} remained beneath the hardened flow."
   },
   {
     "term": "geothermal",
     "definition": "Describes heat from inside Earth, as in the water of a hot spring.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "The greenhouses use {term} heat from deep beneath the volcanic island."
   },
   {
     "term": "arid",
     "definition": "Describes a climate with so little available moisture that most plants struggle to grow.",
-    "group": "Climate and habitats"
+    "group": "Climate and habitats",
+    "example": "In this {term} valley, months can pass between rainstorms."
   },
   {
     "term": "biome",
     "definition": "A broad ecological region recognised by its climate and characteristic vegetation or other living communities.",
-    "group": "Climate and habitats"
+    "group": "Climate and habitats",
+    "example": "The two forests lie on different continents but belong to the same {term}."
   },
   {
     "term": "savanna",
     "definition": "Tropical or subtropical grassland with scattered trees and a marked dry season.",
-    "group": "Climate and habitats"
+    "group": "Climate and habitats",
+    "example": "At the end of the dry season, scattered trees still cast shade across the grassy {term}."
   },
   {
     "term": "steppe",
     "definition": "A broad, mostly treeless grassland in a comparatively dry climate.",
-    "group": "Climate and habitats"
+    "group": "Climate and habitats",
+    "example": "The herders moved their animals across the open {term} in search of fresh grass."
   },
   {
     "term": "tundra",
     "definition": "A cold, mostly treeless biome where the growing season is short and plants grow low to the ground.",
-    "group": "Climate and habitats"
+    "group": "Climate and habitats",
+    "example": "Mosses and low shrubs flowered on the {term} during the brief summer."
   },
   {
     "term": "rainforest",
     "definition": "Forest sustained by abundant rainfall, found in both tropical and temperate climates.",
-    "group": "Climate and habitats"
+    "group": "Climate and habitats",
+    "example": "Little sunlight reached the floor of the {term} beneath the dense crowns of the trees."
   },
   {
     "term": "cloud forest",
     "definition": "Mountain forest often immersed in low cloud, where vegetation collects moisture from the mist.",
-    "group": "Climate and habitats"
+    "group": "Climate and habitats",
+    "example": "Even between showers, mist dripped from the mossy branches in the {term}."
   },
   {
     "term": "wetland",
     "definition": "Land flooded or soaked often enough to support plants and soils adapted to wet conditions.",
-    "group": "Climate and habitats"
+    "group": "Climate and habitats",
+    "example": "The road bends around a {term} where the ground stays waterlogged through spring."
   },
   {
     "term": "marsh",
     "definition": "A wetland dominated by soft-stemmed plants such as reeds, grasses and sedges.",
-    "group": "Climate and habitats"
+    "group": "Climate and habitats",
+    "example": "Reeds rose from the shallow water across the {term}."
   },
   {
     "term": "swamp",
     "definition": "A wetland dominated by trees or shrubs.",
-    "group": "Climate and habitats"
+    "group": "Climate and habitats",
+    "example": "The paddle trail wound between tree trunks standing in the flooded {term}."
   },
   {
     "term": "bog",
     "definition": "A peat-forming wetland fed mainly by rain or snow, usually acidic and low in nutrients.",
-    "group": "Climate and habitats"
+    "group": "Climate and habitats",
+    "example": "Rain fed the mossy {term}, where waterlogged plant remains accumulated as peat."
   },
   {
     "term": "peat",
     "definition": "Partly decayed plant material that builds up where the ground stays so wet that decay is slow.",
-    "group": "Climate and habitats"
+    "group": "Climate and habitats",
+    "example": "The ditch exposed a dark layer of {term} beneath the living moss."
   },
   {
     "term": "mangrove",
     "definition": "A salt-tolerant tree or shrub that grows on tropical or subtropical tidal shores.",
-    "group": "Climate and habitats"
+    "group": "Climate and habitats",
+    "example": "At high tide, small fish sheltered among the roots of a {term}."
   },
   {
     "term": "monsoon",
     "definition": "A seasonal shift in prevailing winds, often bringing a marked change between wet and dry weather.",
-    "group": "Climate and habitats"
+    "group": "Climate and habitats",
+    "example": "The summer {term} drew moist air inland and brought weeks of rain."
   },
   {
     "term": "rain shadow",
     "definition": "A relatively dry area on the sheltered side of mountains, after rising air has lost moisture on the other side.",
-    "group": "Climate and habitats"
+    "group": "Climate and habitats",
+    "example": "The western slopes were thick with forest, but the valley in their {term} was dry."
   },
   {
     "term": "temperate",
     "definition": "Describes the climate zones between the tropics and the polar regions, often with distinct seasons.",
-    "group": "Climate and habitats"
+    "group": "Climate and habitats",
+    "example": "Apples ripened in the long summer days of this {term} region before the first autumn frost."
   },
   {
     "term": "endemic",
     "definition": "Describes a species that occurs naturally only in a particular area.",
-    "group": "Climate and habitats"
+    "group": "Climate and habitats",
+    "example": "The guide pointed out an {term} lizard found wild only on that island."
   },
   {
     "term": "permafrost",
     "definition": "Ground that stays at or below freezing for at least two consecutive years.",
-    "group": "Climate and habitats"
+    "group": "Climate and habitats",
+    "example": "The surface soil thawed in July, but the {term} below it stayed frozen."
   },
   {
     "term": "landlocked",
     "definition": "Describes a country without a coastline on the open ocean or on a sea connected to it.",
-    "group": "Borders and coordinates"
+    "group": "Borders and coordinates",
+    "example": "Traders in the {term} country must cross a national border to reach an ocean port by road."
   },
   {
     "term": "doubly landlocked",
     "definition": "Describes a landlocked country whose neighbours are all landlocked too.",
-    "group": "Borders and coordinates"
+    "group": "Borders and coordinates",
+    "example": "Uzbekistan is {term}, so a journey overland to the open ocean crosses at least two international borders."
   },
   {
     "term": "enclave",
     "definition": "A territory completely surrounded by the territory of one other country or region.",
-    "group": "Borders and coordinates"
+    "group": "Borders and coordinates",
+    "example": "The road crossed into the tiny {term} and back into the surrounding country a few minutes later."
   },
   {
     "term": "exclave",
     "definition": "A part of a territory separated from its main part by other territory. Some exclaves are also enclaves.",
-    "group": "Borders and coordinates"
+    "group": "Borders and coordinates",
+    "example": "Residents of the {term} pass through another country when they drive to the rest of their own."
   },
   {
     "term": "tripoint",
@@ -540,117 +641,140 @@
     "group": "Borders and coordinates",
     "aliases": [
       "tri-border point"
-    ]
+    ],
+    "example": "At the {term}, three national boundaries meet at a single marker."
   },
   {
     "term": "meridian",
     "definition": "An imaginary line running from pole to pole along one longitude.",
-    "group": "Borders and coordinates"
+    "group": "Borders and coordinates",
+    "example": "Two towns on the same {term} have the same longitude even if one lies far north of the other."
   },
   {
     "term": "latitude",
     "definition": "Angular distance north or south of the equator, measured in degrees.",
-    "group": "Borders and coordinates"
+    "group": "Borders and coordinates",
+    "example": "Sailing due north changed our {term} each day while our longitude stayed the same."
   },
   {
     "term": "longitude",
     "definition": "Angular distance east or west of the prime meridian, measured in degrees.",
-    "group": "Borders and coordinates"
+    "group": "Borders and coordinates",
+    "example": "On this map, the ship’s {term} is given as 30 degrees west."
   },
   {
     "term": "equator",
     "definition": "The imaginary circle at zero degrees latitude, halfway between the poles.",
-    "group": "Borders and coordinates"
+    "group": "Borders and coordinates",
+    "example": "The ship crossed the {term} on its way from the southern to the northern half of the globe."
   },
   {
     "term": "hemisphere",
     "definition": "One half of Earth, such as the half north of the equator.",
-    "group": "Borders and coordinates"
+    "group": "Borders and coordinates",
+    "example": "When it is summer in the northern {term}, it is winter south of the equator."
   },
   {
     "term": "turlough",
     "definition": "A seasonal lake in limestone country that fills and drains as groundwater rises and falls.",
-    "group": "Rivers and lakes"
+    "group": "Rivers and lakes",
+    "example": "The farmer grazed cattle on the floor of the {term} after its water drained underground for the summer."
   },
   {
     "term": "peatland",
     "definition": "Land where a layer of peat has accumulated over time.",
-    "group": "Climate and habitats"
+    "group": "Climate and habitats",
+    "example": "Blocking the old drainage ditches helped water return to the dried-out {term}."
   },
   {
     "term": "fynbos",
     "definition": "The fine-leaved shrubland of South Africa’s Cape region, where many plants depend on periodic fires.",
-    "group": "Climate and habitats"
+    "group": "Climate and habitats",
+    "example": "The botanist found several kinds of protea on a single slope of Cape {term}."
   },
   {
     "term": "veld",
     "definition": "Open grassland or scrub country in southern Africa.",
-    "group": "Climate and habitats"
+    "group": "Climate and habitats",
+    "example": "After the rains, antelope grazed the fresh grass on the South African {term}."
   },
   {
     "term": "oasis",
     "definition": "A place in a dry region where a local water supply supports vegetation.",
-    "group": "Climate and habitats"
+    "group": "Climate and habitats",
+    "example": "A spring fed the date palms at an {term} in the desert."
   },
   {
     "term": "rainforest canopy",
     "definition": "The upper layer of a rainforest formed by the crowns of its trees.",
-    "group": "Climate and habitats"
+    "group": "Climate and habitats",
+    "example": "The monkeys crossed from crown to crown high in the {term}."
   },
   {
     "term": "dyke",
     "definition": "In geology, a sheet of once-molten rock that cuts across older rock layers.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "A dark {term} cuts diagonally across the pale rock layers in the cliff face."
   },
   {
     "term": "fossil",
     "definition": "Remains or traces of a once-living organism preserved from the geological past.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "The curled shell in the rock was a {term} of an animal that once lived on the sea floor."
   },
   {
     "term": "bathymetry",
     "definition": "The measurement and mapping of depth and shape beneath a body of water.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "The crew used sonar to map the {term} of the lake before laying the cable."
   },
   {
     "term": "ocean",
     "definition": "One of the vast, connected bodies of salt water covering most of Earth.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "Water from the river reached the open {term} after passing through the estuary."
   },
   {
     "term": "sea",
     "definition": "A named body of salt water, often partly enclosed by land and connected to an ocean. Some large inland lakes also carry this name.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "The Baltic is a shallow {term} connected to the Atlantic through narrow straits."
   },
   {
     "term": "sound",
     "definition": "A broad coastal waterway, often between an island and the mainland, or a large inlet from the sea.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "The ferry crossed the broad {term} between the outer islands and the mainland."
   },
   {
     "term": "ocean current",
     "definition": "A sustained flow of seawater in a particular direction.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "A drifting buoy revealed the path of a warm {term} across the Atlantic."
   },
   {
     "term": "lake",
     "definition": "A body of standing inland water, fresh or salty, occupying a basin.",
-    "group": "Rivers and lakes"
+    "group": "Rivers and lakes",
+    "example": "Snowmelt raised the level of the {term} until water spilled into its outlet stream."
   },
   {
     "term": "river",
     "definition": "A natural stream of water that flows along a channel toward another river, a lake, the sea, or an inland basin.",
-    "group": "Rivers and lakes"
+    "group": "Rivers and lakes",
+    "example": "After days of rain in the mountains, the {term} rose at the bridge downstream."
   },
   {
     "term": "desert",
     "definition": "A region with very little precipitation. Deserts can be hot or cold.",
-    "group": "Climate and habitats"
+    "group": "Climate and habitats",
+    "example": "Fog sustained plants in the coastal {term} even though rain seldom fell."
   },
   {
     "term": "grassland",
     "definition": "A biome where grasses dominate and trees are sparse.",
-    "group": "Climate and habitats"
+    "group": "Climate and habitats",
+    "example": "Herds followed new shoots across the {term} after the spring rains."
   },
   {
     "term": "boreal forest",
@@ -658,67 +782,80 @@
     "group": "Climate and habitats",
     "aliases": [
       "taiga"
-    ]
+    ],
+    "example": "Spruce and pine cover much of the {term} between the northern tundra and the warmer forests to the south."
   },
   {
     "term": "tropical",
     "definition": "Relating to the belt of Earth between the Tropics of Cancer and Capricorn.",
-    "group": "Climate and habitats"
+    "group": "Climate and habitats",
+    "example": "The island’s {term} climate keeps the coastal lowlands warm throughout the year."
   },
   {
     "term": "polar",
     "definition": "Relating to the high latitudes around the North or South Pole.",
-    "group": "Climate and habitats"
+    "group": "Climate and habitats",
+    "example": "In the {term} winter, the sun can stay below the horizon for weeks."
   },
   {
     "term": "alluvial",
     "definition": "Describing soil or sediment laid down by flowing water.",
-    "group": "Rivers and lakes"
+    "group": "Rivers and lakes",
+    "example": "Repeated floods laid down the {term} soil between the Mississippi and Yazoo rivers."
   },
   {
     "term": "loess",
     "definition": "A loose deposit of fine, mostly silt-sized particles carried by wind.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "Road cuttings in western Iowa expose thick layers of {term} above the Missouri River."
   },
   {
     "term": "badlands",
     "definition": "Dry, sparsely vegetated terrain cut into steep slopes and gullies by erosion.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "In Alberta’s {term}, rain cuts into soft layers of rock and exposes dinosaur bones."
   },
   {
     "term": "mesa",
     "definition": "A broad, flat-topped hill or mountain with steep sides.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "The path climbed steeply to the rim of the {term}, then crossed its wide, level top."
   },
   {
     "term": "butte",
     "definition": "An isolated, steep-sided hill with a small, relatively flat summit.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "From the road we could see a lone {term} rising above the North Dakota grassland."
   },
   {
     "term": "hoodoo",
     "definition": "A tall, irregular spire of rock carved out by weathering and erosion.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "At Bryce Canyon, a cap of harder rock sheltered the narrow neck of a {term}."
   },
   {
     "term": "pingo",
     "definition": "A hill in permafrost raised by a growing core of ground ice.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "Near Tuktoyaktuk, a {term} rises above the otherwise low tundra."
   },
   {
     "term": "bayou",
     "definition": "A slow-moving or still, often winding waterway in low-lying country, especially in the southern United States.",
-    "group": "Rivers and lakes"
+    "group": "Rivers and lakes",
+    "example": "Our canoe drifted down a Louisiana {term} between cypress trees."
   },
   {
     "term": "shoal",
     "definition": "A shallow area in a body of water that rises close enough to the surface to affect waves or navigation.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "Off Cape Hatteras, waves broke over a {term} well beyond the visible shoreline."
   },
   {
     "term": "barrier island",
     "definition": "A long, narrow offshore island that shelters a stretch of mainland coast.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "Assateague is a {term} with Atlantic surf on one shore and sheltered bays on the other."
   },
   {
     "term": "kettle",
@@ -726,42 +863,50 @@
     "group": "Rocks and landforms",
     "aliases": [
       "kettle hole"
-    ]
+    ],
+    "example": "A small pond fills the {term} where a stranded block of ice melted."
   },
   {
     "term": "ice sheet",
     "definition": "Glacial ice covering more than 50,000 square kilometres of land and flowing out from its interior.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "Ice from Greenland’s {term} flows towards the coast and feeds outlet glaciers."
   },
   {
     "term": "sandbar",
     "definition": "A ridge of sand built up by waves or currents in a river or along a coast.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "At low tide a {term} emerged off Sable Island and seals hauled out onto it."
   },
   {
     "term": "meltwater",
     "definition": "Water released when snow or ice melts.",
-    "group": "Rivers and lakes"
+    "group": "Rivers and lakes",
+    "example": "On warm afternoons, {term} from the glacier swelled the stream below."
   },
   {
     "term": "bluff",
     "definition": "A steep bank or cliff rising above a river, shore or plain.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "From the top of the {term} we could see towboats rounding the river bend far below."
   },
   {
     "term": "geyser",
     "definition": "A hot spring that intermittently ejects a jet of water and steam.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "Visitors waited beside the Yellowstone {term} until a column of hot water rose into the air."
   },
   {
     "term": "canyon",
     "definition": "A deep, steep-sided valley, commonly cut by a river over a long period.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "In Namibia, the Fish River winds along the floor of a deep {term}."
   },
   {
     "term": "stromatolite",
     "definition": "A layered structure built by communities of microbes that trap sediment or help minerals form.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "In the shallows of Shark Bay, a microbial mat adds thin layers to a {term}."
   },
   {
     "term": "icefield",
@@ -769,26 +914,31 @@
     "group": "Rocks and landforms",
     "aliases": [
       "ice field"
-    ]
+    ],
+    "example": "In the Canadian Rockies, several glaciers flow out from the same high {term}."
   },
   {
     "term": "gully",
     "definition": "A small, steep-sided channel cut into soil or soft rock by running water.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "After heavy rain, the {term} at the edge of the field grew deeper."
   },
   {
     "term": "prime meridian",
     "definition": "The reference line for zero degrees longitude, from which positions are measured east or west.",
-    "group": "Borders and coordinates"
+    "group": "Borders and coordinates",
+    "example": "A ship sailing west along the equator crosses the {term} in the Gulf of Guinea."
   },
   {
     "term": "land bridge",
     "definition": "A strip of land connecting larger land areas and allowing movement between them.",
-    "group": "Rocks and landforms"
+    "group": "Rocks and landforms",
+    "example": "Rising seas flooded the {term} that once connected Britain to mainland Europe."
   },
   {
     "term": "sill",
     "definition": "A shallow underwater ridge separating deeper waters, often at the entrance to a fjord.",
-    "group": "Coasts and oceans"
+    "group": "Coasts and oceans",
+    "example": "A deep-keeled iceberg can ground on the {term} at the mouth of a Greenland fjord."
   }
 ]

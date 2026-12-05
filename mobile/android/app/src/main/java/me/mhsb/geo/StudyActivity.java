@@ -1057,6 +1057,7 @@ public final class StudyActivity extends Activity {
             if (facts != null && (mode.equals("flag") || mode.equals("fromFlag")))
                 panel.addView(DeckVisuals.flag(this,facts.optString("flag"),"Correct flag"),-1,dp(120));
             if (mode.equals("define") || mode.equals("term")) panel.addView(label(place.optString("info"),16,false));
+            if (!result.optString("example").isEmpty()) panel.addView(label(result.optString("example"),16,false));
             if (population != null) panel.addView(label(population.optString("cue"),16,false));
             panel.addView(label(result.optString("message"), 16, false));
             JSONObject fact = result.optJSONObject("placeFact");
@@ -1113,6 +1114,7 @@ public final class StudyActivity extends Activity {
         if (mode.equals("population"))
             panel.addView(label(card.optString("area") + " · " + card.optInt("year") + " · Within 25% counts",16,false));
         if (!card.optString("hint").isEmpty()) panel.addView(label(card.optString("hint"),16,false));
+        if (!card.optString("example").isEmpty()) panel.addView(label(card.optString("example"),16,false));
         boolean choice = mode.equals("flag") || mode.equals("define");
         LinearLayout answerRow = row();
         answerRow.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);

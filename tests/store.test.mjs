@@ -1205,6 +1205,34 @@ test("restoring an older vocabulary deck adds missing words and keeps its study 
   } finally { store.db.close(); }
 });
 
+test("vocabulary examples keep the typed answer hidden until check or reveal", () => {
+  const {store} = setup();
+  try {
+    const words = store.vocabulary();
+    for (const word of words) {
+      assert.ok(word.example.includes(word.term), word.term);
+      assert.doesNotMatch(word.example, /\{term\}|____/);
+    }
+    const {id:placeId, term, example, definition} = words.find(w => w.term === "alluvial");
+    store.setSettings({modes:["term","define"], activeDeck:"vocabulary"});
+    const {card, token} = store.question({practice:true, placeId, mode:"term"});
+    assert.equal(card.example, example.replace(term, "____"));
+    assert.ok(!card.example.includes(term));
+    for (const answer of [{text:"loess"}, {text:term}, {reveal:true}]) {
+      assert.equal(store.check(token, answer).example, example);
+    }
+    const choose = store.question({practice:true, placeId, mode:"define"});
+    assert.equal(choose.card.example, example);
+    assert.ok(choose.card.definitions.includes(definition));
+    assert.equal(store.check(choose.token, {text:definition}).example, example);
+    store.setSettings({modes:["term"]});
+    const [downloaded] = store.exchangeOffline({limit:1}).questions;
+    assert.equal(downloaded.card.example.replace("____", downloaded.offlinePlace.name), downloaded.feedback.example);
+    store.updatePlace(placeId, {name:"My custom term"});
+    assert.equal(store.vocabulary().find(w => w.id === placeId).example, undefined);
+  } finally { store.db.close(); }
+});
+
 test("all river fact choices are available before their cards are enabled", () => {
   const {store} = setup();
   try {

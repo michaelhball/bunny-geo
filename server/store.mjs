@@ -35,8 +35,14 @@ const subdivisionBounds = {
   canadaProvince:[-141,41,-52,84], australiaState:[111,-45,155,-9],
 };
 const vocabularyModes = ["term", "define"];
+const vocabularyId = term => "vocab-" + term.replaceAll(" ", "-");
+const vocabularyExamples = new Map(vocabulary.map(({term, example}) => [term, example]));
+function vocabularyExample(place, hideTerm = false) {
+  if (place.kind !== "vocabulary" || place.id !== vocabularyId(place.name)) return undefined;
+  return vocabularyExamples.get(place.name)?.replace("{term}", hideTerm ? "____" : place.name);
+}
 const vocabularyPlaces = vocabulary.map(({term, definition, group, aliases = []}) => ({
-  id: "vocab-" + term.replaceAll(" ", "-"), kind: "vocabulary", name: term, info: definition,
+  id: vocabularyId(term), kind: "vocabulary", name: term, info: definition,
   region: group, aliases, tags: [], source: "bunnygeo vocabulary", geometry: null, center: null,
   approximate: false, small: false, archived: false,
 }));
@@ -757,8 +763,8 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
         ...(studyPlace.kind === subdivision && {mapBounds:(p.id === "alaska" || p.id === "hawaii") ? subdivisionBounds[p.id] : subdivisionBounds[subdivision]}),
         name: ["locate", "capital", "flag", "define", "population"].includes(card.mode) ? p.name : null,
         ...(card.mode === "population" && {country:p.region, year:p.population.year, area:p.population.area}),
-        ...(card.mode === "term" && {definition:p.info}),
-        ...(card.mode === "define" && {definitions:definitionChoices(p, token)}),
+        ...(card.mode === "term" && {definition:p.info, example:vocabularyExample(p, true)}),
+        ...(card.mode === "define" && {definitions:definitionChoices(p, token), example:vocabularyExample(p)}),
         ...(card.mode === "fromCapital" && { capital: facts[p.id].capital, hint: facts[p.id].capital_hint }),
         ...(card.mode === "fromFlag" && { flag: facts[p.id].flag }),
         ...(card.mode === "flag" && { choices: flagChoices(p.id, token) }),
@@ -878,6 +884,7 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
       ...(prepared && (prepared.token === preparedToken ? {preparedToken} : {prepared})),
       ...(reuseGeometry && {reuseQuestionGeometry:true}),
       ...(Object.hasOwn(optionalModes, a.card.mode) && { facts: facts[p.id] }),
+      ...(p.kind === "vocabulary" && {example:vocabularyExample(p)}),
       place: reuseGeometry ? {...answerPlace, geometry:undefined} : answerPlace,
       ...(a.result.correct === true && fact && { placeFact: fact }),
       intervals:ratingIntervals(a.card, now),
@@ -1029,6 +1036,7 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
           prompt.card.useAnswerGeometry = true;
         }
         prompt.feedback = {intervals:ratingIntervals(q.next, now),
+          ...(p.kind === "vocabulary" && {example:vocabularyExample(p)}),
           ...(Object.hasOwn(optionalModes, q.next.mode) && {facts:facts[p.id]}),
           ...(q.next.mode === "population" && {population:populationFeedback(p, places())}),
           placeFact:editorial.current(p.id)};
@@ -1399,7 +1407,8 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
         if (p.kind === "vocabulary" && !p.archived) terms.set(p.id,p);
         else terms.delete(p.id);
       }
-      return [...terms.values()].map(p => ({id:p.id, term:p.name, definition:p.info, group:p.region, aliases:p.aliases}));
+      return [...terms.values()].map(p => ({id:p.id, term:p.name, definition:p.info,
+        example:vocabularyExample(p), group:p.region, aliases:p.aliases}));
     },
     lakeReview: () => {
       const candidates = new Map(lakePlaces.map(p => [p.id,p]));

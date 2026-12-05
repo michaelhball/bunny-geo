@@ -558,6 +558,8 @@ function App() {
                       ? <img className="flag-prompt" src={question.card.flag || result.facts.flag} alt="Flag" />
                       : <strong>{question.card.capital || question.card.name}</strong>}
                     {question.card.hint && <small>{question.card.hint}</small>}
+                    {(result?.example || question.card.example) &&
+                      <p className="word-example"><em>{result?.example || question.card.example}</em></p>}
                   </div>
                 ) : <Atlas
                   geometry={geometry}

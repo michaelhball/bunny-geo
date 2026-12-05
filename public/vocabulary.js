@@ -8,7 +8,7 @@ try {
   function render() {
     const query = search.value.trim().toLowerCase();
     const groups = new Map();
-    const matches = entries.filter(e => [e.term, e.definition, ...e.aliases].some(s => s.toLowerCase().includes(query)));
+    const matches = entries.filter(e => [e.term, e.definition, e.example, ...e.aliases].some(s => s?.toLowerCase().includes(query)));
     for (const entry of matches.sort((a,b) => a.term.localeCompare(b.term))) {
       if (!groups.has(entry.group)) groups.set(entry.group, []);
       groups.get(entry.group).push(entry);
@@ -19,12 +19,19 @@ try {
       const heading = document.createElement("h2");
       heading.textContent = group;
       const list = document.createElement("dl");
-      for (const {term, definition} of words) {
+      for (const {term, definition, example} of words) {
         const word = document.createElement("dt");
         const meaning = document.createElement("dd");
         word.textContent = term;
         meaning.textContent = definition;
         list.append(word, meaning);
+        if (example) {
+          const usage = document.createElement("dd");
+          const sentence = document.createElement("em");
+          sentence.textContent = example;
+          usage.append(sentence);
+          list.append(usage);
+        }
       }
       section.append(heading, list);
       terms.append(section);
