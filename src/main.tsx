@@ -16,7 +16,7 @@ import {
 import cityCountries from "./cityCountries.json";
 import { ContinentGame } from "./ContinentGame";
 import { CountryOutline } from "./CountryOutline";
-import { DismissKeyboard, StudyLayout } from "./StudyLayout";
+import { DismissKeyboard, StudyLayout, useTabletOrientation } from "./StudyLayout";
 import { Atlas } from "./Map";
 import { Statistics } from "./Statistics";
 import "./style.css";
@@ -175,6 +175,10 @@ function LocalAccountControls() {
 
 function App() {
   const tab = useSyncExternalStore(subscribeNavigation, currentTab);
+  const tabletOrientation = useTabletOrientation();
+  const [bottomInLandscape, setBottomInLandscape] = useState(() => {
+    try { return localStorage.getItem("bunnygeo.landscapeDock") === "bottom"; } catch { return false; }
+  });
   const section = tab === "continents" ? "games" : tab;
   const [storage, setStorage] = useState<"local" | "cloud" | "test" | null>(null);
   const [linkedSignIn, setLinkedSignIn] = useState(false);
@@ -533,7 +537,8 @@ function App() {
           {tab === "study" && (
             <main className="study-page">
               <h1 className="sr-only">study</h1>
-              <StudyLayout mapCard={mapModes.includes(question?.card?.mode)}
+              <StudyLayout docked={tabletOrientation === "portrait" || (tabletOrientation === "landscape" && bottomInLandscape)}
+                mapCard={mapModes.includes(question?.card?.mode)}
                 mapAction={question?.card?.mode === "locate" && !result ? {
                   label: question.card.trace ? "Check trace" : "Check pin", enabled: hasAnswer && !checkLocked, submit: () => check()
                 } : undefined}>
@@ -604,6 +609,14 @@ function App() {
                         {enabledDecks.map(deck => <option key={deck.id} value={deck.id}>{deck.name}</option>)}
                       </select></label>
                     ) : null}
+                    {tabletOrientation === "landscape" && <button type="button" className="text-button dock-position"
+                      onClick={() => {
+                        setBottomInLandscape(!bottomInLandscape);
+                        try { localStorage.setItem("bunnygeo.landscapeDock", bottomInLandscape ? "side" : "bottom"); }
+                        catch { /* The layout choice still applies for this session. */ }
+                      }}>
+                      {bottomInLandscape ? "Move controls to the side" : "Move controls below map"}
+                    </button>}
                   </div>
                   {!question ? (
                     <>

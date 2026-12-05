@@ -1,6 +1,13 @@
 import XCTest
 
 final class AtlasUITests: XCTestCase {
+    private func capture(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     func testStudyAndNavigation() throws {
         let app = XCUIApplication()
         app.launchEnvironment["BUNNYGEO_TEST_PROFILE"] = UUID().uuidString
@@ -13,10 +20,7 @@ final class AtlasUITests: XCTestCase {
         reveal.tap()
         let good = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Good")).firstMatch
         XCTAssertTrue(good.waitForExistence(timeout: 10), app.debugDescription)
-        let feedback = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        feedback.name = "Study feedback"
-        feedback.lifetime = .keepAlways
-        add(feedback)
+        capture("Study feedback")
         good.tap()
         app.buttons["browse"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["Search places"].firstMatch.waitForExistence(timeout: 15))
@@ -41,6 +45,8 @@ final class AtlasUITests: XCTestCase {
         app.launchEnvironment["BUNNYGEO_TEST_PROFILE"] = UUID().uuidString
         app.launch()
         XCTAssertTrue(app.buttons["Start studying"].waitForExistence(timeout: 40))
+        let moveToSide = app.buttons["Move controls to the side"]
+        if moveToSide.exists { moveToSide.tap() }
         app.buttons["settings"].tap()
         let option = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", direction)).firstMatch
         XCTAssertTrue(option.waitForExistence(timeout: 15), app.debugDescription)
@@ -63,16 +69,71 @@ final class AtlasUITests: XCTestCase {
         XCTAssertFalse(check.isEnabled)
         place.tap()
         XCTAssertTrue(check.isEnabled)
-        let mapCapture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        mapCapture.name = "Landscape pin"
-        mapCapture.lifetime = .keepAlways
-        add(mapCapture)
+        capture("Landscape pin")
         check.tap()
         let good = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Good")).firstMatch
         XCTAssertTrue(good.waitForExistence(timeout: 10), app.debugDescription)
         XCUIDevice.shared.orientation = .portrait
         XCTAssertTrue(good.isHittable)
         XCTAssertFalse(app.buttons["Hide sidebar"].exists)
+    }
+
+    func testTabletStudyPanelPlacement() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchEnvironment["BUNNYGEO_TEST_PROFILE"] = UUID().uuidString
+        app.launch()
+        let start = app.buttons["Start studying"]
+        XCTAssertTrue(start.waitForExistence(timeout: 40))
+        // The attribution link sits at the map's bottom-right corner in every card state.
+        let edge = app.links["Leaflet"]
+        XCTAssertGreaterThan(edge.frame.maxX, app.frame.maxX - 20)
+        XCTAssertLessThan(edge.frame.maxY, start.frame.minY)
+        let portraitMapBottom = edge.frame.maxY
+        app.buttons["settings"].tap()
+        app.descendants(matching: .any)["Map → place"].firstMatch.tap()
+        app.buttons["study"].tap()
+        start.tap()
+        let pin = app.buttons["Select map center"]
+        XCTAssertTrue(pin.waitForExistence(timeout: 20))
+        pin.tap()
+        let check = app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'Check answer'")).firstMatch
+        XCTAssertTrue(check.isEnabled)
+        XCTAssertEqual(edge.frame.maxY, portraitMapBottom, accuracy: 2)
+
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let below = app.buttons["Move controls below map"]
+        let beside = app.buttons["Move controls to the side"]
+        if beside.exists { beside.tap() }
+        XCTAssertTrue(below.waitForExistence(timeout: 5))
+        let sideMap = edge.frame
+        capture("Landscape question with sidebar")
+        below.tap()
+        XCTAssertTrue(beside.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(edge.frame.maxX, sideMap.maxX + 150)
+        XCTAssertLessThan(edge.frame.maxY, sideMap.maxY - 120)
+        XCTAssertLessThan(edge.frame.maxY, check.frame.minY)
+        XCTAssertTrue(check.isEnabled)
+        let landscapeMapBottom = edge.frame.maxY
+        capture("Landscape question with bottom bar")
+        check.tap()
+        let good = app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'Good'")).firstMatch
+        XCTAssertTrue(good.waitForExistence(timeout: 15))
+        XCTAssertEqual(edge.frame.maxY, landscapeMapBottom, accuracy: 2)
+        XCTAssertTrue(good.isHittable)
+        capture("Landscape grading with bottom bar")
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertEqual(edge.frame.maxY, portraitMapBottom, accuracy: 2)
+        XCTAssertTrue(good.isHittable)
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(beside.waitForExistence(timeout: 5))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(beside.waitForExistence(timeout: 40))
+        beside.tap()
+        XCTAssertEqual(edge.frame.maxX, sideMap.maxX, accuracy: 2)
     }
 
     func testLandscapeKeyboardKeepsTheDraftAndMap() throws {
@@ -85,14 +146,24 @@ final class AtlasUITests: XCTestCase {
         let dismiss = app.webViews.buttons["Hide keyboard"]
         XCTAssertTrue(dismiss.waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(app.buttons["Show world"].isHittable)
-        let keyboardCapture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        keyboardCapture.name = "Landscape typing"
-        keyboardCapture.lifetime = .keepAlways
-        add(keyboardCapture)
+        capture("Landscape typing")
         dismiss.tap()
         XCTAssertEqual(field.value as? String, "Peru")
         XCTAssertFalse(app.keyboards.firstMatch.exists)
         let check = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Check answer")).firstMatch
         XCTAssertTrue(check.isEnabled)
+        let below = app.buttons["Move controls below map"]
+        if below.exists {
+            below.tap()
+            XCTAssertEqual(field.value as? String, "Peru")
+            field.tap()
+            XCTAssertTrue(dismiss.waitForExistence(timeout: 10))
+            capture("Landscape typing with bottom bar")
+            XCTAssertTrue(app.buttons["Show world"].isHittable)
+            XCTAssertTrue(field.isHittable)
+            dismiss.tap()
+            XCTAssertTrue(check.isEnabled)
+            app.buttons["Move controls to the side"].tap()
+        }
     }
 }

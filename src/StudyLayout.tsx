@@ -1,15 +1,34 @@
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 type Props = {
   children: ReactNode;
   mapCard?: boolean;
+  docked?: boolean;
   className?: string;
   mapAction?: { label: string; enabled: boolean; submit: () => void };
 };
 
-export function StudyLayout({children, mapCard, className = "", mapAction}: Props) {
+const tabletPortrait = matchMedia("(any-pointer: coarse) and (min-width: 721px) and (orientation: portrait)");
+const tabletLandscape = matchMedia("(any-pointer: coarse) and (min-height: 600px) and (min-width: 721px) and (orientation: landscape)");
+
+function subscribeTabletOrientation(update: () => void) {
+  for (const media of [tabletPortrait, tabletLandscape]) media.addEventListener("change", update);
+  return () => {
+    for (const media of [tabletPortrait, tabletLandscape]) media.removeEventListener("change", update);
+  };
+}
+function tabletOrientation() {
+  if (tabletPortrait.matches) return "portrait";
+  if (tabletLandscape.matches) return "landscape";
+  return null;
+}
+export function useTabletOrientation() {
+  return useSyncExternalStore(subscribeTabletOrientation, tabletOrientation);
+}
+
+export function StudyLayout({children, mapCard, docked = false, className = "", mapAction}: Props) {
   const layout = useRef<HTMLDivElement>(null);
   const [closed, setClosed] = useState(false);
   const drag = useRef<{start: number; width: number; moved: boolean} | null>(null);
@@ -36,10 +55,17 @@ export function StudyLayout({children, mapCard, className = "", mapAction}: Prop
     const viewport = window.visualViewport;
     const element = layout.current;
     if (!viewport || !element) return;
-    const resize = () => element.style.setProperty("--visual-height", viewport.height + "px");
+    const resize = () => {
+      element.style.setProperty("--visual-height", viewport.height + "px");
+      element.style.setProperty("--visual-top", viewport.offsetTop + "px");
+    };
     resize();
     viewport.addEventListener("resize", resize);
-    return () => viewport.removeEventListener("resize", resize);
+    viewport.addEventListener("scroll", resize);
+    return () => {
+      viewport.removeEventListener("resize", resize);
+      viewport.removeEventListener("scroll", resize);
+    };
   }, []);
 
   function begin(e: PointerEvent<HTMLButtonElement>) {
@@ -71,17 +97,17 @@ export function StudyLayout({children, mapCard, className = "", mapAction}: Prop
     drag.current = null;
   }
 
-  return <div ref={layout} className={"study-layout adjustable-layout " + className}
+  return <div ref={layout} className={`study-layout ${docked ? "tablet-study-dock" : "adjustable-layout"} ${className}`}
     data-map-card={mapCard || undefined} data-closed={closed || undefined}>
     {children}
-    <button type="button" className="drawer-handle" aria-label={closed ? "Show sidebar" : "Hide sidebar"}
+    {!docked && <button type="button" className="drawer-handle" aria-label={closed ? "Show sidebar" : "Hide sidebar"}
       aria-expanded={!closed} aria-controls="study-sidebar" title={closed ? "Show sidebar" : "Hide sidebar"}
       onPointerDown={begin} onPointerMove={move} onPointerUp={e => finish(e)}
       onPointerCancel={e => finish(e, true)} onLostPointerCapture={e => finish(e, true)}
       onClick={e => { if (!suppressClick.current || e.detail === 0) setClosed(!closed); suppressClick.current = false; }}>
       {closed ? <ChevronLeft size={20}/> : <ChevronRight size={20}/>}
-    </button>
-    {closed && mapAction && <button className="primary map-check" disabled={!mapAction.enabled}
+    </button>}
+    {!docked && closed && mapAction && <button className="primary map-check" disabled={!mapAction.enabled}
       onClick={() => { setClosed(false); mapAction.submit(); }}>{mapAction.label}</button>}
   </div>;
 }
