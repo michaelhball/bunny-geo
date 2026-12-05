@@ -178,7 +178,7 @@ function App() {
   const tab = useSyncExternalStore(subscribeNavigation, currentTab);
   const tabletOrientation = useTabletOrientation();
   const [bottomInLandscape, setBottomInLandscape] = useState(() => {
-    try { return localStorage.getItem("bunnygeo.landscapeDock") === "bottom"; } catch { return false; }
+    try { return localStorage.getItem("bunnygeo.landscapeDock") !== "side"; } catch { return true; }
   });
   const section = tab === "continents" ? "games" : tab;
   const [storage, setStorage] = useState<"local" | "cloud" | "test" | null>(null);
