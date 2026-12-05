@@ -14,7 +14,7 @@
     "build:signin-test": "vite build deploy/signin --outDir ../../out/signin-test --emptyOutDir"
   },
   "dependencies": {
-    "@turf/boolean-point-in-polygon": "7.4.0",
+    "@turf/boolean-point-in-polygon": "7.5.1",
     "jose": "6.2.19",
     "leaflet": "1.9.4",
     "lucide-react": "1.84.0",
