@@ -852,10 +852,17 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
     }
     return prompts;
   }
-  function upcoming(token, shuffle, limit = 4) {
+  function upcoming(token, shuffle, limit = 4, includePinGeometry = false) {
+    if (!Number.isInteger(limit) || limit < 0 || limit > 4) throw Error("Invalid preview limit.");
     const attempt = loadAttempt(token);
-    if (!attempt || attempt.practice || attempt.saved) return [];
-    return prepareUpcoming(token, attempt.card, shuffle, limit);
+    const active = attempt && !attempt.practice && !attempt.saved;
+    const prompts = active && limit ? prepareUpcoming(token, attempt.card, shuffle, limit) : [];
+    if (!includePinGeometry) return prompts;
+    const card = active && attempt.card;
+    if (card && card.mode === "locate" && getCard(card.id).version === card.version) {
+      return {prompts, pinGeometry:{version:card.version, geometry:place(card.place_id).geometry}};
+    }
+    return {prompts};
   }
   function check(token, answer, {checkId, elapsedMs, previewShuffle, preparedToken, questionGeometryVersion} = {}) {
     if (previewShuffle !== undefined && (typeof previewShuffle !== "string" || previewShuffle.length > 128))

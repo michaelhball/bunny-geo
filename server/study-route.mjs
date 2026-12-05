@@ -92,7 +92,7 @@ export function studyRoute(store, url, m, input, environment = {storage:"local"}
   if (p === "/api/study/offline/pack" && m === "POST") return store.offlinePack(input.shuffle);
   if (p === "/api/study/offline/review" && m === "POST") return store.syncOffline(input);
   if (p === "/api/study/upcoming" && m === "POST")
-    return store.upcoming(input.token,input.shuffle);
+    return store.upcoming(input.token, input.shuffle, input.limit, input.includePinGeometry === true);
   if (p === "/api/study/next" && m === "POST")
     return store.question(input);
   if (p === "/api/study/check" && m === "POST")

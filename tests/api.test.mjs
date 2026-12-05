@@ -232,6 +232,11 @@ test(
     const buffer = await call("/study/upcoming", "POST", {token:q.token, shuffle:"session"});
     assert.equal(buffer.status, 200);
     assert.deepEqual(buffer.body, [], "the daily limit leaves only a grade-dependent repeat");
+    const preview = await call("/study/upcoming", "POST", {token:q.token, shuffle:"session", includePinGeometry:true, limit:0});
+    assert.equal(preview.status, 200);
+    assert.deepEqual(preview.body.prompts, []);
+    assert.equal(preview.body.pinGeometry.version, q.card.version);
+    assert.ok(preview.body.pinGeometry.geometry.coordinates.length);
     assert.equal(
       (await call("/study/rate", "POST", { token: q.token, rating: 3 })).status,
       400,

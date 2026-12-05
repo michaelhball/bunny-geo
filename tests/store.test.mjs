@@ -84,6 +84,7 @@ test("a locate result reuses an offline outline only while its card version matc
     const answer = {point:[5,5]};
     const options = {checkId:"pin", questionGeometryVersion:q.card.version};
     assert.deepEqual(q.offlinePlace.geometry,shape);
+    assert.deepEqual(s.upcoming(q.token,"session",0,true), {prompts:[],pinGeometry:{version:q.card.version,geometry:shape}});
     assert.deepEqual(s.check(q.token,answer,{checkId:"pin"}).place.geometry,shape);
     const cached = s.check(q.token,answer,options);
     assert.equal(cached.correct,true);
@@ -91,6 +92,7 @@ test("a locate result reuses an offline outline only while its card version matc
     assert.equal(cached.place.geometry,undefined);
     const replacement = {type:"Point",coordinates:[5,5]};
     s.updatePlace("alpha",{geometry:replacement});
+    assert.deepEqual(s.upcoming(q.token,"session",0,true), {prompts:[]});
     const edited = s.check(q.token,answer,options);
     assert.equal(edited.reuseQuestionGeometry,undefined);
     assert.deepEqual(edited.place.geometry,replacement);
