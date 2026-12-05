@@ -628,17 +628,19 @@ function App() {
                   {!question ? (
                     <>
                       <div className="panel-content study-ready">
-                        <h2>
-                          {totalDue
-                            ? "Ready to study"
-                            : stats.reviewLimit?.deferred
-                              ? "Daily review limit reached"
-                            : "Nothing due right now"}
-                        </h2>
-                        {activeSubject && <p>{activeSubject.name}</p>}
-                        {!totalDue && stats.reviewLimit?.deferred > 0 && (
-                          <p>{stats.reviewLimit.deferred} reviews are waiting. Continue after 4am, or raise the limit in Settings.</p>
-                        )}
+                        <div className="study-ready-intro">
+                          <h2>
+                            {totalDue
+                              ? "Ready to study"
+                              : stats.reviewLimit?.deferred
+                                ? "Daily review limit reached"
+                                : "Nothing due right now"}
+                          </h2>
+                          {activeSubject && <p>{activeSubject.name}</p>}
+                          {!totalDue && stats.reviewLimit?.deferred > 0 && (
+                            <p>{stats.reviewLimit.deferred} reviews are waiting. Continue after 4am, or raise the limit in Settings.</p>
+                          )}
+                        </div>
                         <div className="session-summary">
                           <div>
                             <span>Reviews and learning</span>

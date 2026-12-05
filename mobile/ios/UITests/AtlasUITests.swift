@@ -26,6 +26,22 @@ final class AtlasUITests: XCTestCase {
         XCTAssertEqual(frames[3].width, frames[0].width, accuracy: 2, file: file, line: line)
     }
 
+    private func assertTabletStartLayout(in app: XCUIApplication,
+                                         file: StaticString = #filePath, line: UInt = #line) {
+        let start = app.buttons["Start studying"]
+        let heading = app.staticTexts["Ready to study"].frame
+        let reviews = app.staticTexts["Reviews and learning"].frame
+        let newCards = app.staticTexts["New cards"].frame
+        XCTAssertTrue(start.isHittable, file: file, line: line)
+        XCTAssertEqual(heading.minX, start.frame.minX, accuracy: 3, file: file, line: line)
+        XCTAssertEqual(reviews.minY, heading.minY, accuracy: 12, file: file, line: line)
+        XCTAssertGreaterThan(reviews.minX, app.frame.midX, file: file, line: line)
+        XCTAssertEqual(newCards.minX, reviews.minX, accuracy: 2, file: file, line: line)
+        XCTAssertGreaterThan(start.frame.minY, newCards.maxY, file: file, line: line)
+        XCTAssertGreaterThan(start.frame.width, app.frame.width * 0.9, file: file, line: line)
+        XCTAssertGreaterThanOrEqual(start.frame.height, 52, file: file, line: line)
+    }
+
     func testStudyAndNavigation() throws {
         let app = XCUIApplication()
         app.launchEnvironment["BUNNYGEO_TEST_PROFILE"] = UUID().uuidString
@@ -106,8 +122,7 @@ final class AtlasUITests: XCTestCase {
         let start = app.buttons["Start studying"]
         XCTAssertTrue(start.waitForExistence(timeout: 40))
         let startFrame = start.frame
-        let heading = app.staticTexts["Ready to study"].frame
-        XCTAssertEqual(startFrame.midY, heading.midY, accuracy: 3)
+        assertTabletStartLayout(in: app)
         capture("Portrait ready to study")
         // The attribution link sits at the map's bottom-right corner in every card state.
         let edge = app.links["Leaflet"]
@@ -128,7 +143,7 @@ final class AtlasUITests: XCTestCase {
         pin.tap()
         let check = app.buttons["Check pin"]
         XCTAssertTrue(check.isEnabled)
-        XCTAssertEqual(startFrame.minX, check.frame.minX, accuracy: 2)
+        XCTAssertGreaterThan(check.frame.minX, kind.maxX)
         XCTAssertEqual(startFrame.maxX, app.buttons["Show answer"].frame.maxX, accuracy: 2)
         XCTAssertEqual(edge.frame.maxY, portraitMapBottom, accuracy: 2)
 
@@ -166,6 +181,7 @@ final class AtlasUITests: XCTestCase {
         app.terminate()
         app.launch()
         XCTAssertTrue(beside.waitForExistence(timeout: 40))
+        assertTabletStartLayout(in: app)
         beside.tap()
         XCTAssertEqual(edge.frame.maxX, sideMap.maxX, accuracy: 2)
     }
