@@ -1402,33 +1402,28 @@ kbd {
 }
 .tablet-study-dock .study-status label { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
 .tablet-study-dock .panel-content { padding: 14px 20px; }
-.tablet-study-dock .session-summary {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin: 8px 0;
-  gap: 28px;
-}
-.tablet-study-dock .panel-content:has(.session-summary) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 32px;
-  align-content: center;
-}
-.tablet-study-dock .panel-content:has(.session-summary) > * { grid-column: 1; }
-.tablet-study-dock .panel-content:has(.session-summary) > button {
-  grid-column: 2; grid-row: 1 / span 2; align-self: center; margin: 0;
-}
-.tablet-study-dock :is(.card-meta, .feedback, .place-info) { margin-bottom: 8px; }
-.tablet-study-dock :is(.selection, .rating-label) { margin: 8px 0; }
-.tablet-study-dock .panel-foot .text-button { margin: 0 0 0 auto; min-height: 44px; }
-.tablet-study-dock .primary { min-height: 44px; }
-.tablet-study-dock .study-card {
+.tablet-study-dock :is(.study-ready, .study-card) {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   align-content: start;
   align-items: start;
-  gap: 24px;
+  column-gap: 24px;
 }
+.tablet-study-dock .study-ready > * { grid-column: 1; }
+.tablet-study-dock .study-ready > h2 { grid-row: 1; align-self: center; }
+.tablet-study-dock .study-ready > .primary {
+  grid-column: 2;
+  grid-row: 1;
+  min-height: 48px;
+  margin: 0;
+  justify-content: center;
+}
+.tablet-study-dock .session-summary { margin: 8px 0 0; }
+.tablet-study-dock .session-summary > div { padding: 6px 0; }
+.tablet-study-dock :is(.card-meta, .feedback, .place-info) { margin-bottom: 8px; }
+.tablet-study-dock :is(.selection, .rating-label) { margin: 8px 0; }
+.tablet-study-dock .panel-foot .text-button { margin: 0 0 0 auto; min-height: 44px; }
+.tablet-study-dock .primary { min-height: 44px; }
 .tablet-study-dock .study-copy,
 .tablet-study-dock .study-actions { display: block; min-width: 0; }
 .tablet-study-dock .study-copy .card-meta { justify-content: flex-start; flex-wrap: wrap; gap: 6px; }

@@ -105,6 +105,10 @@ final class AtlasUITests: XCTestCase {
         app.launch()
         let start = app.buttons["Start studying"]
         XCTAssertTrue(start.waitForExistence(timeout: 40))
+        let startFrame = start.frame
+        let heading = app.staticTexts["Ready to study"].frame
+        XCTAssertEqual(startFrame.midY, heading.midY, accuracy: 3)
+        capture("Portrait ready to study")
         // The attribution link sits at the map's bottom-right corner in every card state.
         let edge = app.links["Leaflet"]
         XCTAssertGreaterThan(edge.frame.maxX, app.frame.maxX - 20)
@@ -124,6 +128,8 @@ final class AtlasUITests: XCTestCase {
         pin.tap()
         let check = app.buttons["Check pin"]
         XCTAssertTrue(check.isEnabled)
+        XCTAssertEqual(startFrame.minX, check.frame.minX, accuracy: 2)
+        XCTAssertEqual(startFrame.maxX, app.buttons["Show answer"].frame.maxX, accuracy: 2)
         XCTAssertEqual(edge.frame.maxY, portraitMapBottom, accuracy: 2)
 
         XCUIDevice.shared.orientation = .landscapeLeft

@@ -627,7 +627,7 @@ function App() {
                   </div>
                   {!question ? (
                     <>
-                      <div className="panel-content">
+                      <div className="panel-content study-ready">
                         <h2>
                           {totalDue
                             ? "Ready to study"
