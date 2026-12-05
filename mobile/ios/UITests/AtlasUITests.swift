@@ -63,6 +63,10 @@ final class AtlasUITests: XCTestCase {
         XCTAssertFalse(check.isEnabled)
         place.tap()
         XCTAssertTrue(check.isEnabled)
+        let mapCapture = XCTAttachment(screenshot: app.screenshot())
+        mapCapture.name = "Landscape pin"
+        mapCapture.lifetime = .keepAlways
+        add(mapCapture)
         check.tap()
         let good = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Good")).firstMatch
         XCTAssertTrue(good.waitForExistence(timeout: 10), app.debugDescription)
@@ -78,9 +82,13 @@ final class AtlasUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 15), app.debugDescription)
         field.tap()
         field.typeText("Peru")
-        let dismiss = app.buttons["Hide keyboard"]
+        let dismiss = app.webViews.buttons["Hide keyboard"]
         XCTAssertTrue(dismiss.waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(app.buttons["Show world"].isHittable)
+        let keyboardCapture = XCTAttachment(screenshot: app.screenshot())
+        keyboardCapture.name = "Landscape typing"
+        keyboardCapture.lifetime = .keepAlways
+        add(keyboardCapture)
         dismiss.tap()
         XCTAssertEqual(field.value as? String, "Peru")
         XCTAssertFalse(app.keyboards.firstMatch.exists)
