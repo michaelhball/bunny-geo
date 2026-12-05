@@ -5,7 +5,8 @@ import WebKit
 private let appOrigin = URL(string: "bunnygeo://app/")!
 
 final class BundleAssets: NSObject, WKURLSchemeHandler {
-    let root = Bundle.main.bundleURL.appendingPathComponent("Atlas", isDirectory: true)
+    // On a device, standardizing a file can also normalize /private/var to /var.
+    let root = Bundle.main.bundleURL.appendingPathComponent("Atlas", isDirectory: true).standardizedFileURL
 
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
         guard let url = task.request.url, url.host == appOrigin.host else {
