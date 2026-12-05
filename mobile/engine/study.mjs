@@ -15,6 +15,13 @@ const db = {
 let collection;
 export function request(path, query, method, input, wrapLists = true) {
   collection ??= openStudyCollection(db, [], () => new Date(), undefined, deviceZone);
+  if (path === "device/next-preview") return JSON.stringify(collection.upcoming(input.token,input.shuffle,1)[0] ?? {});
+  if (path === "device/check") {
+    const result = collection.check(input.token,input.answer,input);
+    // Text and choice cards have no answer map on Android.
+    if (!input.displayMap) result.place = {...result.place,geometry:undefined};
+    return JSON.stringify(result);
+  }
   if (path === "device/warm-grading") { collection.places(); return "{}"; }
   if (path === "device/grade") return JSON.stringify(collection.gradeDownloaded(input.mode, input.place, input.answer));
   if (path === "device/reviews") return JSON.stringify(deviceReviewPage(db,input.cursor));

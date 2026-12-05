@@ -64,7 +64,8 @@ public final class StudyActivity extends Activity {
     private OfflineStudy.Snapshot savedCards = OfflineStudy.Snapshot.empty();
     private android.net.ConnectivityManager connectivity;
     private android.net.ConnectivityManager.NetworkCallback networkCallback;
-    private JSONObject preview, queuedCheck;
+    private JSONObject preview, queuedCheck, preparedNext;
+    private String preparedFor;
     private long previewShownAt;
     private JSONArray pins = new JSONArray();
     private String tab = "study", draft = "", query = "", browseKind = "", selectedPlace = "";
@@ -192,6 +193,7 @@ public final class StudyActivity extends Activity {
                     db.signIn = StudySignIn.restore(db.credentials);
                 if (PhoneStore.hosted() && db.signIn == null) db.openDevice();
                 JSONObject stored = db.state("session"), totals = db.state("stats");
+                if (db.onDevice() && stored.has("card")) db.api("device/warm-grading",null);
                 var savedPack = db.offline.read(db.scope(),System.currentTimeMillis());
                 ui(() -> {
                     if (PhoneStore.hosted()
@@ -411,6 +413,10 @@ public final class StudyActivity extends Activity {
             resumeDeviceStudy();
             return;
         }
+        // A restored local question is already current. Its controls can accept input
+        // immediately. An interrupted Check or rating still needs to finish below.
+        if (db.onDevice() && tab.equals("study") && session.has("card") &&
+            !session.has("pendingCheck") && !session.has("rating")) return;
         if (!db.onDevice() && PhoneStore.hosted() && connectivity.getActiveNetwork() == null) return;
         if (!db.onDevice() && !session.has("card")) {
             syncSavedInBackground();
@@ -1012,7 +1018,10 @@ public final class StudyActivity extends Activity {
         boolean trace = card.optBoolean("trace");
         setMapVisible(locating || identify);
         JSONObject place = result == null ? card : result.optJSONObject("place");
-        geometry(place.optJSONObject("geometry"), place.optJSONArray("center"),
+        JSONObject shape = place.optJSONObject("geometry");
+        if (result != null && result.optBoolean("reuseQuestionGeometry"))
+            shape = questionGeometry(visible);
+        geometry(shape, place.optJSONArray("center"),
             result == null || result.optBoolean("selfGrade") || result.optBoolean("correct") ? AtlasView.GREEN : AtlasView.RED);
         if (frame)
             map.frame(card.optJSONArray("center"), card.optJSONArray("mapBounds"));
@@ -1076,6 +1085,7 @@ public final class StudyActivity extends Activity {
                 cell.setMargins(i%2==0?0:dp(4),dp(4),i%2==0?dp(4):0,0);
                 b.setLayoutParams(cell);
             }
+            if (db.onDevice() && !result.has("prepared")) prepareNext(visible.optString("token"));
             return;
         }
         String prompt = "Name the highlighted place";
@@ -1271,7 +1281,7 @@ public final class StudyActivity extends Activity {
         long received = preview == null ? visible.optLong("receivedAt", now) : previewShownAt;
         JSONObject request = obj("token", visible.optString("token"), "answer", answer,
             "elapsedMs", Math.max(0L, now-received), "checkId", UUID.randomUUID().toString(),
-            "previewShuffle", shuffle);
+            "previewShuffle", db.onDevice() ? null : shuffle);
         if (preview != null) {
             queuedCheck = request;
             if (entry != null) entry.setEnabled(false);
@@ -1286,19 +1296,42 @@ public final class StudyActivity extends Activity {
             }, () -> renderStudy(false));
         } else saveCheck(request);
     }
+    private static JSONObject questionGeometry(JSONObject question) {
+        JSONObject card = question.optJSONObject("card");
+        JSONObject shape = card == null ? null : card.optJSONObject("geometry");
+        JSONObject solution = question.optJSONObject("offlinePlace");
+        return shape != null || solution == null ? shape : solution.optJSONObject("geometry");
+    }
+    private void prepareNext(String token) {
+        if (token.equals(preparedFor)) return;
+        preparedFor = token;
+        preparedNext = null;
+        panel.postOnAnimationDelayed(() -> {
+            if (isDestroyed() || restartingAccount || busy || !tab.equals("study") ||
+                !token.equals(session.optString("token")) || !db.onDevice()) return;
+            io.execute(() -> {
+                try {
+                    JSONObject next = db.api("device/next-preview",obj("token",token,"shuffle",shuffle));
+                    ui(() -> { if (token.equals(preparedFor) && next.has("card")) preparedNext = next; });
+                } catch (Exception e) { android.util.Log.d("bunnygeo","Next card will be selected on rating",e); }
+            });
+        },50);
+    }
     private void saveCheck(JSONObject request) {
+        boolean local = db.onDevice();
         work(() -> {
-            JSONObject pending = copySession().put("pendingCheck", request).put("pins", pins);
-            db.save("session", pending);
+            JSONObject pending = copyFields(session).put("pendingCheck", request).put("pins", pins);
+            db.saveStudyProgress(pending);
             ui(() -> session = pending);
-        }, this::syncAnswer);
+            if (local) completeCheck(pending);
+        }, () -> { if (local) renderStudy(false); else syncAnswer(); });
     }
     // Session transitions replace top-level fields. The map geometry is immutable.
-    private JSONObject copySession() throws JSONException {
+    private static JSONObject copyFields(JSONObject source) throws JSONException {
         JSONObject copy = new JSONObject();
-        for (var keys = session.keys(); keys.hasNext();) {
+        for (var keys = source.keys(); keys.hasNext();) {
             String key = keys.next();
-            copy.put(key, session.get(key));
+            copy.put(key, source.get(key));
         }
         return copy;
     }
@@ -1308,16 +1341,31 @@ public final class StudyActivity extends Activity {
             String feedback = answer.has("text") ? "Your answer was " + answer.getString("text") + ". " : "";
             JSONObject result = obj("selfGrade", true, "place", session.getJSONObject("offlinePlace"),
                 "message", feedback + "Rate your recall. Your answer will be checked when you sync.");
-            JSONObject revealed = copySession().put("result", result);
+            JSONObject revealed = copyFields(session).put("result", result);
             db.save("session", revealed);
             ui(() -> session = revealed);
         }, () -> renderStudy(false));
     }
     private void uploadAnswer() throws Exception {
-        JSONObject result = db.api("study/check", session.getJSONObject("pendingCheck"));
-        JSONObject checked = copySession().put("result", result);
+        completeCheck(session);
+    }
+    private void completeCheck(JSONObject pending) throws Exception {
+        JSONObject request = pending.getJSONObject("pendingCheck");
+        boolean local = db.onDevice();
+        if (local) {
+            // Recover an older pending check with its original receipt ID.
+            request = copyFields(request);
+            request.remove("previewShuffle");
+            JSONObject card = pending.getJSONObject("card");
+            String mode = card.getString("mode");
+            request.put("displayMap",mode.equals("identify") || mode.equals("locate") || mode.equals("outline"));
+            if (!card.isNull("version") && questionGeometry(pending) != null)
+                request.put("questionGeometryVersion",card.getInt("version"));
+        }
+        JSONObject result = db.api(local ? "device/check" : "study/check", request);
+        JSONObject checked = copyFields(pending).put("result",result);
         checked.remove("pendingCheck");
-        db.save("session", checked);
+        db.saveStudyProgress(checked);
         ui(() -> session = checked);
     }
     private void syncAnswer() {
@@ -1347,8 +1395,8 @@ public final class StudyActivity extends Activity {
             return;
         }
         work(() -> {
-            JSONObject pending = copySession().put("rating", grade).put("nextShuffle", shuffle);
-            db.save("session", pending);
+            JSONObject pending = copyFields(session).put("rating", grade).put("nextShuffle", shuffle);
+            db.saveStudyProgress(pending);
             ui(() -> session = pending);
         }, this::sendRating);
     }
@@ -1356,6 +1404,7 @@ public final class StudyActivity extends Activity {
         if (busy) return;
         JSONObject result = session.optJSONObject("result");
         preview = !db.onDevice() || result == null || !tab.equals("study") ? null : result.optJSONObject("prepared");
+        if (preview == null && db.onDevice() && tab.equals("study") && session.optString("token").equals(preparedFor)) preview = preparedNext;
         if (preview != null) {
             draft = "";
             pins = new JSONArray();
