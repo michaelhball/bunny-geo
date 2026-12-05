@@ -1,7 +1,6 @@
 package me.mhsb.geo;
 
 import android.app.AlertDialog;
-import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import java.util.*;
 import org.json.*;
@@ -109,8 +108,7 @@ final class ContinentScreen {
             if(selected.isEmpty()) app.panel.addView(app.label("Tap teal land or an island circle.",16,false));
             else {
                 app.panel.addView(app.label("Name the highlighted place",18,true));
-                answer=app.field("Place name");answer.setText(draft);
-                answer.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+                answer=app.answerField("Place name");answer.setText(draft);
                 answer.setOnEditorActionListener((v,action,event)->{if(!app.isWorking()) submit();return true;});
                 app.panel.addView(answer);app.primary(app.button(app.panel,"Check answer",this::submit));
             }

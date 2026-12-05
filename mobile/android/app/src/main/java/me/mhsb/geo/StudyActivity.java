@@ -19,6 +19,9 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.ViewConfiguration;
+import android.view.WindowInsets;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
@@ -40,7 +43,8 @@ public final class StudyActivity extends Activity {
     private LinearLayout page, header, identity, tabs, body, side;
     private FrameLayout mapPane;
     private View headerRule;
-    private Button sidebarToggle;
+    private Button sidebarToggle, mapCheck;
+    private boolean pinQuestion, imeVisible;
     private boolean sidebarHidden;
     private android.window.OnBackInvokedCallback mapOnlyBack;
     private boolean wide;
@@ -112,6 +116,12 @@ public final class StudyActivity extends Activity {
         page.setOnApplyWindowInsetsListener((v, insets) -> {
             v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
                 insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            boolean typing = android.os.Build.VERSION.SDK_INT >= 30
+                ? insets.isVisible(WindowInsets.Type.ime()) : insets.getSystemWindowInsetBottom() > dp(100);
+            if (imeVisible != typing) {
+                imeVisible = typing;
+                if (scroll != null) adaptLayout();
+            }
             return insets;
         });
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
@@ -239,12 +249,14 @@ public final class StudyActivity extends Activity {
                 mapOnlyBack = null;
             }
         }
-        header.setVisibility(mapOnly ? View.GONE : View.VISIBLE);
+        header.setVisibility(mapOnly || (wide && mapped && imeVisible) ? View.GONE : View.VISIBLE);
         headerRule.setVisibility(header.getVisibility());
         side.setVisibility(mapOnly ? View.GONE : View.VISIBLE);
         sidebarToggle.setVisibility(wide && mapped ? View.VISIBLE : View.GONE);
-        sidebarToggle.setText(mapOnly ? "Show sidebar" : "Hide sidebar");
-        int sideWidth = Math.min(dp(256), dp(config.screenWidthDp * .38f));
+        sidebarToggle.setText(mapOnly ? "‹" : "›");
+        sidebarToggle.setContentDescription(mapOnly ? "Show sidebar" : "Hide sidebar");
+        updateMapCheck();
+        int sideWidth = openSidebarWidth();
         side.setLayoutParams(new LinearLayout.LayoutParams(wide && mapped ? sideWidth : -1,
             !wide && mapped ? -2 : -1));
         side.setBackgroundColor(mapped ? PAPER : BACK);
@@ -277,11 +289,68 @@ public final class StudyActivity extends Activity {
         pos.setMargins(dp(10),dp(10),dp(10),0);
         mapPane.addView(controls,pos);
 
-        LinearLayout corner = row();
-        sidebarToggle = immediateButton(corner, "Hide sidebar", this::toggleSidebar);
-        FrameLayout.LayoutParams togglePos = new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.END);
-        togglePos.setMargins(dp(10),dp(10),dp(10),0);
-        mapPane.addView(corner,togglePos);
+        LinearLayout edge = row();
+        sidebarToggle = immediateButton(edge, "›", this::toggleSidebar);
+        sidebarToggle.setPadding(0,0,0,0);
+        sidebarToggle.setTextSize(24);
+        sidebarToggle.setLayoutParams(new LinearLayout.LayoutParams(dp(44), dp(48)));
+        sidebarToggle.setOnTouchListener(new View.OnTouchListener() {
+            private float startX;
+            private int startWidth;
+            private boolean dragging;
+
+            @Override public boolean onTouch(View view, MotionEvent event) {
+                float distance = event.getRawX() - startX;
+                switch (event.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        startX = event.getRawX();
+                        startWidth = sidebarHidden ? 0 : side.getWidth();
+                        dragging = false;
+                        return true;
+                    case MotionEvent.ACTION_MOVE:
+                        if (!dragging && Math.abs(distance) < ViewConfiguration.get(StudyActivity.this).getScaledTouchSlop()) return true;
+                        dragging = true;
+                        map.preserveDetailOnResize();
+                        side.setVisibility(View.VISIBLE);
+                        ViewGroup.LayoutParams lp = side.getLayoutParams();
+                        lp.width = Math.max(0, Math.min(openSidebarWidth(), Math.round(startWidth - distance)));
+                        side.setLayoutParams(lp);
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                        if (!dragging) view.performClick();
+                        else {
+                            if (Math.abs(distance) >= dp(24)) sidebarHidden = distance > 0;
+                            map.preserveDetailOnResize();
+                            if (sidebarHidden) keyboardOff();
+                            adaptLayout();
+                        }
+                        return true;
+                    case MotionEvent.ACTION_CANCEL:
+                        adaptLayout();
+                        return true;
+                    default: return true;
+                }
+            }
+        });
+        mapPane.addView(edge, new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER_VERTICAL|Gravity.END));
+
+        LinearLayout actions = row();
+        mapCheck = immediateButton(actions, "Check pin", () -> {
+            if (check == null || !check.isEnabled() || (busy && preview == null) || queuedCheck != null) return;
+            toggleSidebar();
+            check(false);
+        });
+        primary(mapCheck);
+        FrameLayout.LayoutParams actionPos = new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.END);
+        actionPos.setMargins(dp(10),0,dp(10),dp(16));
+        mapPane.addView(actions, actionPos);
+    }
+    private int openSidebarWidth() {
+        return dp(Math.max(168, Math.min(216, getResources().getConfiguration().screenWidthDp * .24f)));
+    }
+    private void updateMapCheck() {
+        mapCheck.setVisibility(wide && sidebarHidden && pinQuestion && tab.equals("study") ? View.VISIBLE : View.GONE);
+        mapCheck.setEnabled(check != null && check.isEnabled() && queuedCheck == null);
     }
     private void toggleSidebar() {
         map.preserveDetailOnResize();
@@ -439,7 +508,12 @@ public final class StudyActivity extends Activity {
         outline.addState(new int[]{android.R.attr.state_focused}, surface(PAPER,ACCENT,6));
         outline.addState(new int[]{}, surface(PAPER,LINE,6));
         input.setBackground(outline);
-        input.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        input.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN);
+        return input;
+    }
+    EditText answerField(String hint) {
+        EditText input = field(hint);
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         return input;
     }
     private void countLabel(LinearLayout row, String text, int color) {
@@ -602,6 +676,8 @@ public final class StudyActivity extends Activity {
         resetPanel(false);
     }
     private void resetPanel(boolean mapCard) {
+        pinQuestion = false;
+        updateMapCheck();
         if (studyMapPanel != mapCard) {
             studyMapPanel = mapCard;
             // An in-flight check or sync message belongs inside the reserved space.
@@ -999,6 +1075,11 @@ public final class StudyActivity extends Activity {
         checkLayout.setMarginStart(dp(8));
         check.setLayoutParams(checkLayout);
         check.setEnabled(locating ? pins.length() >= (trace ? 2 : 1) : !draft.trim().isEmpty());
+        if (locating) {
+            pinQuestion = true;
+            mapCheck.setText(trace ? "Check trace" : "Check pin");
+            updateMapCheck();
+        }
         if (choice) {
             JSONArray options = card.optJSONArray(mode.equals("flag") ? "choices" : "definitions");
             RadioGroup group = new RadioGroup(this);
@@ -1034,6 +1115,7 @@ public final class StudyActivity extends Activity {
                 map.setPins(pins);
                 guidance.setText(trace && pins.length() < 2 ? "Tap another point" : "Drag to adjust");
                 check.setEnabled(pins.length() >= (trace ? 2 : 1));
+                updateMapCheck();
             };
             map.onMovePin = (index, x, y) -> {
                 if ((busy && preview == null) || queuedCheck != null || index >= pins.length()) return;
@@ -1045,11 +1127,9 @@ public final class StudyActivity extends Activity {
                 map.postInvalidateOnAnimation();
             };
         } else {
-            entry = field("Place name");
-            entry.setSingleLine(true);
+            entry = answerField("Place name");
             entry.setHint(mode.equals("population") ? "Population, e.g. 250k" : mode.equals("term") ? "Word" : mode.equals("capital") ? "Capital" : "Place name");
             entry.setText(draft);
-            entry.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
             answerRow.addView(entry, 0, weight());
             Button submit = check;
             entry.addTextChangedListener(new android.text.TextWatcher() {
@@ -1163,6 +1243,7 @@ public final class StudyActivity extends Activity {
             queuedCheck = request;
             if (entry != null) entry.setEnabled(false);
             if (check != null) check.setEnabled(false);
+            updateMapCheck();
             message("Answer queued…");
         } else if (savedCards.active().has("card")) {
             String scope = db.scope();
