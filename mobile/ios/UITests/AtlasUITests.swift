@@ -13,7 +13,7 @@ final class AtlasUITests: XCTestCase {
         reveal.tap()
         let good = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Good")).firstMatch
         XCTAssertTrue(good.waitForExistence(timeout: 10), app.debugDescription)
-        let feedback = XCTAttachment(screenshot: app.screenshot())
+        let feedback = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         feedback.name = "Study feedback"
         feedback.lifetime = .keepAlways
         add(feedback)
@@ -63,7 +63,7 @@ final class AtlasUITests: XCTestCase {
         XCTAssertFalse(check.isEnabled)
         place.tap()
         XCTAssertTrue(check.isEnabled)
-        let mapCapture = XCTAttachment(screenshot: app.screenshot())
+        let mapCapture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         mapCapture.name = "Landscape pin"
         mapCapture.lifetime = .keepAlways
         add(mapCapture)
@@ -85,7 +85,7 @@ final class AtlasUITests: XCTestCase {
         let dismiss = app.webViews.buttons["Hide keyboard"]
         XCTAssertTrue(dismiss.waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(app.buttons["Show world"].isHittable)
-        let keyboardCapture = XCTAttachment(screenshot: app.screenshot())
+        let keyboardCapture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         keyboardCapture.name = "Landscape typing"
         keyboardCapture.lifetime = .keepAlways
         add(keyboardCapture)
