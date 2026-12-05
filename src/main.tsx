@@ -461,6 +461,7 @@ function App() {
   const vocabularyDeck = activeSubject?.id === "vocabulary";
   const placeCardCount = useMemo(() => cards.filter(c => c.mode !== "population" && !vocabularyModes.includes(c.mode)).length, [cards]);
   const populationQuestion = question?.card?.mode === "population";
+  const pinQuestion = question?.card?.mode === "locate" && !question.card.trace;
   const answerLabel = populationQuestion ? "Population" : question?.card?.mode === "term" ? "Word"
     : question?.card?.mode === "outline" ? "Country name" : question?.card?.mode === "capital" ? "Capital" : "Place name";
   const totalDue = stats
@@ -730,7 +731,7 @@ function App() {
                                   : question.card.kind === "australiaState" ? "Name the highlighted state or territory"
                                   : "Name the highlighted place"}
                               </h2>
-                              {!vocabularyModes.includes(question.card.mode) && question.card.mode !== "outline" && !(tabletDocked && question.card.mode === "locate" && !question.card.trace) && <p className="answer-instructions">
+                              {!vocabularyModes.includes(question.card.mode) && question.card.mode !== "outline" && !(tabletDocked && pinQuestion) && <p className="answer-instructions">
                                 {question.card.mode === "locate"
                                   ? question.card.trace ? "Mark successive points along the river, then check your trace." : "Place a pin on the map. Drag the pin to adjust your answer."
                                   : populationQuestion ? "An estimate within 25% counts. You can enter 250k or 1.5 million."
@@ -805,7 +806,7 @@ function App() {
                         <div className="study-actions">
                           {!result ? (
                             <>
-                              {tabletDocked && <div className="answer-label">Your answer</div>}
+                              {tabletDocked && !pinQuestion && <div className="answer-label">Your answer</div>}
                               {tabletDocked && flagChoices}
                               {question.card.mode === "define" && <div className="definition-options">
                                 {question.card.definitions.map((definition:string) => <label key={definition}>
@@ -838,7 +839,7 @@ function App() {
                                 </form>
                               )}
                               {question.card.trace && <button disabled={checkLocked || !trace.length} onClick={() => setTrace(t => t.slice(0,-1))}>Undo point ({trace.length})</button>}
-                              {question.card.mode === "locate" && !question.card.trace && (
+                              {pinQuestion && (
                                 <div
                                   className={
                                     "selection " + (point ? "chosen" : "")

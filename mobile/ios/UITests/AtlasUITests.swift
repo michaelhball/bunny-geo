@@ -17,7 +17,6 @@ final class AtlasUITests: XCTestCase {
         }
         XCTAssertEqual(frames[0].minX, actions.minX, accuracy: 2, file: file, line: line)
         XCTAssertEqual(frames[1].maxX, actions.maxX, accuracy: 2, file: file, line: line)
-        XCTAssertEqual(frames[0].minY, actions.minY, accuracy: 2, file: file, line: line)
         XCTAssertEqual(frames[0].minY, frames[1].minY, accuracy: 2, file: file, line: line)
         XCTAssertEqual(frames[2].minY, frames[3].minY, accuracy: 2, file: file, line: line)
         XCTAssertGreaterThan(frames[2].minY, frames[0].maxY, file: file, line: line)
@@ -140,7 +139,11 @@ final class AtlasUITests: XCTestCase {
         XCTAssertEqual(state.midY, kind.midY, accuracy: 2)
         XCTAssertGreaterThan(kind.minX, state.maxX)
         XCTAssertLessThan(kind.minX - state.maxX, 24)
+        XCTAssertTrue(app.staticTexts["Tap the map to place a pin"].isHittable)
+        XCTAssertFalse(app.staticTexts["Your answer"].exists)
         pin.tap()
+        XCTAssertTrue(app.staticTexts["Drag to adjust"].isHittable)
+        XCTAssertFalse(app.staticTexts["Your answer"].exists)
         let check = app.buttons["Check pin"]
         XCTAssertTrue(check.isEnabled)
         XCTAssertGreaterThan(check.frame.minX, kind.maxX)
@@ -162,9 +165,9 @@ final class AtlasUITests: XCTestCase {
         XCTAssertTrue(check.isEnabled)
         let landscapeMapBottom = edge.frame.maxY
         let show = app.buttons["Show answer"]
-        let answerLabel = app.staticTexts["Your answer"].frame
-        let actionBounds = CGRect(x: check.frame.minX, y: answerLabel.maxY + 6,
-                                  width: show.frame.maxX - check.frame.minX, height: 0)
+        XCTAssertTrue(app.staticTexts["Drag to adjust"].isHittable)
+        XCTAssertFalse(app.staticTexts["Your answer"].exists)
+        let actionBounds = check.frame.union(show.frame)
         capture("Landscape question with bottom bar")
         check.tap()
         let good = app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'Good'")).firstMatch
@@ -222,7 +225,9 @@ final class AtlasUITests: XCTestCase {
             XCTAssertEqual(show.frame.maxX, input.maxX, accuracy: 2)
             capture("Landscape answer field and actions")
             show.tap()
-            XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'Again'")).firstMatch.waitForExistence(timeout: 10))
+            let again = app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'Again'")).firstMatch
+            XCTAssertTrue(again.waitForExistence(timeout: 10))
+            XCTAssertEqual(again.frame.minY, input.minY, accuracy: 2)
             assertRatingGrid(in: app, replacing: input)
             capture("Landscape ratings replacing the answer field")
             app.buttons["Move controls to the side"].tap()
