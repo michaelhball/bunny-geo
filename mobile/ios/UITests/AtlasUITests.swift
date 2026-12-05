@@ -37,6 +37,7 @@ final class AtlasUITests: XCTestCase {
         XCTAssertGreaterThan(reviews.minX, app.frame.midX, file: file, line: line)
         XCTAssertEqual(newCards.minX, reviews.minX, accuracy: 2, file: file, line: line)
         XCTAssertGreaterThan(start.frame.minY, newCards.maxY, file: file, line: line)
+        XCTAssertLessThan(start.frame.minY - newCards.maxY, 34, file: file, line: line)
         XCTAssertGreaterThan(start.frame.width, app.frame.width * 0.9, file: file, line: line)
         XCTAssertGreaterThanOrEqual(start.frame.height, 52, file: file, line: line)
     }

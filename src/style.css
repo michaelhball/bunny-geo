@@ -1418,8 +1418,7 @@ kbd {
 }
 .tablet-study-dock .study-ready {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: 1fr auto;
-  align-content: stretch;
+  align-content: end;
   row-gap: 12px;
 }
 .tablet-study-dock .study-ready-intro h2 {
