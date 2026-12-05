@@ -15,7 +15,7 @@ A fresh installation starts with **countries worldwide**. One card asks you to n
 | Short learning and relearning repeats | Outside the review limit |
 | Other cards for the same place | Postponed until the next study day |
 
-- **study** shows the cards due in your current selection. On iPad, the controls sit below the map in portrait. In landscape, tap **Move controls below map** or **Move controls to the side** to switch while studying. With the sidebar open, **Hide sidebar** expands the map.
+- **study** shows the cards due in your current selection. On iPad in portrait, read the question on the left below the map and answer on the right. After checking, four ratings replace the answer controls in the same space. In landscape, tap **Move controls below map** or **Move controls to the side** to switch while studying. With the sidebar open, **Hide sidebar** expands the map.
 - **browse** lets you search the atlas and inspect a place on the map.
 - **games** includes *Countries by continent*. Pick a region, tap an unlabeled place and name it. **Find a gap** gives a map hint and **Reveal remaining** shows what you missed.
 - **stats** shows recall, daily reviews and how much of your current selection you have covered. Expand **By place type** to see how many cards you have yet to study in each category.

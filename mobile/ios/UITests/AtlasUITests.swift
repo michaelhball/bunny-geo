@@ -8,6 +8,24 @@ final class AtlasUITests: XCTestCase {
         add(attachment)
     }
 
+    private func assertRatingGrid(in app: XCUIApplication, replacing actions: CGRect,
+                                  file: StaticString = #filePath, line: UInt = #line) {
+        let frames = ["Again", "Hard", "Good", "Easy"].map { name in
+            let button = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+            XCTAssertTrue(button.isHittable, file: file, line: line)
+            return button.frame
+        }
+        XCTAssertEqual(frames[0].minX, actions.minX, accuracy: 2, file: file, line: line)
+        XCTAssertEqual(frames[1].maxX, actions.maxX, accuracy: 2, file: file, line: line)
+        XCTAssertEqual(frames[0].minY, actions.minY, accuracy: 2, file: file, line: line)
+        XCTAssertEqual(frames[0].minY, frames[1].minY, accuracy: 2, file: file, line: line)
+        XCTAssertEqual(frames[2].minY, frames[3].minY, accuracy: 2, file: file, line: line)
+        XCTAssertGreaterThan(frames[2].minY, frames[0].maxY, file: file, line: line)
+        XCTAssertEqual(frames[2].minX, frames[0].minX, accuracy: 2, file: file, line: line)
+        XCTAssertEqual(frames[3].minX, frames[1].minX, accuracy: 2, file: file, line: line)
+        XCTAssertEqual(frames[3].width, frames[0].width, accuracy: 2, file: file, line: line)
+    }
+
     func testStudyAndNavigation() throws {
         let app = XCUIApplication()
         app.launchEnvironment["BUNNYGEO_TEST_PROFILE"] = UUID().uuidString
@@ -98,8 +116,13 @@ final class AtlasUITests: XCTestCase {
         start.tap()
         let pin = app.buttons["Select map center"]
         XCTAssertTrue(pin.waitForExistence(timeout: 20))
+        let state = app.staticTexts["New"].frame
+        let kind = app.staticTexts["Country"].frame
+        XCTAssertEqual(state.midY, kind.midY, accuracy: 2)
+        XCTAssertGreaterThan(kind.minX, state.maxX)
+        XCTAssertLessThan(kind.minX - state.maxX, 24)
         pin.tap()
-        let check = app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'Check answer'")).firstMatch
+        let check = app.buttons["Check pin"]
         XCTAssertTrue(check.isEnabled)
         XCTAssertEqual(edge.frame.maxY, portraitMapBottom, accuracy: 2)
 
@@ -117,10 +140,15 @@ final class AtlasUITests: XCTestCase {
         XCTAssertLessThan(edge.frame.maxY, check.frame.minY)
         XCTAssertTrue(check.isEnabled)
         let landscapeMapBottom = edge.frame.maxY
+        let show = app.buttons["Show answer"]
+        let answerLabel = app.staticTexts["Your answer"].frame
+        let actionBounds = CGRect(x: check.frame.minX, y: answerLabel.maxY + 6,
+                                  width: show.frame.maxX - check.frame.minX, height: 0)
         capture("Landscape question with bottom bar")
         check.tap()
         let good = app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'Good'")).firstMatch
         XCTAssertTrue(good.waitForExistence(timeout: 15))
+        assertRatingGrid(in: app, replacing: actionBounds)
         XCTAssertEqual(edge.frame.maxY, landscapeMapBottom, accuracy: 2)
         XCTAssertTrue(good.isHittable)
         capture("Landscape grading with bottom bar")
@@ -163,6 +191,18 @@ final class AtlasUITests: XCTestCase {
             XCTAssertTrue(field.isHittable)
             dismiss.tap()
             XCTAssertTrue(check.isEnabled)
+            let show = app.buttons["Show answer"]
+            let input = field.frame
+            XCTAssertGreaterThan(input.minX, app.frame.width * 0.35)
+            XCTAssertGreaterThan(check.frame.minY, input.maxY)
+            XCTAssertEqual(check.frame.minX, input.minX, accuracy: 2)
+            XCTAssertEqual(show.frame.minY, check.frame.minY, accuracy: 2)
+            XCTAssertEqual(show.frame.maxX, input.maxX, accuracy: 2)
+            capture("Landscape answer field and actions")
+            show.tap()
+            XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'Again'")).firstMatch.waitForExistence(timeout: 10))
+            assertRatingGrid(in: app, replacing: input)
+            capture("Landscape ratings replacing the answer field")
             app.buttons["Move controls to the side"].tap()
         }
     }

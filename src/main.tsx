@@ -466,6 +466,17 @@ function App() {
   const totalDue = stats
     ? stats.counts.new + stats.counts.review + stats.counts.learning
     : 0;
+  const tabletDocked = tabletOrientation === "portrait" || (tabletOrientation === "landscape" && bottomInLandscape);
+  const dockCheckLabel = question?.card?.mode === "locate" ? (question.card.trace ? "Check trace" : "Check pin") : "Check answer";
+  const populationSource = result?.population && <a href={result.population.source} target="_blank" rel="noreferrer">
+    {result.population.year} population source
+  </a>;
+  const factSource = result?.placeFact && <a href={result.placeFact.source} target="_blank" rel="noreferrer">Source</a>;
+  const flagChoices = question?.card?.mode === "flag" && !result && <div className="flag-choices">
+    {question.card.choices.map((choice:any, index:number) => <button key={choice.id}
+      aria-label={`Flag ${index+1}`} aria-pressed={text===choice.id} disabled={checkLocked} onClick={() => setText(choice.id)}>
+      <img src={choice.flag} alt="" /></button>)}
+  </div>;
   const geometry =
     tab === "study"
       ? result?.place.geometry || question?.card?.geometry
@@ -537,7 +548,7 @@ function App() {
           {tab === "study" && (
             <main className="study-page">
               <h1 className="sr-only">study</h1>
-              <StudyLayout docked={tabletOrientation === "portrait" || (tabletOrientation === "landscape" && bottomInLandscape)}
+              <StudyLayout docked={tabletDocked}
                 mapCard={mapModes.includes(question?.card?.mode)}
                 mapAction={question?.card?.mode === "locate" && !result ? {
                   label: question.card.trace ? "Check trace" : "Check pin", enabled: hasAnswer && !checkLocked, submit: () => check()
@@ -555,11 +566,7 @@ function App() {
                       <small>{question.card.area} · {question.card.year}</small>
                     </> : question.card.mode === "term" ? <p className="word-prompt">{question.card.definition}</p>
                     : question.card.mode === "define" ? <strong>{question.card.name}</strong>
-                    : question.card.mode === "flag" && !result ? <div className="flag-choices">
-                      {question.card.choices.map((choice:any, index:number) => <button key={choice.id}
-                        aria-label={`Flag ${index+1}`} aria-pressed={text===choice.id} disabled={checkLocked} onClick={() => setText(choice.id)}>
-                        <img src={choice.flag} alt="" /></button>)}
-                    </div> : question.card.flag || result?.facts?.flag && question.card.mode === "flag"
+                    : question.card.mode === "flag" && !result ? (tabletDocked ? <strong>{question.card.name}</strong> : flagChoices) : question.card.flag || result?.facts?.flag && question.card.mode === "flag"
                       ? <img className="flag-prompt" src={question.card.flag || result.facts.flag} alt="Flag" />
                       : <strong>{question.card.capital || question.card.name}</strong>}
                     {question.card.hint && <small>{question.card.hint}</small>}
@@ -697,187 +704,200 @@ function App() {
                     </>
                   ) : (
                     <>
-                      <div className="panel-content">
-                        <div className="card-meta">
-                          <span>{states[question.card.state]}</span>
-                          <span>{populationQuestion ? "City population" : question.card.kind === "vocabulary" ? "Vocabulary" : (kindNames[question.card.kind] || "City")}</span>
-                        </div>
-                        {!result ? (
-                          <>
-                            <h2>
-                              {question.card.mode === "locate"
-                                ? `Find ${question.card.name}`
-                                : question.card.mode === "outline" ? "Which country is this?"
-                                : populationQuestion ? "About how many people lived here?"
-                                : question.card.mode === "term" ? "What is the word?"
-                                : question.card.mode === "define" ? "Which definition fits?"
-                                : question.card.mode === "fromFlag" ? "Which place uses this flag?"
-                                : question.card.mode === "flag" ? `Choose the flag of ${question.card.name}`
-                                : question.card.mode === "capital" ? "Name the capital"
-                                : question.card.mode === "fromCapital" ? "Which place has this capital?"
-                                : question.card.kind === "usState" ? "Name the highlighted US state"
-                                : question.card.kind === "canadaProvince" ? "Name the highlighted province or territory"
-                                : question.card.kind === "australiaState" ? "Name the highlighted state or territory"
-                                : "Name the highlighted place"}
-                            </h2>
-                            {!vocabularyModes.includes(question.card.mode) && question.card.mode !== "outline" && <p className="answer-instructions">
-                              {question.card.mode === "locate"
-                                ? question.card.trace ? "Mark successive points along the river, then check your trace." : "Place a pin on the map. Drag the pin to adjust your answer."
-                                : populationQuestion ? "An estimate within 25% counts. You can enter 250k or 1.5 million."
-                                : question.card.mode === "flag" ? "Select a flag, then check your answer." : "Type the name, then check your answer."}
-                            </p>}
-                            {question.card.mode === "define" && <div className="definition-options">
-                              {question.card.definitions.map((definition:string) => <label key={definition}>
-                                <input type="radio" disabled={checkLocked} name="definition" checked={text===definition} onChange={()=>setText(definition)} />
-                                {definition}
-                              </label>)}
-                            </div>}
-                            {!["locate","flag","define"].includes(question.card.mode) && (
-                              <form
-                                onSubmit={(e) => {
-                                  e.preventDefault();
-                                  check(!hasAnswer);
-                                }}
-                              >
-                                <label className="sr-only" htmlFor="answer">
-                                  {answerLabel}
-                                </label>
-                                <input
-                                  id="answer"
-                                  aria-keyshortcuts="T" title="Press T to focus your answer"
-                                  enterKeyHint="done" spellCheck={false} autoCorrect="off"
-                                  readOnly={checkLocked}
-                                  autoFocus={window.matchMedia("(hover: hover) and (pointer: fine)").matches}
-                                  autoComplete="off"
-                                  placeholder={answerLabel}
-                                  value={text}
-                                  onChange={(e) => setText(e.target.value)}
-                                />
-                                <DismissKeyboard />
-                              </form>
-                            )}
-                            {question.card.trace && <button disabled={checkLocked || !trace.length} onClick={() => setTrace(t => t.slice(0,-1))}>Undo point ({trace.length})</button>}
-                            {question.card.mode === "locate" && !question.card.trace && (
+                      <div className="panel-content study-card">
+                        <div className="study-copy">
+                          <div className="card-meta">
+                            <span>{states[question.card.state]}</span>
+                            <span>{populationQuestion ? "City population" : question.card.kind === "vocabulary" ? "Vocabulary" : (kindNames[question.card.kind] || "City")}</span>
+                          </div>
+                          {!result ? (
+                            <>
+                              <h2>
+                                {question.card.mode === "locate"
+                                  ? `Find ${question.card.name}`
+                                  : question.card.mode === "outline" ? "Which country is this?"
+                                  : populationQuestion ? "About how many people lived here?"
+                                  : question.card.mode === "term" ? "What is the word?"
+                                  : question.card.mode === "define" ? "Which definition fits?"
+                                  : question.card.mode === "fromFlag" ? "Which place uses this flag?"
+                                  : question.card.mode === "flag" ? `Choose the flag of ${question.card.name}`
+                                  : question.card.mode === "capital" ? "Name the capital"
+                                  : question.card.mode === "fromCapital" ? "Which place has this capital?"
+                                  : question.card.kind === "usState" ? "Name the highlighted US state"
+                                  : question.card.kind === "canadaProvince" ? "Name the highlighted province or territory"
+                                  : question.card.kind === "australiaState" ? "Name the highlighted state or territory"
+                                  : "Name the highlighted place"}
+                              </h2>
+                              {!vocabularyModes.includes(question.card.mode) && question.card.mode !== "outline" && !(tabletDocked && question.card.mode === "locate" && !question.card.trace) && <p className="answer-instructions">
+                                {question.card.mode === "locate"
+                                  ? question.card.trace ? "Mark successive points along the river, then check your trace." : "Place a pin on the map. Drag the pin to adjust your answer."
+                                  : populationQuestion ? "An estimate within 25% counts. You can enter 250k or 1.5 million."
+                                  : question.card.mode === "flag" ? "Select a flag, then check your answer." : "Type the name, then check your answer."}
+                              </p>}
+                              {question.card.approximate && (
+                                <p className="small-note">
+                                  Approximate region · self-graded
+                                </p>
+                              )}
+                            </>
+                          ) : (
+                            <>
                               <div
                                 className={
-                                  "selection " + (point ? "chosen" : "")
+                                  "feedback " +
+                                  (result.correct === true
+                                    ? "correct"
+                                    : result.correct === false && !result.spellingHint
+                                      ? "incorrect"
+                                      : "neutral")
                                 }
                               >
-                                <MapPin size={17} />
-                                {point
-                                  ? `${Math.abs(point[1]).toFixed(2)}° ${point[1] >= 0 ? "N" : "S"}, ${Math.abs(point[0]).toFixed(2)}° ${point[0] >= 0 ? "E" : "W"}`
-                                  : "No location selected"}
+                                {result.correct === true ? (
+                                  <Check size={18} />
+                                ) : result.spellingHint ? (
+                                  <SpellCheck size={18} />
+                                ) : result.correct === false ? (
+                                  <X size={18} />
+                                ) : (
+                                  <MapPin size={18} />
+                                )}
+                                <span>
+                                  {result.revealed
+                                    ? "Answer shown"
+                                    : result.correct === true
+                                      ? "Correct"
+                                      : result.spellingHint
+                                        ? "Close spelling"
+                                        : result.correct === false
+                                          ? "Not quite"
+                                          : "Check your answer"}
+                                </span>
                               </div>
-                            )}
-                            {question.card.approximate && (
-                              <p className="small-note">
-                                Approximate region · self-graded
-                              </p>
-                            )}
-                            <button
-                              className="primary full"
-                              disabled={checkLocked || !hasAnswer}
-                              onClick={() => check()}
-                            >
-                              Check answer {hasAnswer && <span className="shortcut">↵</span>}
-                            </button>
-                            <button
-                              className="text-button reveal"
-                              disabled={checkLocked}
-                              onClick={() => check(true)}
-                            >
-                              I don’t know · show answer {!hasAnswer && <span aria-hidden="true">↵</span>}
-                            </button>
-                          </>
-                        ) : (
-                          <>
-                            <div
-                              className={
-                                "feedback " +
-                                (result.correct === true
-                                  ? "correct"
-                                  : result.correct === false && !result.spellingHint
-                                    ? "incorrect"
-                                    : "neutral")
-                              }
-                            >
-                              {result.correct === true ? (
-                                <Check size={18} />
-                              ) : result.spellingHint ? (
-                                <SpellCheck size={18} />
-                              ) : result.correct === false ? (
-                                <X size={18} />
+                              <h2>{populationQuestion ? `About ${result.population.label} people` : question.card.mode === "capital" ? result.facts.capital : result.place.name}</h2>
+                              {result.facts && <p>{question.card.mode.toLowerCase().includes("flag") ? result.facts.flag_similarity : result.facts.capital_info}</p>}
+                              {!["locate","flag"].includes(question.card.mode) && result.correct === false && !result.revealed ? (
+                                <p>Your answer was <strong>{text.trim()}</strong>.</p>
                               ) : (
-                                <MapPin size={18} />
+                                <p>{result.message}</p>
                               )}
-                              <span>
-                                {result.revealed
-                                  ? "Answer shown"
-                                  : result.correct === true
-                                    ? "Correct"
-                                    : result.spellingHint
-                                      ? "Close spelling"
-                                      : result.correct === false
-                                        ? "Not quite"
-                                        : "Check your answer"}
-                              </span>
-                            </div>
-                            <h2>{populationQuestion ? `About ${result.population.label} people` : question.card.mode === "capital" ? result.facts.capital : result.place.name}</h2>
-                            {result.facts && <p>{question.card.mode.toLowerCase().includes("flag") ? result.facts.flag_similarity : result.facts.capital_info}</p>}
-                            {!["locate","flag"].includes(question.card.mode) && result.correct === false && !result.revealed ? (
-                              <p>Your answer was <strong>{text.trim()}</strong>.</p>
-                            ) : (
-                              <p>{result.message}</p>
-                            )}
-                            {result.population && (
-                              <div className="place-info">
-                                <p>{result.population.cue}</p>
-                                <a href={result.population.source} target="_blank" rel="noreferrer">
-                                  {result.population.year} population source
-                                </a>
+                              {result.population && (
+                                <div className="place-info">
+                                  <p>{result.population.cue}</p>
+                                  {!tabletDocked && populationSource}
+                                </div>
+                              )}
+                              {result.place.info && (
+                                <p className="place-info">
+                                  {plain(result.place.info)}
+                                </p>
+                              )}
+                              {result.placeFact && (
+                                <p className="place-info">
+                                  {result.placeFact.text}{" "}
+                                  {!tabletDocked && factSource}
+                                </p>
+                              )}
+                            </>
+                          )}
+                        </div>
+                        <div className="study-actions">
+                          {!result ? (
+                            <>
+                              {tabletDocked && <div className="answer-label">Your answer</div>}
+                              {tabletDocked && flagChoices}
+                              {question.card.mode === "define" && <div className="definition-options">
+                                {question.card.definitions.map((definition:string) => <label key={definition}>
+                                  <input type="radio" disabled={checkLocked} name="definition" checked={text===definition} onChange={()=>setText(definition)} />
+                                  {definition}
+                                </label>)}
+                              </div>}
+                              {!["locate","flag","define"].includes(question.card.mode) && (
+                                <form
+                                  onSubmit={(e) => {
+                                    e.preventDefault();
+                                    check(!hasAnswer);
+                                  }}
+                                >
+                                  <label className="sr-only" htmlFor="answer">
+                                    {answerLabel}
+                                  </label>
+                                  <input
+                                    id="answer"
+                                    aria-keyshortcuts="T" title="Press T to focus your answer"
+                                    enterKeyHint="done" spellCheck={false} autoCorrect="off"
+                                    readOnly={checkLocked}
+                                    autoFocus={window.matchMedia("(hover: hover) and (pointer: fine)").matches}
+                                    autoComplete="off"
+                                    placeholder={answerLabel}
+                                    value={text}
+                                    onChange={(e) => setText(e.target.value)}
+                                  />
+                                  <DismissKeyboard />
+                                </form>
+                              )}
+                              {question.card.trace && <button disabled={checkLocked || !trace.length} onClick={() => setTrace(t => t.slice(0,-1))}>Undo point ({trace.length})</button>}
+                              {question.card.mode === "locate" && !question.card.trace && (
+                                <div
+                                  className={
+                                    "selection " + (point ? "chosen" : "")
+                                  }
+                                >
+                                  <MapPin size={17} />
+                                  {tabletDocked ? (point ? "Drag to adjust" : "Tap the map to place a pin") : point
+                                    ? `${Math.abs(point[1]).toFixed(2)}° ${point[1] >= 0 ? "N" : "S"}, ${Math.abs(point[0]).toFixed(2)}° ${point[0] >= 0 ? "E" : "W"}`
+                                    : "No location selected"}
+                                </div>
+                              )}
+                              <button
+                                className="primary full"
+                                disabled={checkLocked || !hasAnswer}
+                                onClick={() => check()}
+                              >
+                                {tabletDocked ? dockCheckLabel : "Check answer"} {hasAnswer && <span className="shortcut">↵</span>}
+                              </button>
+                              <button
+                                className="text-button reveal"
+                                disabled={checkLocked}
+                                onClick={() => check(true)}
+                              >
+                                {tabletDocked ? "Show answer" : <>I don’t know · show answer {!hasAnswer && <span aria-hidden="true">↵</span>}</>}
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <div className="rating-label" id="rating-label">
+                                How well did you remember?
                               </div>
-                            )}
-                            {result.place.info && (
-                              <p className="place-info">
-                                {plain(result.place.info)}
+                              <div className="ratings" role="group" aria-labelledby="rating-label">
+                                {["Again", "Hard", "Good", "Easy"].map(
+                                  (label, i) => (
+                                    <button
+                                      className={"rate rate-" + i + (savingRating === i + 1 ? " saving" : "")}
+                                      disabled={busy}
+                                      aria-keyshortcuts={enterRatesGood && i === 2 ? "3 Enter" : String(i + 1)}
+                                      key={label}
+                                      onClick={() => rate(i + 1)}
+                                    >
+                                      <span>
+                                        {label}
+                                        <kbd>{!tabletDocked && enterRatesGood && i === 2 ? "3 / ↵" : i + 1}</kbd>
+                                      </span>
+                                      <small>
+                                        {interval(result.intervals[i])}
+                                      </small>
+                                    </button>
+                                  ),
+                                )}
+                              </div>
+                              {tabletDocked && (populationSource || factSource) &&
+                                <div className="answer-sources">{populationSource}{factSource}</div>}
+                              <p className="small-note">
+                                Use Again for a forgotten answer. Your rating sets
+                                the next review.
                               </p>
-                            )}
-                            {result.placeFact && (
-                              <p className="place-info">
-                                {result.placeFact.text}{" "}
-                                <a href={result.placeFact.source} target="_blank" rel="noreferrer">Source</a>
-                              </p>
-                            )}
-                            <div className="rating-label">
-                              How well did you remember?
-                            </div>
-                            <div className="ratings">
-                              {["Again", "Hard", "Good", "Easy"].map(
-                                (label, i) => (
-                                  <button
-                                    className={"rate rate-" + i + (savingRating === i + 1 ? " saving" : "")}
-                                    disabled={busy}
-                                    aria-keyshortcuts={enterRatesGood && i === 2 ? "3 Enter" : String(i + 1)}
-                                    key={label}
-                                    onClick={() => rate(i + 1)}
-                                  >
-                                    <span>
-                                      {label}
-                                      <kbd>{enterRatesGood && i === 2 ? "3 / ↵" : i + 1}</kbd>
-                                    </span>
-                                    <small>
-                                      {interval(result.intervals[i])}
-                                    </small>
-                                  </button>
-                                ),
-                              )}
-                            </div>
-                            <p className="small-note">
-                              Use Again for a forgotten answer. Your rating sets
-                              the next review.
-                            </p>
-                          </>
-                        )}
+                            </>
+                          )}
+                        </div>
                       </div>
                       <div className="panel-foot">
                         <span>
