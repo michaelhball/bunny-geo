@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 
-SCRIPT = Path(__file__).with_name("changed.sh").resolve()
+SCRIPT = Path(__file__).resolve().parents[1] / "web-changes.sh"
 
 
 class ChangedPaths(unittest.TestCase):
@@ -22,8 +22,8 @@ class ChangedPaths(unittest.TestCase):
                 git("commit", "-qm", "test change")
                 return git("rev-parse", "HEAD")
 
-            def changed(before, after):
-                return subprocess.check_output(["bash", SCRIPT, before, after], cwd=root, text=True).strip()
+            def changed(before, after, target="cloud-run"):
+                return subprocess.check_output(["bash", SCRIPT, before, after, target], cwd=root, text=True).strip()
 
             git("init", "-q")
             git("config", "user.email", "test@example.com")
@@ -39,3 +39,12 @@ class ChangedPaths(unittest.TestCase):
             git("rm", "-q", "src/study.tsx")
             removed = commit("mobile/ios/example")
             self.assertEqual(changed(docs, removed), "true")
+            self.assertEqual(changed(first, removed, "signin"), "false")
+            workflow = commit(".github/workflows/ci.yml")
+            self.assertEqual(changed(removed, workflow, "signin-workflow"), "true")
+            self.assertEqual(changed(removed, workflow, "signin"), "false")
+            login = commit("deploy/signin/signin.js")
+            self.assertEqual(changed(workflow, login), "false")
+            self.assertEqual(changed(workflow, login, "signin"), "true")
+            icon = commit("mobile/play/icon-512.png")
+            self.assertEqual(changed(login, icon, "signin"), "true")

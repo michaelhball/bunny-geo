@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Compare the whole push, including deleted files. A new or rewritten main may
+# have no reachable base commit, in which case build from its current tree.
+set -euo pipefail
+before=${1:?expected the commit before the push}
+after=${2:?expected the commit being deployed}
+case "${3:?expected the web deployment target}" in
+  cloud-run)
+    paths=(Dockerfile .dockerignore package.json package-lock.json index.html tsconfig.json vite.config.ts
+           src/ public/ server/ data/places.json data/approved-facts.json data/vocabulary.json
+           scripts/geo.mjs scripts/local-api.mjs deploy/cloud-run/ deploy/web-changes.sh .github/workflows/ci.yml)
+    ;;
+  signin)
+    paths=(deploy/signin/ package.json package-lock.json public/bunny-geo-touch.png
+           public/favicon.ico public/favicon.svg mobile/play/icon-512.png)
+    ;;
+  signin-workflow)
+    paths=(deploy/firebase/ deploy/web-changes.sh .github/workflows/ci.yml)
+    ;;
+  *) echo "Unknown web deployment target: $3" >&2; exit 2 ;;
+esac
+git rev-parse --verify --quiet "$after^{commit}" >/dev/null
+if ! git cat-file -e "$before^{commit}" 2>/dev/null; then
+  echo true
+  exit 0
+fi
+
+if git diff --quiet "$before" "$after" -- "${paths[@]}"; then
+  echo false
+else
+  status=$?
+  [[ $status == 1 ]] || exit "$status"
+  echo true
+fi

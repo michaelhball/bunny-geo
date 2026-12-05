@@ -84,7 +84,7 @@ git push origin v0.0.22
 
 For hand-written Play notes, use an annotated tag with the release text as its message (up to 500 characters). Closed testing and public Play releases are promoted separately.
 
-Signed-out visitors and link previews see the Firebase-hosted sign-in page. When updating the branding, build it with `npm run build:signin-test` and publish its HTML, CSS and icons to both the test and live sign-in sites, preserving each site's own `config.json`. The share preview uses the same PNG as the Play listing. [Sign-in page](deploy/signin/index.html)
+Signed-out visitors and link previews see the Firebase-hosted sign-in page. The same workflow builds that page with `npm run build:signin-test`. When its source, dependencies or shared icons change on `main`, CI publishes changed assets to the test sign-in site first and then to the live site. Each keeps its own `config.json` and Hosting rules. Edits to the deployment workflow alone verify both sign-in pages without publishing them. [Sign-in page](deploy/signin/index.html)
 
 ## Atlas and licenses
 
