@@ -1422,10 +1422,31 @@ kbd {
   align-content: stretch;
   row-gap: 12px;
 }
+.tablet-study-dock .study-ready-intro h2 {
+  font-size: 2rem;
+  line-height: 1.15;
+}
+.tablet-study-dock .study-ready-intro p { font-size: 1rem; }
 .tablet-study-dock .study-ready .session-summary {
   justify-self: end;
   width: min(100%, 20rem);
   margin: 0;
+}
+.tablet-study-dock .session-summary > div {
+  align-items: baseline;
+  gap: 12px;
+  padding: 6px 0;
+  font-size: 1.125rem;
+  line-height: 1.3;
+}
+.tablet-study-dock .session-summary > :first-child { padding-top: 0; }
+.tablet-study-dock .session-summary strong {
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.tablet-study-dock .study-panel:has(> .study-ready) :is(.study-status, .counts, .panel-foot, .text-button) {
+  font-size: .875rem;
 }
 .tablet-study-dock .study-ready > .primary {
   grid-column: 1 / -1;
@@ -1433,7 +1454,6 @@ kbd {
   margin: 0;
   justify-content: center;
 }
-.tablet-study-dock .session-summary > div { padding: 6px 0; }
 .tablet-study-dock :is(.card-meta, .feedback, .place-info) { margin-bottom: 8px; }
 .tablet-study-dock :is(.selection, .rating-label) { margin: 8px 0; }
 .tablet-study-dock .panel-foot .text-button { margin: 0 0 0 auto; min-height: 44px; }
