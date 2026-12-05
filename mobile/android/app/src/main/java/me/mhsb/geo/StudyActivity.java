@@ -75,7 +75,9 @@ public final class StudyActivity extends Activity {
     private boolean relief;
     private boolean busy, ready, started, syncRequested, signingIn, downloadingPlaces;
     private static final ExecutorService atlasIO = Executors.newSingleThreadExecutor();
-    private static final ExecutorService offlineIO = Executors.newSingleThreadExecutor();
+    private final android.os.Handler syncTimer = new android.os.Handler(android.os.Looper.getMainLooper());
+    private boolean continueStudy;
+    private final Runnable flushReviews = () -> { syncRequested = true; syncWhenReady(); };
     private boolean offlineSyncing;
     private static final ExecutorService catalogIO = Executors.newSingleThreadExecutor();
     private ScrollView scroll;
@@ -208,6 +210,9 @@ public final class StudyActivity extends Activity {
             },
             () -> {
                 ready = true;
+                if (!db.onDevice() && db.scope() != null) atlasIO.execute(() -> {
+                    try { db.warmGrading(); } catch (Exception e) { android.util.Log.w("bunnygeo","Could not prepare local grading",e); }
+                });
                 updateAccount();
                 if (signedOut()) {
                     resumeDeviceStudy();
@@ -373,7 +378,7 @@ public final class StudyActivity extends Activity {
         networkCallback = new android.net.ConnectivityManager.NetworkCallback() {
             @Override public void onAvailable(android.net.Network network) {
                 ui(() -> {
-                    if (started && ready && !db.onDevice() && db.scope() != null) {
+                    if (started && ready && !offlineSyncing && !db.onDevice() && db.scope() != null) {
                         syncRequested = true;
                         syncWhenReady();
                     }
@@ -387,6 +392,7 @@ public final class StudyActivity extends Activity {
     @Override
     protected void onStop() {
         started = false;
+        syncTimer.removeCallbacks(flushReviews);
         connectivity.unregisterNetworkCallback(networkCallback);
         super.onStop();
     }
@@ -394,16 +400,20 @@ public final class StudyActivity extends Activity {
         if (restartingAccount)
             return;
         openRequestedTab();
-        if (!ready || !started || busy || offlineSyncing || !syncRequested) return;
+        if (!ready || !started || busy) return;
+        if (continueStudy && tab.equals("study") && !visibleQuestion().has("card") && savedCards.available() > 0) {
+            startSaved();
+            return;
+        }
+        if (offlineSyncing || !syncRequested) return;
         syncRequested = false;
         if (signedOut()) {
             resumeDeviceStudy();
             return;
         }
         if (!db.onDevice() && PhoneStore.hosted() && connectivity.getActiveNetwork() == null) return;
-        if (savedCards.active().has("card")) {
-            if (savedCards.pending() > 0)
-                syncSavedInBackground();
+        if (!db.onDevice() && !session.has("card")) {
+            syncSavedInBackground();
             return;
         }
         syncStudy();
@@ -652,6 +662,7 @@ public final class StudyActivity extends Activity {
         keyboardOff();
         queuedCheck = null;
         tab = dest;
+        if (!dest.equals("study")) continueStudy = false;
         message("");
         openTab();
     }
@@ -795,7 +806,16 @@ public final class StudyActivity extends Activity {
     }
     private void updateSavedCards(String scope) throws Exception {
         var state = db.offline.read(scope,System.currentTimeMillis());
+        if (state.available() > 0) warmNext(scope);
         ui(() -> { if (java.util.Objects.equals(scope,db.scope())) savedCards = state; });
+    }
+    private void warmNext(String scope) {
+        atlasIO.execute(() -> {
+            try (PhoneStore reader = new PhoneStore(getApplicationContext())) {
+                reader.offline.prompts = db.offline.prompts;
+                reader.offline.warmNext(scope,System.currentTimeMillis());
+            } catch (Exception e) { android.util.Log.w("bunnygeo","Could not preload study card",e); }
+        });
     }
     private void reportOverlaps(int count) {
         if (count > 0) message("Offline reviews synced. A newer schedule was kept for " + count + (count==1 ? " card." : " cards."));
@@ -805,32 +825,45 @@ public final class StudyActivity extends Activity {
         String scope = db.scope();
         StudySignIn identity = db.signIn;
         offlineSyncing = true;
-        offlineIO.execute(() -> {
+        ReviewUploadJob.worker.execute(() -> {
             Exception failure = null;
             int conflicts = 0;
             try (PhoneStore uploader = new PhoneStore(getApplicationContext())) {
                 uploader.signIn = identity;
-                conflicts = uploader.syncOffline(scope);
+                uploader.offline.prompts = db.offline.prompts;
+                conflicts = uploader.exchange(scope,shuffle,true);
             } catch (Exception e) { failure = e; }
             int overlaps = conflicts;
             Exception error = failure;
-            io.execute(() -> {
-                try { updateSavedCards(scope); } catch (Exception e) { ui(() -> message(e.getMessage())); }
-                ui(() -> {
-                    offlineSyncing = false;
-                    if (signedOut()) {
-                        resumeDeviceStudy();
-                        return;
-                    }
-                    if (java.util.Objects.equals(scope,db.scope())) {
+            ui(() -> io.execute(() -> {
+                try {
+                    var pack = db.offline.read(scope,System.currentTimeMillis());
+                    JSONObject totals = db.state("stats");
+                    ui(() -> {
+                        offlineSyncing = false;
+                        if (signedOut()) { resumeDeviceStudy(); return; }
+                        if (!scope.equals(db.scope())) return;
+                        savedCards = pack; stats = totals;
+                        if (!busy && tab.equals("study") && !visibleQuestion().has("card")) {
+                            if (continueStudy && pack.available() > 0) startSaved();
+                            else {
+                                continueStudy = false;
+                                renderStudy(false);
+                            }
+                        }
                         if (error == null) {
                             reportOverlaps(overlaps);
-                            if (!savedCards.active().has("card")) syncRequested = true;
-                        } else message("Reviews saved on this phone. " + error.getMessage());
-                    }
-                    syncWhenReady();
-                });
-            });
+                            downloadPlaces(false);
+                        } else {
+                            if (tab.equals("study") && !visibleQuestion().has("card"))
+                                message("Cloud sync will retry. " + error.getMessage());
+                            syncTimer.removeCallbacks(flushReviews);
+                            if (started) syncTimer.postDelayed(flushReviews, 60_000);
+                        }
+                        syncWhenReady();
+                    });
+                } catch (Exception e) { ui(() -> { offlineSyncing = false; message(e.getMessage()); }); }
+            }));
         });
     }
     private void syncStudy() {
@@ -872,7 +905,16 @@ public final class StudyActivity extends Activity {
     void request(String route, String method, JSONObject body, java.util.function.Consumer<JSONObject> done) {
         JSONObject[] response = new JSONObject[1];
         work(() -> response[0] = db.request(route, method, body), () -> {
-            if (db.onDevice() && route.equals("settings") && method.equals("PATCH")) placeNames = null;
+            if (method.equals("PATCH") && (route.equals("settings") || route.startsWith("cards/"))) {
+                if (db.onDevice()) placeNames = null;
+                else {
+                    String scope = db.scope();
+                    ReviewUploadJob.worker.execute(() -> {
+                        try (PhoneStore cache = new PhoneStore(getApplicationContext())) { cache.offline.discardReady(scope); }
+                        ui(() -> { savedCards = new OfflineStudy.Snapshot(savedCards.active(),0,savedCards.pending()); flushReviews.run(); });
+                    });
+                }
+            }
             done.accept(response[0]);
         });
     }
@@ -885,7 +927,7 @@ public final class StudyActivity extends Activity {
 
     private void refresh() {
         renderStudy(true);
-        if (savedCards.available() > 0 || (!db.onDevice() && PhoneStore.hosted() && connectivity.getActiveNetwork()==null)) return;
+        if (!db.onDevice() && !session.has("card")) { flushReviews.run(); return; }
         message(db.onDevice() ? "" : "Syncing…");
         work(this::downloadStats, () -> renderStudy(false));
     }
@@ -896,6 +938,14 @@ public final class StudyActivity extends Activity {
     }
     private void next() {
         keyboardOff();
+        if (!db.onDevice()) {
+            continueStudy = true;
+            if (savedCards.available() > 0) startSaved();
+            else if (PhoneStore.hosted() && connectivity.getActiveNetwork() == null)
+                message("Connect to download more study cards.");
+            else { message("Preparing study cards…"); if (!offlineSyncing) flushReviews.run(); }
+            return;
+        }
         message("Loading card…");
         work(
             ()
@@ -946,7 +996,7 @@ public final class StudyActivity extends Activity {
                 countLabel(counters, counts.optInt("review") + " due", 0xff648a71);
             }
             if (savedCards.available() > 0) {
-                primary(button(panel,"Study saved cards (" + savedCards.available() + ")",this::startSaved));
+                primary(button(panel,"Start studying",this::startSaved));
             } else if (counts == null
                 || counts.optInt("new") + counts.optInt("learning") + counts.optInt("review") > 0)
                 primary(button(panel, "Start studying", this::next));
@@ -954,17 +1004,10 @@ public final class StudyActivity extends Activity {
                 panel.addView(label("All caught up", 19, true));
             if (savedCards.pending() > 0) {
                 panel.addView(label(savedCards.pending() + " offline " + (savedCards.pending()==1 ? "review" : "reviews") + " waiting to sync",14,false));
-            } else if (!db.onDevice() && savedCards.available()==0 && db.scope()!=null && counts != null &&
-                    counts.optInt("new") + counts.optInt("learning") + counts.optInt("review") > 0) {
-                button(panel,"Download offline map cards",this::downloadOffline);
             }
             if (!db.onDevice())
                 button(panel, "Sync", () -> { syncRequested = true; syncWhenReady(); });
             return;
-        }
-        if (savedCards.active().has("card")) {
-            int left = savedCards.available()+1;
-            panel.addView(label("Offline study · " + left + (left==1 ? " saved card left" : " saved cards left"),13,false));
         }
         boolean trace = card.optBoolean("trace");
         setMapVisible(locating || identify);
@@ -1175,20 +1218,8 @@ public final class StudyActivity extends Activity {
         int seconds = i.optInt("seconds");
         return seconds < 60 ? seconds + " s" : Math.round(seconds / 60f) + " min";
     }
-    private void downloadOffline() {
-        String scope = db.scope();
-        if (scope == null) return;
-        message("Downloading map cards…");
-        work(() -> {
-            JSONObject pack = db.request("study/offline/pack","POST",obj("shuffle",shuffle),"");
-            db.offline.download(scope,pack.getString("authenticatedAccount"),pack,System.currentTimeMillis());
-            updateSavedCards(scope);
-        }, () -> {
-            renderStudy(false);
-            if (savedCards.available()==0) message("No scheduled map cards available to download.");
-        });
-    }
     private void startSaved() {
+        continueStudy = true;
         String scope = db.scope();
         if (scope == null) return;
         work(() -> {
@@ -1201,6 +1232,8 @@ public final class StudyActivity extends Activity {
         });
     }
     private void end() {
+        continueStudy = false;
+        if (!db.onDevice()) syncRequested = true;
         if (savedCards.active().has("card")) {
             String scope = db.scope();
             work(() -> {
@@ -1296,11 +1329,20 @@ public final class StudyActivity extends Activity {
             String scope = db.scope();
             work(() -> {
                 db.offline.rate(scope,savedCards.active(),grade,System.currentTimeMillis());
+                ReviewUploadJob.schedule(getApplicationContext());
                 updateSavedCards(scope);
             }, () -> {
                 pins = new JSONArray(); draft = "";
                 renderStudy(true);
-                if (connectivity.getActiveNetwork()!=null) syncRequested = true;
+                continueStudy = true;
+                if (savedCards.pending() >= 4 || !savedCards.active().has("card") ||
+                    (savedCards.available() <= 2 && savedCards.pending() >= 2)) {
+                    syncTimer.removeCallbacks(flushReviews);
+                    syncRequested = true;
+                } else if (savedCards.pending() == 1) {
+                    syncTimer.removeCallbacks(flushReviews);
+                    syncTimer.postDelayed(flushReviews,30_000);
+                }
             });
             return;
         }
@@ -1313,7 +1355,7 @@ public final class StudyActivity extends Activity {
     private void sendRating() {
         if (busy) return;
         JSONObject result = session.optJSONObject("result");
-        preview = result == null || !tab.equals("study") ? null : result.optJSONObject("prepared");
+        preview = !db.onDevice() || result == null || !tab.equals("study") ? null : result.optJSONObject("prepared");
         if (preview != null) {
             draft = "";
             pins = new JSONArray();
@@ -1333,6 +1375,17 @@ public final class StudyActivity extends Activity {
     private void uploadRating() throws Exception {
         JSONObject rated = session;
         if (rated.has("pendingCheck")) uploadAnswer();
+        // An upgraded phone may still have one old server-issued question. Finish it once,
+        // then switch to buffered study. A lost response can retry the same legacy token.
+        if (!db.onDevice()) {
+            db.api("study/rate",obj("token",rated.getString("token"),"rating",rated.getInt("rating")));
+            db.clearSession();
+            ui(() -> {
+                session = new JSONObject(); pins = new JSONArray(); draft = "";
+                continueStudy = tab.equals("study"); syncRequested = true;
+            });
+            return;
+        }
         JSONObject saved = db.api("study/rate", obj("token", rated.getString("token"),
             "rating", rated.getInt("rating"), "nextShuffle", rated.optString("nextShuffle", shuffle), "offline", true));
         JSONObject next = saved.getJSONObject("next"), totals = saved.getJSONObject("stats");

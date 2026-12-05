@@ -27,7 +27,8 @@ import org.json.JSONObject;
 final class PhoneStore extends SQLiteOpenHelper {
     private final Context appContext;
     private String deviceId;
-    private DeviceStudy device;
+    private DeviceStudy device, gradingCatalog;
+    private boolean closed;
     private final String apiUrl;
     private final boolean requireAccount;
     volatile StudySignIn signIn;
@@ -40,7 +41,7 @@ final class PhoneStore extends SQLiteOpenHelper {
         this(context, BuildConfig.API_URL, hosted());
     }
     PhoneStore(Context context, String apiUrl, boolean requireAccount) {
-        super(context, "bunny-geo.db", null, 3);
+        super(context, "bunny-geo.db", null, 4);
         appContext = context.getApplicationContext();
         this.apiUrl = apiUrl;
         this.requireAccount = requireAccount;
@@ -60,6 +61,7 @@ final class PhoneStore extends SQLiteOpenHelper {
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         if (oldVersion < 2) OfflineStudy.create(db);
         if (oldVersion < 3) createProfiles(db);
+        if (oldVersion >= 2 && oldVersion < 4) db.execSQL("ALTER TABLE offline_cards ADD COLUMN progress BLOB");
     }
     private static void createProfiles(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE device_profiles(id TEXT PRIMARY KEY, account TEXT, cursor INTEGER NOT NULL DEFAULT 0, finished INTEGER NOT NULL DEFAULT 0)");
@@ -82,8 +84,28 @@ final class PhoneStore extends SQLiteOpenHelper {
         device = new DeviceStudy(appContext, deviceId);
     }
     @Override public synchronized void close() {
+        closed = true;
         if (device != null) { device.close(); device = null; }
+        if (gradingCatalog != null) { gradingCatalog.close(); gradingCatalog = null; }
+        if (placeCache != null) placeCache.close();
         super.close();
+    }
+    synchronized void warmGrading() throws JSONException {
+        if (closed || gradingCatalog != null) return;
+        // Kept separate from personal collections. Read-only reference data helps identify misplaced pins.
+        gradingCatalog = new DeviceStudy(appContext,"00000000-0000-4000-8000-000000000000");
+        gradingCatalog.request("device/warm-grading","GET",null);
+    }
+
+    JSONObject gradeDownloaded(JSONObject question, JSONObject answer) throws JSONException {
+        warmGrading();
+        String mode = question.getJSONObject("card").getString("mode");
+        JSONObject place = question.getJSONObject("offlinePlace");
+        // Text answers need only the name, aliases and facts. Large coastlines never cross the JS bridge.
+        if (!mode.equals("locate") || answer.optBoolean("reveal"))
+            place = new JSONObject(place,new String[]{"id","name","kind","aliases","info","population","region"});
+        return gradingCatalog.request("device/grade","POST",new JSONObject()
+            .put("mode",mode).put("place",place).put("answer",answer));
     }
     static byte[] pack(String text) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -344,6 +366,23 @@ final class PhoneStore extends SQLiteOpenHelper {
         return conflicts;
     }
 
+    int exchange(String scope, String shuffle, boolean refill) throws Exception {
+        if (scope == null || !scope.equals(scope()) || onDevice())
+            throw new IOException("Sign in to the account that saved these reviews.");
+        int conflicts = uploadDeviceProfiles(scope);
+        String account = requireAccount ? signIn.account : "local";
+        OfflineStudy.Batch batch;
+        do {
+            batch = offline.batch(scope, System.currentTimeMillis());
+            int limit = refill ? 8 : 0;
+            if (!refill && batch.events().length() == 0) break;
+            JSONObject reply = request("study/offline/exchange","POST",new JSONObject()
+                .put("events",batch.events()).put("held",batch.held()).put("limit",limit).put("shuffle",shuffle),account);
+            conflicts += offline.accept(scope,account,batch,reply,System.currentTimeMillis());
+        } while (batch.events().length() == 8 && offline.firstPending(scope) != null);
+        return conflicts;
+    }
+
     private static void copy(JsonReader in, JsonWriter out) throws IOException {
         switch (in.peek()) {
             case BEGIN_ARRAY:
@@ -384,6 +423,28 @@ final class PhoneStore extends SQLiteOpenHelper {
         }
         return text.toString();
     }
+    // Geometry downloads stream into a separate database. A slow connection must never
+    // hold the writer lock needed to save a review. Read the old cache until the first refresh commits.
+    private SQLiteOpenHelper placeCache;
+    private SQLiteDatabase placeCache() {
+        if (placeCache == null) {
+            placeCache = new SQLiteOpenHelper(appContext,"atlas-cache.db",null,1) {
+                public void onCreate(SQLiteDatabase db) {
+                    db.execSQL("CREATE TABLE places (id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT, center TEXT, geometry BLOB)");
+                    db.execSQL("CREATE INDEX names ON places(name COLLATE NOCASE)");
+                }
+                public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {}
+            };
+            placeCache.setWriteAheadLoggingEnabled(true);
+        }
+        return placeCache.getWritableDatabase();
+    }
+    private SQLiteDatabase cachedPlaces() {
+        SQLiteDatabase cache = placeCache();
+        try (Cursor c = cache.rawQuery("SELECT 1 FROM places LIMIT 1",null)) {
+            return c.moveToFirst() ? cache : getReadableDatabase();
+        }
+    }
     int syncPlaces() throws IOException {
         StudySignIn login = signIn;
         HttpURLConnection c = connect("places?geometry=true", "GET", null, null, login);
@@ -392,7 +453,7 @@ final class PhoneStore extends SQLiteOpenHelper {
             if (requireAccount
                 && (login != signIn || !login.active() || !login.account.equals(c.getHeaderField("X-Bunny-Geo-Account"))))
                 throw new IOException("The signed-in account changed.");
-            SQLiteDatabase db = getWritableDatabase();
+            SQLiteDatabase db = placeCache();
             db.beginTransactionNonExclusive();
             int count = 0;
             try {
@@ -444,7 +505,7 @@ final class PhoneStore extends SQLiteOpenHelper {
     java.util.List<PlaceName> placeNames() {
         if (onDevice()) return device.names();
         var names = new java.util.ArrayList<PlaceName>();
-        try (Cursor c = getReadableDatabase().rawQuery(
+        try (Cursor c = cachedPlaces().rawQuery(
                 "SELECT id,name,kind FROM places ORDER BY name COLLATE NOCASE", null)) {
             while (c.moveToNext()) {
                 String name = c.getString(1);
@@ -456,7 +517,7 @@ final class PhoneStore extends SQLiteOpenHelper {
     }
     JSONObject place(String id) throws JSONException, IOException {
         if (onDevice()) return device.request("places/"+id, "GET", null);
-        try (Cursor c = getReadableDatabase().rawQuery(
+        try (Cursor c = cachedPlaces().rawQuery(
                  "SELECT name,center,geometry FROM places WHERE id=?", new String[] {id})) {
             if (!c.moveToFirst())
                 throw new IOException("Place no longer available");

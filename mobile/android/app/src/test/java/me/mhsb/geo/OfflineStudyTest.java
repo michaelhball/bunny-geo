@@ -95,6 +95,45 @@ public class OfflineStudyTest {
         assertEquals(1,phone.offline.read(A,midnight+300).pending());
         assertThrows(IOException.class,()->phone.offline.download(A,"owner",pack(midnight+10000,"new"),midnight+300));
     }
+    @Test public void upgradeKeepsCheckedPromptsAndQueuedEventsFromVersionThree() throws Exception {
+        phone.close();
+        JSONObject old = new JSONObject().put("card",new JSONObject()).put("offlinePlace",new JSONObject())
+            .put("token","active").put("receivedAt",NOW).put("result",new JSONObject().put("selfGrade",true))
+            .put("pendingCheck",new JSONObject().put("answer",new JSONObject().put("reveal",true)).put("elapsedMs",10));
+        try (SQLiteDatabase v3 = context.openOrCreateDatabase("bunny-geo.db",Context.MODE_PRIVATE,null)) {
+            v3.execSQL("CREATE TABLE offline_cards(scope TEXT NOT NULL, token TEXT NOT NULL, account TEXT NOT NULL," +
+                "expires INTEGER NOT NULL, phase TEXT NOT NULL, data BLOB NOT NULL, PRIMARY KEY(scope,token))");
+            v3.execSQL("INSERT INTO offline_cards VALUES(?,?,?,?,?,?)",
+                new Object[]{A,"active","owner",NOW+1000,"active",PhoneStore.pack(old.toString())});
+            v3.execSQL("INSERT INTO offline_cards VALUES(?,?,?,?,?,?)",
+                new Object[]{A,"earlier","owner",NOW+1000,"queued",PhoneStore.pack("{\"token\":\"earlier\"}")});
+            v3.setVersion(3);
+        }
+        phone = new PhoneStore(context);
+        var saved = phone.offline.read(A,NOW);
+        assertEquals(1,saved.pending());
+        assertTrue(saved.active().getJSONObject("result").getBoolean("selfGrade"));
+        phone.offline.rate(A,saved.active(),3,NOW+800);
+        assertEquals(2,phone.offline.batch(A,NOW+800).events().length());
+        assertEquals(0,phone.offline.read(B,NOW).pending());
+    }
+
+    @Test public void badBatchReceiptRollsBackEarlierAcknowledgements() throws Exception {
+        phone.offline.download(A,"owner",pack(NOW+5000,"one","two"),NOW);
+        phone.offline.start(A,NOW);
+        JSONObject check = new JSONObject().put("answer",new JSONObject().put("reveal",true)).put("elapsedMs",0);
+        for (int i=0; i<2; i++) {
+            phone.offline.check(A,phone.offline.read(A,NOW).active(),check,new JSONArray());
+            phone.offline.rate(A,phone.offline.read(A,NOW).active(),3,NOW+1000);
+        }
+        var batch = phone.offline.batch(A,NOW+1000);
+        JSONObject response = new JSONObject().put("authenticatedAccount","owner")
+            .put("receipts",new JSONArray().put(new JSONObject().put("token","one").put("status","applied"))
+                .put(new JSONObject().put("token","other-token").put("status","applied")))
+            .put("questions",new JSONArray()).put("nextDayAt",OfflineStudy.time(NOW+5000));
+        assertThrows(IOException.class,()->phone.offline.accept(A,"owner",batch,response,NOW+1000));
+        assertEquals(2,phone.offline.read(A,NOW+1000).pending());
+    }
     @Test public void upgradeKeepsThePreviousPendingReview() throws Exception {
         phone.close();
         try (SQLiteDatabase v1 = context.openOrCreateDatabase("bunny-geo.db",Context.MODE_PRIVATE,null)) {

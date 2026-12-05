@@ -19,12 +19,14 @@ final class OfflineStudy {
     }
     record Pending(String token, String account, JSONObject event) {}
     private final PhoneStore store;
+    // The active card and a small lookahead. SQLite remains the source of truth for phase and progress.
+    android.util.LruCache<String,JSONObject> prompts = new android.util.LruCache<>(3);
 
     OfflineStudy(PhoneStore store) { this.store = store; }
 
     static void create(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE offline_cards(scope TEXT NOT NULL, token TEXT NOT NULL, "
-            + "account TEXT NOT NULL, expires INTEGER NOT NULL, phase TEXT NOT NULL, data BLOB NOT NULL, "
+            + "account TEXT NOT NULL, expires INTEGER NOT NULL, phase TEXT NOT NULL, data BLOB NOT NULL, progress BLOB, "
             + "PRIMARY KEY(scope,token))");
     }
     private static SimpleDateFormat utc() {
@@ -40,11 +42,11 @@ final class OfflineStudy {
         JSONObject active = new JSONObject();
         int remaining = 0, pending = 0;
         try (Cursor c = store.getReadableDatabase().rawQuery(
-                "SELECT phase,expires,CASE WHEN phase='active' THEN data END FROM offline_cards WHERE scope=?",
+                "SELECT phase,expires,token,progress FROM offline_cards WHERE scope=?",
                 new String[]{scope})) {
             while (c.moveToNext()) {
                 switch (c.getString(0)) {
-                    case "active": active = new JSONObject(PhoneStore.unpack(c.getBlob(2))); break;
+                    case "active": active = activeQuestion(scope,c); break;
                     case "ready": if (c.getLong(1) > now) remaining++; break;
                     case "queued": pending++; break;
                     default: throw new IOException("Unknown offline review state.");
@@ -52,6 +54,62 @@ final class OfflineStudy {
             }
         }
         return new Snapshot(active, remaining, pending);
+    }
+
+    private JSONObject prompt(String scope, String token) throws IOException, JSONException {
+        String key = scope + "/" + token;
+        JSONObject cached = prompts.get(key);
+        if (cached != null) return cached;
+        try (Cursor row = store.getReadableDatabase().rawQuery(
+                "SELECT data FROM offline_cards WHERE scope=? AND token=? AND phase IN ('ready','active')",new String[]{scope,token})) {
+            if (!row.moveToFirst()) return null;
+            JSONObject question = new JSONObject(PhoneStore.unpack(row.getBlob(0)));
+            return cachePrompt(key,question);
+        }
+    }
+
+    private JSONObject cachePrompt(String key, JSONObject question) throws JSONException {
+        JSONObject card = question.getJSONObject("card");
+        if (card.optBoolean("useAnswerGeometry")) card.put("geometry",question.getJSONObject("offlinePlace").get("geometry"));
+        prompts.put(key,question);
+        return question;
+    }
+
+    void warmNext(String scope, long now) throws IOException, JSONException {
+        try (Cursor c = store.getReadableDatabase().rawQuery("SELECT token FROM offline_cards WHERE scope=? AND phase='ready' " +
+                "AND expires>? ORDER BY rowid LIMIT 1", new String[]{scope,Long.toString(now)})) {
+            if (c.moveToFirst()) prompt(scope,c.getString(0));
+        }
+    }
+
+    private JSONObject activeQuestion(String scope, Cursor row) throws IOException, JSONException {
+        JSONObject base = prompt(scope,row.getString(2));
+        if (base == null) return new JSONObject();
+        JSONObject question = new JSONObject();
+        for (var keys = base.keys(); keys.hasNext();) {
+            String key = keys.next();
+            question.put(key,base.get(key));
+        }
+        if (!row.isNull(3)) {
+            JSONObject progress = new JSONObject(PhoneStore.unpack(row.getBlob(3)));
+            for (var keys = progress.keys(); keys.hasNext();) {
+                String key = keys.next();
+                question.put(key,progress.get(key));
+            }
+        }
+        JSONObject place = question.getJSONObject("offlinePlace");
+        JSONObject result = question.optJSONObject("result");
+        if (result != null) {
+            result.put("place",place);
+            JSONObject feedback = question.optJSONObject("feedback");
+            if (feedback != null) {
+                for (var keys = feedback.keys(); keys.hasNext();) {
+                    String key = keys.next();
+                    if (!key.equals("placeFact") || result.optBoolean("correct")) result.put(key,feedback.get(key));
+                }
+            }
+        }
+        return question;
     }
 
     void download(String scope, String account, JSONObject pack, long now) throws Exception {
@@ -78,6 +136,69 @@ final class OfflineStudy {
         } finally { db.endTransaction(); }
     }
 
+    record Batch(JSONArray events, JSONArray held) {}
+    Batch batch(String scope, long now) throws IOException, JSONException {
+        JSONArray events = new JSONArray(), held = new JSONArray();
+        try (Cursor rows = store.getReadableDatabase().rawQuery(
+                "SELECT token,phase,CASE WHEN phase='queued' THEN data END FROM offline_cards " +
+                "WHERE scope=? AND (phase!='ready' OR expires>?) ORDER BY rowid",
+                new String[]{scope, Long.toString(now)})) {
+            while (rows.moveToNext()) {
+                if ("queued".equals(rows.getString(1)) && events.length() < 8)
+                    events.put(new JSONObject(PhoneStore.unpack(rows.getBlob(2))));
+                else held.put(rows.getString(0));
+            }
+        }
+        return new Batch(events, held);
+    }
+
+    int accept(String scope, String account, Batch sent, JSONObject reply, long now) throws Exception {
+        JSONArray receipts = reply.getJSONArray("receipts"), questions = reply.getJSONArray("questions");
+        if (!account.equals(reply.getString("authenticatedAccount")) || receipts.length() != sent.events().length())
+            throw new IOException("Incomplete review batch acknowledgement.");
+        long expiry = utc().parse(reply.getString("nextDayAt")).getTime();
+        // Compress downloaded geometry before taking the writer lock used for ratings.
+        var cards = new java.util.ArrayList<ContentValues>();
+        for (int i=0; expiry > now && i<questions.length(); i++) {
+            JSONObject q = questions.getJSONObject(i);
+            q.getJSONObject("offlinePlace"); q.getJSONObject("feedback"); q.getJSONObject("card");
+            ContentValues row = new ContentValues();
+            row.put("scope",scope); row.put("account",account); row.put("token",q.getString("token"));
+            row.put("expires",expiry); row.put("phase","ready"); row.put("data",PhoneStore.pack(q.toString()));
+            cards.add(row);
+        }
+        int conflicts = 0;
+        SQLiteDatabase db = store.getWritableDatabase();
+        db.beginTransactionNonExclusive();
+        try {
+            for (int i=0; i<receipts.length(); i++) {
+                JSONObject receipt = receipts.getJSONObject(i), event = sent.events().getJSONObject(i);
+                if (!event.getString("token").equals(receipt.getString("token")))
+                    throw new IOException("Unexpected review batch acknowledgement.");
+                acknowledge(scope, new Pending(event.getString("token"),account,event),
+                    receipt.put("authenticatedAccount",account));
+                if ("conflict".equals(receipt.getString("status"))) conflicts++;
+            }
+            db.delete("offline_cards","scope=? AND phase='ready' AND expires<=?",new String[]{scope,Long.toString(now)});
+            JSONArray invalid = reply.getJSONArray("invalid");
+            for (int i=0; i<invalid.length(); i++)
+                db.delete("offline_cards","scope=? AND phase='ready' AND token=?",new String[]{scope,invalid.getString(i)});
+            for (ContentValues row : cards) db.insertOrThrow("offline_cards",null,row);
+            store.save("stats",reply.getJSONObject("stats"));
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+        // The network worker has already decoded these prompts. Reuse its first two on the study thread.
+        for (int i = Math.min(questions.length(),2) - 1; i >= 0; i--) {
+            JSONObject q = questions.getJSONObject(i);
+            cachePrompt(scope + "/" + q.getString("token"),q);
+        }
+        return conflicts;
+    }
+
+    void discardReady(String scope) {
+        store.getWritableDatabase().delete("offline_cards","scope=? AND phase='ready'",new String[]{scope});
+    }
+
     void start(String scope, long now) throws IOException, JSONException {
         SQLiteDatabase db = store.getWritableDatabase();
         db.beginTransactionNonExclusive();
@@ -87,33 +208,40 @@ final class OfflineStudy {
         } finally { db.endTransaction(); }
     }
     private void promote(SQLiteDatabase db, String scope, long now) throws IOException, JSONException {
-        try (Cursor c = db.rawQuery("SELECT token,data FROM offline_cards WHERE scope=? AND phase='ready' "
-                + "AND expires>? ORDER BY rowid LIMIT 1", new String[]{scope,Long.toString(now)})) {
+        try (Cursor c = db.rawQuery("SELECT token,progress FROM offline_cards WHERE scope=? AND phase='ready' " +
+                "AND expires>? ORDER BY rowid LIMIT 1", new String[]{scope,Long.toString(now)})) {
             if (!c.moveToFirst()) return;
-            JSONObject q = new JSONObject(PhoneStore.unpack(c.getBlob(1))).put("receivedAt",now);
-            change(db,scope,c.getString(0),"ready","active",q);
+            JSONObject progress = c.isNull(1) ? new JSONObject() : new JSONObject(PhoneStore.unpack(c.getBlob(1)));
+            if (!progress.has("pendingCheck")) progress.put("receivedAt",now);
+            change(db,scope,c.getString(0),"ready","active","progress",progress);
         }
     }
-    private void change(SQLiteDatabase db, String scope, String token, String from, String to, JSONObject data)
+    private void change(SQLiteDatabase db, String scope, String token, String from, String to, String column, JSONObject value)
             throws IOException {
         ContentValues row = new ContentValues();
-        row.put("phase",to); row.put("data",PhoneStore.pack(data.toString()));
+        row.put("phase",to); row.put(column,PhoneStore.pack(value.toString()));
+        if ("queued".equals(to)) row.putNull("progress");
         if (db.update("offline_cards",row,"scope=? AND token=? AND phase=?",new String[]{scope,token,from})!=1)
             throw new IOException("This offline card was already updated.");
     }
     void check(String scope, JSONObject card, JSONObject request, JSONArray pins) throws IOException, JSONException {
-        JSONObject next = new JSONObject(card.toString());
         JSONObject answer = request.getJSONObject("answer");
-        String prefix = answer.has("text") ? "Your answer was " + answer.getString("text") + ". " : "";
-        next.put("result",new JSONObject().put("selfGrade",true).put("place",card.getJSONObject("offlinePlace"))
-            .put("message",prefix + "Rate your recall. Your answer will be checked when you sync."));
-        next.put("pendingCheck",request).put("pins",pins);
-        change(store.getWritableDatabase(),scope,card.getString("token"),"active","active",next);
+        JSONObject result;
+        if (card.has("feedback")) result = store.gradeDownloaded(card,answer);
+        else {
+            String prefix = answer.has("text") ? "Your answer was " + answer.getString("text") + ". " : "";
+            result = new JSONObject().put("selfGrade",true)
+                .put("message",prefix + "Rate your recall. Your answer will be checked when you sync.");
+        }
+        JSONObject progress = new JSONObject().put("receivedAt",card.getLong("receivedAt"))
+            .put("result",result).put("pendingCheck",request).put("pins",pins);
+        change(store.getWritableDatabase(),scope,card.getString("token"),"active","active","progress",progress);
     }
-    void pause(String scope, JSONObject card) throws IOException, JSONException {
-        JSONObject q = new JSONObject(card.toString());
-        q.remove("receivedAt");
-        change(store.getWritableDatabase(),scope,card.getString("token"),"active","ready",q);
+    void pause(String scope, JSONObject card) throws IOException {
+        ContentValues row = new ContentValues();
+        row.put("phase","ready");
+        store.getWritableDatabase().update("offline_cards",row,"scope=? AND token=? AND phase='active'",
+            new String[]{scope,card.optString("token")});
     }
     void rate(String scope, JSONObject card, int rating, long now) throws JSONException, IOException {
         String token = card.getString("token");
@@ -124,7 +252,7 @@ final class OfflineStudy {
         SQLiteDatabase db = store.getWritableDatabase();
         db.beginTransactionNonExclusive();
         try {
-            change(db,scope,token,"active","queued",event);
+            change(db,scope,token,"active","queued","data",event);
             promote(db,scope,now);
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }

@@ -45,7 +45,7 @@ Android and iOS build their starting SQLite database from the same public seed. 
 
 If you have an invitation, open **settings → Cloud → Link an invited account** on Android. Use Google or your invited email and password. Sign in with the same account on the website to study across devices. The catalog is shared, and each account has its own progress, stats, settings and games. [Open bunnygeo on the web](https://geo.agiantbunny.com)
 
-Linking imports the reviews you already completed on the phone. Retrying an interrupted upload counts each review once. If both devices reviewed the same card before syncing, both attempts appear in history and the existing cloud schedule takes precedence. An established account keeps its study preferences. Once linked, use **Download offline map cards** in **study** before going offline. Saved ratings sync when the phone reconnects. [Offline packs and account switching](mobile/README.md#offline-packs-for-linked-accounts)
+Linking imports the reviews you already completed on the phone. Retrying an interrupted upload counts each review once. If both devices reviewed the same card before syncing, both attempts appear in history and the existing cloud schedule takes precedence. An established account keeps its study preferences. Once linked, **study** automatically downloads upcoming cards. The phone checks answers locally and saves each rating immediately. Reviews upload in batches while you continue, and resume after an interruption. [Offline packs and account switching](mobile/README.md#offline-packs-for-linked-accounts)
 
 ## Run the web app locally
 

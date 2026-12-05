@@ -15,6 +15,8 @@ const db = {
 let collection;
 export function request(path, query, method, input, wrapLists = true) {
   collection ??= openStudyCollection(db, [], () => new Date(), undefined, deviceZone);
+  if (path === "device/warm-grading") { collection.places(); return "{}"; }
+  if (path === "device/grade") return JSON.stringify(collection.gradeDownloaded(input.mode, input.place, input.answer));
   if (path === "device/reviews") return JSON.stringify(deviceReviewPage(db,input.cursor));
   if (path === "device/profile") return JSON.stringify({settings:collection.settings(), games:collection.continents.backup(),
     paused:db.prepare("SELECT id FROM cards WHERE suspended=1").all().map(row => row.id)});

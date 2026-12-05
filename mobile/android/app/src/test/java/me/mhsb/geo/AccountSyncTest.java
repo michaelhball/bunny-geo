@@ -118,6 +118,92 @@ public class AccountSyncTest {
     }
 
     @Test
+    public void aSlowBatchNeverBlocksLocalRatingsAndOnlyRetiresAcknowledgedEvents() throws Exception {
+        login(A, "first");
+        String scope = phone.scope();
+        long now = System.currentTimeMillis();
+        JSONArray questions = new JSONArray();
+        for (String id : new String[]{"one","two","three"}) {
+            questions.put(new JSONObject().put("token",id).put("card",new JSONObject()).put("offlinePlace",new JSONObject()));
+        }
+        phone.offline.download(scope,A,new JSONObject().put("nextDayAt",OfflineStudy.time(now+60000))
+            .put("questions",questions),now);
+        phone.offline.start(scope,now);
+        JSONObject check = new JSONObject().put("answer",new JSONObject().put("reveal",true)).put("elapsedMs",0);
+        phone.offline.check(scope,phone.offline.read(scope,now).active(),check,new JSONArray());
+        phone.offline.rate(scope,phone.offline.read(scope,now).active(),3,now+1);
+        var received = new java.util.concurrent.CountDownLatch(1);
+        var release = new java.util.concurrent.CountDownLatch(1);
+        server.setDispatcher(new Dispatcher() {
+            @Override public MockResponse dispatch(RecordedRequest request) throws InterruptedException {
+                try {
+                    assertEquals("/api/study/offline/exchange",request.getPath());
+                    assertEquals(A,request.getHeader("X-Bunny-Geo-Account"));
+                    JSONObject body = new JSONObject(request.getBody().readUtf8());
+                    JSONArray events = body.getJSONArray("events");
+                    assertEquals(1,events.length());
+                    assertEquals("one",events.getJSONObject(0).getString("token"));
+                    assertEquals(2,body.getJSONArray("held").length());
+                    received.countDown();
+                    if (!release.await(10,java.util.concurrent.TimeUnit.SECONDS)) return new MockResponse().setResponseCode(500);
+                    return new MockResponse().setHeader("X-Bunny-Geo-Account",A).setBody(new JSONObject()
+                        .put("receipts",new JSONArray().put(new JSONObject().put("token","one").put("status","applied")))
+                        .put("questions",new JSONArray()).put("invalid",new JSONArray())
+                        .put("nextDayAt",OfflineStudy.time(now+60000)).put("stats",new JSONObject()).toString());
+                } catch (org.json.JSONException e) { throw new AssertionError(e); }
+            }
+        });
+        var executor = java.util.concurrent.Executors.newSingleThreadExecutor();
+        try (PhoneStore uploader = new PhoneStore(context,api,true)) {
+            uploader.signIn = phone.signIn;
+            var upload = executor.submit(() -> uploader.exchange(scope,"",true));
+            try {
+                assertTrue(received.await(5,java.util.concurrent.TimeUnit.SECONDS));
+                phone.offline.check(scope,phone.offline.read(scope,now).active(),check,new JSONArray());
+                phone.offline.rate(scope,phone.offline.read(scope,now).active(),4,now+2);
+                assertEquals("three",phone.offline.read(scope,now).active().getString("token"));
+                assertEquals(2,phone.offline.read(scope,now).pending());
+                assertFalse(upload.isDone());
+            } finally { release.countDown(); }
+            assertEquals(0,upload.get(5,java.util.concurrent.TimeUnit.SECONDS).intValue());
+            assertEquals("two",phone.offline.firstPending(scope).token());
+            assertEquals(1,server.getRequestCount());
+        } finally { executor.shutdownNow(); }
+    }
+
+    @Test
+    public void eightSavedRatingsAndTheirRefillUseOneRequest() throws Exception {
+        login(A, "first");
+        String scope = phone.scope();
+        long now = System.currentTimeMillis();
+        JSONArray questions = new JSONArray(), receipts = new JSONArray();
+        for (int i = 0; i < 8; i++) {
+            String token = "card-" + i;
+            questions.put(new JSONObject().put("token",token).put("card",new JSONObject()).put("offlinePlace",new JSONObject()));
+            receipts.put(new JSONObject().put("token",token).put("status","applied"));
+        }
+        String expires = OfflineStudy.time(now + 60000);
+        phone.offline.download(scope,A,new JSONObject().put("nextDayAt",expires).put("questions",questions),now);
+        phone.offline.start(scope,now);
+        JSONObject check = new JSONObject().put("answer",new JSONObject().put("reveal",true)).put("elapsedMs",0);
+        for (int i = 0; i < 8; i++) {
+            phone.offline.check(scope,phone.offline.read(scope,now).active(),check,new JSONArray());
+            phone.offline.rate(scope,phone.offline.read(scope,now).active(),3,now+i);
+        }
+        String reply = new JSONObject().put("nextDayAt",expires).put("questions",new JSONArray())
+            .put("receipts",receipts).put("invalid",new JSONArray()).put("stats",new JSONObject()).toString();
+        server.setDispatcher(new Dispatcher() {
+            @Override public MockResponse dispatch(RecordedRequest request) {
+                return new MockResponse().setHeader("X-Bunny-Geo-Account",A).setBody(reply);
+            }
+        });
+        assertEquals(0,phone.exchange(scope,"",true));
+        assertEquals(1,server.getRequestCount());
+        assertEquals(8,new JSONObject(server.takeRequest().getBody().readUtf8()).getJSONArray("events").length());
+        assertNull(phone.offline.firstPending(scope));
+    }
+
+    @Test
     public void anExpiredRequestCannotSignOutTheNextAccount() throws Exception {
         login(B, "second");
         StudySignIn next = phone.signIn;

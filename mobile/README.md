@@ -24,9 +24,9 @@ Open **settings → Cloud → Link an invited account** to combine local reviews
 
 ## Offline packs for linked accounts
 
-From **study**, tap **Download offline map cards** while connected, then **Study saved cards**. A pack contains up to four scheduled naming or location prompts from the active deck. Submit your answer, compare it with the saved map solution, and rate your recall. The phone saves your rating and opens the next card in one SQLite transaction. You can close the app and continue later. Start saved cards before the end of the server's study day. A card already on screen can be finished afterward.
+Open **study** while connected and tap **Start studying**. Android keeps up to eight scheduled questions from your selected deck on the phone and replenishes them as you study. Checking an answer uses the saved solution. Rating it saves the review and advances to the next buffered card in one SQLite transaction. When offline, you can finish the downloaded cards, including after closing and reopening the app. A new question must start before the end of the study day. Once the buffer runs out, reconnect to load more cards.
 
-Queued ratings sync when you return to the app, reconnect while it is open, or tap **Sync**. Each review keeps its original time and identity. If the same card changed elsewhere, the server records the offline attempt and keeps the newer schedule. When an ordinary online map question loses connectivity mid-card, **Show saved solution** also lets you rate that single card locally.
+While studying, the app normally uploads after four ratings, when the buffer runs low, or after about 30 seconds. Android can also upload pending reviews in the background when a network is available. **Sync** requests an immediate exchange. Each review keeps its original time and identity. Retrying after a lost response counts it once. When another device has already changed the schedule, both attempts remain in the account's history.
 
 The native app includes the continent game, settings, statistics and all scheduled study decks. Under settings, enable the directions you want and choose the active study deck. Linked accounts load their games and settings from the server. Stats includes period filters, per-card history and a JSON export.
 
