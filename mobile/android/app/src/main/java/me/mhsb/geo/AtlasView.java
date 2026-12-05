@@ -275,10 +275,17 @@ final class AtlasView extends View {
             1, 64);
         invalidate();
     }
+    private JSONObject highlightedGeometry;
     void highlight(JSONObject geometry, JSONArray point, int color) throws JSONException {
-        target.clear();
-        center = point;
         tone = color;
+        center = point;
+        if (geometry == highlightedGeometry) {
+            if (geometry != null && "Point".equals(geometry.optString("type"))) center = geometry.optJSONArray("coordinates");
+            invalidate();
+            return;
+        }
+        highlightedGeometry = geometry;
+        target.clear();
         if (geometry != null) {
             JSONArray coords = geometry.getJSONArray("coordinates");
             switch (geometry.getString("type")) {
