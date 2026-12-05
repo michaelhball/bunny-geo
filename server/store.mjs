@@ -58,6 +58,23 @@ export const defaults = {
 };
 const parse = JSON.parse,
   encode = JSON.stringify;
+// Turf uses an inclusive bounding box to skip distant polygons before testing their rings.
+function withPinBounds(geometry) {
+  if (geometry.bbox) return geometry;
+  const bbox = [Infinity, Infinity, -Infinity, -Infinity];
+  const polygons = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
+  for (const polygon of polygons) {
+    for (const ring of polygon) {
+      for (const [x,y] of ring) {
+        bbox[0] = Math.min(bbox[0], x);
+        bbox[1] = Math.min(bbox[1], y);
+        bbox[2] = Math.max(bbox[2], x);
+        bbox[3] = Math.max(bbox[3], y);
+      }
+    }
+  }
+  return {...geometry, bbox};
+}
 const hydrate = (c) => ({
   ...c,
   due: new Date(c.due),
@@ -342,12 +359,16 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
       relearning_steps: ["10m"],
     });
   let placeCache, catalogCache;
+  const pinAreas = new WeakMap();
   const places = () =>
     (placeCache ??= db
       .prepare("SELECT * FROM places")
       .all()
       .map(row => {
         const place = parse(row.data);
+        const geometry = place.geometry;
+        if (geometry?.type === "Polygon" || geometry?.type === "MultiPolygon")
+          pinAreas.set(geometry, withPinBounds(geometry));
         if (place.kind === "vocabulary" && ["Migs Geo vocabulary", "Bunny Geo vocabulary", "bunny geo vocabulary"].includes(place.source))
           place.source = "bunnygeo vocabulary";
         return { ...place, archived: !!row.archived };
@@ -789,10 +810,13 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
     if (a.card.mode === "population") result.population = populationFeedback(p, places());
     if (a.card.mode === "locate" && result.correct === false && !answer.reveal) {
       const pack = subdivisionKind(p);
-      const matches = places().filter(candidate =>
-        !candidate.archived && !textOnly(candidate.kind) && !candidate.approximate && candidate.geometry.type !== "Point" &&
-        (["country","territory","water"].includes(candidate.kind) || (pack && subdivisionKind(candidate) === pack) || (p.kind === "lake" && candidate.kind === "lake")) && ["Polygon","MultiPolygon"].includes(candidate.geometry.type) && booleanPointInPolygon(answer.point, candidate.geometry)
-      );
+      const matches = places().filter(candidate => {
+        const area = pinAreas.get(candidate.geometry);
+        if (!area || candidate.archived || candidate.approximate) return false;
+        const eligible = ["country","territory","water"].includes(candidate.kind) ||
+          (pack && subdivisionKind(candidate) === pack) || (p.kind === "lake" && candidate.kind === "lake");
+        return eligible && booleanPointInPolygon(answer.point, area);
+      });
       const lakes = matches.filter(candidate => candidate.kind === "lake");
       const land = matches.filter(candidate => ["country", "territory"].includes(candidate.kind));
       const states = pack ? matches.filter(candidate => subdivisionKind(candidate) === pack) : [];

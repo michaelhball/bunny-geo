@@ -96,6 +96,24 @@ test("a locate result reuses an offline outline only while its card version matc
     assert.deepEqual(edited.place.geometry,replacement);
   } finally { s.db.close(); }
 });
+test("misplaced pins respect polygon boundaries, holes and edits to disjoint islands", () => {
+  const {store:s} = setup(2);
+  try {
+    const square = (x,y,w) => [[x,y],[x+w,y],[x+w,y+w],[x,y+w],[x,y]];
+    s.updatePlace("bravo",{geometry:{type:"MultiPolygon",coordinates:[
+      [square(40,40,8),square(42,42,2)], [square(-170,30,2)],
+    ]}});
+    const q=s.question({practice:true,placeId:"alpha",mode:"locate"});
+    const at = point => s.check(q.token,{point}).message.includes("bravo");
+    assert.ok(at([40,40]));
+    assert.ok(at([-169,31]));
+    assert.equal(at([43,43]),false);
+    assert.equal(at([-160,31]),false);
+    s.updatePlace("bravo",{geometry:{type:"Polygon",coordinates:[square(-160,30,2)]}});
+    assert.equal(at([-169,31]),false);
+    assert.ok(at([-159,31]));
+  } finally { s.db.close(); }
+});
 test("the four-prompt buffer is read-only and follows mixed grades without duplicating questions", () => {
   const {store:s} = setup();
   try {
