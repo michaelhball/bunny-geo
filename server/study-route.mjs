@@ -88,6 +88,7 @@ export function studyRoute(store, url, m, input, environment = {storage:"local"}
       next: q.next ? { id: q.next.id, mode: q.next.mode } : null,
     };
   }
+  if (p === "/api/study/offline/exchange" && m === "POST") return store.exchangeOffline(input);
   if (p === "/api/study/offline/pack" && m === "POST") return store.offlinePack(input.shuffle);
   if (p === "/api/study/offline/review" && m === "POST") return store.syncOffline(input);
   if (p === "/api/study/upcoming" && m === "POST")

@@ -133,3 +133,41 @@ test("settings, changed geometry and paused cards can keep a rating as history w
   assert.equal(s.queue().counts.new,0);
   assert.deepEqual([s.stats().today,s.stats().history[0].introduced],[4,1]);
 });
+
+test("linked study checks locally and exchanges completed reviews and fresh questions in one retryable batch", t => {
+  const {store:s, now, advance, reopen} = local(t);
+  const initial = s.exchangeOffline({limit:4});
+  assert.equal(initial.questions.length,4);
+  assert.equal(initial.stats.today,0);
+  const [a,b,c,d] = initial.questions;
+  assert.equal(a.card.useAnswerGeometry,true);
+  assert.equal(a.card.geometry,undefined);
+  assert.equal(s.gradeDownloaded(a.card.mode,a.offlinePlace,{text:a.offlinePlace.name}).correct,true);
+  assert.equal(a.feedback.intervals.length,4);
+  const events = [a,b].map(q => {const e = completion(q,now()); advance(6000); return e;});
+  const input = {events, held:[c.token,d.token], limit:4, shuffle:"phone"};
+  const reply = s.exchangeOffline(input);
+  assert.deepEqual(reply.receipts, events.map(e => ({token:e.token,status:"applied"})));
+  assert.equal(reply.stats.today,2);
+  assert.ok(reply.questions.length > 0);
+  const ids = [c,d,...reply.questions].map(q => q.card.id);
+  assert.equal(new Set(ids).size,ids.length);
+  const restarted = reopen();
+  assert.deepEqual(restarted.exchangeOffline(input).receipts,reply.receipts);
+  assert.equal(restarted.stats().today,2);
+  restarted.updateCard(d.card.id,{suspended:true});
+  assert.ok(restarted.exchangeOffline({held:[d.token],limit:4}).invalid.includes(d.token));
+  const pending = completion(c,now()); advance(6000);
+  assert.throws(() => restarted.exchangeOffline({events:[pending,{...events[0],rating:4}]}),{status:409});
+  assert.equal(restarted.stats().today,2);
+});
+
+test("linked study can check and rate a scheduled text-only card without a map", t => {
+  const {store:s,now,advance} = local(t);
+  s.setSettings({activeDeck:"vocabulary",modes:["term"]});
+  const [q] = s.exchangeOffline({limit:1}).questions;
+  assert.equal(q.card.mode,"term");
+  assert.equal(s.gradeDownloaded(q.card.mode,q.offlinePlace,{text:q.offlinePlace.name}).correct,true);
+  const event = completion(q,now()); advance(6000);
+  assert.equal(s.exchangeOffline({events:[event]}).receipts[0].status,"applied");
+});

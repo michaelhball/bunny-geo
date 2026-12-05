@@ -553,7 +553,7 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
         c.version,
         c.id,
       );
-  function queue(shuffle = "", finishing = [], {now = clock(), mapOnly = false, candidate} = {}) {
+  function queue(shuffle = "", finishing = [], {now = clock(), mapOnly = false, candidate, heldCandidates} = {}) {
     const s = settings(),
       day = studyDay(now),
       end = nextStudyDay(now);
@@ -651,6 +651,7 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
       remaining && nextNew ? nextNew : nextDue || mixedDirection(early, true);
     return {
       next: next && getCard(next.id),
+      ...(heldCandidates && {eligibleHeld:new Set([fresh,due,early].flatMap(list => list.filter(c => heldCandidates.has(c.id)).map(c => c.id)))}),
       ...(candidate && {eligible:[fresh, due, early].some(list => list.some(c => c.id === candidate))}),
       studyPool: {
         places: new Set(pool.map(c => c.place_id)).size,
@@ -714,7 +715,7 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
     const studyPlace = subdivision && p.kind !== subdivision && config.kinds.includes(subdivision) ? {...p, kind:subdivision} : p;
     if (!preview && (!previousToken || !db.prepare("SELECT 1 FROM study_attempts WHERE id=?").get(token))) {
       studyLog.start(token, card, studyPlace, config, practice, pack ? {
-        issuedAt:clock().toISOString(), expiresAt:queued.nextDayAt, geometryType:p.geometry.type,
+        issuedAt:clock().toISOString(), expiresAt:queued.nextDayAt, geometryType:p.geometry?.type,
         targetHash:offlineTargetHash(p),
       } : undefined);
       if (!pack) attempts.set(token, { card, practice, started: +clock(), checked: false });
@@ -836,7 +837,7 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
     if (prior && !isDeepStrictEqual(parse(prior.answer), answer))
       throw Error("This check ID was already used for a different answer.");
     a.result = prior ? parse(prior.result) : evaluate(a, p, answer);
-    const now = clock(), next = scheduler().repeat(hydrate(a.card.memory), now);
+    const now = clock();
     if (!prior) studyLog.check(token, answer, a.result, id, elapsedMs);
     a.checked = true;
     const fact = editorial.current(p.id);
@@ -855,16 +856,20 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
       ...(Object.hasOwn(optionalModes, a.card.mode) && { facts: facts[p.id] }),
       place: reuseGeometry ? {...answerPlace, geometry:undefined} : answerPlace,
       ...(a.result.correct === true && fact && { placeFact: fact }),
-      intervals: [1, 2, 3, 4].map((r) => {
-        const card = scheduleStudyDay(next[r].card, now);
-        return {
-          rating: r,
-          due: card.due,
-          days: card.state === 2 ? card.scheduled_days : null,
-          seconds: Math.max(0, (+card.due - +now) / 1000),
-        };
-      }),
+      intervals:ratingIntervals(a.card, now),
     };
+  }
+  function ratingIntervals(card, now) {
+    const next = scheduler().repeat(hydrate(card.memory), now);
+    return [1, 2, 3, 4].map((r) => {
+      const card = scheduleStudyDay(next[r].card, now);
+      return {
+        rating: r,
+        due: card.due,
+        days: card.state === 2 ? card.scheduled_days : null,
+        seconds: Math.max(0, (+card.due - +now) / 1000),
+      };
+    });
   }
   function recordRating(token, grade) {
     const a = loadAttempt(token);
@@ -938,33 +943,75 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
       return {questions, studyDay:studyDay(now), nextDayAt:nextStudyDay(now).toISOString()};
     });
   }
-  function syncOffline(input) {
-    return tx(() => {
-      const row = typeof input.token === "string" && db.prepare("SELECT * FROM study_attempts WHERE id=?").get(input.token);
-      const snapshot = row && parse(row.snapshot);
-      if (!snapshot?.offline) throw Object.assign(Error("Unknown offline question for this account."), {status:404});
-      const issued = snapshot.offline, e = offlineEvent(input, issued, clock);
-      if (row.review_id) {
-        if (issued.receipt !== e.fingerprint) throw Object.assign(Error("This offline question already has a different rating or answer."), {status:409});
-        return {status:issued.status};
-      }
-      const current = getCard(row.card_id), p = place(row.place_id);
-      const targetChanged = issued.targetHash !== offlineTargetHash(p);
-      // Check names against the issued aliases. A changed map can no longer be
-      // graded objectively; validate the pin/trace and keep the self-rating.
-      const target = targetChanged ? {...p, ...snapshot.place, approximate:true,
-        geometry:{type:issued.geometryType === "MultiLineString" ? "MultiLineString" : "Point"},
-        ...(row.mode === "locate" && {kind:"region"})} : p;
-      const result = checkAnswer(target, row.mode, e.answer);
-      const conflict = targetChanged || current.version !== snapshot.card.version || Date.parse(current.memory.last_review) > +e.end ||
-        +e.start >= Date.parse(issued.expiresAt) || !queue("", [], {now:e.end, candidate:current.id}).eligible;
-      issued.receipt = e.fingerprint;
-      issued.status = conflict ? "conflict" : "applied";
-      db.prepare("UPDATE study_attempts SET started_at=?,snapshot=? WHERE id=?")
-        .run(e.start.toISOString(), encode(snapshot), row.id);
-      studyLog.check(row.id, e.answer, result, undefined, +e.checkedAt - +e.start, e.checkedAt);
-      writeRating(row.id, current, e.rating, result, e.end, +e.end - +e.start, conflict);
+  function applyOfflineReview(input) {
+    const row = typeof input.token === "string" && db.prepare("SELECT * FROM study_attempts WHERE id=?").get(input.token);
+    const snapshot = row && parse(row.snapshot);
+    if (!snapshot?.offline) throw Object.assign(Error("Unknown offline question for this account."), {status:404});
+    const issued = snapshot.offline, e = offlineEvent(input, issued, clock);
+    if (row.review_id) {
+      if (issued.receipt !== e.fingerprint) throw Object.assign(Error("This offline question already has a different rating or answer."), {status:409});
       return {status:issued.status};
+    }
+    const current = getCard(row.card_id), p = place(row.place_id);
+    const targetChanged = issued.targetHash !== offlineTargetHash(p);
+    // Check names against the issued aliases. A changed map can no longer be
+    // graded objectively; validate the pin/trace and keep the self-rating.
+    const target = targetChanged ? {...p, ...snapshot.place, approximate:true,
+      geometry:{type:issued.geometryType === "MultiLineString" ? "MultiLineString" : "Point"},
+      ...(row.mode === "locate" && {kind:"region"})} : p;
+    const result = checkAnswer(target, row.mode, e.answer);
+    const conflict = targetChanged || current.version !== snapshot.card.version || Date.parse(current.memory.last_review) > +e.end ||
+      +e.start >= Date.parse(issued.expiresAt) || !queue("", [], {now:e.end, candidate:current.id}).eligible;
+    issued.receipt = e.fingerprint;
+    issued.status = conflict ? "conflict" : "applied";
+    db.prepare("UPDATE study_attempts SET started_at=?,snapshot=? WHERE id=?")
+      .run(e.start.toISOString(), encode(snapshot), row.id);
+    studyLog.check(row.id, e.answer, result, undefined, +e.checkedAt - +e.start, e.checkedAt);
+    writeRating(row.id, current, e.rating, result, e.end, +e.end - +e.start, conflict);
+    return {status:issued.status};
+  }
+  function exchangeOffline({events = [], held = [], limit = 0, shuffle = ""}) {
+    if (!Array.isArray(events) || events.length > 8 || !Array.isArray(held) || held.length > 16 ||
+        !Number.isInteger(limit) || limit < 0 || limit > 8 || typeof shuffle !== "string" || shuffle.length > 128)
+      throw Error("Invalid study batch.");
+    return tx(() => {
+      const receipts = events.map(event => ({token:event.token, ...applyOfflineReview(event)}));
+      const now = clock(), finishing = [], questions = [], invalid = [];
+      const outstanding = db.prepare("SELECT card_id,snapshot,review_id FROM study_attempts WHERE id=?");
+      const waiting = [];
+      for (const token of new Set(held)) {
+        const row = typeof token === "string" && outstanding.get(token);
+        if (!row) throw Error("Unknown held question.");
+        const snapshot = parse(row.snapshot);
+        if (!snapshot.offline) throw Error("Unknown held question.");
+        if (!row.review_id) waiting.push({token, card:getCard(row.card_id), snapshot});
+      }
+      const baseline = queue(shuffle, [], {now, heldCandidates:new Set(waiting.map(w => w.card.id))});
+      for (const {token, card, snapshot} of waiting) {
+        if (Date.parse(snapshot.offline.expiresAt) <= +now || card.version !== snapshot.card.version ||
+            !baseline.eligibleHeld.has(card.id)) invalid.push(token);
+        else finishing.push(card);
+      }
+      delete baseline.eligibleHeld;
+      const needed = Math.max(0, limit - finishing.length);
+      while (questions.length < needed) {
+        const q = finishing.length ? queue(shuffle, finishing, {now}) : baseline;
+        if (!q.next) break;
+        const prompt = question({shuffle}, q, undefined, false, true);
+        const p = place(q.next.place_id);
+        prompt.offlinePlace = p;
+        if (prompt.card.geometry) {
+          delete prompt.card.geometry;
+          prompt.card.useAnswerGeometry = true;
+        }
+        prompt.feedback = {intervals:ratingIntervals(q.next, now),
+          ...(Object.hasOwn(optionalModes, q.next.mode) && {facts:facts[p.id]}),
+          ...(q.next.mode === "population" && {population:populationFeedback(p, places())}),
+          placeFact:editorial.current(p.id)};
+        questions.push(prompt);
+        finishing.push(q.next);
+      }
+      return {receipts, questions, invalid, nextDayAt:baseline.nextDayAt, stats:stats(baseline)};
     });
   }
   // A phone can have studied an optional deck that this account has never opened.
@@ -1353,7 +1400,9 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
     linkDevice,
     importDeviceReviews,
     offlinePack,
-    syncOffline,
+    syncOffline: input => tx(() => applyOfflineReview(input)),
+    exchangeOffline,
+    gradeDownloaded(mode, place, answer) { return evaluate({card:{mode}}, place, answer); },
     upcoming,
     check,
     review,

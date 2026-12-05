@@ -141,7 +141,7 @@ function ownerApi(res, p, m, input) {
   }
   return json(res, { error: "Unknown owner operation." }, 404);
 }
-const deviceSyncRoutes = new Set(["/api/study/device/link", "/api/study/device/reviews", "/api/study/offline/review"]);
+const deviceSyncRoutes = new Set(["/api/study/device/link", "/api/study/device/reviews", "/api/study/offline/review", "/api/study/offline/exchange"]);
 async function api(req, res, url, owner = false, account) {
   const p = url.pathname,
     m = req.method;
