@@ -9633,19 +9633,19 @@
     "name": "British Columbia",
     "options": [
       {
-        "text": "Della Falls drops about 440 metres in the mountains of Vancouver Island. Its water eventually reaches the Pacific through Great Central Lake.",
-        "source": "https://en.wikipedia.org/wiki/Della_Falls",
-        "label": "Wikipedia · Della Falls"
+        "text": "Hecate Strait separates Haida Gwaii from the British Columbia mainland. The channel narrows towards the north, from about 140 kilometres wide at its southern entrance to about 50 at its northern end.",
+        "source": "https://apps.gov.bc.ca/pub/bcgnws/names/38500.html",
+        "label": "BC Geographical Names"
       },
       {
-        "text": "High in the Rockies, the Burgess Shale preserves the soft bodies of tiny animals that lived on a Cambrian seabed.",
-        "source": "https://whc.unesco.org/en/list/304/",
-        "label": "UNESCO World Heritage Centre"
+        "text": "The highest summit in the Canadian Rockies is in British Columbia. Mount Robson rises 3,954 metres above sea level at the western entrance to the park that bears its name.",
+        "source": "https://bcparks.ca/mount-robson-park/",
+        "label": "BC Parks"
       },
       {
-        "text": "The Fraser starts in the Rockies and travels roughly 1,375 kilometres to the Strait of Georgia, all within British Columbia.",
-        "source": "https://en.wikipedia.org/wiki/Fraser_River",
-        "label": "Wikipedia · Fraser River"
+        "text": "Follow the Kicking Horse River downstream from Field and it vanishes under a bridge made of rock. The river carved its own crossing, known as the Natural Bridge, in Yoho National Park.",
+        "source": "https://parks.canada.ca/pn-np/bc/yoho/activ/places",
+        "label": "Parks Canada"
       }
     ]
   },
@@ -9738,19 +9738,19 @@
     "name": "Nova Scotia",
     "options": [
       {
-        "text": "Sable Island is a crescent of sand far out in the Atlantic. Wind and waves continually reshape the island and its long, shallow sandbars.",
-        "source": "https://en.wikipedia.org/wiki/Sable_Island",
-        "label": "Wikipedia · Sable Island"
+        "text": "Every road and railway from Nova Scotia to New Brunswick crosses the Chignecto Isthmus. This low strip of land lies between the Bay of Fundy and the Northumberland Strait.",
+        "source": "https://www2.gnb.ca/content/gnb/en/departments/dti/promos/chignecto.html",
+        "label": "Government of New Brunswick"
       },
       {
-        "text": "At Joggins on the Bay of Fundy, erosion exposes a fossil forest with trees still standing upright where they grew over 300 million years ago.",
-        "source": "https://whc.unesco.org/en/list/1285/",
-        "label": "UNESCO World Heritage Centre"
+        "text": "The Canso Causeway carries road and rail traffic from mainland Nova Scotia to Cape Breton Island. Ships pass through a lock at the island end of the causeway to get from one side to the other.",
+        "source": "https://www.canada.ca/en/canadian-coast-guard/services/marine-communications-traffic-services/canso-canal-operations.html",
+        "label": "Canadian Coast Guard"
       },
       {
-        "text": "Bras d'Or Lake sits inside Cape Breton Island, yet it has tides. Seawater mixes there with fresh water from the island's rivers.",
-        "source": "https://en.wikipedia.org/wiki/Bras_d%27Or_Lake",
-        "label": "Wikipedia · Bras d'Or Lake"
+        "text": "On the Shubenacadie River you can watch a wave travel inland. The rising Bay of Fundy tide squeezes into the narrowing river and briefly reverses its flow.",
+        "source": "https://novascotia.com/explore-by-region/bay-of-fundy-annapolis-valley/",
+        "label": "Tourism Nova Scotia"
       }
     ]
   },
@@ -9822,19 +9822,19 @@
     "name": "Quebec",
     "options": [
       {
-        "text": "The ring of water around René-Levasseur Island traces an ancient impact crater. It is the most visible part of the Manicouagan Reservoir from space.",
-        "source": "https://en.wikipedia.org/wiki/Manicouagan_Reservoir",
-        "label": "Wikipedia · Manicouagan Reservoir"
+        "text": "In the Saguenay Fjord, water from Lac Saint-Jean flows towards the sea in a surface layer. Beneath it lies a much deeper layer of salt water that entered from the St. Lawrence.",
+        "source": "https://www.sepaq.com/pq/sag/decouvrir/portrait.dot",
+        "label": "Sépaq"
       },
       {
-        "text": "The cliffs of Anticosti Island record a shallow tropical sea through Earth's first major mass extinction, around 445 million years ago.",
-        "source": "https://whc.unesco.org/en/list/1686/",
-        "label": "UNESCO World Heritage Centre"
+        "text": "At Forillon, on the tip of the Gaspé Peninsula, the Appalachian Mountains meet the sea. Waves have cut caves and cliffs into the exposed end of the mountain chain.",
+        "source": "https://www.parks.canada.ca/pn-np/qc/forillon/nature/environnement-environment/geologie",
+        "label": "Parks Canada"
       },
       {
-        "text": "In southwestern Ungava Bay, the difference between high and low water rivals the famous tides of the Bay of Fundy.",
-        "source": "https://en.wikipedia.org/wiki/Ungava_Bay",
-        "label": "Wikipedia · Ungava Bay"
+        "text": "Water leaving Lake Champlain flows north into Quebec. The Richelieu River carries it more than 100 kilometres to the St. Lawrence, joining it downstream from Montreal.",
+        "source": "https://parks.canada.ca/lhn-nhs/qc/fortchambly/culture/paysage-landscape/patrimoine-naturel-natural-heritage",
+        "label": "Parks Canada"
       }
     ]
   },
@@ -10032,19 +10032,19 @@
     "name": "Western Australia",
     "options": [
       {
-        "text": "At Hamelin Pool in Shark Bay, communities of microbes build layered structures called stromatolites in exceptionally salty water.",
-        "source": "https://whc.unesco.org/en/list/578/",
-        "label": "UNESCO World Heritage Centre"
+        "text": "At Horizontal Falls in Talbot Bay, the tide forces seawater through two gaps in sandstone ridges. When the tide turns, the falls run the other way.",
+        "source": "https://marinewaters.fish.wa.gov.au/resource/fact-sheet-talbot-bay/",
+        "label": "Western Australian Government"
       },
       {
-        "text": "The dark bands on the orange sandstone domes of the Bungle Bungle Range come from colonies of cyanobacteria growing on the rock.",
-        "source": "https://whc.unesco.org/en/list/1094/",
-        "label": "UNESCO World Heritage Centre"
+        "text": "Ningaloo Reef hugs the coast of Western Australia. In places, the coral grows just a short swim from the beach, a feature of this type of reef, called a fringing reef.",
+        "source": "https://exploreparks.dbca.wa.gov.au/sites/default/files/2024-06/nyinggulu-ningaloo-coast-visitor-guide.pdf#page=10",
+        "label": "Western Australian Parks and Wildlife Service"
       },
       {
-        "text": "On Middle Island off the south coast, only a narrow strip of land separates the salt water of Lake Hillier from the Southern Ocean.",
-        "source": "https://en.wikipedia.org/wiki/Lake_Hillier",
-        "label": "Wikipedia · Lake Hillier"
+        "text": "From the air, Wolfe Creek Crater looks almost like a circle drawn in the desert. A meteorite struck here and left a rim about 880 metres across.",
+        "source": "https://exploreparks.dbca.wa.gov.au/park/wolfe-creek-meteorite-crater-national-park",
+        "label": "Western Australian Parks and Wildlife Service"
       }
     ]
   },
@@ -10137,19 +10137,19 @@
     "name": "Colorado",
     "options": [
       {
-        "text": "At the foot of the Sangre de Cristo Mountains, wind has piled sand from the San Luis Valley into the tallest dunes in North America.",
-        "source": "https://en.wikipedia.org/wiki/Great_Sand_Dunes_National_Park_and_Preserve",
-        "label": "Wikipedia · Great Sand Dunes National Park and Preserve"
+        "text": "Colorado’s southwestern corner is the only point in the United States where four states meet. From the marker at Four Corners, Colorado is to the northeast, Utah to the northwest, Arizona to the southwest and New Mexico to the southeast.",
+        "source": "https://navajonationparks.org/navajo-tribal-parks/four-corners-monument/",
+        "label": "Navajo Nation Parks and Recreation"
       },
       {
-        "text": "At Mesa Verde, Ancestral Puebloans built villages into sheltered sandstone alcoves below the mesa tops.",
-        "source": "https://whc.unesco.org/en/list/27/",
-        "label": "UNESCO World Heritage Centre"
+        "text": "Snow falling on opposite sides of the same ridge in Rocky Mountain National Park feeds different river systems. Meltwater west of the Continental Divide feeds the Colorado River, while streams east of it drain towards the Mississippi.",
+        "source": "https://www.nps.gov/romo/learn/nature/waterquality.htm",
+        "label": "National Park Service"
       },
       {
-        "text": "The Gunnison River cut a canyon so narrow and deep that some parts receive less than an hour of direct sun each day.",
-        "source": "https://en.wikipedia.org/wiki/Black_Canyon_of_the_Gunnison_National_Park",
-        "label": "Wikipedia · Black Canyon of the Gunnison National Park"
+        "text": "A redwood forest once grew at Florissant in central Colorado. About 34 million years ago a volcanic mudflow buried the bases of the trees, and some of their stumps still stand there as fossils.",
+        "source": "https://www.nps.gov/flfo/planyourvisit/upload/No4_petrified_forest_site_bulletin_508_2023-0623.pdf",
+        "label": "National Park Service"
       }
     ]
   },
@@ -10158,19 +10158,19 @@
     "name": "Connecticut",
     "options": [
       {
-        "text": "New England's longest river reaches the sea here. The Connecticut River travels more than 400 miles from near the Canadian border to Long Island Sound.",
-        "source": "https://en.wikipedia.org/wiki/Connecticut_River",
-        "label": "Wikipedia · Connecticut River"
+        "text": "Charles Island gains a land connection at low tide. Off Milford, the falling water exposes a sandbar called a tombolo, which the next high tide covers again.",
+        "source": "https://ctparks.com/parks/silver-sands-state-park",
+        "label": "Connecticut State Parks"
       },
       {
-        "text": "The cliffs of the Metacomet Ridge are the remnants of lava flows from the time when the Atlantic Ocean was beginning to open.",
-        "source": "https://en.wikipedia.org/wiki/Metacomet_Ridge",
-        "label": "Wikipedia · Metacomet Ridge"
+        "text": "Before the sea filled Long Island Sound, a lake occupied its basin. When the ice sheet stood just north of today’s Connecticut shore, glacial Lake Connecticut was slightly larger than the Sound is today.",
+        "source": "https://www.usgs.gov/publications/late-quaternary-stratigraphy-and-depositional-history-long-island-sound-basin",
+        "label": "U.S. Geological Survey"
       },
       {
-        "text": "At Rocky Hill, an indoor exhibit shelters dinosaur footprints still embedded in the rock where the animals stepped around 200 million years ago.",
-        "source": "https://en.wikipedia.org/wiki/Dinosaur_State_Park_and_Arboretum",
-        "label": "Wikipedia · Dinosaur State Park and Arboretum"
+        "text": "Connecticut’s highest point is partway up a mountain. It lies on the south slope of Mount Frissell, higher than the summit of nearby Bear Mountain, the tallest mountain wholly within the state.",
+        "source": "https://portal.ct.gov/-/media/deep/wildlife/pdf_files/swap/ctwap2025-ch2.pdf#page=6",
+        "label": "Connecticut Department of Energy and Environmental Protection"
       }
     ]
   },
@@ -10746,19 +10746,19 @@
     "name": "Oklahoma",
     "options": [
       {
-        "text": "Oklahoma reaches its highest elevation on Black Mesa in the tip of the Panhandle. The same tabletop formation rises higher across the state line in Colorado.",
-        "source": "https://en.wikipedia.org/wiki/Black_Mesa_(Oklahoma%2C_Colorado%2C_New_Mexico)",
-        "label": "Wikipedia · Black Mesa (Oklahoma, Colorado, New Mexico)"
+        "text": "Oklahoma’s Panhandle was once a strip of federal land outside any state or territory. Texas gave up its claim, but the Kansas border was drawn half a degree of latitude farther north, leaving the strip in between.",
+        "source": "https://www.okhistory.org/publications/enc/entry?entry=NO001",
+        "label": "Oklahoma Historical Society"
       },
       {
-        "text": "Near the Great Salt Plains Reservoir, water evaporates from salt-rich ground, leaving a broad white salt flat in the middle of the plains.",
-        "source": "https://en.wikipedia.org/wiki/Great_Salt_Plains_State_Park",
-        "label": "Wikipedia · Great Salt Plains State Park"
+        "text": "The dunes at Little Sahara State Park near Waynoka are made of sand left by a river. The Cimarron once flowed across this area, and sand from its old deposits now forms dunes up to 75 feet high.",
+        "source": "https://www.travelok.com/state-parks/little-sahara-state-park",
+        "label": "Oklahoma Tourism and Recreation Department"
       },
       {
-        "text": "The Glass Mountains of northwestern Oklahoma take their name from the way crystals of selenite gypsum catch the light.",
-        "source": "https://en.wikipedia.org/wiki/Gloss_Mountain_State_Park",
-        "label": "Wikipedia · Gloss Mountain State Park"
+        "text": "The Talimena road crosses the Ouachita Mountains from Talihina, Oklahoma, to Mena, Arkansas. Its name joins the names of those two towns, and its route follows the ridges of Winding Stair and Rich mountains.",
+        "source": "https://www.travelok.com/articles/explore-the-talimena-national-scenic-byway",
+        "label": "Oklahoma Tourism and Recreation Department"
       }
     ]
   },
@@ -10935,19 +10935,19 @@
     "name": "Vermont",
     "options": [
       {
-        "text": "Lake Champlain runs along the Vermont–New York boundary and extends into Quebec. Its outlet carries water north toward the St. Lawrence.",
-        "source": "https://en.wikipedia.org/wiki/Lake_Champlain",
-        "label": "Wikipedia · Lake Champlain"
+        "text": "Along the Connecticut River, the Vermont–New Hampshire border runs along the low-water mark on the Vermont bank. That puts the river itself on the New Hampshire side of the line.",
+        "source": "https://dec.vermont.gov/watershed/restoring/connecticut-river",
+        "label": "Vermont Department of Environmental Conservation"
       },
       {
-        "text": "Before Lake Champlain, a glacial lake filled the valley to a level roughly 500 feet above today's lake.",
-        "source": "https://en.wikipedia.org/wiki/Lake_Vermont",
-        "label": "Wikipedia · Lake Vermont"
+        "text": "The Long Trail follows the Green Mountains for 272 miles, all the way from Massachusetts to Canada. The Appalachian Trail shares roughly its southern 100 miles before turning east towards New Hampshire.",
+        "source": "https://greenmountainclub.org/hike/the-long-trail/",
+        "label": "Green Mountain Club"
       },
       {
-        "text": "At Lake Willoughby, glacial ice carved a deep trough between Mount Pisgah and Mount Hor. The steep rock walls still line the water.",
-        "source": "https://en.wikipedia.org/wiki/Lake_Willoughby",
-        "label": "Wikipedia · Lake Willoughby"
+        "text": "Vermont’s highest point is called the Chin. Seen from a distance, the ridge of Mount Mansfield looks like a face in profile, with a Forehead, a Nose and even an Adam’s Apple.",
+        "source": "https://dec.vermont.gov/sites/dec/files/geo/MiscPubs/Christman_1956.pdf#page=23",
+        "label": "Vermont Geological Survey"
       }
     ]
   },
@@ -10956,19 +10956,19 @@
     "name": "Virginia",
     "options": [
       {
-        "text": "Two capes mark the entrance to Chesapeake Bay from the Atlantic. Cape Charles stands on the Eastern Shore and Cape Henry on the Virginia Beach side.",
-        "source": "https://en.wikipedia.org/wiki/Chesapeake_Bay",
-        "label": "Wikipedia · Chesapeake Bay"
+        "text": "The northern end of Virginia’s Shenandoah Valley is called the lower valley. The river runs downhill to the northeast, reaching the Potomac at Harpers Ferry in West Virginia.",
+        "source": "https://www.nps.gov/articles/000/shenandoah-river.htm",
+        "label": "National Park Service"
       },
       {
-        "text": "Cedar Creek passes beneath Natural Bridge, a limestone arch standing about 215 feet high in Virginia's Shenandoah Valley region.",
-        "source": "https://en.wikipedia.org/wiki/Natural_Bridge_(Virginia)",
-        "label": "Wikipedia · Natural Bridge (Virginia)"
+        "text": "Near Virginia’s western tip, a notch in Cumberland Mountain gave travellers a route through the Appalachians. Cumberland Gap lies where Virginia, Kentucky and Tennessee come together.",
+        "source": "https://www.nps.gov/im/cupn/cuga.htm",
+        "label": "National Park Service"
       },
       {
-        "text": "Virginia's two Eastern Shore counties share a peninsula with Maryland and Delaware. The mouth of Chesapeake Bay separates them from the rest of Virginia.",
-        "source": "https://en.wikipedia.org/wiki/Eastern_Shore_of_Virginia",
-        "label": "Wikipedia · Eastern Shore of Virginia"
+        "text": "The Great Dismal Swamp extends across the Virginia–North Carolina line. Near its centre on the Virginia side, the trees give way to the open water of Lake Drummond.",
+        "source": "https://www.fws.gov/apps/rivers/carp/carp/sites/default/files/documents/Comprehensive%20Conservation%20Plan%20-%20Great%20Dismal%20Swamp%20-%202006.pdf#page=56",
+        "label": "U.S. Fish and Wildlife Service"
       }
     ]
   },
@@ -10977,19 +10977,19 @@
     "name": "Washington",
     "options": [
       {
-        "text": "When the north flank of Mount St. Helens collapsed in 1980, the eruption blasted sideways and left a horseshoe-shaped crater.",
-        "source": "https://en.wikipedia.org/wiki/Mount_St._Helens",
-        "label": "Wikipedia · Mount St. Helens"
+        "text": "Driving from mainland Washington to Point Roberts takes you across the Canadian border twice. The 49th parallel cuts off the tip of a peninsula, leaving a small piece of the United States attached by land to British Columbia.",
+        "source": "https://science.nasa.gov/earth/earth-observatory/point-roberts-148367/",
+        "label": "NASA Earth Observatory"
       },
       {
-        "text": "The dry channels and giant abandoned waterfalls of the Channeled Scablands were cut by catastrophic ice-age floods.",
-        "source": "https://en.wikipedia.org/wiki/Channeled_Scablands",
-        "label": "Wikipedia · Channeled Scablands"
+        "text": "Wind built the rolling hills of the Palouse in southeastern Washington. During the last ice age it piled up fine silt called loess, and today fields curve around the slopes of those hills.",
+        "source": "https://science.nasa.gov/earth/earth-observatory/contour-plowing-in-the-palouse-84263/",
+        "label": "NASA Earth Observatory"
       },
       {
-        "text": "On the Olympic Peninsula, Pacific moisture helps sustain temperate rainforest on the western side of the mountains, while their summits carry glaciers.",
-        "source": "https://whc.unesco.org/en/list/151/",
-        "label": "UNESCO World Heritage Centre"
+        "text": "The Columbia River Gorge provides a sea-level route through the Cascade Range. Travel east along the gorge and the wet forests give way to grassland in the mountains’ rain shadow.",
+        "source": "https://www.fs.usda.gov/r06/columbiarivergorge",
+        "label": "U.S. Forest Service"
       }
     ]
   },
