@@ -90,6 +90,53 @@ final class AtlasUITests: XCTestCase {
         return app
     }
 
+    func testTabletGameKeepsTheAnswerBelowTheMap() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchEnvironment["BUNNYGEO_TEST_PROFILE"] = UUID().uuidString
+        app.launch()
+        let games = app.buttons["games"]
+        XCTAssertTrue(games.waitForExistence(timeout: 40))
+        games.tap()
+        app.links["Countries by continent"].tap()
+        let gap = app.buttons["Find a gap"]
+        XCTAssertTrue(gap.waitForExistence(timeout: 15))
+        gap.tap()
+        let field = app.webViews.textFields.firstMatch
+        let check = app.buttons["Check answer"]
+        let legend = app.staticTexts["To name"]
+        for orientation: UIDeviceOrientation in [.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            XCTAssertTrue(field.isHittable)
+            XCTAssertFalse(app.buttons["Hide sidebar"].exists)
+            XCTAssertLessThan(legend.frame.maxY, field.frame.minY)
+            XCTAssertGreaterThan(field.frame.minX, app.frame.width * 0.35)
+            XCTAssertEqual(check.frame.midY, field.frame.midY, accuracy: 3)
+            field.tap()
+            field.typeText("z")
+            XCTAssertTrue(app.buttons["Fit region"].isHittable)
+            XCTAssertLessThan(legend.frame.maxY, field.frame.minY)
+            XCTAssertTrue(check.isHittable)
+            if app.keyboards.firstMatch.exists {
+                XCTAssertLessThanOrEqual(check.frame.maxY, app.keyboards.firstMatch.frame.minY + 1)
+            }
+            app.webViews.buttons["Hide keyboard"].tap()
+            XCTAssertTrue(gap.isHittable)
+        }
+        XCTAssertEqual(field.value as? String, "zz")
+        field.tap()
+        check.tap()
+        XCTAssertTrue(app.staticTexts["Try another name."].waitForExistence(timeout: 10))
+        let dismiss = app.webViews.buttons["Hide keyboard"]
+        if dismiss.isHittable { dismiss.tap() }
+        app.buttons["Reveal remaining"].tap()
+        XCTAssertTrue(app.staticTexts["Remaining places"].waitForExistence(timeout: 10))
+        app.buttons["Hide answers"].tap()
+        XCTAssertTrue(gap.isHittable)
+    }
+
     func testLandscapeStudyAndRotation() throws {
         defer { XCUIDevice.shared.orientation = .portrait }
         let app = try landscapeStudy(disabling: "Map → place")

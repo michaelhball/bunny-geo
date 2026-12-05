@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState, type ReactNode} from "react";
 import {ContinentMap, type GameCountry} from "./ContinentMap";
-import { DismissKeyboard, StudyLayout } from "./StudyLayout";
+import { DismissKeyboard, StudyLayout, useTabletOrientation } from "./StudyLayout";
 import "./continent-game.css";
 
 type Region = {id:string; name:string; total:number};
@@ -21,6 +21,7 @@ function Round({region,initial,api,onReload,children}: {
   const [error,setError] = useState("");
   const [busy,setBusy] = useState(false);
   const [confirmingRestart,setConfirmingRestart] = useState(false);
+  const docked = useTabletOrientation() !== null;
   const input = useRef<HTMLInputElement>(null);
   const lock = useRef(false);
   const route = "/continent-game/"+region.id;
@@ -66,6 +67,7 @@ function Round({region,initial,api,onReload,children}: {
       }
       setGame({...game,...next});
       if (restart || next.correct || next.solved.some((p:{id:string})=>p.id===selected)) {
+        if (docked) input.current?.blur();
         setHint(null);setSelected(null);setText("");setMessage("");
       } else {
         if (next.spellingHint) {
@@ -77,47 +79,56 @@ function Round({region,initial,api,onReload,children}: {
     } catch(e) {setError((e as Error).message);}
     finally {lock.current=false;setBusy(false);}
   }
-  return <StudyLayout className="continent-layout">
+  return <StudyLayout className="continent-layout" docked={docked}>
     <ContinentMap region={region.id} countries={game.countries} selected={revealed ? hint?.id ?? null : selected} hint={hint} solved={game.solved} onSelect={pick} />
     <aside className="study-panel continent-panel" id="study-sidebar">
-      {children}
-      <div className="continent-round-controls">
-        <span className="continent-count" aria-live="polite">{game.solved.length} of {game.total} named</span>
-        {!confirmingRestart && <button className="text-button" disabled={busy} onClick={()=>{
-          if (game.solved.length) setConfirmingRestart(true);
-          else submit(true);
-        }}>Restart</button>}
+      <div className="continent-round">
+        {children}
+        <div className="continent-round-controls">
+          <span className="continent-count" aria-live="polite">{game.solved.length} of {game.total} named</span>
+          {!confirmingRestart && <button className="text-button" disabled={busy} onClick={()=>{
+            if (game.solved.length) setConfirmingRestart(true);
+            else submit(true);
+          }}>Restart</button>}
+        </div>
+        {confirmingRestart && <div className="continent-restart" role="group" aria-labelledby="restart-prompt">
+          <p id="restart-prompt">Clear your named places in {region.name}?</p>
+          <button autoFocus disabled={busy} onClick={()=>setConfirmingRestart(false)}>Cancel</button>
+          <button disabled={busy} onClick={()=>submit(true)}>Restart</button>
+        </div>}
       </div>
-      {confirmingRestart && <div className="continent-restart" role="group" aria-labelledby="restart-prompt">
-        <p id="restart-prompt">Clear your named places in {region.name}?</p>
-        <button autoFocus disabled={busy} onClick={()=>setConfirmingRestart(false)}>Cancel</button>
-        <button disabled={busy} onClick={()=>submit(true)}>Restart</button>
-      </div>}
-      {game.complete ? <h2>Region complete</h2>
-        : revealed ? <section className="remaining-countries">
+      <div className="continent-turn">
+        {game.complete ? <h2>Region complete</h2>
+          : !revealed && <form onSubmit={e=>{e.preventDefault();submit();}}>
+            <label htmlFor="continent-answer">{selected ? "Name the highlighted place" : "Select a country or territory"}</label>
+            <input ref={input} id="continent-answer" enterKeyHint="done" autoCorrect="off" readOnly={!selected} autoComplete="off" spellCheck={false}
+              aria-keyshortcuts={selected && !busy && !confirmingRestart ? "T" : undefined} title="Press T to focus your answer"
+              placeholder="Place name" value={text} onChange={e=>{setText(e.target.value);setMessage("");}} />
+            <button className="primary" disabled={busy || !selected || !text.trim()}
+              onPointerDown={e => {
+                // Keep the keyboard in place until the tap submits the form.
+                if (docked && document.activeElement === input.current) e.preventDefault();
+              }}>Check answer</button>
+            <DismissKeyboard />
+          </form>}
+        <div aria-live="polite">{message}</div>
+        {!game.complete && game.total>0 && <div className="continent-hints">
+          {!revealed && <button className="text-button" disabled={busy} onClick={findGap}>Find a gap</button>}
+          <button className="text-button" disabled={busy} aria-expanded={!!revealed} onClick={reveal}>
+            {revealed ? "Hide answers" : "Reveal remaining"}
+          </button>
+        </div>}
+        {revealed && <section className="remaining-countries">
           <h2>Remaining places</h2>
           <ul className="continent-list">{revealed.map(country=><li key={country.id}>
             <button aria-pressed={hint?.id===country.id} onClick={()=>setHint({...country})}>{country.name}</button>
           </li>)}</ul>
-        </section> : <form onSubmit={e=>{e.preventDefault();submit();}}>
-          <label htmlFor="continent-answer">{selected ? "Name the highlighted place" : "Select a country or territory"}</label>
-          <input ref={input} id="continent-answer" enterKeyHint="done" autoCorrect="off" readOnly={!selected} autoComplete="off" spellCheck={false}
-            aria-keyshortcuts={selected && !busy && !confirmingRestart ? "T" : undefined} title="Press T to focus your answer"
-            placeholder="Place name" value={text} onChange={e=>{setText(e.target.value);setMessage("");}} />
-          <button className="primary" disabled={busy || !selected || !text.trim()}>Check answer</button>
-          <DismissKeyboard />
-        </form>}
-      <div aria-live="polite">{message}</div>
-      {!game.complete && game.total>0 && <div className="continent-hints">
-        {!revealed && <button className="text-button" disabled={busy} onClick={findGap}>Find a gap</button>}
-        <button className="text-button" disabled={busy} aria-expanded={!!revealed} onClick={reveal}>
-          {revealed ? "Hide answers" : "Reveal remaining"}
-        </button>
-      </div>}
-      {error && <p role="alert">{error} <button onClick={()=>{setHint(null);setRevealed(null);setSelected(null);setText("");onReload();}}>Reload round</button></p>}
-      {!revealed && game.solved.length>0 && <ul className="continent-list" aria-label="Named places">
-        {game.solved.map(country=><li key={country.id}>{country.name}</li>)}
-      </ul>}
+        </section>}
+        {error && <p role="alert">{error} <button onClick={()=>{setHint(null);setRevealed(null);setSelected(null);setText("");onReload();}}>Reload round</button></p>}
+        {!revealed && game.solved.length>0 && <ul className="continent-list" aria-label="Named places">
+          {game.solved.map(country=><li key={country.id}>{country.name}</li>)}
+        </ul>}
+      </div>
     </aside>
   </StudyLayout>;
 }
