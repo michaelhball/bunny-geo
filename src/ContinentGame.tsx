@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState, type ReactNode} from "react";
 import {ContinentMap, type GameCountry} from "./ContinentMap";
+import { DismissKeyboard, StudyLayout } from "./StudyLayout";
 import "./continent-game.css";
 
 type Region = {id:string; name:string; total:number};
@@ -31,7 +32,7 @@ function Round({region,initial,api,onReload,children}: {
     }
     setHint(null);setSelected(id);setText("");setError("");
     setMessage(overlaps ? "Click the same spot again to select another place." : "");
-    input.current?.focus({preventScroll:true});
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) input.current?.focus({preventScroll:true});
   }
   function findGap() {
     const found = new Set(game.solved.map(country=>country.id));
@@ -76,9 +77,9 @@ function Round({region,initial,api,onReload,children}: {
     } catch(e) {setError((e as Error).message);}
     finally {lock.current=false;setBusy(false);}
   }
-  return <div className="study-layout continent-layout">
+  return <StudyLayout className="continent-layout">
     <ContinentMap region={region.id} countries={game.countries} selected={revealed ? hint?.id ?? null : selected} hint={hint} solved={game.solved} onSelect={pick} />
-    <aside className="study-panel continent-panel">
+    <aside className="study-panel continent-panel" id="study-sidebar">
       {children}
       <div className="continent-round-controls">
         <span className="continent-count" aria-live="polite">{game.solved.length} of {game.total} named</span>
@@ -100,9 +101,10 @@ function Round({region,initial,api,onReload,children}: {
           </li>)}</ul>
         </section> : <form onSubmit={e=>{e.preventDefault();submit();}}>
           <label htmlFor="continent-answer">{selected ? "Name the highlighted place" : "Select a country or territory"}</label>
-          <input ref={input} id="continent-answer" readOnly={!selected} autoComplete="off" spellCheck={false}
+          <input ref={input} id="continent-answer" enterKeyHint="done" autoCorrect="off" readOnly={!selected} autoComplete="off" spellCheck={false}
             placeholder="Place name" value={text} onChange={e=>{setText(e.target.value);setMessage("");}} />
           <button className="primary" disabled={busy || !selected || !text.trim()}>Check answer</button>
+          <DismissKeyboard />
         </form>}
       <div aria-live="polite">{message}</div>
       {!game.complete && game.total>0 && <div className="continent-hints">
@@ -116,7 +118,7 @@ function Round({region,initial,api,onReload,children}: {
         {game.solved.map(country=><li key={country.id}>{country.name}</li>)}
       </ul>}
     </aside>
-  </div>;
+  </StudyLayout>;
 }
 
 export function ContinentGame({api}: {api:Api}) {

@@ -16,6 +16,7 @@ import {
 import cityCountries from "./cityCountries.json";
 import { ContinentGame } from "./ContinentGame";
 import { CountryOutline } from "./CountryOutline";
+import { DismissKeyboard, StudyLayout } from "./StudyLayout";
 import { Atlas } from "./Map";
 import { Statistics } from "./Statistics";
 import "./style.css";
@@ -532,7 +533,10 @@ function App() {
           {tab === "study" && (
             <main className="study-page">
               <h1 className="sr-only">study</h1>
-              <div className="study-layout" data-map-card={mapModes.includes(question?.card?.mode) || undefined}>
+              <StudyLayout mapCard={mapModes.includes(question?.card?.mode)}
+                mapAction={question?.card?.mode === "locate" && !result ? {
+                  label: question.card.trace ? "Check trace" : "Check pin", enabled: hasAnswer && !checkLocked, submit: () => check()
+                } : undefined}>
                 {vocabularyDeck && !question?.card ? <div className="fact-display"><a href="/vocabulary.html">Geography vocabulary list</a></div>
                 : activeSubject && ["populations", "outlines"].includes(activeSubject.id) && !question?.card ? (
                   <div className="fact-display"><strong>{activeSubject.name}</strong></div>
@@ -574,7 +578,7 @@ function App() {
                   correct={result?.correct}
                   resetKey={question?.token || "home"}
                 />}
-                <aside className="study-panel">
+                <aside className="study-panel" id="study-sidebar">
                   <div className="study-status">
                     <span role="status">{heldAnswer ? "Answer queued…" : savingRating ? "Saving rating…" : `${stats.today} reviewed today`}</span>
                     <div className="counts">
@@ -725,6 +729,7 @@ function App() {
                                 </label>
                                 <input
                                   id="answer"
+                                  enterKeyHint="done" spellCheck={false} autoCorrect="off"
                                   readOnly={checkLocked}
                                   autoFocus={window.matchMedia("(hover: hover) and (pointer: fine)").matches}
                                   autoComplete="off"
@@ -732,6 +737,7 @@ function App() {
                                   value={text}
                                   onChange={(e) => setText(e.target.value)}
                                 />
+                                <DismissKeyboard />
                               </form>
                             )}
                             {question.card.trace && <button disabled={checkLocked || !trace.length} onClick={() => setTrace(t => t.slice(0,-1))}>Undo point ({trace.length})</button>}
@@ -883,7 +889,7 @@ function App() {
                     </>
                   )}
                 </aside>
-              </div>
+              </StudyLayout>
             </main>
           )}
           {tab === "games" && (

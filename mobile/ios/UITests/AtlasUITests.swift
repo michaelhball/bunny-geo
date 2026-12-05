@@ -35,20 +35,56 @@ final class AtlasUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["1 reviewed today"].exists, app.debugDescription)
     }
 
-    func testLandscapeStudyAndRotation() throws {
-        let device = XCUIDevice.shared
-        device.orientation = .landscapeLeft
-        defer { device.orientation = .portrait }
+    private func landscapeStudy(disabling direction: String) throws -> XCUIApplication {
+        XCUIDevice.shared.orientation = .landscapeLeft
         let app = XCUIApplication()
         app.launchEnvironment["BUNNYGEO_TEST_PROFILE"] = UUID().uuidString
         app.launch()
-        let start = app.buttons["Start studying"]
-        XCTAssertTrue(start.waitForExistence(timeout: 40))
-        start.tap()
+        XCTAssertTrue(app.buttons["Start studying"].waitForExistence(timeout: 40))
+        app.buttons["settings"].tap()
+        let option = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", direction)).firstMatch
+        XCTAssertTrue(option.waitForExistence(timeout: 15), app.debugDescription)
+        option.tap()
+        app.buttons["study"].tap()
+        app.buttons["Start studying"].tap()
+        return app
+    }
+
+    func testLandscapeStudyAndRotation() throws {
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = try landscapeStudy(disabling: "Map → place")
+        let place = app.buttons["Select map center"]
+        XCTAssertTrue(place.waitForExistence(timeout: 15), app.debugDescription)
+        let handle = app.buttons["Hide sidebar"]
+        let start = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.15, thenDragTo: start.withOffset(CGVector(dx: 72, dy: 0)))
+        XCTAssertTrue(app.buttons["Show sidebar"].waitForExistence(timeout: 5))
+        let check = app.buttons["Check pin"]
+        XCTAssertFalse(check.isEnabled)
+        place.tap()
+        XCTAssertTrue(check.isEnabled)
+        check.tap()
+        let good = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Good")).firstMatch
+        XCTAssertTrue(good.waitForExistence(timeout: 10), app.debugDescription)
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(good.isHittable)
+        XCTAssertFalse(app.buttons["Hide sidebar"].exists)
+    }
+
+    func testLandscapeKeyboardKeepsTheDraftAndMap() throws {
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = try landscapeStudy(disabling: "Place → map")
+        let field = app.textFields["Place name"]
+        XCTAssertTrue(field.waitForExistence(timeout: 15), app.debugDescription)
+        field.tap()
+        field.typeText("Peru")
+        let dismiss = app.buttons["Hide keyboard"]
+        XCTAssertTrue(dismiss.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.buttons["Show world"].isHittable)
+        dismiss.tap()
+        XCTAssertEqual(field.value as? String, "Peru")
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
         let check = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Check answer")).firstMatch
-        XCTAssertTrue(check.waitForExistence(timeout: 15))
-        device.orientation = .portrait
-        XCTAssertTrue(check.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["Show world"].exists)
+        XCTAssertTrue(check.isEnabled)
     }
 }
