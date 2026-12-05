@@ -101,23 +101,19 @@ export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
       return;
     }
     const polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
-    const allBounds = L.latLngBounds(
-      polys.flatMap((p: number[][][]) =>
-        p[0].map((c) => [c[1], c[0]] as L.LatLngTuple),
-      ),
-    );
-    // Pacific regions span the date-line edges of this world map. Show both
-    // sides together instead of cropping away half of the highlighted region.
-    if (
-      latest.current.kind === "region" &&
-      allBounds.getEast() - allBounds.getWest() > 180
-    ) {
-      const pacific = L.latLngBounds(polys.flatMap((p: number[][][]) =>
-        p[0].map(([lon, lat]) => [lat, lon < 0 ? lon + 360 : lon] as L.LatLngTuple),
-      ));
-      m.fitBounds(pacific.getEast() - pacific.getWest() < 180 ? pacific : allBounds,
-        { padding: [48, 48], animate: false });
-      return;
+    // Pacific regions can span both edges of the map at the date line.
+    if (latest.current.kind === "region") {
+      const allBounds = L.latLngBounds([]);
+      const pacific = L.latLngBounds([]);
+      for (const polygon of polys) for (const [lon,lat] of polygon[0]) {
+        allBounds.extend([lat,lon]);
+        pacific.extend([lat,lon < 0 ? lon + 360 : lon]);
+      }
+      if (allBounds.isValid() && allBounds.getEast() - allBounds.getWest() > 180) {
+        m.fitBounds(pacific.getEast() - pacific.getWest() < 180 ? pacific : allBounds,
+          { padding: [48, 48], animate: false });
+        return;
+      }
     }
     const frame = countryFrame(polys.map((p: number[][][]) => p[0]));
     const bounds = L.latLngBounds([frame.south, frame.west], [frame.north, frame.east]);
@@ -367,47 +363,54 @@ export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
       const split = [-180, 180].every(lon => polygons.some(poly =>
         poly[0].some((a, i, ring) => i > 0 && a[0] === lon && seam(a, ring[i - 1]))
       ));
-      worldOffsets.forEach(offset => L.geoJSON(props.geometry, {
-        coordsToLatLng: shiftCoordinates(offset),
-        pane: "answers",
-        interactive: false,
-        style: {
-          color,
-          stroke: !split && !boundary,
-          weight: 2,
-          fillColor,
-          fillOpacity: relief ? 0.13 : 0.72,
-        },
-        pointToLayer: (_f, latlng) =>
-          L.circleMarker(latlng, {
-            pane: "answers",
-            radius: 12,
-            color,
-            weight: 2,
-            fillColor,
-            fillOpacity: 0.7,
+      const m = map.current;
+      if (!m) return;
+      const drawCopy = (offset: number) => {
+        const shift = shiftCoordinates(offset);
+        const shape = L.geoJSON(props.geometry, {
+          coordsToLatLng: shift,
+          pane: "answers",
+          interactive: false,
+          style: {
+            color, stroke: !split && !boundary, weight: 2, fillColor,
+            fillOpacity: relief ? 0.13 : 0.72,
+          },
+          pointToLayer: (_f, latlng) => L.circleMarker(latlng, {
+            pane: "answers", radius: 12, color, weight: 2, fillColor, fillOpacity: 0.7,
           }),
-      }).addTo(group));
-      if (boundary) {
-        for (const offset of worldOffsets) {
-          L.polyline(boundary.outer.map(line => line.map(shiftCoordinates(offset))), {
+        }).addTo(group);
+        if (boundary) {
+          L.polyline(boundary.outer.map(line => line.map(shift)), {
             pane: "answers", interactive: false, color, weight: 2,
           }).addTo(group);
-        }
-      } else if (split) {
-        for (const offset of worldOffsets) for (const polygon of polygons) for (const ring of polygon) {
-          const lines: L.LatLng[][] = [[]];
-          for (let i = 0; i < ring.length; i++) {
-            if (i && seam(ring[i - 1], ring[i])) lines.push([]);
-            lines[lines.length - 1].push(shiftCoordinates(offset)(ring[i]));
+        } else if (split) {
+          for (const polygon of polygons) for (const ring of polygon) {
+            const lines: L.LatLng[][] = [[]];
+            for (let i = 0; i < ring.length; i++) {
+              if (i && seam(ring[i - 1], ring[i])) lines.push([]);
+              lines[lines.length - 1].push(shift(ring[i]));
+            }
+            L.polyline(lines, { pane: "answers", interactive: false, color, weight: 2 }).addTo(group);
           }
-          L.polyline(lines, { pane: "answers", interactive: false, color, weight: 2 }).addTo(group);
         }
-      }
+        return shape.getBounds();
+      };
+      const bounds = drawCopy(0);
+      const pendingCopies = new Set([-360, 360]);
+      const drawNearbyCopies = () => {
+        if (!pendingCopies.size || !bounds.isValid()) return;
+        const view = m.getBounds().pad(0.1);
+        for (const offset of pendingCopies) {
+          if (bounds.getEast() + offset < view.getWest() || bounds.getWest() + offset > view.getEast()) continue;
+          drawCopy(offset);
+          pendingCopies.delete(offset);
+        }
+      };
+      drawNearbyCopies();
+      m.on("move", drawNearbyCopies);
       // Keep tiny territories visible in the wider question view without
       // replacing their actual outline or forcing the map to zoom closer.
-      const m = map.current;
-      if (m && props.geometry.type !== "Point") {
+      if (props.geometry.type !== "Point") {
         const g = props.geometry;
         const lines = g.type === "MultiPolygon" ? polygons.map(polygon => polygon[0])
           : g.type === "Polygon" ? [g.coordinates[0]] : [g.coordinates.flat()];
@@ -443,8 +446,13 @@ export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
         updateRings();
         m.on("zoomend", updateRings);
         m.on("moveend", positionLabel);
-        return () => { m.off("zoomend", updateRings); m.off("moveend", positionLabel); };
+        return () => {
+          m.off("move", drawNearbyCopies);
+          m.off("zoomend", updateRings);
+          m.off("moveend", positionLabel);
+        };
       }
+      return () => { m.off("move", drawNearbyCopies); };
     }
   }, [props.geometry, props.small, props.name, props.revealed, tone, relief, ready]);
   useEffect(() => {
