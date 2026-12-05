@@ -107,6 +107,8 @@ final class AtlasUITests: XCTestCase {
         let field = app.webViews.textFields.firstMatch
         let check = app.buttons["Check answer"]
         let legend = app.staticTexts["To name"]
+        let reveal = app.buttons["Reveal remaining"]
+        let restart = app.buttons["Restart"]
         for orientation: UIDeviceOrientation in [.portrait, .landscapeLeft] {
             XCUIDevice.shared.orientation = orientation
             XCTAssertTrue(field.isHittable)
@@ -114,6 +116,12 @@ final class AtlasUITests: XCTestCase {
             XCTAssertLessThan(legend.frame.maxY, field.frame.minY)
             XCTAssertGreaterThan(field.frame.minX, app.frame.width * 0.35)
             XCTAssertEqual(check.frame.midY, field.frame.midY, accuracy: 3)
+            XCTAssertTrue(restart.isHittable && reveal.isHittable)
+            XCTAssertGreaterThanOrEqual(reveal.frame.minY, gap.frame.maxY)
+            XCTAssertEqual(reveal.frame.midY, restart.frame.midY, accuracy: 2)
+            XCTAssertGreaterThan(restart.frame.minX, reveal.frame.maxX)
+            XCTAssertEqual(restart.frame.maxX, check.frame.maxX, accuracy: 2)
+            XCTAssertEqual(app.webViews.firstMatch.frame.maxY - restart.frame.maxY, 4, accuracy: 3)
             field.tap()
             field.typeText("z")
             XCTAssertTrue(app.buttons["Fit region"].isHittable)
@@ -131,7 +139,7 @@ final class AtlasUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Try another name."].waitForExistence(timeout: 10))
         let dismiss = app.webViews.buttons["Hide keyboard"]
         if dismiss.isHittable { dismiss.tap() }
-        app.buttons["Reveal remaining"].tap()
+        reveal.tap()
         XCTAssertTrue(app.staticTexts["Remaining places"].waitForExistence(timeout: 10))
         app.buttons["Hide answers"].tap()
         XCTAssertTrue(gap.isHittable)

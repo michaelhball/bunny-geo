@@ -79,6 +79,25 @@ function Round({region,initial,api,onReload,children}: {
     } catch(e) {setError((e as Error).message);}
     finally {lock.current=false;setBusy(false);}
   }
+  const canReveal = !game.complete && game.total > 0;
+  const revealButton = canReveal && (
+    <button className="text-button" disabled={busy} aria-expanded={!!revealed} onClick={reveal}>
+      {revealed ? "Hide answers" : "Reveal remaining"}
+    </button>
+  );
+  const restartButton = !confirmingRestart && (
+    <button className="text-button" disabled={busy} onClick={()=>{
+      if (game.solved.length) setConfirmingRestart(true);
+      else submit(true);
+    }}>Restart</button>
+  );
+  const restartPrompt = confirmingRestart && (
+    <div className="continent-restart" role="group" aria-labelledby="restart-prompt">
+      <p id="restart-prompt">Clear your named places in {region.name}?</p>
+      <button autoFocus disabled={busy} onClick={()=>setConfirmingRestart(false)}>Cancel</button>
+      <button disabled={busy} onClick={()=>submit(true)}>Restart</button>
+    </div>
+  );
   return <StudyLayout className="continent-layout" docked={docked}>
     <ContinentMap region={region.id} countries={game.countries} selected={revealed ? hint?.id ?? null : selected} hint={hint} solved={game.solved} onSelect={pick} />
     <aside className="study-panel continent-panel" id="study-sidebar">
@@ -86,16 +105,9 @@ function Round({region,initial,api,onReload,children}: {
         {children}
         <div className="continent-round-controls">
           <span className="continent-count" aria-live="polite">{game.solved.length} of {game.total} named</span>
-          {!confirmingRestart && <button className="text-button" disabled={busy} onClick={()=>{
-            if (game.solved.length) setConfirmingRestart(true);
-            else submit(true);
-          }}>Restart</button>}
+          {!docked && restartButton}
         </div>
-        {confirmingRestart && <div className="continent-restart" role="group" aria-labelledby="restart-prompt">
-          <p id="restart-prompt">Clear your named places in {region.name}?</p>
-          <button autoFocus disabled={busy} onClick={()=>setConfirmingRestart(false)}>Cancel</button>
-          <button disabled={busy} onClick={()=>submit(true)}>Restart</button>
-        </div>}
+        {!docked && restartPrompt}
       </div>
       <div className="continent-turn">
         {game.complete ? <h2>Region complete</h2>
@@ -112,11 +124,9 @@ function Round({region,initial,api,onReload,children}: {
             <DismissKeyboard />
           </form>}
         <div aria-live="polite">{message}</div>
-        {!game.complete && game.total>0 && <div className="continent-hints">
+        {canReveal && <div className="continent-hints">
           {!revealed && <button className="text-button" disabled={busy} onClick={findGap}>Find a gap</button>}
-          <button className="text-button" disabled={busy} aria-expanded={!!revealed} onClick={reveal}>
-            {revealed ? "Hide answers" : "Reveal remaining"}
-          </button>
+          {!docked && revealButton}
         </div>}
         {revealed && <section className="remaining-countries">
           <h2>Remaining places</h2>
@@ -129,6 +139,9 @@ function Round({region,initial,api,onReload,children}: {
           {game.solved.map(country=><li key={country.id}>{country.name}</li>)}
         </ul>}
       </div>
+      {docked && <div className="continent-footer">
+        {confirmingRestart ? restartPrompt : <>{revealButton}{restartButton}</>}
+      </div>}
     </aside>
   </StudyLayout>;
 }
