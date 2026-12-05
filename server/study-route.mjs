@@ -5,6 +5,12 @@ const cardResponse = (card) => ({
   dueDay: card.state === 2 ? studyDay(new Date(card.due)) : null,
 });
 
+function confirmPrompt(prompt, preparedToken) {
+  if (prompt?.card?.geometry && prompt.token === preparedToken)
+    return {...prompt, card:{...prompt.card, geometry:undefined}, reusePreparedGeometry:true};
+  return prompt;
+}
+
 export function studyRoute(store, url, m, input, environment = {storage:"local"}) {
   const p = url.pathname;
   if (p === "/api/lake-review" && m === "GET") return store.lakeReview();
@@ -92,20 +98,19 @@ export function studyRoute(store, url, m, input, environment = {storage:"local"}
   if (p === "/api/study/offline/pack" && m === "POST") return store.offlinePack(input.shuffle);
   if (p === "/api/study/offline/review" && m === "POST") return store.syncOffline(input);
   if (p === "/api/study/upcoming" && m === "POST")
-    return store.upcoming(input.token, input.shuffle, input.limit, input.includePinGeometry === true, input.heldTokens);
+    return store.upcoming(input.token, input.shuffle, input.limit, input.includePinGeometry === true, input.heldTokens, input.startKey);
   if (p === "/api/study/pin-outlines" && m === "POST")
     return store.pinOutlines(input.cards);
+  if (p === "/api/study/opening" && m === "POST") return store.previewOpening(input);
   if (p === "/api/study/next" && m === "POST")
-    return store.question(input);
+    return confirmPrompt(store.question(input), input.preparedToken);
   if (p === "/api/study/check" && m === "POST")
     return store.check(input.token, input.answer, input);
   if (p === "/api/study/rate" && m === "POST") {
     const saved = input.nextShuffle === undefined
       ? store.review(input.token, input.rating)
       : store.advance(input.token, input.rating, input.nextShuffle, input.offline);
-    if (saved.next?.card?.geometry && saved.next.token === input.preparedToken) {
-      saved.next = {...saved.next, card:{...saved.next.card, geometry:undefined}, reusePreparedGeometry:true};
-    }
+    if (saved.next) saved.next = confirmPrompt(saved.next, input.preparedToken);
     return saved.card ? { ...saved, card: cardResponse(saved.card) } : saved;
   }
   if (p === "/api/study/log" && m === "GET")

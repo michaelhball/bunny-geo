@@ -7,7 +7,7 @@ type PreviewApi = (route:string, method:string, data:unknown, signal?:AbortSigna
 
 // Both caches are tied to the issued token or its deterministic predecessor.
 // The server confirms a candidate at Check and again when the rating is saved.
-export function useUpcomingStudy(studying:boolean, question:Prompt | null, shuffle:string, api:PreviewApi) {
+export function useUpcomingStudy(studying:boolean, question:Prompt | null, shuffle:string, api:PreviewApi, startKey?:string) {
   const prompts = useRef(new Map<string, Prompt>());
   const outlines = useRef(new Map<string, any>());
   const loading = useRef(new Map<string, AbortController>());
@@ -78,7 +78,7 @@ export function useUpcomingStudy(studying:boolean, question:Prompt | null, shuff
     const controller = new AbortController();
     preview.current = controller;
     api("/study/upcoming", "POST", {
-      token, shuffle, ...(needPin && {includePinGeometry:true}),
+      token, shuffle, startKey, ...(needPin && {includePinGeometry:true}),
       ...(refill ? {heldTokens:[...held.keys()]} : {limit:0}),
     }, controller.signal).then(reply => {
       if (controller.signal.aborted) return;

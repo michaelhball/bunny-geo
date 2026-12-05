@@ -714,8 +714,19 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
   }
   const attempts = new Map();
   const studyLog = createStudyLog(db, clock);
-  function question({ practice = false, placeId, mode, shuffle = "", offline = false } = {}, queued, previousToken, preview = false, pack = false) {
+  function openingParent(startKey) {
+    if (typeof startKey !== "string" || !/^[a-f0-9]{32}$/.test(startKey)) throw Error("Invalid study start key.");
+    return "opening/" + startKey;
+  }
+  function promptToken(parent, card) {
+    return createHash("sha256").update(JSON.stringify([parent, card.id, card.version])).digest("hex");
+  }
+  function question({ practice = false, placeId, mode, shuffle = "", offline = false, startKey } = {}, queued, previousToken, preview = false, pack = false) {
     if (typeof shuffle !== "string" || shuffle.length > 128) throw Error("Invalid shuffle key.");
+    if (startKey !== undefined) {
+      if (practice || offline) throw Error("A study start key is for scheduled online questions.");
+      previousToken = openingParent(startKey);
+    }
     queued ??= queue(shuffle);
     let card;
     if (practice) {
@@ -740,9 +751,7 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
       };
     }
     const p = place(card.place_id),
-      token = previousToken
-        ? createHash("sha256").update(JSON.stringify([previousToken, card.id, card.version])).digest("hex")
-        : randomUUID();
+      token = previousToken ? promptToken(previousToken, card) : randomUUID();
     const config = settings();
     const subdivision = subdivisionKind(p);
     const studyPlace = subdivision && p.kind !== subdivision && config.kinds.includes(subdivision) ? {...p, kind:subdivision} : p;
@@ -852,11 +861,15 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
     }
     return prompts;
   }
-  function upcoming(token, shuffle, limit = 4, includePinGeometry = false, heldTokens = []) {
+  function upcoming(token, shuffle, limit = 4, includePinGeometry = false, heldTokens = [], startKey) {
     if (!Number.isInteger(limit) || limit < 0 || limit > 4) throw Error("Invalid preview limit.");
     if (!Array.isArray(heldTokens) || heldTokens.length > 4 || heldTokens.some(t => typeof t !== "string"))
       throw Error("Invalid held preview tokens.");
-    const attempt = loadAttempt(token);
+    let attempt = loadAttempt(token);
+    if (!attempt && startKey !== undefined) {
+      const parent = openingParent(startKey), first = queue(shuffle).next;
+      if (first && promptToken(parent, first) === token) attempt = {card:first};
+    }
     const active = attempt && !attempt.practice && !attempt.saved;
     const prompts = active && limit ? prepareUpcoming(token, attempt.card, shuffle, limit)
       .map(prompt => heldTokens.includes(prompt.token) ? {token:prompt.token} : prompt) : [];
@@ -1461,6 +1474,10 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
     getCard,
     queue,
     question,
+    previewOpening({startKey, shuffle}) {
+      const parent = openingParent(startKey);
+      return question({shuffle}, undefined, parent, true);
+    },
     linkDevice,
     importDeviceReviews,
     offlinePack,

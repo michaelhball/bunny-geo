@@ -85,7 +85,7 @@ function encodingQuality(req, name) {
 const json = (res, data, status = 200) => {
   const body = JSON.stringify(data);
   const compress = body.length >= 8192 && encodingQuality(res.req,"gzip") > 0 &&
-    /^\/api\/(study\/(upcoming|pin-outlines|check|rate|next|overview|offline\/pack)|stats|analytics|browse|places|cards|continent-game)([/?]|$)/.test(res.req.url);
+    /^\/api\/(study\/(opening|upcoming|pin-outlines|check|rate|next|overview|offline\/pack)|stats|analytics|browse|places|cards|continent-game)([/?]|$)/.test(res.req.url);
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
@@ -173,7 +173,7 @@ async function api(req, res, url, owner = false, account) {
   const run = store => studyReply(store, url, m, input);
   const conditionalWrite = deviceSync || (m === "POST" && ["/api/study/next","/api/study/check","/api/study/rate"].includes(p));
   const reply = accounts
-    ? await accounts.run(account, run, {conditionalWrite, preview:m === "POST" && ["/api/study/upcoming","/api/study/pin-outlines"].includes(p)})
+    ? await accounts.run(account, run, {conditionalWrite, preview:m === "POST" && ["/api/study/opening","/api/study/upcoming","/api/study/pin-outlines"].includes(p)})
     : run(localStore);
   return json(res, reply.data, reply.status);
 }

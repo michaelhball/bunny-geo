@@ -26,7 +26,7 @@ let previewAccounts = false;
 async function api(route: string, method = "GET", data?: any, signal?: AbortSignal) {
   const r = await fetch("/api" + route, {
     method, signal,
-    ...((route === "/study/upcoming" || route === "/study/pin-outlines") && {priority:"low" as const}),
+    ...(["/study/opening","/study/upcoming","/study/pin-outlines"].includes(route) && {priority:"low" as const}),
     ...(route === "/study/rate" && {keepalive:true}),
     headers: { "Content-Type": "application/json", ...(studyAccount && {"X-Bunny-Geo-Account":studyAccount}) },
     ...(data === undefined ? {} : { body: JSON.stringify(data) }),
@@ -309,8 +309,46 @@ function App() {
     setTrace([]);
     setText("");
   }
-  const upcoming = useUpcomingStudy(tab === "study", savedQuestion, reviewShuffle, api);
-  const start = () => run(() => next());
+  const totalDue = stats ? stats.counts.new + stats.counts.review + stats.counts.learning : 0;
+  const [opening, setOpening] = useState<{key:string; prompt:any} | null>(null);
+  const openingRequest = useRef<AbortController | null>(null);
+  useEffect(() => {
+    setOpening(null);
+    if (tab !== "study" || savedQuestion || !totalDue) return;
+    const request = new AbortController();
+    openingRequest.current = request;
+    const key = Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16).padStart(8,"0")).join("");
+    api("/study/opening","POST",{startKey:key,shuffle:reviewShuffle},request.signal).then(prompt => {
+      if (!request.signal.aborted && prompt.card) setOpening({key,prompt});
+    }).catch(() => { /* Start can always issue a fresh scheduled question. */ });
+    return () => { request.abort(); openingRequest.current = null; };
+  }, [tab, savedQuestion, stats]);
+  const upcoming = useUpcomingStudy(tab === "study", savedQuestion ?? opening?.prompt, reviewShuffle, api, opening?.key);
+  function acceptQuestion(actual:any, preview?:any) {
+    if (preview && preview.token === actual.token) {
+      if (actual.reusePreparedGeometry) actual.card.geometry = preview.card.geometry;
+      setQuestion(actual);
+      setResult(null);
+    } else {
+      showQuestion(actual);
+      if (preview) setNotice("The study queue changed. Showing the current question.");
+    }
+  }
+  const start = () => run(async () => {
+    if (!opening) {
+      openingRequest.current?.abort();
+      await next();
+      return;
+    }
+    setText(""); setTrace([]); setPoint(null);
+    setPrepared(opening.prompt);
+    try {
+      const actual = await api("/study/next","POST", {
+        startKey:opening.key, shuffle:reviewShuffle, preparedToken:opening.prompt.token,
+      });
+      acceptQuestion(actual, opening.prompt);
+    } finally { setPrepared(null); }
+  });
   const hasAnswer = question?.card?.mode === "locate"
     ? question.card.trace ? trace.length >= 2 : Boolean(point)
     : Boolean(text.trim());
@@ -351,14 +389,7 @@ function App() {
         });
         forgetRating(question.token);
         if (saved.next && saved.stats) {
-          if (preview && preview.token === saved.next.token) {
-            if (saved.next.reusePreparedGeometry) saved.next.card.geometry = preview.card.geometry;
-            setQuestion(saved.next);
-            setResult(null);
-          } else {
-            showQuestion(saved.next);
-            if (preview) setNotice("The study queue changed. Showing the current question.");
-          }
+          acceptQuestion(saved.next, preview);
           setStats(saved.stats);
         } else {
           await next();
@@ -446,9 +477,6 @@ function App() {
   const pinQuestion = question?.card?.mode === "locate" && !question.card.trace;
   const answerLabel = populationQuestion ? "Population" : question?.card?.mode === "term" ? "Word"
     : question?.card?.mode === "outline" ? "Country name" : question?.card?.mode === "capital" ? "Capital" : "Place name";
-  const totalDue = stats
-    ? stats.counts.new + stats.counts.review + stats.counts.learning
-    : 0;
   const tabletDocked = tabletOrientation === "portrait" || (tabletOrientation === "landscape" && bottomInLandscape);
   const dockCheckLabel = question?.card?.mode === "locate" ? (question.card.trace ? "Check trace" : "Check pin") : "Check answer";
   const populationSource = result?.population && <a href={result.population.source} target="_blank" rel="noreferrer">

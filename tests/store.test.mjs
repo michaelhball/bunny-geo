@@ -56,6 +56,49 @@ function answer(s, rating = 3) {
   return { q, result: s.review(q.token, rating) };
 }
 
+test("the opening and its four successors are read-only and follow the live queue for every grade", () => {
+  const startKey = "ab".repeat(16), shuffle = "opening test";
+  for (const grade of [1,2,3,4]) {
+    const {store:s} = setup();
+    try {
+      s.setSettings({modes:["identify"]});
+      const first = s.previewOpening({startKey,shuffle});
+      const batch = s.upcoming(first.token,shuffle,4,false,[],startKey);
+      assert.equal(batch.length,4);
+      assert.equal(s.studyLog({}).total,0);
+      assert.throws(() => s.check(first.token,{reveal:true}),/expired/);
+      let actual = s.question({startKey,shuffle});
+      assert.deepEqual(actual,first);
+      assert.deepEqual(s.question({startKey,shuffle}),actual);
+      assert.equal(s.studyLog({}).total,1);
+      for (const candidate of batch) {
+        s.check(actual.token,{reveal:true});
+        actual = s.advance(actual.token,grade,shuffle).next;
+        assert.equal(actual.token,candidate.token);
+        assert.deepEqual(actual.card,candidate.card);
+      }
+      assert.equal(s.stats().reviews,4);
+    } finally {s.db.close();}
+  }
+});
+
+test("starting or refilling an opening preview rechecks suspensions and the empty queue", () => {
+  const {store:s} = setup(2), options = {startKey:"12".repeat(16), shuffle:"one"};
+  try {
+    s.setSettings({modes:["identify"]});
+    const preview = s.previewOpening(options);
+    s.updateCard(preview.card.id,{suspended:true});
+    assert.deepEqual(s.upcoming(preview.token,options.shuffle,4,false,[],options.startKey),[]);
+    const actual = s.question(options);
+    assert.notEqual(actual.card.id,preview.card.id);
+    assert.notEqual(actual.token,preview.token);
+    s.updateCard(actual.card.id,{suspended:true});
+    assert.equal(s.question(options).card,null);
+    assert.equal(s.previewOpening(options).card,null);
+    assert.equal(s.studyLog({}).total,1);
+  } finally {s.db.close();}
+});
+
 test("a prepared ordinary question is read-only and matches the live scheduler for all four grades", () => {
   for (const grade of [1,2,3,4]) {
     const {store:s} = setup();
