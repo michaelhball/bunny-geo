@@ -729,6 +729,7 @@ function App() {
                                 </label>
                                 <input
                                   id="answer"
+                                  aria-keyshortcuts="T" title="Press T to focus your answer"
                                   enterKeyHint="done" spellCheck={false} autoCorrect="off"
                                   readOnly={checkLocked}
                                   autoFocus={window.matchMedia("(hover: hover) and (pointer: fine)").matches}

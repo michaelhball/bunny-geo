@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 type Props = {
@@ -13,6 +14,23 @@ export function StudyLayout({children, mapCard, className = "", mapAction}: Prop
   const [closed, setClosed] = useState(false);
   const drag = useRef<{start: number; width: number; moved: boolean} | null>(null);
   const suppressClick = useRef(false);
+
+  useEffect(() => {
+    function focusAnswer(event: KeyboardEvent) {
+      if (event.key.toLowerCase() !== "t" || event.altKey || event.ctrlKey || event.metaKey ||
+          event.shiftKey || event.defaultPrevented || event.isComposing || event.repeat) return;
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && (active.isContentEditable || active.matches("input, textarea, select"))) return;
+      const answer = layout.current?.querySelector<HTMLInputElement>('input[aria-keyshortcuts~="T"]:read-write');
+      if (!answer) return;
+      event.preventDefault();
+      // Reveal the input before focusing so the very next keystroke reaches it.
+      if (closed) flushSync(() => setClosed(false));
+      answer.focus();
+    }
+    window.addEventListener("keydown", focusAnswer);
+    return () => window.removeEventListener("keydown", focusAnswer);
+  }, [closed]);
 
   useEffect(() => {
     const viewport = window.visualViewport;
