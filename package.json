@@ -31,7 +31,7 @@
     "@types/three": "0.187.0",
     "@vitejs/plugin-react": "6.3.0",
     "firebase": "13.4.0",
-    "gcip-iap": "2.0.0",
+    "gcip-iap": "2.0.1",
     "typescript": "7.0.2",
     "vite": "8.4.0"
   },
