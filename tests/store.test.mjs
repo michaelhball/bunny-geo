@@ -99,6 +99,25 @@ test("starting or refilling an opening preview rechecks suspensions and the empt
   } finally {s.db.close();}
 });
 
+test("Start rechecks an opening preview if a new study day begins before the click", () => {
+  const {store, setTime} = setup(3);
+  const options = {startKey:"cd".repeat(16), shuffle:"overnight"};
+  try {
+    store.setSettings({modes:["identify"], newPerDay:1});
+    setTime("2026-11-10T03:59:50");
+    const {q} = answer(store, 1);
+    const preview = store.previewOpening(options);
+    assert.equal(preview.card.id, q.card.id);
+    setTime("2026-11-10T04:00:01");
+    const first = store.question(options);
+    assert.equal(first.card.state, 0);
+    assert.notEqual(first.card.id, preview.card.id);
+    assert.notEqual(first.token, preview.token);
+    assert.throws(() => store.check(preview.token, {reveal:true}), /expired/);
+    assert.equal(store.stats().today, 0);
+  } finally { store.db.close(); }
+});
+
 test("a prepared ordinary question is read-only and matches the live scheduler for all four grades", () => {
   for (const grade of [1,2,3,4]) {
     const {store:s} = setup();
