@@ -7,6 +7,13 @@ import release
 
 
 class SignInRelease(unittest.TestCase):
+    def test_publisher_requires_read_and_update(self):
+        with patch("release.send", return_value=b'{"permissions":["firebasehosting.sites.get"]}') as send:
+            with self.assertRaisesRegex(RuntimeError, "publishing access"):
+                release.check_publisher("test")
+            send.return_value = b'{"permissions":["firebasehosting.sites.get","firebasehosting.sites.update"]}'
+            release.check_publisher("test")
+
     def test_check_and_stale_runs_never_publish(self):
         previous = {"name": "sites/test/versions/old", "labels": {"github_run": "18"}}
         with patch("release.api", return_value={"releases": [{"version": previous}]}) as api, \

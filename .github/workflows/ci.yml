@@ -273,7 +273,7 @@ jobs:
           name: signin-page
           path: ${{ runner.temp }}/signin
       - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
-        if: steps.latest.outputs.superseded == 'false' && needs.container.outputs.signin_mode == 'publish'
+        if: steps.latest.outputs.superseded == 'false'
         id: hosting
         with:
           workload_identity_provider: ${{ vars.BUNNY_GEO_WIF_PROVIDER }}
@@ -284,5 +284,6 @@ jobs:
         if: steps.latest.outputs.superseded == 'false'
         env:
           HOSTING_TOKEN: ${{ steps.hosting.outputs.access_token }}
+          PROJECT_ID: ${{ vars.BUNNY_GEO_GCP_PROJECT }}
           SIGNIN_MODE: ${{ needs.container.outputs.signin_mode }}
         run: python3 deploy/firebase/release.py "$RUNNER_TEMP/signin" "$SIGNIN_MODE" >> "$GITHUB_STEP_SUMMARY"

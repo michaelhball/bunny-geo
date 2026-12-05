@@ -43,6 +43,15 @@ def files(version):
             return entries
 
 
+def check_publisher(project):
+    permissions = ["firebasehosting.sites.get", "firebasehosting.sites.update"]
+    response = send(f"https://cloudresourcemanager.googleapis.com/v1/projects/{project}:testIamPermissions",
+                    "POST", json.dumps({"permissions": permissions}).encode(), "application/json")
+    if set(json.loads(response).get("permissions", [])) != set(permissions):
+        raise RuntimeError("The workflow identity needs Firebase Hosting publishing access")
+    print("- Verified Firebase Hosting read and update permissions for the workflow identity.")
+
+
 def build_files(root):
     assets = {"/" + p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file()}
     if "/index.html" not in assets or "/config.json" in assets or any(p.startswith("/__/") for p in assets):
@@ -146,6 +155,7 @@ if __name__ == "__main__":
     root, mode = sys.argv[1:]
     if mode not in ("check", "publish"):
         sys.exit("Expected check or publish")
+    check_publisher(os.environ["PROJECT_ID"])
     assets = build_files(Path(root))
     for site in SITES:
         deploy(site, assets, mode, int(os.environ["GITHUB_RUN_NUMBER"]))
