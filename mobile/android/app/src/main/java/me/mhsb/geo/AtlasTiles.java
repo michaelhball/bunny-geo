@@ -3,12 +3,13 @@ package me.mhsb.geo;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.graphics.Rect;
+import android.os.SystemClock;
 import android.graphics.RectF;
-import android.util.LruCache;
+import me.mhsb.geo.MapTileCache.Tile;
 import android.view.View;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Comparator;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -16,21 +17,19 @@ import java.util.concurrent.Executors;
 final class AtlasTiles {
     private static final int SIZE = 256, LAND = 0xfffaf9f2, EDGE = 0xff82938a;
     private static final int MEMORY = 16 * 1024 * 1024;
-    private final LruCache<Tile, Bitmap> cache = new LruCache<>(MEMORY) {
-        @Override protected int sizeOf(Tile key, Bitmap value) { return value.getByteCount(); }
-    };
+    private final MapTileCache cache = new MapTileCache(MEMORY);
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final View view;
     private final List<AtlasView.Shape> atlas;
     private final float density;
     private final Paint filter = new Paint(Paint.FILTER_BITMAP_FLAG);
-    private final Rect crop = new Rect(1, 1, SIZE + 1, SIZE + 1);
     private final RectF world = new RectF(-180, -90, 180, 90);
-    private final RectF bounds = new RectF();
-    private final List<Tile> missing = new ArrayList<>();
+    private record Request(Tile tile, float distance) {}
+    private final List<Request> missing = new ArrayList<>();
+    private volatile long generation;
+    private int currentLevel = -1, currentBand = -1;
     private Bitmap overview;
     private boolean loading, closed;
-    private record Tile(int level, int band, int x, int y) {}
 
     AtlasTiles(View view, List<AtlasView.Shape> atlas, float density) {
         this.view = view;
@@ -78,6 +77,12 @@ final class AtlasTiles {
         if (overview != null) canvas.drawBitmap(overview, null, world, filter);
         int level = Math.max(1, Math.round((float)(Math.log(scale * 360 / SIZE) / Math.log(2))));
         int band = Math.getExponent(zoom + .01f) + 1;
+        if (level != currentLevel || band != currentBand) {
+            currentLevel = level;
+            currentBand = band;
+            generation++;
+        }
+        cache.begin(level,band,SystemClock.uptimeMillis());
         int columns = 1 << level;
         float span = 360f / columns;
         int left = Math.max(0, (int)Math.floor((visible.left + 180) / span));
@@ -87,32 +92,41 @@ final class AtlasTiles {
         for (int y = top; y <= bottom; y++) {
             for (int x = left; x <= right; x++) {
                 Tile tile = new Tile(level, band, x, y);
-                Bitmap image = cache.get(tile);
-                if (image == null) {
-                    if (!loading && missing.size() < 4 && !missing.contains(tile)) missing.add(tile);
-                } else {
-                    bounds.set(x * span - 180, y * span - 90, (x + 1) * span - 180, (y + 1) * span - 90);
-                    canvas.drawBitmap(image, crop, bounds, filter);
+                if (!cache.draw(canvas,tile) && !loading) {
+                    float dx = (x + .5f) * span - 180 - visible.centerX();
+                    float dy = (y + .5f) * span - 90 - visible.centerY();
+                    missing.add(new Request(tile, dx * dx + dy * dy));
                 }
             }
         }
+        if (cache.animating()) view.postInvalidateOnAnimation();
     }
 
     void finishFrame() {
         if (missing.isEmpty() || loading || closed) return;
-        List<Tile> batch = new ArrayList<>(missing);
+        missing.sort(Comparator.comparingDouble(Request::distance));
+        List<Tile> batch = new ArrayList<>(4);
+        for (Request request : missing) {
+            if (!batch.contains(request.tile())) batch.add(request.tile());
+            if (batch.size() == 4) break;
+        }
         missing.clear();
         loading = true;
+        long requested = generation;
         worker.execute(() -> {
-            List<Bitmap> images = new ArrayList<>(batch.size());
             for (Tile tile : batch) {
-                float span = 360f / (1 << tile.level);
-                images.add(render(tile.x * span - 180, tile.y * span - 90, SIZE / span,
-                    SIZE, SIZE, 1, tile.band));
+                if (requested != generation) break;
+                float span = tile.span();
+                Bitmap image = render(tile.x() * span - 180, tile.y() * span - 90,
+                    SIZE / span,SIZE,SIZE,1,tile.band());
+                view.post(() -> {
+                    if (closed) return;
+                    cache.put(tile,image,1);
+                    view.postInvalidateOnAnimation();
+                });
             }
             view.post(() -> {
                 if (closed) return;
-                for (int i = 0; i < batch.size(); i++) cache.put(batch.get(i), images.get(i));
                 loading = false;
                 view.postInvalidateOnAnimation();
             });
@@ -121,7 +135,8 @@ final class AtlasTiles {
 
     void close() {
         closed = true;
+        generation++;
         worker.shutdownNow();
-        cache.evictAll();
+        cache.clear();
     }
 }
