@@ -1275,7 +1275,14 @@ kbd {
 .word-example { max-width: 42ch; margin: 0; line-height: 1.5; }
 .definition-options { display: grid; gap: .6rem; margin: 1rem 0; }
 .definition-options label { display: flex; align-items: baseline; gap: .6rem; border: 1px solid #dfdad4; border-radius: 6px; padding: .7rem; cursor: pointer; }
-.definition-options input { flex: none; }
+.definition-options input[type="radio"] {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
 
 .country-outline {
   position: relative;
