@@ -1,0 +1,41 @@
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+
+SCRIPT = Path(__file__).with_name("changed.sh").resolve()
+
+
+class ChangedPaths(unittest.TestCase):
+    def test_push_boundaries(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+
+            def git(*args):
+                return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+
+            def commit(path):
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                (root / path).touch()
+                git("add", "--all")
+                git("commit", "-qm", "test change")
+                return git("rev-parse", "HEAD")
+
+            def changed(before, after):
+                return subprocess.check_output(["bash", SCRIPT, before, after], cwd=root, text=True).strip()
+
+            git("init", "-q")
+            git("config", "user.email", "test@example.com")
+            git("config", "user.name", "Test")
+            first = commit("README.md")
+            app = commit("src/study.tsx")
+            mobile = commit("mobile/android/example")
+            docs = commit("API.md")
+            self.assertEqual(changed("0" * 40, first), "true")
+            self.assertEqual(changed(first, docs), "true")
+            self.assertEqual(changed(app, docs), "false")
+            self.assertEqual(changed(mobile, docs), "false")
+            git("rm", "-q", "src/study.tsx")
+            removed = commit("mobile/ios/example")
+            self.assertEqual(changed(docs, removed), "true")

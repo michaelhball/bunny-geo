@@ -138,16 +138,27 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      web_changed: ${{ steps.web.outputs.changed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && '0' || '1' }}
+      - name: Check whether this push changes the hosted app
+        id: web
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.deleted && github.repository == 'michaelhball/bunny-geo'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          changed=$(bash deploy/cloud-run/changed.sh "$BEFORE" "$GITHUB_SHA")
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
       - name: Validate Compose configuration
         run: docker compose config --quiet
-      - name: Test tagged Cloud Run rollouts
+      - name: Test Cloud Run rollouts
         run: python3 -B -m unittest discover -s deploy/cloud-run
       - name: Build production image
         run: docker build --tag bunny-geo:ci .
@@ -166,7 +177,7 @@ jobs:
             ghcr.io/aquasecurity/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb \
             image --input /image.tar --scanners vuln --pkg-types os --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
       - name: Save tested release image
-        if: github.event_name == 'push' && github.event.created && github.ref_type == 'tag' && github.repository == 'michaelhball/bunny-geo'
+        if: steps.web.outputs.changed == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: production-image
@@ -176,8 +187,8 @@ jobs:
           if-no-files-found: error
   deploy:
     name: Deploy to Cloud Run
-    needs: [test, android, container]
-    if: needs.android.outputs.release_code != ''
+    needs: container
+    if: needs.container.outputs.web_changed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production
@@ -190,7 +201,6 @@ jobs:
     env:
       PROJECT_ID: ${{ vars.BUNNY_GEO_GCP_PROJECT }}
       REGION: europe-west1
-      RELEASE_CODE: ${{ needs.android.outputs.release_code }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -214,4 +224,4 @@ jobs:
           docker tag bunny-geo:ci "$tag"
           docker push --platform linux/amd64 "$tag"
           image=$(gcloud artifacts docker images describe "$tag" --format='value(image_summary.fully_qualified_digest)')
-          python3 deploy/cloud-run/release.py "$image" "$RELEASE_CODE" >> "$GITHUB_STEP_SUMMARY"
+          python3 deploy/cloud-run/release.py "$image" "$GITHUB_RUN_NUMBER" >> "$GITHUB_STEP_SUMMARY"
