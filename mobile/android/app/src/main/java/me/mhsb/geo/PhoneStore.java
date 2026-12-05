@@ -205,22 +205,57 @@ final class PhoneStore extends SQLiteOpenHelper {
     JSONObject state(String id) throws IOException, JSONException {
         String key = stateKey(id);
         if (key == null) return new JSONObject();
+        JSONObject base = readState(key);
+        if (onDevice() && id.equals("session") && base.has("token")) {
+            JSONObject progress = readState(key + "/progress");
+            if (base.getString("token").equals(progress.optString("token"))) {
+                for (String field : PROGRESS_FIELDS) {
+                    base.remove(field);
+                    if (progress.has(field)) base.put(field,progress.get(field));
+                }
+            }
+        }
+        return base;
+    }
+    private JSONObject readState(String key) throws IOException, JSONException {
         try (Cursor c = getReadableDatabase().rawQuery(
                  "SELECT value FROM state WHERE id=?", new String[] {key})) {
             return c.moveToFirst() ? new JSONObject(unpack(c.getBlob(0))) : new JSONObject();
         }
     }
+    private static final String[] PROGRESS_FIELDS = {"pendingCheck","result","pins","rating","nextShuffle"};
+
+    void saveStudyProgress(JSONObject session) throws IOException, JSONException {
+        if (!onDevice()) {
+            save("session",session);
+            return;
+        }
+        JSONObject progress = new JSONObject(session,PROGRESS_FIELDS).put("token",session.getString("token"));
+        writeState(stateKey("session") + "/progress",progress);
+    }
+
     void save(String key, JSONObject value) throws IOException {
-        ContentValues row = new ContentValues();
         String id = stateKey(key);
         if (id == null) throw new IOException("Sign in before saving a review.");
+        if (onDevice() && key.equals("session")) {
+            SQLiteDatabase db = getWritableDatabase();
+            db.beginTransactionNonExclusive();
+            try {
+                writeState(id,value);
+                db.delete("state","id=?",new String[]{id+"/progress"});
+                db.setTransactionSuccessful();
+            } finally { db.endTransaction(); }
+        } else writeState(id,value);
+    }
+    private void writeState(String id, JSONObject value) throws IOException {
+        ContentValues row = new ContentValues();
         row.put("id", id);
         row.put("value", pack(value.toString()));
         getWritableDatabase().replaceOrThrow("state", null, row);
     }
     void clearSession() {
         String key = stateKey("session");
-        if (key != null) getWritableDatabase().delete("state","id=?", new String[]{key});
+        if (key != null) getWritableDatabase().delete("state","id IN (?,?)", new String[]{key,key+"/progress"});
     }
     void saveAdvance(JSONObject next, JSONObject stats) throws IOException {
         SQLiteDatabase db = getWritableDatabase();

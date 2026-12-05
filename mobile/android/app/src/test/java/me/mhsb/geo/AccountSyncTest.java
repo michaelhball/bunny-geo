@@ -15,6 +15,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.robolectric.util.ReflectionHelpers;
 import static org.junit.Assert.*;
 
 @RunWith(RobolectricTestRunner.class)
@@ -79,6 +80,46 @@ public class AccountSyncTest {
             new JSONObject().put("elapsedMs", 200).put("answer", new JSONObject().put("text", "Paris")),
             new JSONArray());
         phone.offline.rate(scope, phone.offline.read(scope, now).active(), 3, now + 200);
+    }
+
+    @Test
+    public void deviceStudyResumesOlderQuestionsAndKeepsProgressWithItsTokenAndProfile() throws Exception {
+        // Exercise the real phone database independently of the native grading engine.
+        ReflectionHelpers.setField(phone,"deviceId","first-device");
+        String scope = phone.scope();
+        JSONObject original = new JSONObject("{\"token\":\"one\",\"card\":{\"id\":\"alpha:locate\"}," +
+            "\"offlinePlace\":{\"name\":\"Alpha\"},\"pendingCheck\":{\"checkId\":\"saved\"}}");
+        phone.save("session",original);
+        JSONObject checked = phone.state("session");
+        assertEquals("saved",checked.getJSONObject("pendingCheck").getString("checkId"));
+        checked.remove("pendingCheck");
+        checked.put("result",new JSONObject().put("correct",true));
+        phone.saveStudyProgress(checked);
+        // The large, original question stays byte-for-byte identical through Check and rating.
+        try (var row = phone.getReadableDatabase().rawQuery("SELECT value FROM state WHERE id=?",
+                new String[]{scope+"/session"})) {
+            assertTrue(row.moveToFirst());
+            assertEquals(original.toString(),PhoneStore.unpack(row.getBlob(0)));
+        }
+        assertFalse(phone.state(scope+"/session/progress").has("offlinePlace"));
+        phone.close();
+        phone = new PhoneStore(context,api,true);
+        ReflectionHelpers.setField(phone,"deviceId","other-device");
+        assertEquals(0,phone.state("session").length());
+        ReflectionHelpers.setField(phone,"deviceId","first-device");
+        JSONObject resumed = phone.state("session");
+        assertFalse(resumed.has("pendingCheck"));
+        assertTrue(resumed.getJSONObject("result").getBoolean("correct"));
+        assertEquals("Alpha",resumed.getJSONObject("offlinePlace").getString("name"));
+        phone.saveStudyProgress(resumed.put("rating",3));
+        assertEquals(3,phone.state("session").getInt("rating"));
+        JSONObject next = new JSONObject("{\"token\":\"two\",\"card\":{\"id\":\"bravo:identify\"}}");
+        phone.saveAdvance(next,new JSONObject());
+        assertEquals(0,phone.state(scope+"/session/progress").length());
+        phone.saveStudyProgress(resumed);
+        assertEquals(next.toString(),phone.state("session").toString());
+        phone.clearSession();
+        assertEquals(0,phone.state(scope+"/session/progress").length());
     }
 
     @Test
