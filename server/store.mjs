@@ -816,10 +816,10 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
     }
     return prompts;
   }
-  function upcoming(token, shuffle) {
+  function upcoming(token, shuffle, limit = 4) {
     const attempt = loadAttempt(token);
     if (!attempt || attempt.practice || attempt.saved) return [];
-    return prepareUpcoming(token, attempt.card, shuffle, 4);
+    return prepareUpcoming(token, attempt.card, shuffle, limit);
   }
   function check(token, answer, {checkId, elapsedMs, previewShuffle, preparedToken, questionGeometryVersion} = {}) {
     if (previewShuffle !== undefined && (typeof previewShuffle !== "string" || previewShuffle.length > 128))
@@ -847,7 +847,7 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
       ? { ...p, info: p.info.slice(0, -legacyFact.text.length).trimEnd() } : p;
     const prepared = !a.practice && previewShuffle !== undefined
       ? prepareUpcoming(token, a.card, previewShuffle, 1)[0] : null;
-    const reuseGeometry = questionGeometryVersion === a.card.version && ["identify","outline"].includes(a.card.mode)
+    const reuseGeometry = questionGeometryVersion === a.card.version && ["identify","outline","locate"].includes(a.card.mode)
       && getCard(a.card.id).version === a.card.version;
     return {
       ...a.result,

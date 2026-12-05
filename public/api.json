@@ -672,7 +672,7 @@
                   },
                   "preparedToken": {"type":"string","description":"Send a buffered candidate token to avoid downloading it again when it matches."},
                   "previewShuffle": {"type":"string","maxLength":128,"description":"Return a read-only prepared prompt when the ordinary queue has another eligible card."},
-                  "questionGeometryVersion": {"type":"integer","description":"Reuse geometry supplied with this question version when the place is unchanged."},
+                  "questionGeometryVersion": {"type":"integer","description":"Reuse card.geometry or offlinePlace.geometry held by the client when the question version still matches."},
                   "checkId": {"type":"string","pattern":"^[a-zA-Z0-9-]{1,64}$","description":"Reuse this ID and identical answer to retry this check before rating."},
                   "elapsedMs": {"type":"integer","minimum":0,"description":"Device response time before sync, capped at the age of the attempt."},
                   "answer": {

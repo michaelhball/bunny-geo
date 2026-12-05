@@ -76,12 +76,33 @@ test("a prepared ordinary question is read-only and matches the live scheduler f
     } finally {s.db.close();}
   }
 });
+test("a locate result reuses an offline outline only while its card version matches", () => {
+  const {store:s} = setup(1);
+  try {
+    s.setSettings({modes:["locate"]});
+    const q = s.question({offline:true});
+    const answer = {point:[5,5]};
+    const options = {checkId:"pin", questionGeometryVersion:q.card.version};
+    assert.deepEqual(q.offlinePlace.geometry,shape);
+    assert.deepEqual(s.check(q.token,answer,{checkId:"pin"}).place.geometry,shape);
+    const cached = s.check(q.token,answer,options);
+    assert.equal(cached.correct,true);
+    assert.equal(cached.reuseQuestionGeometry,true);
+    assert.equal(cached.place.geometry,undefined);
+    const replacement = {type:"Point",coordinates:[5,5]};
+    s.updatePlace("alpha",{geometry:replacement});
+    const edited = s.check(q.token,answer,options);
+    assert.equal(edited.reuseQuestionGeometry,undefined);
+    assert.deepEqual(edited.place.geometry,replacement);
+  } finally { s.db.close(); }
+});
 test("the four-prompt buffer is read-only and follows mixed grades without duplicating questions", () => {
   const {store:s} = setup();
   try {
     s.setSettings({modes:["identify"]});
     let q=s.question({shuffle:"session"});
     const batch=s.upcoming(q.token,"session");
+    assert.deepEqual(s.upcoming(q.token,"session",1),batch.slice(0,1));
     assert.equal(batch.length,4);
     assert.equal(new Set(batch.map(p=>p.card.id)).size,4);
     assert.equal(s.studyLog({}).total,1);
