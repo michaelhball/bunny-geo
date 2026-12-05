@@ -1178,6 +1178,33 @@ test("vocabulary uses a separate optional queue and retains reviewed words acros
   }
 });
 
+test("restoring an older vocabulary deck adds missing words and keeps its study history", () => {
+  const {store} = setup();
+  try {
+    store.setSettings({modes:["term"],activeDeck:"vocabulary"});
+    store.updatePlace("vocab-peat", {info:"My own definition for peat."});
+    store.updateCard("vocab-alluvial:term", {suspended:true});
+    const q = store.question();
+    store.check(q.token, {text:store.place(store.getCard(q.card.id).place_id).name});
+    store.review(q.token, 3);
+    const backup = store.exportData();
+    backup.places = backup.places.filter(p => p.id !== "vocab-alluvial");
+    backup.cards = backup.cards.filter(c => c.place_id !== "vocab-alluvial");
+    store.restore(backup);
+    const updated = store.exportData();
+    assert.equal(updated.reviews.length, 1);
+    assert.deepEqual(updated.settings, backup.settings);
+    assert.deepEqual(updated.reviews, backup.reviews);
+    for (const card of backup.cards) {
+      // Restoring increments versions to invalidate outstanding attempts.
+      assert.deepEqual(store.getCard(card.id), {...card, version:card.version + 1});
+    }
+    assert.equal(store.place("vocab-peat").info, "My own definition for peat.");
+    assert.equal(store.getCard("vocab-alluvial:term").reps, 0);
+    assert.equal(store.getCard("vocab-alluvial:define").reps, 0);
+  } finally { store.db.close(); }
+});
+
 test("all river fact choices are available before their cards are enabled", () => {
   const {store} = setup();
   try {

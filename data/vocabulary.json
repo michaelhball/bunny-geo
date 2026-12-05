@@ -669,5 +669,126 @@
     "term": "polar",
     "definition": "Relating to the high latitudes around the North or South Pole.",
     "group": "Climate and habitats"
+  },
+  {
+    "term": "alluvial",
+    "definition": "Describing soil or sediment laid down by flowing water.",
+    "group": "Rivers and lakes"
+  },
+  {
+    "term": "loess",
+    "definition": "A loose deposit of fine, mostly silt-sized particles carried by wind.",
+    "group": "Rocks and landforms"
+  },
+  {
+    "term": "badlands",
+    "definition": "Dry, sparsely vegetated terrain cut into steep slopes and gullies by erosion.",
+    "group": "Rocks and landforms"
+  },
+  {
+    "term": "mesa",
+    "definition": "A broad, flat-topped hill or mountain with steep sides.",
+    "group": "Rocks and landforms"
+  },
+  {
+    "term": "butte",
+    "definition": "An isolated, steep-sided hill with a small, relatively flat summit.",
+    "group": "Rocks and landforms"
+  },
+  {
+    "term": "hoodoo",
+    "definition": "A tall, irregular spire of rock carved out by weathering and erosion.",
+    "group": "Rocks and landforms"
+  },
+  {
+    "term": "pingo",
+    "definition": "A hill in permafrost raised by a growing core of ground ice.",
+    "group": "Rocks and landforms"
+  },
+  {
+    "term": "bayou",
+    "definition": "A slow-moving or still, often winding waterway in low-lying country, especially in the southern United States.",
+    "group": "Rivers and lakes"
+  },
+  {
+    "term": "shoal",
+    "definition": "A shallow area in a body of water that rises close enough to the surface to affect waves or navigation.",
+    "group": "Coasts and oceans"
+  },
+  {
+    "term": "barrier island",
+    "definition": "A long, narrow offshore island that shelters a stretch of mainland coast.",
+    "group": "Coasts and oceans"
+  },
+  {
+    "term": "kettle",
+    "definition": "A hollow left when a block of glacial ice buried in sediment melts.",
+    "group": "Rocks and landforms",
+    "aliases": [
+      "kettle hole"
+    ]
+  },
+  {
+    "term": "ice sheet",
+    "definition": "Glacial ice covering more than 50,000 square kilometres of land and flowing out from its interior.",
+    "group": "Rocks and landforms"
+  },
+  {
+    "term": "sandbar",
+    "definition": "A ridge of sand built up by waves or currents in a river or along a coast.",
+    "group": "Coasts and oceans"
+  },
+  {
+    "term": "meltwater",
+    "definition": "Water released when snow or ice melts.",
+    "group": "Rivers and lakes"
+  },
+  {
+    "term": "bluff",
+    "definition": "A steep bank or cliff rising above a river, shore or plain.",
+    "group": "Rocks and landforms"
+  },
+  {
+    "term": "geyser",
+    "definition": "A hot spring that intermittently ejects a jet of water and steam.",
+    "group": "Rocks and landforms"
+  },
+  {
+    "term": "canyon",
+    "definition": "A deep, steep-sided valley, commonly cut by a river over a long period.",
+    "group": "Rocks and landforms"
+  },
+  {
+    "term": "stromatolite",
+    "definition": "A layered structure built by communities of microbes that trap sediment or help minerals form.",
+    "group": "Rocks and landforms"
+  },
+  {
+    "term": "icefield",
+    "definition": "An expanse of interconnected glacial ice whose flow is guided by the underlying mountain terrain.",
+    "group": "Rocks and landforms",
+    "aliases": [
+      "ice field"
+    ]
+  },
+  {
+    "term": "gully",
+    "definition": "A small, steep-sided channel cut into soil or soft rock by running water.",
+    "group": "Rocks and landforms"
+  },
+  {
+    "term": "prime meridian",
+    "definition": "The reference line for zero degrees longitude, from which positions are measured east or west.",
+    "group": "Borders and coordinates"
+  },
+  {
+    "term": "land bridge",
+    "definition": "A strip of land connecting larger land areas and allowing movement between them.",
+    "group": "Rocks and landforms"
+  },
+  {
+    "term": "sill",
+    "definition": "A shallow underwater ridge separating deeper waters, often at the entrance to a fjord.",
+    "group": "Coasts and oceans"
   }
 ]

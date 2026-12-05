@@ -1345,6 +1345,7 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
       db.prepare("DELETE FROM meta WHERE key LIKE 'device-link/%'").run();
       for (const id of data.linkedDevices ?? []) db.prepare("INSERT INTO meta VALUES(?,?)").run(deviceProfileKey(id),"1");
       upgradeCelticSeaMarker();
+      if (restoredSettings.modes.some(mode => vocabularyModes.includes(mode))) installMissingPlaces(vocabularyPlaces);
     });
     placeCache = catalogCache = undefined;
     attempts.clear();
@@ -1360,8 +1361,12 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
     const words = s.modes.some(mode => vocabularyModes.includes(mode)) ? vocabularyPlaces : [];
     const populations = s.modes.includes("population") ? populationPlaces : [];
     const states = s.kinds.flatMap(kind => subdivisionPacks[kind] ?? []);
-    for (const p of [...states, ...words, ...populations, ...physicalPlaces.filter(p=>s.kinds.includes(p.kind)), ...(s.kinds.some(k => k === "lake" || k === "smallLake") ? lakePlaces : []), ...cityPlaces]) {
-      if ( db.prepare("SELECT id FROM places WHERE id=?").get(p.id)) continue;
+    installMissingPlaces([...states, ...words, ...populations, ...physicalPlaces.filter(p=>s.kinds.includes(p.kind)), ...(s.kinds.some(k => k === "lake" || k === "smallLake") ? lakePlaces : []), ...cityPlaces]);
+  }
+  function installMissingPlaces(entries) {
+    const installed = db.prepare("SELECT id FROM places WHERE id=?");
+    for (const p of entries) {
+      if (installed.get(p.id)) continue;
       db.prepare("INSERT INTO places VALUES(?,?,0)").run(p.id, encode(p));
       for (const mode of defaultCardModes(p.kind)) {
         const memory = createEmptyCard(clock());
