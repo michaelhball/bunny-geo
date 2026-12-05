@@ -998,7 +998,8 @@ test("approved place facts appear only after correct checks, including with lega
   const place = atlas.find(p => p.id === "black-sea");
   const facts = JSON.parse(readFileSync(new URL("../data/approved-facts.json", import.meta.url)));
   const fact = facts[place.id];
-  const store = createStore(":memory:", [{...place, info: "Personal note. " + fact.text}]);
+  const legacyText = "A Greek trading ship survived intact more than two kilometres beneath the Black Sea. The deep water lacks oxygen, allowing even ancient wood to survive.";
+  const store = createStore(":memory:", [{...place, info: "Personal note. " + legacyText}]);
   try {
     const q = store.question({practice:true, placeId:place.id, mode:"identify"});
     assert.equal(q.card.placeFact, undefined);
@@ -1027,22 +1028,23 @@ test("fact drafts, follow-ups and publication are independent of schedules", () 
   try {
     const review=s.editorial, item=review.list().find(p=>p.id==="aral-sea");
     assert.ok(item.options.length >= 3);
-    const fields={choice:item.options[0].id,comment:"Please shorten",hold:true};
+    const alternative=item.options.find(o=>o.id!==item.choice);
+    const fields={choice:alternative.id,comment:"Please shorten",hold:true};
     review.save(item.id,{...fields,revision:0});
     assert.throws(()=>review.save(item.id,{...fields,revision:0}),/changed/);
     assert.deepEqual(review.publish().applied,[]);
     review.save(item.id,{...fields,hold:false,revision:1});
-    assert.equal(review.current(item.id),null);
+    assert.deepEqual(review.current(item.id),item.current);
     assert.deepEqual(review.publish().applied,[item.id]);
     assert.deepEqual(review.publish().applied,[]);
     // A collection pass may publish while the reviewer is typing in the same tab.
     review.save(item.id,{...fields,hold:false,revision:2,comment:"Shorten the last line"});
-    assert.equal(review.current(item.id).text,item.options[0].text);
+    assert.equal(review.current(item.id).text,alternative.text);
     assert.throws(()=>review.save(item.id,{...fields,revision:2}),/changed/);
     const saved=s.exportData();s.restore(saved);
     assert.deepEqual(s.editorial.backup(),saved.factReview);
     const q=s.question({practice:true,placeId:item.id,mode:"identify"});
-    assert.equal(s.check(q.token,{text:"Aral Sea"}).placeFact.text,item.options[0].text);
+    assert.equal(s.check(q.token,{text:"Aral Sea"}).placeFact.text,alternative.text);
   } finally {s.db.close()}
 });
 
@@ -1240,11 +1242,12 @@ test("all river fact choices are available before their cards are enabled", () =
     assert.equal(rivers.length,45);
     assert.ok(rivers.every(r => !r.studying && r.options.length >= 3 && r.options.every(o => o.text && o.source.startsWith("https://"))));
     const river = rivers.find(r => r.id === "river-murray");
-    store.editorial.save(river.id,{revision:river.revision,choice:river.options[0].id,comment:"",hold:false});
+    const alternative = river.options.find(o=>o.id!==river.choice);
+    store.editorial.save(river.id,{revision:river.revision,choice:alternative.id,comment:"",hold:false});
     assert.deepEqual(store.editorial.publish().applied,[river.id]);
     store.setSettings({kinds:["river"],modes:["identify"]});
     const q = store.question({practice:true, placeId:river.id,mode:"identify"});
-    assert.equal(store.check(q.token,{text:river.name}).placeFact.text,river.options[0].text);
+    assert.equal(store.check(q.token,{text:river.name}).placeFact.text,alternative.text);
   } finally {
     store.db.close();
   }

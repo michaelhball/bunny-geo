@@ -1,14 +1,1862 @@
 {
-  "gulf-of-california": {
-    "text": "The vaquita lives only in the northern Gulf of California. No other whale, dolphin, or porpoise has such a small range.",
-    "source": "https://www.fisheries.noaa.gov/species/vaquita/resources"
+  "abkhazia": {
+    "text": "Dye tracing in the Arabika limestone has connected high mountain caves to springs near the Black Sea coast. Water can descend an enormous vertical distance while barely appearing at the surface.",
+    "source": "https://uis-speleo.org/wp-content/uploads/2020/08/15th_proceedings-v002.pdf"
+  },
+  "adriatic-sea": {
+    "text": "The central Adriatic has a deep nursery called the Jabuka Pit. Young European hake gather there, and young Norway lobsters live more than 200 metres below the surface.",
+    "source": "https://www.cbd.int/recommendation/sbstta/default.shtml?id=13328"
+  },
+  "aegean-sea": {
+    "text": "At Akrotiri, volcanic ash buried a Bronze Age town on the Aegean. The same eruption that transformed the island also preserved the settlement.",
+    "source": "https://science.nasa.gov/earth/earth-observatory/santorinis-hidden-worlds-154523/"
+  },
+  "afghanistan": {
+    "text": "Afghanistan's longest river never finds the ocean. The Helmand flows southwest from the Hindu Kush into a chain of desert wetlands on the Iranian frontier.",
+    "source": "https://www.unomaha.edu/international-studies-and-programs/center-for-afghanistan-and-regional-studies/academics/transboundary-water-research/DLM3/DLM3.php"
+  },
+  "africa": {
+    "text": "Africa is the only continent crossed by the equator, both tropics and the prime meridian. You can find all four of those lines on a single outline of its mainland.",
+    "source": "https://anrseb.gov.et/Backup%20dec%202021/wp-content/uploads/Old_Text_Books/Grade11/Grade11_Geography_Textbook.pdf"
+  },
+  "akrotiri-and-dhekelia": {
+    "text": "Dhekelia is a British territory with pieces of the Republic of Cyprus inside it. The villages of Ormideia and Xylotymbou are enclaves within the base area's outline.",
+    "source": "https://treaties.fcdo.gov.uk/data/Library2/pdf/1961-TS0004.pdf"
+  },
+  "aland-islands": {
+    "text": "The Åland Islands are part of Finland, but Swedish is their sole official language. The archipelago also has its own autonomous government and is demilitarised.",
+    "source": "https://visitaland.com/info/sjalvstyrelsen-aland-100/"
+  },
+  "alaska": {
+    "text": "Alaska reaches farther west and farther east by longitude than any other US state. The Aleutian chain crosses the 180th meridian into eastern longitudes.",
+    "source": "https://www.alaska.gov/Kids/learn/aboutgeography.htm"
+  },
+  "albania": {
+    "text": "Listen to a Tosk choir in southern Albania and you can hear a single “e” held beneath two solo voices. The singers take turns breathing, so the note never breaks.",
+    "source": "https://ich.unesco.org/en/RL/albanian-folk-iso-polyphony-00155"
+  },
+  "algeria": {
+    "text": "Algeria is Africa's largest country by area. Roughly four-fifths of it is desert, so a map of where people live looks much smaller than the political map.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/africa/ag.json"
+  },
+  "american-samoa": {
+    "text": "Ships entering Pago Pago sail into the remains of a volcano. Part of its rim collapsed and the sea flooded the opening, leaving Tutuila with a deep harbour ringed by steep slopes.",
+    "source": "https://science.nasa.gov/earth/earth-observatory/tutuila-island-american-samoa-151460/"
+  },
+  "andorra": {
+    "text": "A single glacial valley system takes up almost a tenth of Andorra. The Madriu-Perafita-Claror landscape alone covers more than 4,000 hectares.",
+    "source": "https://whc.unesco.org/en/list/1160"
+  },
+  "angola": {
+    "text": "Some rain falling in Angola never makes it to the sea. The highlands supply the Okavango, which spreads into a great inland delta in Botswana's Kalahari.",
+    "source": "https://www.nationalgeographic.org/explore/programs/okavango/river-system"
+  },
+  "anguilla": {
+    "text": "Anguilla's long, slender outline gave it its name. The word means eel in Spanish.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/central-america-n-caribbean/av.json"
+  },
+  "antarctica": {
+    "text": "Antarctica is the highest continent on average. It is also the driest, despite having a surface largely made of frozen water.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/antarctica/ay.json"
+  },
+  "antigua-and-barbuda": {
+    "text": "Archaeological settlement on these islands goes back to about 2400 BC, thousands of years before European sailing charts showed them.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/central-america-n-caribbean/ac.json"
+  },
+  "arabian-sea": {
+    "text": "Trade routes here had a built-in return season. The monsoon reverses its winds over the Arabian Sea, and the direction of surface currents changes with them.",
+    "source": "https://science.nasa.gov/earth/earth-observatory/an-upended-ecosystem-in-the-arabian-sea-148655/"
+  },
+  "aral-sea": {
+    "text": "In 2014 the entire eastern lobe of the South Aral Sea dried up. Within a human lifetime, a basin that helped make this the fourth-largest lake on Earth had become land.",
+    "source": "https://science.nasa.gov/earth/earth-observatory/the-aral-sea-loses-its-eastern-lobe-84437/"
+  },
+  "arctic-ocean": {
+    "text": "The Arctic is the smallest ocean. Unlike the ocean around Antarctica, it has continents nearly encircling a sea, with the North Pole itself afloat over deep water.",
+    "source": "https://oceanservice.noaa.gov/facts/smallestocean.html"
+  },
+  "argentina": {
+    "text": "In Patagonia’s Cave of the Hands, outlines of human fingers share the rock with pictures of hunters and guanacos. Guanacos still roam the landscape those artists knew thousands of years ago.",
+    "source": "https://whc.unesco.org/en/list/936/"
+  },
+  "armenia": {
+    "text": "Armenia is landlocked yet has a vast high-altitude shore. Lake Sevan, nearly two kilometres above the sea, is the largest lake in the Lesser Caucasus.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/central-asia/am.json"
+  },
+  "aruba": {
+    "text": "At Dos Playa, rocks on dry land preserve round pillows of lava. They formed when molten rock cooled underwater, long before this part of Aruba was a shore.",
+    "source": "https://coleccion.aw/show/MANA-DIG-PUB-GEOLOGICAL-ORIGINS-ARUBA-ENG"
+  },
+  "asia": {
+    "text": "Asia holds both ends of the land elevation scale. Everest's summit and the exposed shore of the Dead Sea are separated vertically by more than nine kilometres.",
+    "source": "https://www.guinnessworldrecords.com/world-records/90155-largest-vertical-extent"
+  },
+  "atlantic-ocean": {
+    "text": "The North Atlantic is saltier at the surface than the North Pacific. Oceans that share a continuous body of water can still have measurably different salt concentrations.",
+    "source": "https://mynasadata.larc.nasa.gov/basic-page/ocean-circulation-patterns"
+  },
+  "au-state-act": {
+    "text": "Namadgi National Park alone covers about 46% of the Australian Capital Territory, much of it in the mountains southwest of Canberra.",
+    "source": "https://www.parks.act.gov.au/find-a-nature-park/namadgi-national-park"
+  },
+  "au-state-nsw": {
+    "text": "The highest point on the Australian mainland is Mount Kosciuszko, at 2,228 metres in the Snowy Mountains.",
+    "source": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/mount-kosciuszko-summit-lookout"
+  },
+  "au-state-nt": {
+    "text": "Uluru's famous red colour is a surface coating. Iron in its sandstone rusts as the rock weathers, while freshly exposed rock is grey.",
+    "source": "https://uluru.gov.au/discover/nature/geology/"
+  },
+  "au-state-qld": {
+    "text": "On K'gari, the world's largest sand island, tall rainforest grows on sand and some freshwater lakes sit above the water table.",
+    "source": "https://whc.unesco.org/en/list/630/"
+  },
+  "au-state-sa": {
+    "text": "At Kati Thanda–Lake Eyre the bed of a usually dry salt lake reaches about 15 metres below sea level, the lowest natural point in Australia.",
+    "source": "https://en.wikipedia.org/wiki/Lake_Eyre"
+  },
+  "au-state-tas": {
+    "text": "Tasmania and Victoria actually share a land border. It crosses tiny Boundary Islet in Bass Strait.",
+    "source": "https://en.wikipedia.org/wiki/Bass_Strait"
+  },
+  "au-state-vic": {
+    "text": "The Twelve Apostles are limestone sea stacks. Waves cut caves and arches into the coast, then leave pillars behind when the arches collapse.",
+    "source": "https://en.wikipedia.org/wiki/The_Twelve_Apostles_(Victoria)"
+  },
+  "au-state-wa": {
+    "text": "Ningaloo Reef hugs the coast of Western Australia. In places, the coral grows just a short swim from the beach, a feature of this type of reef, called a fringing reef.",
+    "source": "https://exploreparks.dbca.wa.gov.au/sites/default/files/2024-06/nyinggulu-ningaloo-coast-visitor-guide.pdf#page=10"
+  },
+  "australia": {
+    "text": "Australia is the largest country without a land border. You could follow its entire mainland coast without ever crossing into another country.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/australia-oceania/as.json"
+  },
+  "austria": {
+    "text": "The world's longest known ice cave is inside an Austrian mountain near Salzburg. Eisriesenwelt extends for more than 40 kilometres through the rock, with permanent ice near its entrance.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/europe/au.json"
+  },
+  "azerbaijan": {
+    "text": "Azerbaijan borders Turkey, but you cannot reach that border from Baku without leaving the country. The entire Turkish frontier belongs to the detached territory of Nakhchivan.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/central-asia/aj.json"
+  },
+  "azores": {
+    "text": "Flores and Corvo are politically Portuguese but ride on the North American tectonic plate. The Mid-Atlantic Ridge runs between these two islands and the rest of the Azores.",
+    "source": "https://d197for5662m48.cloudfront.net/documents/publicationstatus/96638/preprint_pdf/9070f17d840f8d6fd4645a158b49ef9a.pdf"
+  },
+  "bahrain": {
+    "text": "Fresh water once bubbled up from the seabed off Bahrain. Submarine springs helped sustain an island trading centre in the salty waters of the Persian Gulf.",
+    "source": "https://whc.unesco.org/document/170980"
+  },
+  "bali": {
+    "text": "Bali and Lombok are close enough to see across the strait, yet that water marks Wallace's Line. Deep water kept the islands apart even when ice-age seas fell, leaving strikingly different animal communities.",
+    "source": "https://openresearch-repository.anu.edu.au/server/api/core/bitstreams/acb0151b-ebb5-4941-8f29-8f61a28c777e/content"
+  },
+  "balkan-peninsula": {
+    "text": "The Balkans are easiest to outline from the sea. The Adriatic, Ionian, Aegean and Black seas mark the peninsula on three sides, while its northern edge runs across land.",
+    "source": "https://cmes.arizona.edu/sites/default/files/2023-07/1.%2520The%2520Balkans%2520-%2520PowerPoint%2520overview_0.pdf"
+  },
+  "baltic-sea": {
+    "text": "Follow Baltic water from the Danish straits to the head of the Gulf of Bothnia and it gets progressively fresher. A narrow connection to the ocean struggles to replace the salt diluted by hundreds of rivers.",
+    "source": "https://stateofthebalticsea.helcom.fi/overview/about-the-baltic-sea/"
+  },
+  "banda-sea": {
+    "text": "The Banda Sea holds the deepest known patch of ocean floor outside an ocean trench. The Weber Deep drops roughly 7.2 kilometres into a basin inside Indonesia's curved island arc.",
+    "source": "https://researchportalplus.anu.edu.au/en/publications/rolling-open-earths-deepest-forearc-basin/"
+  },
+  "bangladesh": {
+    "text": "Three great rivers meet on the way out of Bangladesh. The Ganges, Brahmaputra and Meghna build the world's largest river delta where they reach the Bay of Bengal.",
+    "source": "https://blogs.worldbank.org/en/endpovertyinsouthasia/implementing-bangladesh-delta-plan-2100-key-boost-economic-growth"
+  },
+  "barbados": {
+    "text": "Barbados sits east of the main arc of the Lesser Antilles, out towards the open Atlantic. It is the easternmost island country in the Caribbean.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/central-america-n-caribbean/bb.json"
+  },
+  "barents-sea": {
+    "text": "Much of the Barents Sea is continental shelf. Atlantic warmth keeps the southwest largely ice-free even as the northern part of the same shallow sea freezes.",
+    "source": "https://npolar.no/en/themes/barents-sea/"
+  },
+  "bay-of-bengal": {
+    "text": "A layer of relatively fresh water floats on the Bay of Bengal. Monsoon rain and river discharge make its surface markedly fresher than that of the Arabian Sea on the other side of India.",
+    "source": "https://drs.nio.res.in/drs/bitstream/handle/2264/111/Geophys_Res_Lett_29_88-1.pdf?sequence=1"
+  },
+  "bay-of-biscay": {
+    "text": "European anchovies spawn in the Bay of Biscay in spring. The fishery here depends on where currents carry eggs and larvae long before the young fish join a school.",
+    "source": "https://academic.oup.com/icesjms/article/68/6/1257/715402"
+  },
+  "belarus": {
+    "text": "Landlocked Belarus sheds water towards two different seas. A little over half its surface runoff goes towards the Black Sea, while the rest goes towards the Baltic.",
+    "source": "https://www.oecd.org/en/publications/towards-water-security-in-belarus_488183c4-en/full-report/component-5.html"
+  },
+  "belgium": {
+    "text": "In Baarle, pockets of Belgium contain pockets of the Netherlands. The border winds through streets and even houses, where the front door can determine the address.",
+    "source": "https://m-en.visitbaarle.com/informatie/overbaarle"
+  },
+  "belize": {
+    "text": "The world’s first jaguar preserve was established in Belize. It protects the forested Cockscomb Basin, where mountains collect the water that flows out through the jaguars’ habitat.",
+    "source": "https://rris.biopama.org/sites/default/files/2021-02/CBWS%20Public%20Use%20Plan_2019%20-%202023.pdf"
+  },
+  "benin": {
+    "text": "One of Benin's national parks is named for a letter you can see on a map. A series of bends in the Niger River spells out a W near the meeting of Benin, Niger and Burkina Faso.",
+    "source": "https://world-heritage-datasheets.unep-wcmc.org/datasheet/output/site/w-national-park-of-niger/"
+  },
+  "bering-strait": {
+    "text": "North America and Asia were connected here because a surprisingly shallow shelf lies beneath the strait. A sea-level fall of roughly 50 metres can expose the land now hidden under its waters.",
+    "source": "https://npgallery.nps.gov/GetAsset/151822aa-86cf-4400-b901-6d79fb9fbcc7/original.pdf"
+  },
+  "bermuda": {
+    "text": "Stalactites hang underwater in Bermuda's caves. They could only have grown in air, so their present depth records a time when the sea stood lower.",
+    "source": "https://environment.bm/caves/"
+  },
+  "bermuda-triangle": {
+    "text": "Bermuda lies in a sea whose boundaries are currents. The Sargasso Sea shifts with the circulation of the North Atlantic, so its limits cannot be drawn by following a coastline.",
+    "source": "https://oceanservice.noaa.gov/facts/sargassosea.html"
+  },
+  "bhutan": {
+    "text": "Bhutan has put a floor under the amount of green on its map. Its constitution requires at least 60 per cent of the country to remain under forest cover for all time.",
+    "source": "https://redd.dofps.gov.bt/?page_id=36"
   },
   "black-sea": {
-    "text": "A Greek trading ship survived intact more than two kilometres beneath the Black Sea. The deep water lacks oxygen, allowing even ancient wood to survive.",
-    "source": "https://www.southampton.ac.uk/smmi/news/2018/11/02-worlds-oldest-shipwreck-discovered.page"
+    "text": "The Black Sea trades water with the Mediterranean in two directions through one strait. Fresher Black Sea water flows out near the surface of the Bosporus while saltier water flows in underneath.",
+    "source": "https://www.whoi.edu/oceanus/feature/where-the-rivers-meet-the-sea/"
+  },
+  "bolivia": {
+    "text": "The world's largest salt flat lies high in the Andes of landlocked Bolivia. When shallow water covers the Salar de Uyuni, thousands of square kilometres turn into a mirror.",
+    "source": "https://eol.jsc.nasa.gov/Collections/EarthObservatory/articles/Salar_de_Uyuni%2C_Bolivia.htm"
+  },
+  "bosnia-and-herzegovina": {
+    "text": "Bosnia and Herzegovina reaches the Adriatic through a narrow strip at Neum. Until Croatia bridged the bay in 2022, the main coastal drive to Dubrovnik crossed Bosnia twice.",
+    "source": "https://regions-and-cities.ec.europa.eu/policy/communication/campaigns/places-europe/1a-peljesac-bridge-croatia_en?prefLang=mt"
+  },
+  "botswana": {
+    "text": "Botswana has a great river delta without a coast. The Okavango fans out into the Kalahari, where most of its water evaporates or passes through plants instead of reaching an ocean.",
+    "source": "https://whc.unesco.org/en/list/1432/"
+  },
+  "bougainville": {
+    "text": "Bougainville is the largest island in the Solomon Islands archipelago, yet it belongs to Papua New Guinea. The political border crosses the island chain rather than enclosing it.",
+    "source": "https://abg.gov.pg/uploads/documents/BDOH_Strategic_Plan_2023-2027_Final.pdf"
+  },
+  "brazil": {
+    "text": "Brazil touches every South American country except two. Neither Ecuador nor Chile shares a border with it.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/south-america/br.json"
+  },
+  "british-virgin-islands": {
+    "text": "Anegada's great offshore barrier, Horseshoe Reef, is far more extensive than the low island it protects. Ships could hit the reef before the island itself was easy to see.",
+    "source": "https://www.bvitourism.com/the-islands/anegada"
+  },
+  "brunei": {
+    "text": "A strip of Malaysia divides Brunei in two. Temburong, the eastern part, has no land connection to the rest of the country within Brunei's borders.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/east-n-southeast-asia/bx.json"
+  },
+  "bulgaria": {
+    "text": "The highest point anywhere on the Balkan Peninsula is in Bulgaria. Musala in the Rila Mountains rises to 2,925 metres, a little higher than Mount Olympus in Greece.",
+    "source": "https://www.bdz.bg/en/a/musala"
+  },
+  "burkina-faso": {
+    "text": "Three branches of the Volta change names at the border. In Burkina Faso they are the Mouhoun, Nakambé and Nazinon. Downstream in Ghana they are the Black, White and Red Volta.",
+    "source": "https://fasoeducation.bf/espace_eleves/cours_cm2/geographie/bf_cours_eau/co/grainCoursEaux2.html"
+  },
+  "burundi": {
+    "text": "Landlocked Burundi has an international shipping port. Vessels leaving Bujumbura can travel hundreds of kilometres south along Lake Tanganyika towards Zambia.",
+    "source": "https://www.undp.org/european-union/stories/turning-tide-building-resilient-port-burundi"
+  },
+  "ca-province-ab": {
+    "text": "The Athabasca Glacier is one of six great tongues of ice that flow out from the Columbia Icefield in the Rockies.",
+    "source": "https://en.wikipedia.org/wiki/Athabasca_Glacier"
+  },
+  "ca-province-bc": {
+    "text": "The highest summit in the Canadian Rockies is in British Columbia. Mount Robson rises 3,954 metres above sea level at the western entrance to the park that bears its name.",
+    "source": "https://bcparks.ca/mount-robson-park/"
+  },
+  "ca-province-mb": {
+    "text": "Lake Winnipeg covers more than 24,000 square kilometres, yet its average depth is only about 12 metres.",
+    "source": "https://en.wikipedia.org/wiki/Lake_Winnipeg"
+  },
+  "ca-province-nb": {
+    "text": "The covered bridge across the Saint John River at Hartland runs for 391 metres, the longest covered bridge in the world.",
+    "source": "https://en.wikipedia.org/wiki/Hartland_Bridge"
+  },
+  "ca-province-nl": {
+    "text": "At the Tablelands in Gros Morne, a piece of Earth's mantle was pushed up onto land. You can walk across rock that usually lies beneath the crust.",
+    "source": "https://whc.unesco.org/en/list/419/"
+  },
+  "ca-province-ns": {
+    "text": "Every road and railway from Nova Scotia to New Brunswick crosses the Chignecto Isthmus. This low strip of land lies between the Bay of Fundy and the Northumberland Strait.",
+    "source": "https://www2.gnb.ca/content/gnb/en/departments/dti/promos/chignecto.html"
+  },
+  "ca-province-nt": {
+    "text": "Great Slave Lake reaches about 614 metres below its surface, deeper than any other lake in North America.",
+    "source": "https://en.wikipedia.org/wiki/Great_Slave_Lake"
+  },
+  "ca-province-nu": {
+    "text": "Mount Thor on Baffin Island has an overhanging cliff with a drop of more than a kilometre.",
+    "source": "https://en.wikipedia.org/wiki/Mount_Thor"
+  },
+  "ca-province-on": {
+    "text": "Lake Huron contains Manitoulin, the world's largest island in a lake. Manitoulin is big enough to have more than a hundred lakes of its own.",
+    "source": "https://en.wikipedia.org/wiki/Manitoulin_Island"
+  },
+  "ca-province-pe": {
+    "text": "The shallow Northumberland Strait warms so readily in summer that parts of the water between the island and the mainland can reach 25 °C.",
+    "source": "https://en.wikipedia.org/wiki/Northumberland_Strait"
+  },
+  "ca-province-qc": {
+    "text": "At Forillon, on the tip of the Gaspé Peninsula, the Appalachian Mountains meet the sea. Waves have cut caves and cliffs into the exposed end of the mountain chain.",
+    "source": "https://www.parks.canada.ca/pn-np/qc/forillon/nature/environnement-environment/geologie"
+  },
+  "ca-province-sk": {
+    "text": "Active sand dunes line the south shore of Lake Athabasca, in the midst of Saskatchewan's northern boreal landscape.",
+    "source": "https://en.wikipedia.org/wiki/Athabasca_Sand_Dunes_Provincial_Park"
+  },
+  "ca-province-yt": {
+    "text": "Mount Logan rises 5,959 metres in the St. Elias Mountains. Only Denali stands higher in North America.",
+    "source": "https://www.parks.canada.ca/pn-np/yt/kluane/nature/geomorph"
+  },
+  "cambodia": {
+    "text": "The Tonle Sap River changes direction with the seasons. When the Mekong rises, it pushes water upstream into Cambodia's great lake, which drains back towards the Mekong when the floods recede.",
+    "source": "https://www.mrcmekong.org/?document_id=01YJPZCU5Z52GW2IBACZCYVFLPVHD4GF4T&download_document=1&name=State-of-the-Basin-Report-2023.pdf"
+  },
+  "cameroon": {
+    "text": "Cameroon sits at the bend in Africa's Atlantic coastline. Here the east–west coast of West Africa turns south, earning the country the nickname 'the hinge of Africa'.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/africa/cm.json"
+  },
+  "canada": {
+    "text": "The world's second-largest country has the world's longest coastline. Canada's map includes an immense Arctic archipelago as well as its Atlantic and Pacific shores.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/north-america/ca.json"
+  },
+  "canary-islands": {
+    "text": "Some old European maps counted longitude from the Canary Islands. The Ferro meridian took its name from El Hierro, once treated as the western edge of the known world.",
+    "source": "https://epsg.io/8909-primem"
+  },
+  "cape-verde": {
+    "text": "The islands of Cabo Verde belong to Macaronesia along with the Azores, Madeira and Canaries. Of those four Atlantic archipelagos, Cabo Verde alone forms an independent country.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/africa/cv.json"
+  },
+  "caribbean-sea": {
+    "text": "Between Jamaica and the Cayman Islands, the Caribbean floor drops more than seven kilometres into the Cayman Trough. Tropical shallows sit next to the deepest part of the whole sea.",
+    "source": "https://cigarchives.gov.ky/environment"
+  },
+  "caspian-sea": {
+    "text": "The world's largest lake ends below the level of the world ocean. Rivers pour into the Caspian, but there is no natural river carrying its water out to sea.",
+    "source": "https://science.nasa.gov/earth/earth-observatory/caspian-sea-44253/"
+  },
+  "cayman-islands": {
+    "text": "The Cayman Islands are small exposed summits along a submarine ridge. Just offshore the sea floor drops towards the Cayman Trough, the deepest part of the Caribbean.",
+    "source": "https://gov.ky/documents/35692/0/VOL%2B1%2BCayman%2BIslands%2BNational%2BDisaster%2BManagement%2BPlan_June2025.pdf/c04a3a1c-9897-a914-4ab4-eab6d231e050?t=1762284693103"
+  },
+  "celebes-sea": {
+    "text": "The Celebes Sea is part of a sea route that water itself takes between oceans. Pacific water enters from the north and turns south through the Makassar Strait on its way to the Indian Ocean.",
+    "source": "https://www.whoi.edu/cms/files/schott_mccreary_41948.pdf"
+  },
+  "celtic-sea": {
+    "text": "In parts of the Celtic Sea, fishery scientists count burrows with underwater cameras. The holes in the muddy bottom give away Norway lobsters that spend much of the day hidden.",
+    "source": "https://oar.marine.ie/bitstream/10793/1991/1/Survey%20Report%20FU22%20Smalls%20UWTV_2024.pdf"
+  },
+  "central-african-republic": {
+    "text": "All four African species of pangolin live in one part of the Central African Republic. At Chinko, tropical forest and open savanna meet, bringing tree-dwelling and ground-dwelling species into the same landscape.",
+    "source": "https://www.africanparks.org/the-parks/chinko"
+  },
+  "chad": {
+    "text": "Africa's largest landlocked country takes its name from a lake. Chad stretches from the shrinking waters on its western frontier far north into the Sahara.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/africa/cd.json"
+  },
+  "chile": {
+    "text": "The highest active volcano on Earth, Ojos del Salado, rises on Chile's border with Argentina. Its summit is nearly 6,900 metres up, on the edge of the Atacama Desert.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/south-america/ci.json"
+  },
+  "china": {
+    "text": "From the Pacific coast to the frontiers of Central Asia, clocks in China show the same official time. The country stretches across roughly five geographical time zones.",
+    "source": "https://www.timeanddate.com/time/china/one-time-zone.html"
+  },
+  "colombia": {
+    "text": "Colombia is the only South American country with both a Caribbean coast and a Pacific coast. Panama meets it at the narrow corner between the two.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/south-america/co.json"
+  },
+  "comoros": {
+    "text": "Coelacanths shelter together in underwater volcanic caves off Grande Comore by day. After dark they leave the caves to hunt along the island’s steep submarine slopes.",
+    "source": "https://www.frontiersin.org/journals/marine-science/articles/10.3389/fmars.2021.755275/full"
+  },
+  "cook-islands": {
+    "text": "The Cook Islands come in two very different groups. The northern islands are low coral atolls, while the south includes the high volcanic island of Rarotonga.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/australia-oceania/cw.json"
+  },
+  "coral-sea": {
+    "text": "Along one edge of the Coral Sea is the world's largest coral reef ecosystem. The Great Barrier Reef stretches more than 2,000 kilometres along northeastern Australia.",
+    "source": "https://whc.unesco.org/en/list/154/"
+  },
+  "corsica": {
+    "text": "Corsica's GR20 crosses the island diagonally from Calenzana to Conca. Walkers spend much of a Mediterranean island crossing up in the mountains, far above the beaches.",
+    "source": "https://www.visit-corsica.com/en/Explore-Corsica/Our-inspirations/Sports-inspiration/Hiking-and-the-mountains"
+  },
+  "costa-rica": {
+    "text": "From the top of Cerro Chirripó on an exceptionally clear day it is possible to see both the Pacific and the Caribbean. Costa Rica's highest summit stands between them.",
+    "source": "https://www.sinac.go.cr/es/ac/aclap/pnch/paginas/default.aspx"
+  },
+  "croatia": {
+    "text": "You can now drive from the rest of Croatia to Dubrovnik without a border crossing. The Pelješac Bridge bypasses the strip of Bosnian coast that splits Croatia's mainland shoreline.",
+    "source": "https://regions-and-cities.ec.europa.eu/policy/communication/campaigns/places-europe/1a-peljesac-bridge-croatia_en?prefLang=mt"
+  },
+  "cuba": {
+    "text": "Cuba is the largest island in the Caribbean. Its long east–west axis separates the Straits of Florida in the north from much of the Caribbean Sea to the south.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/central-america-n-caribbean/cu.json"
+  },
+  "curacao": {
+    "text": "Curaçao lies in the dry southern Caribbean near Venezuela. Its natural landscape includes thorn scrub and tall cacti, despite its position well inside the tropics.",
+    "source": "https://www.cbs.cw/climate-0"
+  },
+  "cyprus": {
+    "text": "On Cyprus you can walk uphill through ancient ocean floor. The Troodos Mountains expose a slice of oceanic crust and upper mantle lifted above the Mediterranean.",
+    "source": "https://whc.unesco.org/en/tentativelists/1677"
+  },
+  "czech-republic": {
+    "text": "Europe’s largest natural sandstone arch stands in a piece of Czechia called Bohemian Switzerland. The arch is what erosion left of a much larger mass of sandstone.",
+    "source": "https://www.visitczechia.com/en-us/things-to-do/places/nature/natural-attractions/c-pravcicka-brana"
+  },
+  "dead-sea": {
+    "text": "The Dead Sea's shore is the lowest exposed land on Earth. You can stand more than 400 metres below ocean level with open sky above you.",
+    "source": "https://science.nasa.gov/earth/earth-observatory/the-dead-sea-77592/"
+  },
+  "democratic-republic-of-the-congo": {
+    "text": "Africa's second-largest country reaches the Atlantic through a tiny opening. Almost the whole outline of the DR Congo lies inland, while a narrow corridor follows the lower Congo River to the sea.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/africa/cg.json"
+  },
+  "denmark": {
+    "text": "The Kingdom of Denmark acquired a land border with Canada in 2022. It crosses a tiny Arctic island called Tartupaluk, or Hans Island, between Greenland and Ellesmere Island.",
+    "source": "https://www.canada.ca/en/global-affairs/news/2022/06/boundary-dispute.html"
+  },
+  "denmark-strait": {
+    "text": "Sea ice can drift south through the Denmark Strait from the Arctic. It hugs the Greenland side as the East Greenland Current carries it past Iceland.",
+    "source": "https://science.nasa.gov/earth/earth-observatory/sea-ice-in-denmark-strait-146974/"
+  },
+  "djibouti": {
+    "text": "Lake Assal sits below sea level. Its shore is the lowest exposed land in Africa.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/africa/dj.json"
+  },
+  "dominica": {
+    "text": "Morne Trois Pitons National Park alone contains five volcanoes. Within one patch of this small Caribbean island are hot springs, freshwater lakes and geothermal vents.",
+    "source": "https://whc.unesco.org/en/list/814/"
+  },
+  "dominican-republic": {
+    "text": "The Caribbean's highest summit and lowest exposed ground are both in the Dominican Republic. Pico Duarte rises over three kilometres high, while Lake Enriquillo's shore lies below sea level.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/central-america-n-caribbean/dr.json"
+  },
+  "east-china-sea": {
+    "text": "In summer, freshwater from China's Yangtze can travel across the East China Sea towards Korea's Jeju Island. Its low-salinity surface plume crosses national waters.",
+    "source": "https://www.frontiersin.org/journals/marine-science/articles/10.3389/fmars.2022.1024306/full"
+  },
+  "east-siberian-sea": {
+    "text": "Woolly mammoths survived on Wrangel Island for thousands of years after they disappeared from most of the mainland. Some were still alive around 4,000 years ago.",
+    "source": "https://tuhat.helsinki.fi/ws/files/126881366/1_s2.0_S0277379119301398_main.pdf"
+  },
+  "east-timor": {
+    "text": "Timor-Leste lies wholly south of the equator. Its neighbours help explain why that is unusual for an Asian country: Indonesia's thousands of islands spread across both hemispheres.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/east-n-southeast-asia/tt.json"
+  },
+  "ecuador": {
+    "text": "The spot on Earth's surface farthest from its centre is in Ecuador. Chimborazo beats Everest on that measure because Earth bulges at the equator.",
+    "source": "https://oceanservice.noaa.gov/facts/highestpoint.html"
+  },
+  "egypt": {
+    "text": "Egypt occupies the land bridge between Africa and Asia. At the isthmus, the Suez Canal cuts a sea-level route across the land and leaves the Sinai Peninsula on its Asian side.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/africa/eg.json"
+  },
+  "el-salvador": {
+    "text": "El Salvador is the one Central American country whose entire seacoast faces the Pacific. It has no Caribbean shore.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/central-america-n-caribbean/es.json"
+  },
+  "england": {
+    "text": "Stand on the brass line at Greenwich and a GPS receiver will put you slightly west of zero longitude. The modern reference meridian runs about 102 metres east of the historic one.",
+    "source": "https://www.rmg.co.uk/stories/time/what-prime-meridian-why-it-greenwich?show=conwebdoc.1343"
+  },
+  "english-channel": {
+    "text": "The Channel Tunnel is actually three tunnels. A service tunnel runs between the two railway tunnels, with cross-passages every 375 metres.",
+    "source": "https://www.getlinkgroup.com/en/our-group/eurotunnel/channel-tunnel/"
+  },
+  "equatorial-guinea": {
+    "text": "Two islands of Equatorial Guinea have very different histories. Bioko was once connected to mainland Africa, while remote Annobón rose from deep ocean and never had a land bridge.",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10616780/"
+  },
+  "eritrea": {
+    "text": "Eritrea’s arid Danakil Depression once held a lake with a river delta. A million-year-old human skull was found there among the sediments laid down by the water.",
+    "source": "https://www.nature.com/articles/30954"
+  },
+  "estonia": {
+    "text": "Estonia and Finland sing different words to the same anthem melody. In Estonia the song was banned during Soviet rule.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/europe/en.json"
+  },
+  "eswatini": {
+    "text": "Cross Eswatini from west to east and the country steps down from the Highveld through the Middleveld into the Lowveld, then rises again in the Lubombo hills on the Mozambique border.",
+    "source": "https://www.ewade.co.sz/wp-content/uploads/2026/02/MNWAP-1B-ESIA_ESMP.pdf"
+  },
+  "ethiopia": {
+    "text": "Ethiopia is the world's most populous landlocked country. Its Blue Nile nevertheless supplies much of the water flowing towards the Mediterranean through Sudan and Egypt.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/africa/et.json"
+  },
+  "europe": {
+    "text": "An ocean once lay where the Alps now stand. Its seabed sank between converging plates before their collision pushed up the mountains.",
+    "source": "https://www.seismo.ethz.ch/en/knowledge/causes-of-earthquakes/Switzerland/"
+  },
+  "european-union": {
+    "text": "You can cross a land border from Brazil into the European Union. On the far bank of the Oyapock River is French Guiana, an EU region on the South American mainland.",
+    "source": "https://www.cp-rup.com/wp-content/uploads/2026/11/RUP-Livret-Communication-EN.pdf"
+  },
+  "falkland-islands": {
+    "text": "Five kinds of penguin breed in the Falklands, including king, gentoo and southern rockhopper. They share the islands but use different nesting places.",
+    "source": "https://falklands.gov.fk/mineralresources/regulatory/environment"
+  },
+  "faroe-islands": {
+    "text": "Nowhere in the Faroe Islands is more than about five kilometres from the sea. Even the middle of the largest island is close to a fjord or an Atlantic shore.",
+    "source": "https://visitfaroeislands.com/en/press-professionals/about3/the-faroe-islands/quick-facts0"
+  },
+  "federated-states-of-micronesia": {
+    "text": "Four states share the country's 607 islands. From west to east they are Yap, Chuuk, Pohnpei and Kosrae, strung along the Caroline Islands.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/australia-oceania/fm.json"
+  },
+  "fiji": {
+    "text": "On Taveuni you can step across the 180th meridian between the eastern and western hemispheres. Both feet are still in Fiji, on the same calendar day.",
+    "source": "https://www.fiji.travel/places-to-go/taveuni-island/locations/the-perfect-3-day-taveuni-itinerary"
+  },
+  "finland": {
+    "text": "More than thirty granite cairns mark Bronze Age burials at Sammallahdenmäki. People piled those stones up more than three thousand years ago.",
+    "source": "https://whc.unesco.org/en/list/579/"
+  },
+  "france": {
+    "text": "France's longest land border is with Brazil. It runs along the edge of French Guiana, an ocean away from Paris.",
+    "source": "https://www.gov.br/planalto/en/latest-news/2023/05/presidents-lula-and-macron-meet-at-the-g7-summit-and-seal-resumption-of-brazil-france-relations"
+  },
+  "french-guiana": {
+    "text": "France’s largest wetland lies in South America. The marshes of Kaw in French Guiana also shelter one of the continent’s last stable populations of black caiman.",
+    "source": "https://www.guyane.developpement-durable.gouv.fr/reserve-naturelle-nationale-de-kaw-roura-a586.html"
+  },
+  "french-polynesia": {
+    "text": "The Tuamotus form the world's largest group of atolls. This one French Polynesian archipelago contains nearly eighty rings of coral.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/australia-oceania/fp.json"
+  },
+  "gabon": {
+    "text": "In Gabon's Loango National Park, elephants can walk out of rainforest onto an Atlantic beach. Forest, savanna, lagoons and surf meet along the same strip of coast.",
+    "source": "https://whc.unesco.org/en/tentativelists/6593/"
+  },
+  "georgia": {
+    "text": "Georgia has rainforests on the Black Sea. In the Colchic lowlands, extraordinary rainfall sustains peat bogs in a warm temperate forest landscape.",
+    "source": "https://whc.unesco.org/en/list/1616"
+  },
+  "germany": {
+    "text": "The seabed off Germany's North Sea coast is part of the world's largest unbroken system of intertidal sand and mud flats. At low tide, the Wadden Sea turns into land you can walk on.",
+    "source": "https://whc.unesco.org/en/list/1314"
+  },
+  "ghana": {
+    "text": "A lead singer calls and a chorus answers in Ghanaian highlife. Guitars and horns can share the rhythm with drums and xylophones, in songs drawn from daily life.",
+    "source": "https://ich.unesco.org/en/RL/02141"
+  },
+  "gibraltar": {
+    "text": "An ancient sand dune climbs roughly 300 metres up the eastern face of the Rock of Gibraltar. What looks like a mountainside preserves sand piled up when the coastline lay farther out.",
+    "source": "https://www.gibmuseum.gi/news/the-great-gibraltar-sand-dune-90"
+  },
+  "greece": {
+    "text": "Trace Greece beyond its peninsulas and the outline breaks into an archipelago. The Factbook counts roughly 2,000 islands.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/europe/gr.json"
+  },
+  "greenland": {
+    "text": "Greenland’s ice sheet holds nearly seven percent of the world’s freshwater. Only Antarctica has a larger ice sheet.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/north-america/gl.json"
+  },
+  "grenada": {
+    "text": "Grenada has an active volcano that never breaks the surface. Kick-'em-Jenny rises from the Caribbean seabed just north of the main island.",
+    "source": "https://uwiseismic.com/volcanoes/kick-em-jenny/"
+  },
+  "guadeloupe": {
+    "text": "Guadeloupe's two main islands look like butterfly wings, but their rocks are quite different. Mountainous Basse-Terre is volcanic, while much flatter Grande-Terre has a limestone surface.",
+    "source": "https://www.culture.gouv.fr/Media/medias-creation-rapide/livret-le-moule-2021-2022-web.pdf"
+  },
+  "guam": {
+    "text": "The largest island in all of Micronesia sits at the southern tip of one island chain. Follow the Marianas south and the last island you reach is Guam.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/australia-oceania/gq.json"
+  },
+  "guatemala": {
+    "text": "The highest mountain in Central America is a volcano in Guatemala. Tajumulco reaches about 4,220 metres near the Mexican border.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/central-america-n-caribbean/gt.json"
+  },
+  "guernsey": {
+    "text": "Victor Hugo made his home in exile at Hauteville House on Guernsey. He designed its extraordinary interiors and worked on Les Misérables there.",
+    "source": "https://www.maisonsvictorhugo.paris.fr/guernesey"
+  },
+  "guinea": {
+    "text": "Guinea's highlands act as West Africa's water tower. Rivers feeding the Niger, Senegal and Gambia systems leave the country in different directions.",
+    "source": "https://www.fao.org/africa/news-stories/news-detail/appeal-to-safeguard-the-ecosystems-and-water-resources-of-the-fouta-djallon-highlands/en"
+  },
+  "guinea-bissau": {
+    "text": "Hippos on Guinea-Bissau's Bijagós islands swim in salt water. Tidal channels separate islands used by an animal usually associated with freshwater rivers and lakes.",
+    "source": "https://whc.unesco.org/document/222005"
+  },
+  "gulf-of-alaska": {
+    "text": "Black-footed albatrosses that breed in the western Hawaiian Islands forage here. Look for them around the edge of the gulf’s continental shelf.",
+    "source": "https://oceanexplorer.noaa.gov/expedition-feature/19gulfofalaska-background-seabirds/"
+  },
+  "gulf-of-california": {
+    "text": "The Gulf of California is opening along a plate boundary. Baja California rides with the Pacific Plate while most of mainland Mexico stays on the North American Plate.",
+    "source": "https://pubs.usgs.gov/publication/ofr20101083F"
+  },
+  "gulf-of-carpentaria": {
+    "text": "There are reefs and rocky pinnacles hidden under the muddy waters of the Gulf of Carpentaria. In the marine park north of Mornington Island, even the deepest water is only about 70 metres deep.",
+    "source": "https://australianmarineparks.gov.au/parks/north-marine-parks-network/gulf-of-carpentaria-marine-park/"
+  },
+  "gulf-of-guinea": {
+    "text": "Zero latitude and zero longitude meet in open water here. NOAA’s tropical Atlantic archive even has a buoy station indexed at the coordinate pair 0°, 0°.",
+    "source": "https://coastwatch.pfeg.noaa.gov/erddap/tabledap/pmelTaoQrtPos.subset"
+  },
+  "gulf-of-mexico": {
+    "text": "Water can enter the gulf from the Caribbean, swing far north and leave again beside Florida. This Loop Current feeds the Gulf Stream before it heads across the Atlantic.",
+    "source": "https://oceanservice.noaa.gov/facts/loopcurrent.html"
+  },
+  "gulf-of-thailand": {
+    "text": "Bryde’s whales here have been filmed standing almost upright with their mouths open at the surface. Fish tumble across the lower jaw while the whale holds still.",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/29112865/"
+  },
+  "guyana": {
+    "text": "Four species of sea turtle nest along Guyana’s Shell Beach. The beach earns its name from its building material, great stretches of broken shells deposited along the Atlantic shore.",
+    "source": "https://www.pac.gov.gy/shell-beach-protected-area/"
+  },
+  "haiti": {
+    "text": "Haiti occupies roughly the western third of Hispaniola. Its neighbour on the very same island, the Dominican Republic, covers about twice as much land.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/central-america-n-caribbean/ha.json"
+  },
+  "hawaii": {
+    "text": "Everest has the higher summit, but Mauna Kea is taller from base to peak. Much of the Hawaiian volcano rises through the Pacific before it ever reaches sea level.",
+    "source": "https://www.usgs.gov/faqs/how-big-are-hawaiian-volcanoes?page=1"
+  },
+  "hispaniola": {
+    "text": "The Caribbean islands reach both their highest and their lowest point on Hispaniola. Pico Duarte rises more than 3,000 metres above sea level, while the shore of Lake Enriquillo lies below it.",
+    "source": "https://www.airuniversity.af.edu/Portals/10/AFCLC/04.%20Ready%20Airman/Field%20Guides/SOUTHCOM/ECFG%20Dominican%20Republic%20-%202025r.pdf"
+  },
+  "honduras": {
+    "text": "Honduras has two very unequal coasts. Its long Caribbean frontage contrasts with a short reach of Pacific shore on the Gulf of Fonseca.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/central-america-n-caribbean/ho.json"
+  },
+  "hong-kong": {
+    "text": "Hong Kong includes more than two hundred islands as well as a piece of mainland China. Hong Kong Island itself is only one part of the territory.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/east-n-southeast-asia/hk.json"
+  },
+  "hudson-bay": {
+    "text": "Gravity is unusually weak around Hudson Bay. Part of the anomaly records ice that vanished thousands of years ago, because Earth's interior is still responding to losing its weight.",
+    "source": "https://www.nature.com/articles/37339"
+  },
+  "hungary": {
+    "text": "Central Europe's largest lake is shallow enough to average only about three metres deep. Hungary's Lake Balaton stretches almost 80 kilometres from end to end.",
+    "source": "https://www.esa.int/ESA_Multimedia/Images/2019/07/Lake_Balaton_Hungary"
+  },
+  "iceland": {
+    "text": "Reykjavík is the world's northernmost capital of a sovereign state. Even so, it lies south of the Arctic Circle.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/europe/ic.json"
+  },
+  "india": {
+    "text": "Where India's Ganges delta meets the sea, tigers live among tidal mangrove islands. Channels fill and empty through the Sundarbans twice a day.",
+    "source": "https://whc.unesco.org/en/list/452/"
+  },
+  "indian-ocean": {
+    "text": "South of Sri Lanka, Earth’s uneven gravity makes the ocean surface sit lower than it would on a uniform planet. Satellites can measure this broad hollow in the sea.",
+    "source": "https://ntrs.nasa.gov/citations/19830053508"
+  },
+  "indonesia": {
+    "text": "The equator crosses several countries, but Indonesia has the largest land area of any country made up entirely of islands. Its territory stretches from Sumatra to the western half of New Guinea.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/east-n-southeast-asia/id.json"
+  },
+  "iran": {
+    "text": "Iran's Lut Desert can be hotter than the hottest weather report. Satellite instruments have measured the land surface above 70°C there; weather stations measure the cooler air above it.",
+    "source": "https://science.nasa.gov/earth/earth-observatory/irans-lut-desert-153634/"
+  },
+  "iraq": {
+    "text": "Between Iraq’s two great rivers sits a lake filled from just one of them. Floodwater diverted from the Tigris spreads across the natural hollow of Lake Tharthar before it can reach Baghdad.",
+    "source": "https://science.nasa.gov/earth/earth-observatory/iraq-reservoirs-plunge-to-low-levels/"
+  },
+  "ireland": {
+    "text": "Ireland has lakes that vanish through the floor. In a turlough, rising groundwater floods a limestone hollow and then drains back underground, leaving a field where the lake was.",
+    "source": "https://www.gsi.ie/programmes-projects/groundwater/groundwater-activities/groundwater-flooding/what-is-groundwater-flooding/"
+  },
+  "isle-of-man": {
+    "text": "Snaefell is the island's only summit over 2,000 feet. On a sufficiently clear day, people on top can look across the Irish Sea towards England, Ireland, Scotland and Wales.",
+    "source": "https://www.visitisleofman.com/experience/snaefell-mountain-p1295771"
+  },
+  "israel": {
+    "text": "The Sea of Galilee is a freshwater lake whose surface is more than 200 metres below the Mediterranean. The Jordan River leaves it and flows farther downhill to the Dead Sea.",
+    "source": "https://www.gov.il/BlobFolder/reports/zilberman-report-2021-03/he/report_2021_NEW_GSI%2003%202021%20internet.pdf"
+  },
+  "italy": {
+    "text": "Two independent countries fit entirely inside Italy. Vatican City is enclosed by Rome, while San Marino is surrounded by Italian territory near the Adriatic.",
+    "source": "https://civil-protection-knowledge-network.europa.eu/system/files/2025-01/wildfire-peer-review-it_final-report-2024.pdf"
+  },
+  "ivory-coast": {
+    "text": "The Comoé River carries a strip of forest far into the Ivorian savanna. Riverbanks let species associated with more humid country reach much farther north than the surrounding grassland would suggest.",
+    "source": "https://whc.unesco.org/en/list/227/"
+  },
+  "jamaica": {
+    "text": "Jamaica’s Black River runs through an extensive peat wetland. Organic matter stains the water so dark that the river takes its name from what looks like its colour.",
+    "source": "https://www.nepa.gov.jm/sites/default/files/2019-11/draft_black_river_management_plan_2017-2022.pdf"
+  },
+  "japan": {
+    "text": "Japan's official island count jumped from 6,852 to 14,125 in a 2023 survey. Better maps revealed thousands of islands the earlier count had missed.",
+    "source": "https://www.gsi.go.jp/kihonjohochousa/islands_index.html"
+  },
+  "java": {
+    "text": "The world's most populous island is Java. At night a ribbon of cities lights up the length of an island small enough to disappear on some world maps.",
+    "source": "https://science.nasa.gov/earth/earth-observatory/lights-of-java-92666/"
+  },
+  "jeju": {
+    "text": "South Korea's highest mountain is on an island. Hallasan, the volcano that built much of Jeju, rises to roughly 1,950 metres above the surrounding sea.",
+    "source": "https://www.ijto.or.kr/english/?cid=11"
+  },
+  "jersey": {
+    "text": "At a large spring tide, Jersey's exposed area can nearly double between high and low water. Reefs and broad shelves of seabed briefly become part of the island.",
+    "source": "https://www.jersey.com/plan-your-break/general-information/tides/"
+  },
+  "jordan": {
+    "text": "Wadi Mujib cuts through so much relief that one nature reserve stretches from below sea level near the Dead Sea to mountain country far above it. Different climates sit just a few kilometres apart.",
+    "source": "https://www.unesco.org/en/mab/mujib"
+  },
+  "kaliningrad-oblast": {
+    "text": "Kaliningrad is on the Baltic yet has no land connection to the rest of Russia. Its only land neighbours are Poland and Lithuania.",
+    "source": "https://www.lrt.lt/en/news-in-english/19/1725564/what-is-kaliningrad-and-why-it-is-important-to-russia-explainer"
+  },
+  "kazakhstan": {
+    "text": "Kazakhstan is the world's largest landlocked country, yet it has a long coastline. Its ports face the Caspian, a lake with no natural outlet to the ocean.",
+    "source": "https://www.worldbank.org/ext/en/country/kazakhstan"
+  },
+  "kenya": {
+    "text": "There are glaciers almost on the equator in Kenya. Mount Kenya rises high enough for ice to survive only a few kilometres south of the line separating the hemispheres.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/africa/ke.json"
+  },
+  "kiribati": {
+    "text": "Kiribati has land in all four hemispheres. Its islands lie on both sides of the equator and on both sides of the 180th meridian.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/australia-oceania/kr.json"
+  },
+  "kosovo": {
+    "text": "Landlocked Kosovo sends river water to three seas. Its watersheds feed the Adriatic to the west, the Black Sea to the north and the Aegean to the south.",
+    "source": "https://documents1.worldbank.org/curated/en/299271468088159164/pdf/E13670VOL130Box327408B.pdf"
+  },
+  "kuwait": {
+    "text": "Before Kuwait had large desalination plants, sailing boats brought fresh water from the Shatt al-Arab. A coastal city had to import something it could see in abundance in the wrong form.",
+    "source": "https://www.mew.gov.kw/media/ayel3rql/%D9%83%D8%AA%D8%A7%D8%A8-%D8%A7%D9%84%D9%85%D8%A7%D8%A1.pdf"
+  },
+  "kyrgyzstan": {
+    "text": "About 94 per cent of Kyrgyzstan sits more than a kilometre above sea level. Even many of its low-looking valleys would count as high ground in most countries.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/central-asia/kg.json"
+  },
+  "labrador-sea": {
+    "text": "The Labrador Sea is a stranded ocean-opening project. Its floor preserves a spreading ridge where Greenland and North America once pulled apart before spreading stopped here.",
+    "source": "https://www.sciencedirect.com/science/article/abs/pii/S0264817298000415"
+  },
+  "lake-1159106721": {
+    "text": "Great Bear Lake is the largest lake entirely within Canada. The Canadian Great Lakes with larger surface areas all have a US shore as well.",
+    "source": "https://www.canada.ca/en/environment-climate-change/services/water-overview/sources/lakes.html"
+  },
+  "lake-1159106729": {
+    "text": "Great Slave Lake has two strikingly different underwater landscapes. The river-fed western basin is relatively shallow and cloudy, while the eastern arm contains clear, exceptionally deep water.",
+    "source": "https://publications.gc.ca/collections/collection_2022/mpo-dfo/Fs97-4-3214-eng.pdf"
+  },
+  "lake-1159106747": {
+    "text": "Lake Winnipeg collects runoff from an area roughly forty times its own surface. A relatively shallow lake is the outlet for a basin reaching from the Rockies into the United States.",
+    "source": "https://www.canada.ca/en/environment-climate-change/corporate/transparency/priorities-management/evaluations/freshwater-action-plan-lake-winnipeg-basin.html"
+  },
+  "lake-1159106757": {
+    "text": "Erie is the shallowest of the five Great Lakes and the quickest to flush. Its water is replaced on average in less than three years, compared with nearly two centuries in Superior.",
+    "source": "https://www.epa.gov/greatlakes/lake-erie"
+  },
+  "lake-1159106765": {
+    "text": "Ontario has the smallest surface area of the five Great Lakes, yet holds more than three times as much water as Erie. The difference is hidden in its deep basin.",
+    "source": "https://www.epa.gov/greatlakes/physical-features-great-lakes"
+  },
+  "lake-1159106791": {
+    "text": "Central America's largest lake lies much closer to the Pacific than to the Caribbean, yet drains east. Its outlet is the San Juan River, which carries the water to the Caribbean coast.",
+    "source": "https://www.fao.org/4/ad770b/ad770b13.htm"
+  },
+  "lake-1159106817": {
+    "text": "At Brochet on Reindeer Lake's northern shore, the road connection is seasonal. When the winter road closes, aircraft provide the transport link that trucks do in winter.",
+    "source": "https://www.gov.mb.ca/inr/publications/community_profiles/pubs/brochet.pdf"
+  },
+  "lake-1159106851": {
+    "text": "Lake Winnipegosis is upstream of two much larger names on the map. Its water goes by the Waterhen River into Lake Manitoba, then onward into Lake Winnipeg.",
+    "source": "https://www.gov.mb.ca/nrnd/fish-wildlife/pubs/fish_wildlife/fish/waterhensummary.pdf"
+  },
+  "lake-1159106863": {
+    "text": "At the west end of Lake Athabasca is one of the world's largest inland freshwater deltas. The Peace and Athabasca river systems meet in a shifting landscape of lakes and channels.",
+    "source": "https://whc.unesco.org/en/list/256/"
+  },
+  "lake-1159106925": {
+    "text": "The water entering Nettilling Lake has already crossed another large Arctic lake. The Amadjuak River carries it north into Burwash Bay at Nettilling's southern end.",
+    "source": "https://pubs.aina.ucalgary.ca/arctic/Arctic17-2-69.pdf"
+  },
+  "lake-1159112991": {
+    "text": "Lake Superior alone holds more water than the other four Great Lakes combined. Its nearly 12,100 cubic kilometres slightly outweigh Michigan, Huron, Erie and Ontario put together.",
+    "source": "https://www.epa.gov/greatlakes/physical-features-great-lakes"
+  },
+  "lake-1159113005": {
+    "text": "Michigan is the only one of the five Great Lakes with every shore in a single country. Canada shares all four of the others with the United States.",
+    "source": "https://www.epa.gov/greatlakes/lake-michigan"
+  },
+  "lake-1159113021": {
+    "text": "Lake Huron contains the world's largest island in a freshwater lake. Manitoulin Island is itself large enough to hold lakes with islands of their own.",
+    "source": "https://www.canada.ca/en/canada-water-agency/freshwater-ecosystem-initiatives/great-lakes/great-lakes-protection/maps/lake-huron-drainage-basin.html"
+  },
+  "lake-1159113081": {
+    "text": "Beausoleil Island has a change of scenery rare enough to fit two landscapes on one trail. Its south has hardwood forest, while its north has exposed Canadian Shield rock and wind-bent pines.",
+    "source": "https://parks.canada.ca/pn-np/on/georg/visit"
+  },
+  "lake-1159113095": {
+    "text": "Lake Ladoga is Europe's largest lake. A relatively short river, the Neva, drains this enormous basin through Saint Petersburg into the Baltic.",
+    "source": "https://wldb.ilec.or.jp/Display/html/3499"
+  },
+  "lake-1159113111": {
+    "text": "Water from mountains in China arrives in Kazakhstan and ends its journey at Balkhash. The lake has no outlet to the sea, so water that enters it leaves mainly by evaporation.",
+    "source": "https://science.nasa.gov/earth/earth-observatory/lake-balkhash-91230/"
+  },
+  "lake-1159113127": {
+    "text": "Baikal is the world's deepest lake. Its water surface is above sea level, but its deepest floor lies more than a kilometre below the level of the ocean.",
+    "source": "https://whc.unesco.org/en/list/754/"
+  },
+  "lake-1159113145": {
+    "text": "At Kibiro on Lake Albert's shore, people harvest salt from soil. They wash the salt out of the earth and boil down the resulting brine, then reuse the soil in another cycle.",
+    "source": "https://whc.unesco.org/en/tentativelists/6796"
+  },
+  "lake-1159113163": {
+    "text": "One long rift lake has three names on the map. Malawi calls it Lake Malawi, Mozambique uses Niassa, and on the Tanzanian shore it is Nyasa.",
+    "source": "https://www.ramsar.org/sites/default/files/documents/library/swiss_grant_for_africa_2003_report.pdf"
+  },
+  "lake-1159113185": {
+    "text": "Lake Tanganyika stretches for more than 650 kilometres along an African rift. It is the world's longest freshwater lake, yet you are seldom far from one of its two long shores.",
+    "source": "https://www.fao.org/fishery/static/LTR/GEN.HTM"
+  },
+  "lake-1159113191": {
+    "text": "Lake Victoria produced roughly 500 species of cichlid in about 15,000 years. Mixing between two older fish lineages gave their descendants a head start in genetic variety.",
+    "source": "https://www.eawag.ch/en/info/portal/news/news-archive/archive-detail/explosion-in-species-diversity-due-to-hybridization/"
+  },
+  "lake-1159113235": {
+    "text": "Vänern is Sweden's largest lake and Europe's third-largest by surface area. Both European lakes ahead of it, Ladoga and Onega, are in Russia.",
+    "source": "https://www.smhi.se/kunskapsbanken/hydrologi/de-stora-sjoarna/fakta-om-vanern"
+  },
+  "lake-1159113251": {
+    "text": "Europe's second-largest lake drains straight towards its largest. Water leaving Lake Onega follows the Svir into Lake Ladoga before reaching the Baltic.",
+    "source": "https://wldb.ilec.or.jp/Display/html/3498"
+  },
+  "lake-1159113279": {
+    "text": "The Titicaca water frog wears what looks like a suit several sizes too big. Its folds of skin give it extra surface area to absorb oxygen underwater.",
+    "source": "https://www.si.edu/object/titicaca-water-frog-breathes-oxygen-through-its-skin%3Ayt_VosMbumTzIg"
+  },
+  "lake-1159113295": {
+    "text": "Eight locks on the Saimaa Canal make a staircase from Finland's lake district down to the Gulf of Finland. A lake vessel can reach the Baltic without following Saimaa's natural outlet.",
+    "source": "https://www.visitlappeenranta.fi/en/Experience/Sights-and-history/The-Saimaa-Canal"
+  },
+  "lake-1159113405": {
+    "text": "Water reaching Mweru from Lake Bangweulu first travels south, away from its destination. The Luapula then curves around the wetlands and turns north toward Mweru along the Zambia–Congo border.",
+    "source": "https://openjicareport.jica.go.jp/pdf/12031712.pdf"
+  },
+  "lake-1159126091": {
+    "text": "Australia's lowest natural point is a lakebed you can often see. The floor of Kati Thanda–Lake Eyre lies roughly 15 metres below sea level and is usually exposed.",
+    "source": "https://www.ga.gov.au/scientific-topics/national-location-information/geography/largest-longest-highest"
+  },
+  "lake-1159126147": {
+    "text": "Most of the time, this long blue shape on a map of South Australia is a dry salt flat. Thunderstorms sometimes leave shallow patches of water on it.",
+    "source": "https://www.parks.sa.gov.au/parks/lake-torrens-national-park"
+  },
+  "lake-1159126655": {
+    "text": "Issyk-Kul sits more than 1,600 metres above the sea, ringed by the Tian Shan. The rivers flowing down from those snowy peaks enter a basin with no surface outlet.",
+    "source": "https://www.unesco.org/en/mab/issyk-kul"
+  },
+  "lake-1159126669": {
+    "text": "Lake Turkana is the world's largest permanent desert lake. A great expanse of water survives in this arid basin because rivers bring in rain that fell elsewhere.",
+    "source": "https://whc.unesco.org/en/list/801"
   },
   "lake-1159127099": {
-    "text": "Ngāti Tūwharetoa fishers lowered bundles of bracken fern to the lakebed. Freshwater crayfish sheltered among the fronds, and the fishers lifted the bundles into their canoes.",
-    "source": "https://niwa.co.nz/te-kuwaha-and-maori/monitoring-koura/background-traditional-and-modern-use-tau-koura"
+    "text": "New Zealand's largest lake fills the caldera of a volcano. The Waikato River, the country's longest, flows out of Lake Taupō on its way to the Tasman Sea.",
+    "source": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/central-north-island/places/taupo-area/"
+  },
+  "laos": {
+    "text": "Laos is the only landlocked country in Southeast Asia. Much of its western border is nevertheless a waterfront, formed by the Mekong River.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/east-n-southeast-asia/la.json"
+  },
+  "latvia": {
+    "text": "Latvia’s largest lake is surprisingly thin. Lubāns averages only about 1.6 metres deep, and kilometres of embankments hold its waters apart from the surrounding lowlands.",
+    "source": "https://www.bef.lv/wp-content/uploads/2025/10/Floodplain_01_Lake-Lubans_K.Putnina.pdf"
+  },
+  "lebanon": {
+    "text": "The Cedars of God preserve a remnant of Lebanon's ancient mountain forests. Cedar timber from this region was prized across the ancient Mediterranean.",
+    "source": "https://whc.unesco.org/en/list/850/"
+  },
+  "lesotho": {
+    "text": "The lowest point in Lesotho is about 1,400 metres above the sea. No other country's lowest point is that high.",
+    "source": "https://centralbank.org.ls/about-the-kingdom-of-lesotho/"
+  },
+  "liberia": {
+    "text": "Liberia's name comes from the Latin for 'free'. Its nineteenth-century republic grew from settlements established for free and formerly enslaved Black people from America.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/africa/li.json"
+  },
+  "libya": {
+    "text": "From space, Libya’s Al Khufrah oasis looks covered in green coins. Rotating irrigation arms grow circular fields using ancient groundwater under one of the driest parts of the Sahara.",
+    "source": "https://eol.jsc.nasa.gov/Collections/EarthObservatory/articles/Green_Circles_Al_Khufrah_Oasis_Libya.htm"
+  },
+  "liechtenstein": {
+    "text": "Liechtenstein’s only railway is a nine-kilometre middle section of a line between two other countries. A train from Feldkirch in Austria to Buchs in Switzerland crosses Liechtenstein on the way.",
+    "source": "https://bua.regierung.li/BuA/default.aspx?erweitert=true&nr=18&year=2022"
+  },
+  "lithuania": {
+    "text": "One calculation puts the geographical centre of Europe in Lithuania, north of Vilnius. The answer depends on where you draw Europe’s edges and which islands you include.",
+    "source": "https://www.govilnius.lt/visit-vilnius/places/geographical-centre-of-europe"
+  },
+  "luxembourg": {
+    "text": "Along much of Luxembourg's border with Germany, the boundary is the entire river. The two countries share sovereignty over the water rather than drawing a line down the middle.",
+    "source": "https://act.public.lu/fr/parcelles-residences/mensuration-officielle/limites-etat.html"
+  },
+  "macau": {
+    "text": "Over Macau's port stands the Guia Lighthouse, identified by UNESCO as China's oldest lighthouse. It shares its hill with a fortress.",
+    "source": "https://whc.unesco.org/en/list/1110/"
+  },
+  "madagascar": {
+    "text": "Madagascar is the world's fourth-largest island. Its long isolation means roughly nine in ten of its plant and animal species occur nowhere else.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/africa/ma.json"
+  },
+  "madeira": {
+    "text": "Madeira preserves a large surviving stretch of the laurel forest that once spread widely through southern Europe. Mist helps sustain it in the island's mountains.",
+    "source": "https://whc.unesco.org/en/list/934/"
+  },
+  "malawi": {
+    "text": "A landlocked country has one of Earth's great stretches of freshwater coast. Lake Malawi runs about 580 kilometres along its eastern side and supports more fish species than any other lake.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/africa/mi.json"
+  },
+  "malaysia": {
+    "text": "Malaysia has two large pieces with sea between them. Its eastern states are on Borneo, an island divided among three countries: Malaysia, Indonesia and Brunei.",
+    "source": "https://modis.gsfc.nasa.gov/gallery/individual.php?db_date=2022-05-26"
+  },
+  "maldives": {
+    "text": "The Maldives scatter the smallest land area of any Asian country across a chain of 26 natural atolls. On a map showing only dry land, almost the entire outline disappears.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/south-asia/mv.json"
+  },
+  "mali": {
+    "text": "Mali has seven neighbours, and five have their own seacoasts. From this landlocked country a traveller can enter a neighbour facing the Mediterranean, or choose among four facing the Atlantic.",
+    "source": "https://ecowap.ecowas.int/country/Mali"
+  },
+  "malta": {
+    "text": "Malta is the smallest EU member by land area. You could fit its entire archipelago into Luxembourg, the next smallest member, more than eight times.",
+    "source": "https://european-union.europa.eu/principles-countries-history/facts-and-figures-european-union_en"
+  },
+  "marshall-islands": {
+    "text": "At Kwajalein the lagoon covers roughly a hundred times as much area as the land around it. The enormous outline you see on a map is almost entirely seawater.",
+    "source": "https://documents1.worldbank.org/curated/en/099004002092335806/pdf/P1785440c6c95d02b0827203b8fef367840.pdf"
+  },
+  "martinique": {
+    "text": "Beach sand changes colour across Martinique. Dark volcanic grains dominate parts of the mountainous north, while pale sands line many southern bays.",
+    "source": "https://www.martinique.org/en/things-to-do/nature-environnement/beaches"
+  },
+  "mauritania": {
+    "text": "At Banc d'Arguin the Sahara meets extensive tidal flats. Birds that breed as far away as northern Eurasia spend the winter feeding there.",
+    "source": "https://whc.unesco.org/en/list/506/"
+  },
+  "mauritius": {
+    "text": "Mauritius has crystals billions of years older than the island itself. Zircons carried up in its volcanic rock are evidence of ancient continental crust beneath the young island.",
+    "source": "https://www.nature.com/articles/ncomms14086"
+  },
+  "mayotte": {
+    "text": "Parts of Mayotte's lagoon are protected by two coral barriers. This uncommon double reef puts another line of shelter between the island and the open Indian Ocean.",
+    "source": "https://ofb.gouv.fr/le-parc-naturel-marin-de-mayotte"
+  },
+  "mediterranean-sea": {
+    "text": "The Mediterranean has a buried floor of salt. Around six million years ago its connection to the Atlantic narrowed so much that evaporation left thick salt deposits beneath what is now deep sea.",
+    "source": "https://www.nature.com/articles/s41467-024-53781-6"
+  },
+  "melanesia": {
+    "text": "The island of New Guinea runs across a boundary on regional maps. Its eastern part is Papua New Guinea in Melanesia, while the western part belongs to Indonesia in Southeast Asia.",
+    "source": "https://unsdg.un.org/sites/default/files/2019-12/UNDP_WS_FINAL_UNPS_2018-2022.pdf"
+  },
+  "mexico": {
+    "text": "Most of Baja California rides on the Pacific Plate while mainland Mexico lies on the North American Plate. The peninsula is slowly travelling northwest relative to the mainland across the Gulf of California.",
+    "source": "https://www.nps.gov/subjects/geology/plate-tectonics-transform-plate-boundaries.htm?user_id=66c4c03e5d78644b3aaa76cf"
+  },
+  "micronesia": {
+    "text": "Micronesia's islands are scattered across an expanse comparable to Australia, but their combined land area is smaller than Rhode Island. Most of what the regional name covers is ocean.",
+    "source": "https://naturalhistory2.si.edu/botany/micronesia/geography.htm"
+  },
+  "moldova": {
+    "text": "Landlocked Moldova has a port that can receive seagoing ships. At Giurgiulești, a tiny stretch of Danube frontage connects the country to the Black Sea.",
+    "source": "https://www.ebrd.com/home/news-and-events/news/2022/moldovas-strategic-danube-port-offers-a-lifeline-for-ukraine.html"
+  },
+  "monaco": {
+    "text": "Monaco holds a particular geographical distinction. It takes up less land than any other country with a coast.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/europe/mn.json"
+  },
+  "mongolia": {
+    "text": "The world's second-largest landlocked country has only two neighbours. Russia and China share Mongolia's entire land frontier between them.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/east-n-southeast-asia/mg.json"
+  },
+  "montenegro": {
+    "text": "Ada Bojana has three watery edges. Two are branches of the Bojana River, while the third is a sandy Adriatic beach.",
+    "source": "https://www.montenegro.travel/en/poi/1301-ada-bojana"
+  },
+  "morocco": {
+    "text": "North Africa's highest summit is in Morocco. At 4,167 metres, Toubkal in the High Atlas can carry snow surprisingly close to the Sahara.",
+    "source": "https://www.visitmorocco.com/en/discover-morocco/geography-morocco"
+  },
+  "mozambique": {
+    "text": "A patch of dark green on a satellite image drew scientists to Mount Mabu. High above the surrounding lowlands, the mountain sheltered an extensive rainforest already known to nearby communities.",
+    "source": "https://science.nasa.gov/earth/earth-observatory/mount-mabu-mozambique-36501/"
+  },
+  "myanmar": {
+    "text": "The Ayeyarwady runs nearly the length of Myanmar without crossing an international boundary. It fans out into a broad delta before reaching the Andaman Sea.",
+    "source": "https://eol.jsc.nasa.gov/Collections/EarthObservatory/articles/MeandersoftheIrrawaddyRiver.htm"
+  },
+  "namibia": {
+    "text": "Some sand in Namibia’s coastal dunes travelled thousands of kilometres to get there, carried first by a river, then by ocean currents, and finally by wind.",
+    "source": "https://whc.unesco.org/en/list/1430/"
+  },
+  "nauru": {
+    "text": "Nauru is the world's smallest island country. The only independent states with less land, Monaco and Vatican City, are both on the European mainland.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/australia-oceania/nr.json"
+  },
+  "nepal": {
+    "text": "Nepal sets its clocks a quarter of an hour ahead of neighbouring India. Its standard meridian runs through the region of Mount Gaurishankar, giving Nepal an offset of five hours and 45 minutes from Greenwich.",
+    "source": "https://giwmscdnone.gov.np/media/pdf_upload/Nepal%20Statistical%20Year%20book%202023_e3ovoqz.pdf"
+  },
+  "netherlands": {
+    "text": "Only about half of the European Netherlands rises more than a metre above sea level. Roughly a quarter of its land is actually below it.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/europe/nl.json"
+  },
+  "new-caledonia": {
+    "text": "Parts of New Caledonia have a double barrier reef. Heading out from the coast, a boat can pass one reef barrier and still have another between it and the open Pacific.",
+    "source": "https://whc.unesco.org/en/list/1115/"
+  },
+  "new-zealand": {
+    "text": "In one Māori account, the South Island is Māui’s canoe. The North Island is the fish he hauled up with a hook fashioned from his ancestor’s jawbone.",
+    "source": "https://collections.tepapa.govt.nz/topic/1467"
+  },
+  "nicaragua": {
+    "text": "Central America's largest country also contains its largest lake. Lake Nicaragua takes up a sizeable part of the narrow strip separating the two American continents.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/central-america-n-caribbean/nu.json"
+  },
+  "niger": {
+    "text": "Fish bones and fishing gear turn up at Gobero in the middle of Niger’s desert. Thousands of years ago people buried their dead on dunes beside a freshwater lake where the Sahara now lies.",
+    "source": "https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0002995"
+  },
+  "nigeria": {
+    "text": "The Cross River gorilla’s entire range straddles a short stretch of the Nigeria–Cameroon border. Its scattered groups survive on forested highlands on both sides of the frontier.",
+    "source": "https://nigeria.wcs.org/wildlife/cross-river-gorilla.aspx"
+  },
+  "niue": {
+    "text": "Almost the entire coast of Niue is ringed by coral reef. The one major break is on the central west coast, where the island faces the afternoon sun.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/australia-oceania/ne.json"
+  },
+  "north-america": {
+    "text": "Part of the Pacific Plate carries North American land. Baja California is moving with that plate as the Gulf of California opens between it and mainland Mexico.",
+    "source": "https://www.usgs.gov/publications/origin-gulf-california"
+  },
+  "north-korea": {
+    "text": "The 38th parallel does not follow today's Korean border. Kaesong, now a North Korean city, lies south of that line.",
+    "source": "https://history.army.mil/portals/143/Images/Publications/catalog/70-19.pdf"
+  },
+  "north-macedonia": {
+    "text": "North Macedonia has a hillside of natural stone figures. At Kuklica, erosion wore away soft material around harder caps, leaving a crowd of tall pillars known as the Stone Dolls.",
+    "source": "https://portal.mdt.gov.mk/post-body-files/sektor-za-priroda-file-yXbA.pdf"
+  },
+  "north-sea": {
+    "text": "The North Sea tide rotates around points where the tidal rise and fall is very small. Two ports on opposite sides of such a point can have high water at very different times.",
+    "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2020JC016456"
+  },
+  "northern-cyprus": {
+    "text": "Fresh water crosses the Mediterranean from Turkey to northern Cyprus inside a pipe. Along the deep-water stretch the pipe hangs suspended beneath the surface rather than resting on the seabed.",
+    "source": "https://www.suen.gov.tr/uploads/turkiye-and-water_2025.pdf"
+  },
+  "northern-ireland": {
+    "text": "Many islands in Strangford Lough are the tops of drumlins. The sea flooded a field of rounded hills moulded by ice, leaving their summits above the tide.",
+    "source": "https://www.daera-ni.gov.uk/sites/default/files/publications/doe/Strangford%20Lough%20SAC%20Conservation%20Objectives%202018_.pdf"
+  },
+  "northern-mariana-islands": {
+    "text": "The Mariana Trench Marine National Monument has three distinct parts. One protects islands' surrounding waters, another protects volcanic sites, and a third follows the floor of the trench.",
+    "source": "https://www.fisheries.noaa.gov/pacific-islands/habitat-conservation/mariana-trench-marine-national-monument"
+  },
+  "norway": {
+    "text": "Norway put a 24.5-kilometre road inside a mountain between Lærdal and Aurland. The Lærdal Tunnel is the world's longest road tunnel.",
+    "source": "https://www.vegvesen.no/vegprosjekter/prosjekt/e16lardalstunnelen/"
+  },
+  "norwegian-sea": {
+    "text": "Water heading into the Arctic from the Atlantic crosses the Norwegian Sea. Its warm northward route carries ocean heat past the Arctic Circle along Norway.",
+    "source": "https://www.awi.de/en/science/climate-sciences/physical-oceanography/main-research-focus/circulation-in-the-arctic-ocean-and-the-nordic-seas.html"
+  },
+  "oceania": {
+    "text": "About 94 per cent of the continent of Zealandia lies underwater. New Zealand is one of the places where you can stand on the small part above the Pacific.",
+    "source": "https://www.gns.cri.nz/research-projects/crustal-structure-of-zealandia/"
+  },
+  "oman": {
+    "text": "The tip of the Arabian Peninsula at the Strait of Hormuz belongs to Oman, yet is separated from the rest of Oman by the United Arab Emirates. It is the Musandam exclave.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/middle-east/mu.json"
+  },
+  "pacific-ocean": {
+    "text": "Gather every continent and island into one patch and the Pacific would still cover more area. This single ocean basin is larger than all Earth's dry land combined.",
+    "source": "https://origin.oceanexplorer.noaa.gov/ocean-fact/pacific-size/"
+  },
+  "pakistan": {
+    "text": "Five of Earth’s fourteen independent peaks above 8,000 metres rise in or on the border of Pakistan. Four stand in the Karakoram. The fifth, Nanga Parbat, belongs to the Himalayas.",
+    "source": "https://www.mofa.gov.pk/storage/gallery/Pakistan%20Tourism%20Guide.pdf"
+  },
+  "palau": {
+    "text": "Palau's Rock Islands have the world's highest concentration of marine lakes. Many of these pockets of seawater sit entirely inside islands and look like freshwater lakes from above.",
+    "source": "https://whc.unesco.org/en/list/1386"
+  },
+  "palestine": {
+    "text": "Wadi Gaza connects an arid drainage basin to a Mediterranean wetland. Its lower valley offers wet ground on the narrow route followed by migrating birds between Africa and Eurasia.",
+    "source": "https://whc.unesco.org/en/tentativelists/5722/"
+  },
+  "panama": {
+    "text": "One gap breaks the Pan-American Highway between North and South America. At the Darién, the road gives way to rainforest and wetlands on the Panama–Colombia border.",
+    "source": "https://www.unesco.org/en/mab/darien"
+  },
+  "papua-new-guinea": {
+    "text": "Follow the long spine of mountains across New Guinea and you cross an international border. Papua New Guinea occupies the eastern part of the island and Indonesia the west.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/east-n-southeast-asia/pp.json"
+  },
+  "paraguay": {
+    "text": "Landlocked Paraguay operates a large merchant river fleet. Barges can take its exports to Atlantic ports along the Paraguay and Paraná rivers without ever putting the cargo on a road.",
+    "source": "https://unctad.org/system/files/official-document/ditctncd2020d7_en.pdf"
+  },
+  "persian-gulf": {
+    "text": "The Persian Gulf averages only about 35 metres deep. Intense evaporation turns some of that shallow water into dense brine that flows out beneath incoming water at Hormuz.",
+    "source": "https://www2.whoi.edu/site/bower-lab/wp-content/uploads/sites/12/2018/03/Bower_2000_Character.pdf"
+  },
+  "peru": {
+    "text": "A high-resolution model of Earth’s gravity put its weakest pull at the surface near the top of Peru’s Huascarán. Its elevation and its position near the equator both help make gravity unusually weak there.",
+    "source": "https://espace.curtin.edu.au/bitstream/handle/20.500.11937/46786/195882_97796_Final.pdf%3Bjsessionid%3DE2814B68D6FC279F762E5C2BDA216119?sequence=2"
+  },
+  "philippine-sea": {
+    "text": "At the eastern edge of the Philippine Sea Plate, the Pacific Plate bends down beneath it. That contact traces the Mariana Trench, home to the deepest known point in the ocean.",
+    "source": "https://www.usgs.gov/publications/seismicity-earth-1900-2012-philippine-sea-plate-and-vicinity"
+  },
+  "philippines": {
+    "text": "For decades schoolchildren learned that the Philippines had 7,107 islands. A new mapping effort put the figure at 7,641, without moving a single border.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/east-n-southeast-asia/rp.json"
+  },
+  "poland": {
+    "text": "Poland has a patch of bare sand called the Błędów Desert. Centuries of cutting down forest for nearby mines exposed the sand well inland from the Baltic coast.",
+    "source": "https://visitmalopolska.pl/en_GB/obiekt/-/poi/pustynia-bledowska"
+  },
+  "polynesia": {
+    "text": "Three islands mark the corners of the Polynesian Triangle. Join Hawaiʻi, Rapa Nui and Aotearoa New Zealand on a Pacific map and much of Polynesia lies inside.",
+    "source": "https://nzhistory.govt.nz/culture/explorers/polynesian-explorers"
+  },
+  "portugal": {
+    "text": "Some of the enormous waves at Nazaré owe their height to a canyon hidden under the sea. The abrupt change in water depth concentrates incoming Atlantic swell near the Portuguese coast.",
+    "source": "https://doi.org/10.5194/egusphere-2026-2778"
+  },
+  "puerto-rico": {
+    "text": "Just north of Puerto Rico the ocean floor plunges deeper than anywhere else in the Atlantic. The Puerto Rico Trench reaches more than eight kilometres below the surface.",
+    "source": "https://repository.library.noaa.gov/view/noaa/72496/noaa_72496_DS1.pdf"
+  },
+  "qatar": {
+    "text": "Qatar is a peninsula on a peninsula. It sticks north into the Persian Gulf from the eastern side of Arabia, with just one land neighbour, Saudi Arabia.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/middle-east/qa.json"
+  },
+  "red-sea": {
+    "text": "There are hot pools on the floor of the Red Sea. Their brine is so dense that it stays in depressions beneath the surrounding seawater, beside deposits rich in metals.",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/17730743/"
+  },
+  "republic-of-the-congo": {
+    "text": "The Republic of the Congo and its neighbour share the world's largest tropical peatland complex. Beneath the Cuvette Centrale's swamp forest, waterlogged ground has stored carbon for thousands of years.",
+    "source": "https://environment.leeds.ac.uk/geography/news/article/118/researchers-discover-world-s-largest-tropical-peatland-in-remote-congo-swamps"
+  },
+  "reunion": {
+    "text": "Réunion holds the World Meteorological Organization's 24-hour rainfall record. At Foc-Foc, 1,825 millimetres fell in a single day during a tropical cyclone in 1966.",
+    "source": "https://wmo.int/sites/default/files/2025-07/Table_Records_25Jul2025.pdf"
+  },
+  "river-amazon": {
+    "text": "Much of the mud the Amazon delivers to the Atlantic comes from the Andes. Grains eroded from mountains near the Pacific cross almost the full width of South America on the way to the opposite ocean.",
+    "source": "https://www.pnas.org/doi/pdf/10.1073/pnas.2306229121"
+  },
+  "river-amur": {
+    "text": "For roughly 2,500 kilometres, the Amur serves as the border between China and Russia. The same stretch is known in Chinese as Heilong Jiang, the Black Dragon River.",
+    "source": "https://www.tandfonline.com/doi/full/10.1080/02626667.2023.2245811"
+  },
+  "river-blue-nile": {
+    "text": "Water leaves Ethiopia’s largest lake by a single outlet. Just downstream, the Blue Nile drops over the falls called Tis Isat before cutting its way out of the highlands.",
+    "source": "https://www.unesco.org/en/mab/lake-tana"
+  },
+  "river-brahmaputra": {
+    "text": "In Tibet the Brahmaputra flows east as the Yarlung Tsangpo, then hooks around the mountain Namcha Barwa and dives into a deep gorge. In Bangladesh its main channel has yet another name, the Jamuna.",
+    "source": "https://portals.iucn.org/library/sites/library/files/documents/2014-083.pdf"
+  },
+  "river-colorado": {
+    "text": "The Colorado carved the Grand Canyon, yet its last stretch can be dry. So much water is withdrawn upstream that its old delta in Mexico often receives little or no river flow.",
+    "source": "https://science.nasa.gov/earth/earth-observatory/colorado-river-delta-1288/"
+  },
+  "river-columbia": {
+    "text": "At the Columbia’s mouth, an outgoing river and ebb tide meet incoming Pacific swell. Waves can steepen and break abruptly over the shifting sandbar even when the sea farther out looks manageable.",
+    "source": "https://stateparks.oregon.gov/index.cfm?do=main.loadFile&load=_siteFiles%2Fpublications%2F%2F46058_Graveyard_of_Pacific_2020%28web%29101052.pdf"
+  },
+  "river-congo": {
+    "text": "Soundings in the lower Congo have found more than 200 metres of water beneath the surface. A reach that looks like an ordinary river from the bank conceals a canyon deep enough to swallow a skyscraper.",
+    "source": "https://www.usgs.gov/publications/velocity-mapping-lower-congo-river-a-first-look-unique-bathymetry-and-hydrodynamics"
+  },
+  "river-danube": {
+    "text": "The Danube's drainage basin reaches into 19 countries, more than any other international river basin. A raindrop can start in a country the Danube never visits and still end up in the river.",
+    "source": "https://www.icpdr.org/danube-basin/countries"
+  },
+  "river-darling": {
+    "text": "In a dry spell the lower Darling can break into a chain of waterholes. They become refuges for fish until returning flows reconnect them into a river.",
+    "source": "https://www.dcceew.gov.au/cewh/water-region/lower-darling-baaka-region/about"
+  },
+  "river-dnieper": {
+    "text": "A stretch of the Dnieper once had nine major rapids in succession. Filling the reservoir upstream of the Dnipro dam drowned them, turning a notorious obstacle into navigable water.",
+    "source": "https://www.encyclopediaofukraine.com/display.asp?linkpath=pages%5CD%5CN%5CDniproRapids.htm"
+  },
+  "river-don": {
+    "text": "The Don enters a sea shallow enough for its fresh water to transform an entire bay. Water at the eastern end of Taganrog Bay can be nearly fresh, while the Sea of Azov becomes saltier farther west.",
+    "source": "https://www.mdpi.com/2073-4441/16/23/3493"
+  },
+  "river-elbe": {
+    "text": "Ships in Hamburg rise and fall with the North Sea even though the port is well inland. The tide runs up the Elbe and changes the water level in the city by several metres.",
+    "source": "https://www.tideelbe.info/en/under-water/the-elbe-a-river-in-the-rhythm-of-the-tides"
+  },
+  "river-euphrates": {
+    "text": "The Euphrates has not always drained towards the Persian Gulf. Geologists found evidence that one of its ancient forerunners carried sediment towards the Mediterranean before the drainage network changed.",
+    "source": "https://www.nature.com/articles/s41561-026-01962-x"
+  },
+  "river-ganges": {
+    "text": "A tiger can live among trees flooded by sea tides at the mouth of the Ganges. The Sundarbans mangroves grow where sediment from the great Bengal rivers meets salt water from the bay.",
+    "source": "https://whc.unesco.org/en/list/798/"
+  },
+  "river-indus": {
+    "text": "The Indus starts on the Tibetan Plateau and crosses high, dry Ladakh before reaching Pakistan. Part of the water that ends in the Arabian Sea begins its journey on the far side of the Himalayas.",
+    "source": "https://lib.icimod.org/record/32783/files/hiawareWP11-2017.pdf"
+  },
+  "river-irrawaddy": {
+    "text": "On Myanmar’s Irrawaddy, wild dolphins and fishers have learned to signal to one another. The dolphins herd fish towards a cast net and catch fish escaping around its edges.",
+    "source": "https://programs.wcs.org/myanmar/Wildlife/Dolphin.aspx"
+  },
+  "river-irtysh": {
+    "text": "The Irtysh runs through a lake on its way from China to Russia. It enters Kazakhstan as the Black Irtysh, passes through Lake Zaysan, and emerges on the other side before eventually joining the Ob.",
+    "source": "https://eabr.org/upload/iblock/a7f/EDB_2025_Irtysh_Report_ENG.pdf"
+  },
+  "river-lena": {
+    "text": "The Arctic’s largest river delta belongs to the Lena. At the Laptev Sea its single northbound river fans into a maze of channels and islands across the tundra.",
+    "source": "https://science.nasa.gov/earth/earth-observatory/the-arctics-largest-delta-148899/"
+  },
+  "river-limpopo": {
+    "text": "A traveller following the Limpopo downstream can keep South Africa on one bank while the country across the water changes from Botswana to Zimbabwe.",
+    "source": "https://limpopocommission.org/the-basin/the-river-basin/geography-of-the-limpopo-river-basin/"
+  },
+  "river-mackenzie": {
+    "text": "The Mackenzie starts by draining an enormous lake. Water entering Great Slave Lake from the south leaves from its western end and heads north towards the Arctic Ocean.",
+    "source": "https://science.nasa.gov/earth/earth-observatory/mackenzie-river-delta-canada-8320/"
+  },
+  "river-madeira": {
+    "text": "Madeira means wood in Portuguese. During high flows the river undercuts its banks and carries whole tree trunks downstream, giving the river a name you can see floating on its surface.",
+    "source": "https://philip.inpa.gov.br/publ_livres/Dossie/Mad/Outros%20documentos/Muddy%20Waters_Madeira%20Article%20English-IRN.pdf"
+  },
+  "river-mekong": {
+    "text": "The Mekong makes a tributary run backwards. During the wet season it pushes water up the Tonle Sap River into a Cambodian lake. When the Mekong falls, the lake empties back into it.",
+    "source": "https://ffw.mrcmekong.org/weekly_report/2023/Seasonal%20Flood%20Situation%20Report%20RFFS%202022.pdf"
+  },
+  "river-mississippi": {
+    "text": "The Mississippi’s active delta looks like a bird’s foot from above. Its narrow fingers are channels carrying sediment so far out into the Gulf that new land follows the branches of the river.",
+    "source": "https://science.nasa.gov/earth/earth-observatory/mississippi-river-delta-8103/"
+  },
+  "river-missouri": {
+    "text": "The United States’ longest river ends in another river. After crossing the Great Plains, the Missouri gives up its name to the Mississippi near St. Louis, still far from the sea.",
+    "source": "https://www.fws.gov/rivers/guidance/river/missouri-montana"
+  },
+  "river-murray": {
+    "text": "Along most of the border between New South Wales and Victoria, the boundary follows the Murray’s southern bank. A boat out in midstream is on the New South Wales side.",
+    "source": "https://www.land.vic.gov.au/__data/assets/pdf_file/0041/498938/NSW-VIC_Border_Determination.pdf"
+  },
+  "river-niger": {
+    "text": "The Niger starts relatively close to the Atlantic, then flows inland towards the Sahara. Only after a great bend through Mali does it head back towards the ocean, reaching it in Nigeria.",
+    "source": "https://www.fao.org/4/w4347e/w4347e0i.htm"
+  },
+  "river-nile": {
+    "text": "At Khartoum the Nile begins under that single name where two rivers of different colours meet. From above, the boundary between their waters can remain visible downstream of the junction.",
+    "source": "https://science.nasa.gov/earth/earth-observatory/two-niles-meet-81186/"
+  },
+  "river-ob": {
+    "text": "Through its tributary the Irtysh, the Ob collects water that started in China and crossed Kazakhstan. The main Ob itself stays in Russia before reaching the Arctic.",
+    "source": "https://eabr.org/upload/iblock/a7f/EDB_2025_Irtysh_Report_ENG.pdf"
+  },
+  "river-ohio": {
+    "text": "The Mississippi’s biggest tributary by volume is the Ohio. The much longer Missouri is a more obvious line on a map, but the Ohio basin generally contributes more water.",
+    "source": "https://www.lrd.usace.army.mil/Water-Information/Navigation/Ohio-River/History/"
+  },
+  "river-orange": {
+    "text": "Diamonds that formed inland reached Namibia’s coast by river. The Orange carried them to the Atlantic, where waves and currents sorted them into beach and offshore deposits.",
+    "source": "https://gem-a.com/wp-content/uploads/2018/01/JoG2019_36_6.pdf"
+  },
+  "river-orinoco": {
+    "text": "The Atlantic tide reaches into forests at the Orinoco’s mouth. The delta’s branching channels carry water through a landscape that feels both the river’s floods and the rhythm of the sea.",
+    "source": "https://www.unesco.org/en/mab/delta-del-orinoco"
+  },
+  "river-parana": {
+    "text": "Where the Paraguay and Paraná meet, their waters can stay visibly separate. Satellite photographs show two colours travelling down one channel near the Argentine city of Corrientes.",
+    "source": "https://science.nasa.gov/resource/parana-river-argentina-and-paraguay/"
+  },
+  "river-po": {
+    "text": "In a dry summer the Adriatic can travel inland up Italy’s longest river. When the Po’s flow weakens, a wedge of denser salt water slips along the bed beneath the fresh water.",
+    "source": "https://journals.plos.org/water/article?id=10.1371%2Fjournal.pwat.0000121"
+  },
+  "river-rhine": {
+    "text": "The Rhine flows into and out of Lake Constance. The river that enters the lake from the Alps and the river that leaves it on its way to the Rhine Falls belong to the same watercourse.",
+    "source": "https://www.iksr.org/fileadmin/user_upload/DKDM/Dokumente/BWP-HWRMP/EN/bwp_En_RMBP_2021_01.pdf"
+  },
+  "river-rio-grande": {
+    "text": "Much of the water flowing through Big Bend comes from Mexico’s Río Conchos. The Rio Grande can reach their junction with remarkably little water left from its Rocky Mountain headwaters.",
+    "source": "https://www.nps.gov/bibe/learn/nature/riogrand.htm?ya_src=serp300"
+  },
+  "river-seine": {
+    "text": "The sea reaches far inland up the Seine, even where the water tastes fresh. Its tide travels past Rouen and meets its upstream limit at a dam at Poses, about 160 kilometres along the estuary.",
+    "source": "https://www.seine-aval.fr/wp-content/uploads/2010/12/2-5-Poissons.pdf"
+  },
+  "river-st-lawrence": {
+    "text": "Water leaving Lake Ontario enters the St. Lawrence as fresh water, yet farther downstream the same river has tides and beluga whales. The transition to ocean conditions takes place over a long stretch of estuary.",
+    "source": "https://www.planstlaurent.qc.ca/en/st-lawrence-river"
+  },
+  "river-thames": {
+    "text": "A river still joins the Thames from beneath London’s streets. The Fleet, once an open waterway, was gradually covered over and incorporated into the city’s drains.",
+    "source": "https://www.londonmuseum.org.uk/collections/london-stories/lost-rivers-the-fleet/"
+  },
+  "river-tigris": {
+    "text": "Near Baghdad the Tigris comes close to the Euphrates, then bends away again. They run separately across the plain for hundreds more kilometres before finally joining in southern Iraq.",
+    "source": "https://www.researchgate.net/publication/270121728_Fisheries_and_Aquaculture_in_the_Euphrates_and_Tigris_Basin_in_Turkey_In_FAO_2014_Report_of_the_Expert_Meeting_on_the_Review_of_Fisheries_and_Aquaculture_Activities_in_the_Tigris_Euphrates_Basin_Erbil"
+  },
+  "river-volga": {
+    "text": "Europe’s largest river never reaches an ocean. The Volga ends in the Caspian Sea, a closed basin where the water can escape by evaporation.",
+    "source": "https://science.nasa.gov/earth/earth-observatory/volga-delta-and-the-caspian-sea-2129/"
+  },
+  "river-white-nile": {
+    "text": "On the White Nile system, water leaving Lake Victoria passes through two more great lakes before it reaches South Sudan. The river links Victoria, Kyoga and Albert like beads on a string.",
+    "source": "https://nilebasin.org/sites/default/files/2023-09/irrigation%2520%2520main%2520report_1.pdf"
+  },
+  "river-yangtze": {
+    "text": "In Yunnan, the upper Yangtze runs alongside two other great rivers, the Mekong and Salween. Mountains keep them apart, and the three ultimately reach the sea thousands of kilometres from one another.",
+    "source": "https://whc.unesco.org/en/list/1083/"
+  },
+  "river-yellow-river": {
+    "text": "In parts of its lower course the Yellow River flows above the surrounding plain. Sediment raises the bed between its embankments, so a breach can send the river downhill onto an entirely new route.",
+    "source": "https://agupubs.onlinelibrary.wiley.com/doi/10.1002/2015JF003556"
+  },
+  "river-yukon": {
+    "text": "A Chinook salmon entering the Yukon from the Bering Sea can swim more than 3,000 kilometres inland to spawn. Some finish in Canadian streams close to the mountains above the Pacific coast.",
+    "source": "https://publications.gc.ca/collections/collection_2025/mpo-dfo/fs97-6/Fs97-6-3717-eng.pdf"
+  },
+  "river-zambezi": {
+    "text": "At Victoria Falls, a river more than a kilometre wide drops into a narrow crack. Almost the whole Zambezi then escapes through one gap in the opposite wall.",
+    "source": "https://science.nasa.gov/earth/earth-observatory/victoria-falls-zambezi-river-3813/"
+  },
+  "romania": {
+    "text": "At Buzău, Romania has volcanoes that erupt cool mud. Gas rising through wet sediments pushes mud to the surface and builds small cones.",
+    "source": "https://www.unesco.org/en/iggp/buzau-land-unesco-global-geopark"
+  },
+  "russia": {
+    "text": "Russia stretches so far around the Arctic that part of its mainland crosses 180° longitude. The far eastern tip of Siberia is in the Western Hemisphere.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/central-asia/rs.json"
+  },
+  "rwanda": {
+    "text": "Rwanda’s mountain gorillas can change countries without leaving their forest. The Virunga habitat is shared with Uganda and the Democratic Republic of the Congo.",
+    "source": "https://igcp.org/about-us/locations/"
+  },
+  "sahrawi-arab-democratic-republic": {
+    "text": "Fish survive in permanent pools in the desert at Sebkhat Imlili in Western Sahara. The isolated pools preserve a remnant of a much wetter Saharan landscape.",
+    "source": "https://www.ramsar.org/news/morocco-designates-two-new-ramsar-sites"
+  },
+  "saint-kitts-and-nevis": {
+    "text": "Saint Kitts and Nevis is the smallest sovereign country in the Americas by land area. Its two main islands together cover only about 260 square kilometres.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/central-america-n-caribbean/sc.json"
+  },
+  "saint-lucia": {
+    "text": "The Saint Lucia parrot’s entire native range lies within one small island, and even there it keeps largely to the forested interior. A flight across the channel to a neighbouring island would take it outside the species’ natural range.",
+    "source": "https://www.govt.lc/nationalbird"
+  },
+  "saint-martin": {
+    "text": "You can walk out of the European Union on Saint Martin. The French side is an EU outermost region, while Dutch Sint Maarten is associated with the EU and lies outside its territory.",
+    "source": "https://ec.europa.eu/regional_policy/sources/policy/themes/outermost-regions/rup_2024/regional_fiche_saint_martin.pdf"
+  },
+  "saint-vincent-and-the-grenadines": {
+    "text": "The Saint Vincent parrot’s whole native range is on the country’s main volcanic island. The neighbouring Grenadines fall outside it despite sharing the same national borders.",
+    "source": "https://nationalparks.gov.vc/nationalparks/index.php/biodiversity"
+  },
+  "samoa": {
+    "text": "Goldfish live in a volcanic crater high above the Pacific. They were introduced to Lake Lanotoʻo on Upolu, where their descendants still swim in a lake surrounded by rainforest.",
+    "source": "https://www.samoa.travel/plan-book/activities/lake-lanotoo/"
+  },
+  "san-marino": {
+    "text": "San Marino is Europe’s third-smallest country by area. At roughly 61 square kilometres, it is still more than twenty times the size of Monaco and Vatican City put together.",
+    "source": "https://www.dfat.gov.au/geo/san-marino/san-marino-country-brief"
+  },
+  "sao-tome-and-principe": {
+    "text": "Africa's second-smallest country consists chiefly of two islands named São Tomé and Príncipe. Only Seychelles has less land among Africa's independent states.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/africa/tp.json"
+  },
+  "sardinia": {
+    "text": "The small island of Asinara off Sardinia is home to white donkeys. Their pale coats and eyes are the result of albinism.",
+    "source": "https://www.parcoasinara.org/en/flora-and-fauna/"
+  },
+  "saudi-arabia": {
+    "text": "Al-Ahsa in eastern Saudi Arabia has around 2.5 million date palms. Springs, wells and irrigation channels sustain one of the largest oases on Earth.",
+    "source": "https://whc.unesco.org/en/list/1563/"
+  },
+  "scandinavia": {
+    "text": "Norway, Sweden and Finland meet at a point in a lake. A walkway leads out to the Three-Country Cairn, so you can walk around the marker and cross three national borders without getting wet.",
+    "source": "https://kirunalapland.se/en/hiking/three-country-cairn/"
+  },
+  "scotland": {
+    "text": "Scotland’s Loch Ness holds more fresh water than all the lakes of England and Wales combined. Its great depth matters more than its rather narrow outline.",
+    "source": "https://www.environment.gov.scot/our-environment/water/scotland-s-freshwater/"
+  },
+  "sea-of-japan": {
+    "text": "The Yamato Rise is a broad underwater highland in the middle of the Sea of Japan. It separates deep basins in much the way a mountain range divides lowlands on land.",
+    "source": "https://www.emecs.or.jp/upload/publish/encsea_world_guidebook_en.pdf"
+  },
+  "sea-of-okhotsk": {
+    "text": "At the head of Penzhina Bay, the water can rise and fall by nearly fourteen metres. Some of the Pacific's largest tides occur at this remote end of the Sea of Okhotsk.",
+    "source": "https://doi.org/10.3390/jmse14070653"
+  },
+  "senegal": {
+    "text": "The westernmost point of mainland Africa is in Dakar. Senegal's Cap-Vert peninsula projects farther into the Atlantic than the rest of the continent's mainland coast.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/africa/sg.json"
+  },
+  "serbia": {
+    "text": "Serbia has inland sand dunes. Wind piled up the Deliblato Sands in the Pannonian plain, hundreds of kilometres from a beach.",
+    "source": "https://whc.unesco.org/en/tentativelists/1695"
+  },
+  "seychelles": {
+    "text": "Africa's smallest independent country is scattered over more than a hundred islands. Some are granite, while many of the low outer islands are built of coral.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/africa/se.json"
+  },
+  "sicily": {
+    "text": "Sicily is the Mediterranean's largest island, but the bottleneck separating it from mainland Italy is only about three kilometres across.",
+    "source": "https://www.esa.int/Applications/Observing_the_Earth/Copernicus/Earth_from_Space_Calabria_Italy"
+  },
+  "sierra-leone": {
+    "text": "Parts of Sierra Leone's Atlantic coast receive almost five metres of rain a year. Its mountainous shore is among the wettest stretches of coastal West Africa.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/africa/sl.json"
+  },
+  "singapore": {
+    "text": "The Marina Barrage cut off a tidal inlet to make a freshwater reservoir in central Singapore. Its gates also let stormwater out when heavy rain threatens low-lying streets.",
+    "source": "https://www.pub.gov.sg/Public/Places-of-Interest/Marina-Barrage"
+  },
+  "sint-maarten": {
+    "text": "Sint Maarten's only land neighbour is France. This Caribbean island is the one place where the Kingdom of the Netherlands and the French Republic have a land border.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/central-america-n-caribbean/nn.json"
+  },
+  "slovakia": {
+    "text": "Bratislava's municipal limits touch two foreign countries. At the city's southwestern edge, Slovakia, Austria and Hungary meet at one point.",
+    "source": "https://www.visitbratislava.com/sights-attractions/trojmedzie-three-border-point-near-bratislava/"
+  },
+  "slovenia": {
+    "text": "In the limestone beneath Slovenia lives a salamander that keeps its gills as an adult. The olm spends its life in groundwater and can survive for years between meals.",
+    "source": "https://www.slovenia.info/en/places-to-go/attractions/postojna-cave"
+  },
+  "solomon-islands": {
+    "text": "Sharks have been filmed swimming inside Kavachi, an active underwater volcano in the Solomon Islands. Researchers lowered a camera into the crater during a lull in eruptions.",
+    "source": "https://tos.org/oceanography/assets/docs/29-4_phillips.pdf"
+  },
+  "somalia": {
+    "text": "Somalia has the longest coastline of any mainland African country. Its shore turns the corner from the Gulf of Aden onto the Indian Ocean at the Horn of Africa.",
+    "source": "https://nbs.gov.so/wp-content/uploads/2025/11/SOMALIA-POPULATION-DEVELOPMENT-COMPOSITE-INDEXPDCI-2025.pdf"
+  },
+  "somaliland": {
+    "text": "In Somaliland’s Golis Mountains, coastal mist supplies water to high forests above an arid plain. Facing the Gulf of Aden can make a mountainside wetter even when little rain falls.",
+    "source": "https://faoswalim.org/resources/site_files/L-18_Monitoring_of_Golis_Forest_in_Somalia.pdf"
+  },
+  "south-africa": {
+    "text": "Around the Cape, fire helps keep one of Earth’s richest floras alive. Many fynbos plants depend on burning to release seed or make room for a new generation.",
+    "source": "https://whc.unesco.org/en/list/01007/"
+  },
+  "south-america": {
+    "text": "The point on Earth's surface farthest from its centre is in South America. Ecuador's Chimborazo gets a head start over Everest because Earth bulges at the equator.",
+    "source": "https://blogs.loc.gov/maps/2020/11/extremities-of-the-earth-farthest-point-from-the-center-of-the-earth/"
+  },
+  "south-china-sea": {
+    "text": "At the Pearl River mouth, dolphins that are grey as calves can look pink as adults. These Chinese white dolphins live where river water mixes with the South China Sea.",
+    "source": "https://www.afcd.gov.hk/english/conservation/con_mar/con_mar_chi/con_mar_chi_chi/con_mar_chi_chi_dis.html"
+  },
+  "south-korea": {
+    "text": "A single county off southwestern South Korea contains roughly a thousand islands. In Sinan, the great expanses of mud you see between islands at low tide disappear beneath the sea twice a day.",
+    "source": "https://science.nasa.gov/earth/earth-observatory/a-thousand-islands-in-south-korea-148136/"
+  },
+  "south-ossetia": {
+    "text": "The Kudaro caves preserve bones of Ice Age big cats. What is now a mountain cave in South Ossetia once lay within the range of animals known mainly from fossils.",
+    "source": "https://www.zin.ru/journals/trudyzin/publication.html?id=101"
+  },
+  "south-sudan": {
+    "text": "South Sudan rises from the flat Nile basin to a summit above 3,000 metres. Mount Kinyeti in the Imatong Mountains reaches an entirely different climate from the hot plains below.",
+    "source": "https://mofaic.gov.ss/tourism/"
+  },
+  "southern-ocean": {
+    "text": "A latitude serves as the northern edge of the Southern Ocean in a widely used definition. Crossing 60° south can put a ship in a new ocean without passing a cape or a strait.",
+    "source": "https://oceanservice.noaa.gov/facts/howmanyoceans.html"
+  },
+  "spain": {
+    "text": "Spain reaches its highest point off the African coast. Teide on Tenerife rises above every summit on the Spanish mainland.",
+    "source": "https://whc.unesco.org/en/list/1258/"
+  },
+  "sri-lanka": {
+    "text": "Sri Lanka has two monsoons that favour different sides of the island. The central mountains intercept moist winds from the southwest, while the northeast receives much of its rain when the seasonal winds reverse.",
+    "source": "https://unfccc.int/sites/default/files/2025-09/Sri%20Lankas%20Nationally%20Determined%20Contributions%203.0%20%282026-2035%29%20submitted%2022.09.2025%20%281%29.pdf"
+  },
+  "sudan": {
+    "text": "The Red Sea has just one atoll, according to UNESCO. Sanganeb rises from deep water about 25 kilometres off Sudan, a ring of coral surrounding a lagoon.",
+    "source": "https://whc.unesco.org/en/list/262"
+  },
+  "sumatra": {
+    "text": "Sumatra's rainforests shelter elephants, tigers, rhinoceroses and orangutans on the same island. All four have distinct Sumatran populations.",
+    "source": "https://whc.unesco.org/en/list/1167/"
+  },
+  "suriname": {
+    "text": "Suriname is the smallest independent country in South America. Neighbouring French Guiana is smaller on the map but is part of France.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/south-america/ns.json"
+  },
+  "svalbard": {
+    "text": "At Longyearbyen, winter darkness has a counterpart in summer. For months the Sun circles the sky without setting, even at local midnight.",
+    "source": "https://en.visitsvalbard.com/visitor-information/about-svalbard"
+  },
+  "sweden": {
+    "text": "Sweden’s highest point changed peaks as a glacier melted. Kebnekaise’s ice-capped southern summit lost enough height for its rocky northern neighbour to overtake it.",
+    "source": "https://www.natgeo.su.se/english/news/articles/2026-09-16-kebnekaises-southern-peak-continues-to-melt"
+  },
+  "switzerland": {
+    "text": "A train can cross the Swiss Alps without climbing to a high pass. The Gotthard Base Tunnel takes a 57-kilometre route through the mountain at a much lower elevation.",
+    "source": "https://www.uvek.admin.ch/en/nrla"
+  },
+  "syria": {
+    "text": "Damascus sits in an oasis. The Barada brings water down from the Anti-Lebanon Mountains, allowing a major city and its gardens to survive at the edge of the Syrian Desert.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/middle-east/sy.json"
+  },
+  "taiwan": {
+    "text": "Taiwan is a mountain range still being built. The Philippine Sea and Eurasian plates converge at the island, squeezing up mountains where the two plates meet.",
+    "source": "https://earthquake.usgs.gov/earthquakes/eventpage/usp000b1e2"
+  },
+  "tajikistan": {
+    "text": "The tallest summit in the former Soviet Union is in Tajikistan. At 7,495 metres, Ismoil Somoni Peak rises higher than any mountain in present-day Russia.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/central-asia/ti.json"
+  },
+  "tanzania": {
+    "text": "Africa's highest point is close to the equator in Tanzania. Kilimanjaro rises nearly 5,900 metres above sea level without belonging to a long chain of comparable summits.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/africa/tz.json"
+  },
+  "tasman-sea": {
+    "text": "Ball's Pyramid rises like a blade out of the Tasman Sea near Lord Howe Island. This narrow rock spire is a remnant of an eroded volcano.",
+    "source": "https://whc.unesco.org/en/list/186/"
+  },
+  "thailand": {
+    "text": "Thailand’s largest lake lets you travel from fresh water through brackish water to salt water. The linked basins of Songkhla become progressively more marine towards their opening into the Gulf of Thailand.",
+    "source": "https://www.thailand.go.th/public/index.php/useful-information-detail/009_088"
+  },
+  "the-bahamas": {
+    "text": "The Tongue of the Ocean is a deep submarine canyon between Bahamian banks. Its sheer sides put deep blue ocean water almost beside pale, sunlit reef flats.",
+    "source": "https://science.nasa.gov/photojournal/tongue-of-the-ocean-and-grand-bahama-bank/"
+  },
+  "the-gambia": {
+    "text": "In the Gambia estuary, oysters grow on trees. They attach to mangrove roots where the tide covers them and emerge from the water at low tide.",
+    "source": "https://www.fao.org/fish4acp/where-we-work/gambia/"
+  },
+  "timor-sea": {
+    "text": "The Timor Passage is an exit route for Pacific water. Instruments moored there measure water travelling through the Indonesian islands and out towards the Indian Ocean.",
+    "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2022JC018694"
+  },
+  "togo": {
+    "text": "Togo has a short Atlantic frontage but stretches hundreds of kilometres inland. Follow its long axis north and a narrow coastal country becomes a land of dry savannas.",
+    "source": "https://documents.un.org/api/symbol/access?l=en&s=HRI%2FCORE%2FTGO%2F2020&t=pdf"
+  },
+  "tonga": {
+    "text": "Tonga's islands run in two parallel rows with different origins. Volcanoes built the western row, while coral limestone and sand make up the eastern islands.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/australia-oceania/tn.json"
+  },
+  "transnistria": {
+    "text": "A ravine near Tiraspol preserved an Ice Age menagerie. Fossils from its ancient river deposits include elephants, rhinoceroses, bison and hyenas from a landscape unlike today’s Dniester valley.",
+    "source": "https://www.muzeu.md/colectii-si-sali/colectia-paleontologica/"
+  },
+  "trinidad-and-tobago": {
+    "text": "Trinidad has a fruit-eating bird that navigates dark caves by echo. Oilbirds roost underground by day, then leave after dark to collect fruit in the forest.",
+    "source": "https://biodiversity.gov.tt/index.php/40-uncategorised/149-steatornis-caripensis-oilbird.html"
+  },
+  "tunisia": {
+    "text": "Mainland Africa reaches farther north in Tunisia than in any other country. The northern tip is near Bizerte, across the Mediterranean from Europe.",
+    "source": "https://www.comesa.int/tunisia-2/?lang=ar"
+  },
+  "turkey": {
+    "text": "In Istanbul, water can pass through the Bosporus in opposite directions at the same time. Less salty Black Sea water flows south at the surface while denser water from the Sea of Marmara flows north underneath.",
+    "source": "https://www.sciencedirect.com/science/article/pii/S0029801805002623"
+  },
+  "turkmenistan": {
+    "text": "The Karakum Desert occupies more than four-fifths of Turkmenistan. Most of the country's outline on a political map encloses a single desert.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/central-asia/tx.json"
+  },
+  "turks-and-caicos-islands": {
+    "text": "The two halves of Turks and Caicos stand on separate shallow banks. Between them the Turks Island Passage drops into water more than a kilometre deep.",
+    "source": "https://www.visittci.com/nature-and-history/geology-ecology-climate"
+  },
+  "tuvalu": {
+    "text": "Tuvalu's nine islands show three different arrangements of water. Six have lagoons open to the ocean, two have enclosed lagoons, and Niulakita has none.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/australia-oceania/tv.json"
+  },
+  "uganda": {
+    "text": "Uganda’s Bwindi forest shelters one of just two surviving populations of mountain gorillas. It is physically separated from the other population on the Virunga volcanoes.",
+    "source": "https://whc.unesco.org/en/list/682/"
+  },
+  "ukraine": {
+    "text": "Rain falling on opposite sides of Ukraine’s Carpathians can meet again hundreds of kilometres away. The Tisza drains one slope and the Prut another, but both eventually join the Danube.",
+    "source": "https://davr.gov.ua/fls18/3-RBMP_Danube_February_2025_ENG.pdf"
+  },
+  "united-arab-emirates": {
+    "text": "Abu Dhabi has forests that grow in seawater along the edge of the desert. Grey mangroves send breathing roots up through the mud where ordinary underground roots would struggle for oxygen.",
+    "source": "https://www.ead.gov.ae/-/media/Project/EAD/EAD/Documents/Resources/Mangrove-In-Abu-Dhabi-Emirate.pdf"
+  },
+  "united-kingdom": {
+    "text": "Stand on the historic prime meridian at Greenwich and a GPS receiver will put you west of zero longitude. The modern zero line passes about 102 metres east of the brass strip.",
+    "source": "https://www.rmg.co.uk/sites/default/files/Secondary%20School%20Guide.pdf"
+  },
+  "united-states-of-america": {
+    "text": "Count longitude east or west from Greenwich and Alaska is both the easternmost and westernmost US state. Its Aleutian Islands cross the 180th meridian.",
+    "source": "https://www.alaska.gov/Kids/learn/aboutgeography.htm"
+  },
+  "united-states-virgin-islands": {
+    "text": "On Saint Croix, Salt River Bay opens straight into a submarine canyon. The seafloor drops away just beyond a sheltered inlet lined with mangroves.",
+    "source": "https://www.nps.gov/sari/learn/nature/natural-features-and-ecosystems.htm"
+  },
+  "uruguay": {
+    "text": "Uruguay's highest natural point barely clears 500 metres. Across a continent famous for the Andes, this country's high point is a low, rounded hill.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/south-america/uy.json"
+  },
+  "us-state-al": {
+    "text": "A space rock struck a shallow sea here around 85 million years ago. The remains of its crater are still visible near Wetumpka.",
+    "source": "https://en.wikipedia.org/wiki/Wetumpka_crater"
+  },
+  "us-state-ar": {
+    "text": "Crowley's Ridge runs for about 150 miles through otherwise flat Mississippi floodplain, from southeastern Missouri to Helena in Arkansas.",
+    "source": "https://en.wikipedia.org/wiki/Crowley%27s_Ridge"
+  },
+  "us-state-az": {
+    "text": "The Colorado River has cut so deeply into the Colorado Plateau that the walls of the Grand Canyon expose nearly two billion years of geological history.",
+    "source": "https://whc.unesco.org/en/list/75/"
+  },
+  "us-state-ca": {
+    "text": "Badwater Basin in Death Valley lies about 86 metres below sea level, the lowest exposed land in North America.",
+    "source": "https://en.wikipedia.org/wiki/Badwater_Basin"
+  },
+  "us-state-co": {
+    "text": "Colorado’s southwestern corner is the only point in the United States where four states meet. From the marker at Four Corners, Colorado is to the northeast, Utah to the northwest, Arizona to the southwest and New Mexico to the southeast.",
+    "source": "https://navajonationparks.org/navajo-tribal-parks/four-corners-monument/"
+  },
+  "us-state-ct": {
+    "text": "Before the sea filled Long Island Sound, a lake occupied its basin. When the ice sheet stood just north of today’s Connecticut shore, glacial Lake Connecticut was slightly larger than the Sound is today.",
+    "source": "https://www.usgs.gov/publications/late-quaternary-stratigraphy-and-depositional-history-long-island-sound-basin"
+  },
+  "us-state-de": {
+    "text": "Most of Delaware's border with Pennsylvania follows an arc drawn about twelve miles from the courthouse in New Castle.",
+    "source": "https://en.wikipedia.org/wiki/Twelve-Mile_Circle"
+  },
+  "us-state-fl": {
+    "text": "Much of the Upper Keys is exposed ancient coral reef. Lower sea levels left the old reef high enough to become islands.",
+    "source": "https://en.wikipedia.org/wiki/Florida_Keys"
+  },
+  "us-state-ga": {
+    "text": "The peat-filled Okefenokee Swamp straddles the Florida border and feeds two rivers. The Suwannee flows toward the Gulf and the St. Marys toward the Atlantic.",
+    "source": "https://whc.unesco.org/en/list/1751/"
+  },
+  "us-state-ia": {
+    "text": "The Iowa Great Lakes are seven natural lakes clustered in the northwest corner of the state. Big Spirit Lake is the largest of the group.",
+    "source": "https://en.wikipedia.org/wiki/Iowa_Great_Lakes"
+  },
+  "us-state-id": {
+    "text": "At Craters of the Moon, separate lava fields erupted along the Great Rift, a long zone of cracks across the Snake River Plain.",
+    "source": "https://en.wikipedia.org/wiki/Craters_of_the_Moon_National_Monument_and_Preserve"
+  },
+  "us-state-il": {
+    "text": "Engineers reversed the main flow of the Chicago River, sending water from Lake Michigan toward the Mississippi watershed.",
+    "source": "https://en.wikipedia.org/wiki/Chicago_River"
+  },
+  "us-state-in": {
+    "text": "The Wabash drains much of Indiana, then forms a long stretch of its border with Illinois before meeting the Ohio River.",
+    "source": "https://en.wikipedia.org/wiki/Wabash_River"
+  },
+  "us-state-ks": {
+    "text": "Mount Sunflower, the highest ground in Kansas, is on the gently rising plains near Colorado. It stands over 3,000 feet higher than the state's low point in the east.",
+    "source": "https://en.wikipedia.org/wiki/Mount_Sunflower"
+  },
+  "us-state-ky": {
+    "text": "Beneath central Kentucky, underground streams dissolved passages through layers of limestone to form Mammoth Cave, the longest known cave system in the world.",
+    "source": "https://whc.unesco.org/en/list/150/"
+  },
+  "us-state-la": {
+    "text": "At the mouth of the Mississippi, branches of the river carry sediment far out into the Gulf, giving the delta its distinctive bird's-foot outline.",
+    "source": "https://en.wikipedia.org/wiki/Mississippi_River_Delta"
+  },
+  "us-state-ma": {
+    "text": "The hook of Cape Cod is made largely of material left behind by glaciers and reshaped by waves and currents.",
+    "source": "https://en.wikipedia.org/wiki/Cape_Cod"
+  },
+  "us-state-md": {
+    "text": "More than 150 rivers and streams feed Chesapeake Bay. This huge estuary splits much of Maryland into eastern and western shores.",
+    "source": "https://en.wikipedia.org/wiki/Chesapeake_Bay"
+  },
+  "us-state-me": {
+    "text": "Despite its name, West Quoddy Head is the easternmost point of the contiguous United States.",
+    "source": "https://en.wikipedia.org/wiki/West_Quoddy_Head"
+  },
+  "us-state-mi": {
+    "text": "Isle Royale belongs to Michigan even though its rocky shores in Lake Superior are closer to Minnesota and Canada than to Michigan's mainland.",
+    "source": "https://en.wikipedia.org/wiki/Isle_Royale"
+  },
+  "us-state-mn": {
+    "text": "Rain falling in Minnesota can reach three different destinations, depending on which side of a divide it lands on: Hudson Bay, the Gulf of St. Lawrence or the Gulf of Mexico.",
+    "source": "https://en.wikipedia.org/wiki/Laurentian_Divide"
+  },
+  "us-state-mo": {
+    "text": "At Big Spring in the Ozarks, enough groundwater pours from the foot of a bluff to create a substantial stream before it meets the Current River.",
+    "source": "https://en.wikipedia.org/wiki/Big_Spring_(Missouri)"
+  },
+  "us-state-ms": {
+    "text": "The region called the Mississippi Delta lies well inland. It is an alluvial plain between the Mississippi and Yazoo rivers in the northwest of the state.",
+    "source": "https://en.wikipedia.org/wiki/Mississippi_Delta"
+  },
+  "us-state-mt": {
+    "text": "At Triple Divide Peak in Glacier National Park, water can leave the same mountain for the Pacific, Hudson Bay or the Gulf of Mexico.",
+    "source": "https://en.wikipedia.org/wiki/Triple_Divide_Peak_(Montana)"
+  },
+  "us-state-nc": {
+    "text": "Mount Mitchell rises 6,684 feet in the Black Mountains, the highest summit in the Appalachian range.",
+    "source": "https://en.wikipedia.org/wiki/Mount_Mitchell"
+  },
+  "us-state-nd": {
+    "text": "The Red River marks the state's eastern border with Minnesota and flows north into Canada, eventually reaching Lake Winnipeg.",
+    "source": "https://en.wikipedia.org/wiki/Red_River_of_the_North"
+  },
+  "us-state-ne": {
+    "text": "The grassy hills of the Nebraska Sandhills are actually sand dunes. Prairie plants hold much of this enormous dune field in place.",
+    "source": "https://en.wikipedia.org/wiki/Sandhills_(Nebraska)"
+  },
+  "us-state-nh": {
+    "text": "An instrument on Mount Washington recorded a 231 mph wind gust in 1934. The summit is only 6,288 feet high.",
+    "source": "https://en.wikipedia.org/wiki/Mount_Washington"
+  },
+  "us-state-nj": {
+    "text": "Opposite New York City, the Hudson Palisades expose a sheet of molten rock that cooled underground before erosion uncovered its cliff face.",
+    "source": "https://njpalisades.org/nature/"
+  },
+  "us-state-nm": {
+    "text": "The white dunes in the Tularosa Basin are made of gypsum. Its crystals accumulate in this closed desert basin and break into windblown grains.",
+    "source": "https://en.wikipedia.org/wiki/White_Sands_National_Park"
+  },
+  "us-state-nv": {
+    "text": "Lake Tahoe lies more than 6,000 feet above sea level in the Sierra Nevada, with the California–Nevada boundary running through the water.",
+    "source": "https://en.wikipedia.org/wiki/Lake_Tahoe"
+  },
+  "us-state-ny": {
+    "text": "Ocean tides reach up the Hudson as far as Troy, so the current can reverse direction far inland from New York Harbor.",
+    "source": "https://en.wikipedia.org/wiki/Hudson_River"
+  },
+  "us-state-oh": {
+    "text": "Lake Erie, on Ohio's northern border, is the shallowest of the five Great Lakes and holds the least water.",
+    "source": "https://en.wikipedia.org/wiki/Lake_Erie"
+  },
+  "us-state-ok": {
+    "text": "Oklahoma’s Panhandle was once a strip of federal land outside any state or territory. Texas gave up its claim, but the Kansas border was drawn half a degree of latitude farther north, leaving the strip in between.",
+    "source": "https://www.okhistory.org/publications/enc/entry?entry=NO001"
+  },
+  "us-state-or": {
+    "text": "Crater Lake fills part of the caldera left by the collapse of Mount Mazama. At roughly 1,943 feet deep, it is the deepest lake in the United States.",
+    "source": "https://en.wikipedia.org/wiki/Crater_Lake"
+  },
+  "us-state-pa": {
+    "text": "The Eastern Continental Divide cuts across Pennsylvania. Water on one side drains toward the Atlantic seaboard, while water on the other can reach the Gulf via the Ohio and Mississippi.",
+    "source": "https://en.wikipedia.org/wiki/Eastern_Continental_Divide"
+  },
+  "us-state-ri": {
+    "text": "Narragansett Bay cuts deep into Rhode Island from the ocean, forming New England's largest estuary and a series of sheltered natural harbours.",
+    "source": "https://en.wikipedia.org/wiki/Narragansett_Bay"
+  },
+  "us-state-sc": {
+    "text": "Congaree National Park protects a large area of old-growth hardwood forest on a floodplain where the river still spills over its banks.",
+    "source": "https://en.wikipedia.org/wiki/Congaree_National_Park"
+  },
+  "us-state-sd": {
+    "text": "The state's highest ground, Black Elk Peak, rises from granite in the Black Hills, well to the west of the open Missouri River plains.",
+    "source": "https://en.wikipedia.org/wiki/Black_Elk_Peak"
+  },
+  "us-state-tn": {
+    "text": "The shallow waters of Reelfoot Lake spread across land that sank during the New Madrid earthquakes of 1811–12.",
+    "source": "https://en.wikipedia.org/wiki/Reelfoot_Lake"
+  },
+  "us-state-tx": {
+    "text": "At 8,751 feet, Guadalupe Peak is the highest point in Texas. It stands in mountains near the New Mexico border.",
+    "source": "https://en.wikipedia.org/wiki/Guadalupe_Peak"
+  },
+  "us-state-ut": {
+    "text": "The Great Salt Lake has rivers flowing in and no river flowing out. Water evaporates and leaves dissolved salts behind.",
+    "source": "https://en.wikipedia.org/wiki/Great_Salt_Lake"
+  },
+  "us-state-va": {
+    "text": "Near Virginia’s western tip, a notch in Cumberland Mountain gave travellers a route through the Appalachians. Cumberland Gap lies where Virginia, Kentucky and Tennessee come together.",
+    "source": "https://www.nps.gov/im/cupn/cuga.htm"
+  },
+  "us-state-vt": {
+    "text": "The Long Trail follows the Green Mountains for 272 miles, all the way from Massachusetts to Canada. The Appalachian Trail shares roughly its southern 100 miles before turning east towards New Hampshire.",
+    "source": "https://greenmountainclub.org/hike/the-long-trail/"
+  },
+  "us-state-wa": {
+    "text": "Driving from mainland Washington to Point Roberts takes you across the Canadian border twice. The 49th parallel cuts off the tip of a peninsula, leaving a small piece of the United States attached by land to British Columbia.",
+    "source": "https://science.nasa.gov/earth/earth-observatory/point-roberts-148367/"
+  },
+  "us-state-wi": {
+    "text": "The Apostle Islands form a group of 22 islands in Lake Superior off the tip of Wisconsin's Bayfield Peninsula.",
+    "source": "https://en.wikipedia.org/wiki/Apostle_Islands"
+  },
+  "us-state-wv": {
+    "text": "Along much of West Virginia's boundary with Ohio, the boundary follows the low-water mark on the Ohio side, leaving the river itself in West Virginia.",
+    "source": "https://en.wikipedia.org/wiki/Ohio_River"
+  },
+  "us-state-wy": {
+    "text": "Yellowstone sits above a volcanic hot spot. Heat from below powers the geysers and hot springs spread across the park.",
+    "source": "https://whc.unesco.org/en/list/28/"
+  },
+  "uzbekistan": {
+    "text": "From Uzbekistan, even crossing into a neighbouring country leaves you landlocked. All five of its neighbours lack an open-ocean coast, making it one of just two doubly landlocked states.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/central-asia/uz.json"
+  },
+  "vanuatu": {
+    "text": "Plot Vanuatu's islands on a map and they form a Y. Some of the volcanoes in that chain never break the surface of the Pacific.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/australia-oceania/nh.json"
+  },
+  "vatican-city": {
+    "text": "The Vatican Gardens cover about 22 hectares. Roughly half the territory of an entire country is set aside as gardens.",
+    "source": "https://www.museivaticani.va/content/museivaticani/en/patrimonio-naturale-archeologico/giardini/presentazione-giardini/giardini.html"
+  },
+  "venezuela": {
+    "text": "A satellite survey found Earth’s greatest concentration of lightning over Venezuela’s Lake Maracaibo. Winds off the lake and surrounding mountains feed thunderstorms in much the same place night after night.",
+    "source": "https://www.earthdata.nasa.gov/s3fs-public/2025-02/TheMaracaiboBeacon.pdf?VersionId=kBxqhBDRibgrLHI13SVRIU85RDFVgDa."
+  },
+  "vietnam": {
+    "text": "Vietnam stretches roughly 1,650 kilometres from north to south yet narrows to about 50 kilometres across. At its waist, the sea and the Lao border are scarcely a day's cycle apart.",
+    "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/east-n-southeast-asia/vm.json"
+  },
+  "wales": {
+    "text": "On Yr Wyddfa, the highest mountain in Wales, the rocks contain fossils of sea creatures. What is now a summit once lay beneath an ancient sea.",
+    "source": "https://www.geolsoc.org.uk/science-and-policy/100-great-geosites/adventurous/snowdon/"
+  },
+  "wallis-and-futuna": {
+    "text": "Wallis and Futuna are often drawn as a pair of dots, yet about 230 kilometres of Pacific separate them. Futuna's mountainous skyline rises much higher than Wallis.",
+    "source": "https://spccfpstore1.blob.core.windows.net/digitallibrary-docs/files/43/43272be7086f8730c9fa96c739925daf.pdf?rscc=public%2C+max-age%3D864000%2C+max-stale%3D86400&rscd=inline%3B+filename%3D%22FishNews165_72_Jaugeon.pdf%22&rsct=application%2Fpdf&se=2026-06-23T21%3A16%3A17Z&sig=W32iv1aL4U1SuN0g%2BHaweV%2FHUKQYHhc154N4%2B75px4U%3D&sp=r&sr=b&sv=2015-12-11"
+  },
+  "white-sea": {
+    "text": "Harp seals use the White Sea as a floating nursery. Pups are born on drifting ice, so the location of the breeding ground can move even while the pups are on it.",
+    "source": "https://nammco.no/wp-content/uploads/2023/11/wgharp2023.pdf"
+  },
+  "yellow-sea": {
+    "text": "The Yellow Sea takes its colour and its name from sediment. Rivers carry such fine mineral grains into this shallow sea that tides can keep them suspended long after they reach salt water.",
+    "source": "https://www.esa.int/articles/about-us/directorates/earth-observation-programmes/earth-from-space-the-yellow-sea-of-china"
+  },
+  "yemen": {
+    "text": "About 37 per cent of the plant species on Yemen's Socotra archipelago grow wild nowhere else. The islands lie off the Horn of Africa, across the water from mainland Yemen.",
+    "source": "https://whc.unesco.org/en/list/1263"
+  },
+  "zambia": {
+    "text": "Each rainy season millions of straw-coloured fruit bats converge on one patch of swamp forest in Zambia’s Kasanka National Park, then disperse again as the fruit supply changes.",
+    "source": "https://www.zambia.travel/kasankanp.html"
+  },
+  "zanzibar": {
+    "text": "The Pemba flying fox is found naturally on just one island of the Zanzibar archipelago. The narrow channel to mainland Tanzania is already beyond its native range.",
+    "source": "https://www.cambridge.org/core/journals/oryx/article/pemba-flying-fox-pteropus-voeltzkowi-status-distribution-and-increasing-urbanization/D36EB0BAECD3CE8CBCFEA7E8BCF23CC7"
+  },
+  "zimbabwe": {
+    "text": "A narrow stripe of rock runs for more than 500 kilometres across Zimbabwe. Called the Great Dyke, it formed when magma intruded into older rock and is visible from orbit.",
+    "source": "https://science.nasa.gov/earth/earth-observatory/great-dyke-zimbabwe-4414/"
   }
 }
