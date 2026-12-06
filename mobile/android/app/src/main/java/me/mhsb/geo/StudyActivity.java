@@ -73,6 +73,7 @@ public final class StudyActivity extends Activity {
     private List<PhoneStore.PlaceName> placeNames;
     private ArrayAdapter<PhoneStore.PlaceName> placeResults;
     private JSONObject browsePlace;
+    private JSONObject answerShown;
     // About the website's closest zoom for a place shown with its surroundings.
     private static final float IDENTIFY_ZOOM = 20;
     private boolean relief;
@@ -1050,6 +1051,12 @@ public final class StudyActivity extends Activity {
         if (frame && identify && bounds == null) map.fitPlace(card.optJSONArray("center"), IDENTIFY_ZOOM);
         else if (frame) map.frame(card.optJSONArray("center"), bounds);
         map.setPins(pins);
+        if (result == null) answerShown = null;
+        else if (result != answerShown) {
+            // The answer keeps the player's view unless the answer or the pin is cut off.
+            answerShown = result;
+            map.showAnswer();
+        }
         if (visible.has("rating")) {
             panel.addView(label("Rating saved on this phone", 20, true));
             button(panel, "Sync rating", this::sendRating);

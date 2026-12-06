@@ -350,6 +350,47 @@ final class AtlasView extends View {
             1, maxZoom);
         invalidate();
     }
+    /**
+     * Moves the map as little as possible so the highlighted answer and the pins show in full.
+     * The map zooms out only when they cannot fit at the current zoom, and never zooms in.
+     */
+    void showAnswer() {
+        float width = getWidth(), height = getHeight();
+        if (width <= 0 || height <= 0) return;
+        RectF box = new RectF();
+        boolean found = false;
+        for (Shape shape : target) found = include(box, found, shape.bounds.left, shape.bounds.top, shape.bounds.right, shape.bounds.bottom);
+        if (target.isEmpty() && center != null)
+            found = include(box, found, (float) center.optDouble(0), -(float) center.optDouble(1), (float) center.optDouble(0), -(float) center.optDouble(1));
+        for (int i = 0; i < pins.length(); i++) {
+            JSONArray pin = pins.optJSONArray(i);
+            if (pin != null) found = include(box, found, (float) pin.optDouble(0), -(float) pin.optDouble(1), (float) pin.optDouble(0), -(float) pin.optDouble(1));
+        }
+        if (!found) return;
+        float margin = 28 * dp, s = scale();
+        float halfWidth = (width / 2 - margin) / s, halfHeight = (height / 2 - margin) / s;
+        if (box.width() > 2 * halfWidth || box.height() > 2 * halfHeight) {
+            float base = Math.min(width / 360f, height / 180f);
+            zoom = limit(Math.min((width - 2 * margin) / (base * Math.max(box.width(), .01f)),
+                (height - 2 * margin) / (base * Math.max(box.height(), .01f))), 1, zoom);
+            lon = wrap(box.centerX());
+            south = box.centerY();
+        } else {
+            if (box.left < lon - halfWidth) lon = box.left + halfWidth;
+            else if (box.right > lon + halfWidth) lon = box.right - halfWidth;
+            if (box.top < south - halfHeight) south = box.top + halfHeight;
+            else if (box.bottom > south + halfHeight) south = box.bottom - halfHeight;
+            lon = wrap(lon);
+        }
+        invalidate();
+    }
+    /** Adds a box to the answer's extent, using the copy of the world nearest the centre of the view. */
+    private boolean include(RectF box, boolean found, float left, float top, float right, float bottom) {
+        float shift = 360 * Math.round((lon - (left + right) / 2) / 360);
+        if (found) box.union(left + shift, top, right + shift, bottom);
+        else box.set(left + shift, top, right + shift, bottom);
+        return true;
+    }
     private JSONObject highlightedGeometry;
     void highlight(JSONObject geometry, JSONArray point, int color) throws JSONException {
         tone = color;

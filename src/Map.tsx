@@ -146,6 +146,38 @@ export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
     return () => { layers.forEach(layer => layer.remove()); };
   }, [ready, relief]);
   const focus = () => framePlace();
+  // Moves the map as little as possible so the answer and the player's pin show in full.
+  // The map zooms out only when they cannot fit at the current zoom, and never zooms in.
+  const showAnswer = () => {
+    const m = map.current, g = latest.current.geometry;
+    if (!m || !g) return;
+    const parts: number[][][] =
+      g.type === "Point" ? [[g.coordinates]]
+      : g.type === "Polygon" ? [g.coordinates[0]]
+      : g.type === "MultiPolygon" ? g.coordinates.map((polygon: number[][][]) => polygon[0])
+      : g.type === "LineString" ? [g.coordinates]
+      : g.type === "MultiLineString" ? g.coordinates : [];
+    if (latest.current.point) parts.push([latest.current.point]);
+    if (latest.current.trace?.length) parts.push(latest.current.trace);
+    const middle = m.getCenter().lng, box = L.latLngBounds([]);
+    for (const part of parts) {
+      // Use the copy of each part nearest the centre of the view.
+      const lon = part.reduce((sum, [x]) => sum + x, 0) / part.length;
+      const shift = 360 * Math.round((middle - lon) / 360);
+      for (const [x, y] of part) box.extend([y, x + shift]);
+    }
+    if (!box.isValid()) return;
+    const margin = L.point(28, 28), view = m.getPixelBounds();
+    const inner = L.bounds(view.min!.add(margin), view.max!.subtract(margin));
+    const min = m.project(box.getNorthWest()), max = m.project(box.getSouthEast());
+    if (max.x - min.x > inner.getSize().x || max.y - min.y > inner.getSize().y) {
+      m.fitBounds(box, { padding: margin, maxZoom: m.getZoom(), animate: false });
+      return;
+    }
+    const dx = min.x < inner.min!.x ? min.x - inner.min!.x : max.x > inner.max!.x ? max.x - inner.max!.x : 0;
+    const dy = min.y < inner.min!.y ? min.y - inner.min!.y : max.y > inner.max!.y ? max.y - inner.max!.y : 0;
+    if (dx || dy) m.panBy([dx, dy], { animate: false });
+  };
   useImperativeHandle(ref, () => ({ home, focus }));
   useEffect(() => {
     if (!element.current) return;
@@ -472,9 +504,9 @@ export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
     }
   }, [props.geometry, props.small, props.name, props.revealed, tone, relief, ready]);
   useEffect(() => {
-    // Reveal only adds the answer overlay. Preserve the user's exact viewport
-    // and selection; the focus control remains available for deliberate zooming.
-    if (props.revealed) return;
+    // Reveal keeps the player's view and selection unless the answer or the pin is cut off.
+    // The focus control remains available for deliberate zooming.
+    if (props.revealed) { showAnswer(); return; }
     if (props.studyBounds) {
       const [west, south, east, north] = props.studyBounds;
       map.current?.fitBounds([[south,west],[north,east]], {padding:[22,22], animate:false});
