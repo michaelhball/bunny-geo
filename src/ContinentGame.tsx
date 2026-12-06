@@ -9,6 +9,26 @@ type Progress = {round:string; solved:NamedCountry[]; total:number; complete:boo
 type Game = Progress & {countries:GameCountry[]};
 type Api = (route:string, method?:string, body?:unknown) => Promise<any>;
 
+// Centre a list entry that its scrolling panel hides, and leave a visible one in place.
+function showInList(item:Element) {
+  let box = item.parentElement;
+  while (box && !(/auto|scroll/.test(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight)) box = box.parentElement;
+  const shown = box ? box.getBoundingClientRect() : {top:0, bottom:innerHeight};
+  const {top,bottom} = item.getBoundingClientRect();
+  if (top < shown.top || bottom > shown.bottom) item.scrollIntoView({block:"center",behavior:"smooth"});
+}
+
+function PlaceList({title, places, focus, onPick}: {
+  title:string; places:NamedCountry[]; focus:string | undefined; onPick:(country:NamedCountry)=>void;
+}) {
+  return <section className="place-answers">
+    <h2>{title} <span>{places.length}</span></h2>
+    <ul className="continent-list">{places.map(country=><li key={country.id}>
+      <button data-place={country.id} aria-pressed={focus===country.id} onClick={()=>onPick(country)}>{country.name}</button>
+    </li>)}</ul>
+  </section>;
+}
+
 function Round({region,initial,api,onReload,children}: {
   region:Region; initial:Game; api:Api; onReload:()=>void; children:ReactNode;
 }) {
@@ -23,14 +43,24 @@ function Round({region,initial,api,onReload,children}: {
   const [confirmingRestart,setConfirmingRestart] = useState(false);
   const docked = useTabletOrientation() !== null;
   const input = useRef<HTMLInputElement>(null);
+  const panel = useRef<HTMLElement>(null);
   const lock = useRef(false);
   const route = "/continent-game/"+region.id;
+  // A finished round (complete, or with its answers shown) lets the player explore every name.
+  const finished = game.complete || revealed !== null;
+  const names = finished ? new Map([...game.solved, ...revealed ?? []].map(country=>[country.id,country.name])) : null;
+  useEffect(() => {
+    const item = finished && hint && panel.current?.querySelector(`[data-place="${CSS.escape(hint.id)}"]`);
+    if (item) showInList(item);
+  },[finished,hint]);
   function pick(id:string, overlaps=false) {
-    if (lock.current || game.solved.some(country=>country.id===id)) return;
-    if (revealed) {
-      setHint(revealed.find(country=>country.id===id) ?? null);
+    if (lock.current) return;
+    if (names) {
+      const name = names.get(id);
+      setHint(name ? {id,name} : null);
       return;
     }
+    if (game.solved.some(country=>country.id===id)) return;
     setHint(null);setSelected(id);setText("");setError("");
     setMessage(overlaps ? "Click the same spot again to select another place." : "");
     if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) input.current?.focus({preventScroll:true});
@@ -99,8 +129,8 @@ function Round({region,initial,api,onReload,children}: {
     </div>
   );
   return <StudyLayout className="continent-layout" docked={docked}>
-    <ContinentMap region={region.id} countries={game.countries} selected={revealed ? hint?.id ?? null : selected} hint={hint} solved={game.solved} onSelect={pick} />
-    <aside className="study-panel continent-panel" id="study-sidebar">
+    <ContinentMap region={region.id} countries={game.countries} selected={finished ? hint?.id ?? null : selected} hint={hint} solved={game.solved} names={names} onSelect={pick} />
+    <aside className="study-panel continent-panel" id="study-sidebar" ref={panel}>
       <div className="continent-round">
         {children}
         <div className="continent-round-controls">
@@ -128,14 +158,10 @@ function Round({region,initial,api,onReload,children}: {
           {!revealed && <button className="text-button" disabled={busy} onClick={findGap}>Find a gap</button>}
           {!docked && revealButton}
         </div>}
-        {revealed && <section className="remaining-countries">
-          <h2>Remaining places</h2>
-          <ul className="continent-list">{revealed.map(country=><li key={country.id}>
-            <button aria-pressed={hint?.id===country.id} onClick={()=>setHint({...country})}>{country.name}</button>
-          </li>)}</ul>
-        </section>}
+        {revealed && <PlaceList title="Remaining places" places={revealed} focus={hint?.id} onPick={country=>setHint({...country})} />}
         {error && <p role="alert">{error} <button onClick={()=>{setHint(null);setRevealed(null);setSelected(null);setText("");onReload();}}>Reload round</button></p>}
-        {!revealed && game.solved.length>0 && <ul className="continent-list" aria-label="Named places">
+        {finished && game.solved.length>0 && <PlaceList title="Named places" places={game.solved} focus={hint?.id} onPick={country=>setHint({...country})} />}
+        {!finished && game.solved.length>0 && <ul className="continent-list" aria-label="Named places">
           {game.solved.map(country=><li key={country.id}>{country.name}</li>)}
         </ul>}
       </div>

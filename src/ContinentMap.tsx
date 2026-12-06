@@ -15,20 +15,24 @@ const frames: Record<string,[L.LatLngTuple,L.LatLngTuple]> = {
 const neutral = {color:"#175c69", fillColor:"#9bd3d9", weight:1.45, fillOpacity:1};
 const selectedStyle = {color:"#804b11", fillColor:"#f6c56a", weight:2.4, fillOpacity:1};
 const solvedStyle = {color:"#4e6d50", fillColor:"#a8bb98", weight:1.1, fillOpacity:1};
+const hoverFill = new Map([[neutral, "#c8e8eb"], [solvedStyle, "#c9d6bd"]]);
+
+const text = (name:string) => Object.assign(document.createElement("span"),{textContent:name});
 
 type CountryLayer = {id:string; shape:L.GeoJSON; dots:L.LayerGroup; parts:ReturnType<typeof answerParts>};
-export function ContinentMap({region,countries,selected,solved,onSelect,hint}: {
-  hint:{id:string; name:string} | null;
+// With names, every country in the round can be selected, and hovering shows its name.
+export function ContinentMap({region,countries,selected,solved,names,onSelect,hint}: {
+  hint:{id:string; name:string} | null; names:Map<string,string> | null;
   region:string; countries:GameCountry[]; selected:string | null; solved:{id:string}[]; onSelect:(id:string, overlaps:boolean)=>void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layers = useRef<CountryLayer[]>([]);
-  const current = useRef({selected,solved,onSelect});
-  current.current = {selected,solved,onSelect};
+  const current = useRef({selected,solved,names,onSelect});
+  current.current = {selected,solved,names,onSelect};
   function style(id:string) {
-    if (current.current.solved.some(p => p.id === id)) return solvedStyle;
     if (current.current.selected === id) return selectedStyle;
+    if (current.current.solved.some(p => p.id === id)) return solvedStyle;
     return neutral;
   }
   function fit() {
@@ -59,8 +63,30 @@ export function ContinentMap({region,countries,selected,solved,onSelect,hint}: {
         }).eachLayer(layer => shape.addLayer(layer));
       }
       shape.on("click", (event:L.LeafletMouseEvent) => pickAt(country.id,event));
-      return {id:country.id, geometry:g, shape, parts, dots:L.layerGroup()};
+      const entry = {id:country.id, geometry:g, shape, parts, dots:L.layerGroup()};
+      shape.on("mouseover", (event:L.LeafletMouseEvent) => showName(entry,shape,event));
+      shape.on("mouseout", () => hideName(entry,shape));
+      return entry;
     }).sort((a,b) => b.parts[0].span - a.parts[0].span);
+    // Hovering names a country the way browse does. A tap selects it instead.
+    const hoverable = matchMedia("(hover: hover) and (pointer: fine)").matches;
+    function paint(entry:CountryLayer, hovered:boolean) {
+      const base = style(entry.id);
+      const fill = hovered ? hoverFill.get(base) ?? base.fillColor : base.fillColor;
+      entry.shape.setStyle({...base, fillColor:fill});
+      entry.dots.eachLayer(dot => (dot as L.CircleMarker).setStyle({...base, fillColor:fill, weight:entry.id===current.current.selected ? 3 : 2.2}));
+    }
+    function showName(entry:CountryLayer, layer:L.Layer, event:L.LeafletMouseEvent) {
+      const name = current.current.names?.get(entry.id);
+      if (!hoverable || !name || entry.id === current.current.selected) return;
+      paint(entry,true);
+      layer.bindTooltip(text(name),{sticky:true,className:"map-tooltip"}).openTooltip(event.latlng);
+    }
+    function hideName(entry:CountryLayer, layer:L.Layer) {
+      if (!layer.getTooltip()) return;
+      layer.unbindTooltip();
+      paint(entry,false);
+    }
     // A single click can hit both an island and a country, or two nearby island markers.
     // Repeated clicks cycle the unanswered targets under that point.
     const smallestFirst = [...entries].reverse();
@@ -82,7 +108,7 @@ export function ContinentMap({region,countries,selected,solved,onSelect,hint}: {
       }
       for (const marker of markerHits.sort((a,b)=>a.distance-b.distance)) hits.add(marker.id);
       hits.add(first);
-      const choices = [...hits].filter(id=>!current.current.solved.some(p=>p.id===id));
+      const choices = [...hits].filter(id=>current.current.names || !current.current.solved.some(p=>p.id===id));
       if (!choices.length) return;
       const index = choices.findIndex(id=>id===current.current.selected);
       current.current.onSelect(choices[(index+1)%choices.length],choices.length>1);
@@ -97,8 +123,9 @@ export function ContinentMap({region,countries,selected,solved,onSelect,hint}: {
         const part = entry.parts[0];
         if (part && part.span * scale < 19) {
           const anchor = L.latLng(part.lat,wrap(part.lon));
-          L.circleMarker(anchor,{...style(entry.id),weight:2.2,radius:7})
+          const dot = L.circleMarker(anchor,{...style(entry.id),weight:entry.id===current.current.selected ? 3 : 2.2,radius:7})
             .on("click",(event:L.LeafletMouseEvent)=>pickAt(entry.id,event)).addTo(entry.dots);
+          dot.on("mouseover",(event:L.LeafletMouseEvent)=>showName(entry,dot,event)).on("mouseout",()=>hideName(entry,dot));
         }
       }
     }
@@ -110,8 +137,12 @@ export function ContinentMap({region,countries,selected,solved,onSelect,hint}: {
   },[countries,region]);
   useEffect(() => {
     for (const {id,shape,dots} of layers.current) {
+      shape.unbindTooltip();
       shape.setStyle(style(id));
-      dots.eachLayer(dot => (dot as L.CircleMarker).setStyle({...style(id), weight:id===selected ? 3 : 2.2}));
+      dots.eachLayer(dot => {
+        dot.unbindTooltip();
+        (dot as L.CircleMarker).setStyle({...style(id), weight:id===selected ? 3 : 2.2});
+      });
     }
     // Trace the selection above overlapping land.
     // Keep the overlay click-through so the next click can still select either country.
@@ -130,16 +161,15 @@ export function ContinentMap({region,countries,selected,solved,onSelect,hint}: {
     const meridian = L.latLngBounds(frames[region]).getCenter().lng;
     const anchor = L.latLng(lat,lon+360*Math.round((meridian-lon)/360));
     m.panInside(anchor,{padding:[65,35],animate:false});
-    const name = document.createElement("strong");
-    name.textContent = hint.name;
-    const label = L.tooltip({direction:"auto",offset:[6,0],opacity:1,className:"answer-label"})
-      .setLatLng(anchor).setContent(name).addTo(m);
+    const label = L.tooltip({direction:"auto",offset:[6,0],opacity:1,className:"map-tooltip"})
+      .setLatLng(anchor).setContent(text(hint.name)).addTo(m);
     return () => {label.remove();};
   },[hint,countries,region]);
   return <div className="atlas continent-map">
     <div className="map-canvas" ref={host} aria-label="Unlabeled country map" />
     <div className="game-map-key" aria-label="Map legend">
-      <span><i className="playable"/>To name</span><span><i className="outside"/>Outside round</span>
+      {solved.length < countries.length && <span><i className="playable"/>{names ? "Not named" : "To name"}</span>}
+      <span><i className="outside"/>Outside round</span>
       {selected && <span><i className="picked"/>Selected</span>}
       {solved.length > 0 && <span><i className="named"/>Named</span>}
     </div>

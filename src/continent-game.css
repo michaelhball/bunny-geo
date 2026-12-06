@@ -28,14 +28,15 @@
 }
 .game-link:hover { background: #f6f3ee; }
 .continent-hints { display: flex; gap: 16px; flex-wrap: wrap; margin-block: 8px; }
-.remaining-countries h2 { font-size: 17px; margin-top: 16px; }
-.remaining-countries .continent-list { margin-top: 8px; }
-.remaining-countries li { padding: 0; }
-.remaining-countries button {
+.place-answers h2 { font-size: 17px; margin-top: 16px; }
+.place-answers h2 span { color: #6c6357; font-weight: 400; font-variant-numeric: tabular-nums; }
+.place-answers .continent-list { margin-top: 8px; }
+.place-answers li { padding: 0; }
+.place-answers button {
   width: 100%; text-align: left; padding: 8px 4px; background: none; border: 0;
   color: var(--accent); text-decoration: underline; text-underline-offset: 3px;
 }
-.remaining-countries button[aria-pressed="true"] { background: #f7eddb; }
+.place-answers button[aria-pressed="true"] { background: #f7eddb; box-shadow: inset 3px 0 #804b11; }
 
 .game-map-key {
   position: absolute; z-index: 500; bottom: 12px; left: 12px; max-width: calc(100% - 24px);
