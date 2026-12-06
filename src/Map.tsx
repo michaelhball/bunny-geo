@@ -358,10 +358,12 @@ export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
       const polygons: number[][][][] = props.geometry.type === "MultiPolygon"
         ? props.geometry.coordinates : [];
       const boundary = countryBoundary.current?.(polygons);
+      // Natural Earth cuts some shapes at 179.99989° rather than exactly 180°.
+      const onSeam = (lon: number) => Math.abs(Math.abs(lon) - 180) < 1e-3;
       const seam = (a: number[], b: number[]) =>
-        Math.abs(a[0]) === 180 && a[0] === b[0];
-      const split = [-180, 180].every(lon => polygons.some(poly =>
-        poly[0].some((a, i, ring) => i > 0 && a[0] === lon && seam(a, ring[i - 1]))
+        onSeam(a[0]) && onSeam(b[0]) && Math.sign(a[0]) === Math.sign(b[0]);
+      const split = [-1, 1].every(side => polygons.some(poly =>
+        poly[0].some((a, i, ring) => i > 0 && Math.sign(a[0]) === side && seam(a, ring[i - 1]))
       ));
       const m = map.current;
       if (!m) return;
