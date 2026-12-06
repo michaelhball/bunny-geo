@@ -15,6 +15,7 @@ import android.view.View;
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONArray;
@@ -35,6 +36,9 @@ final class AtlasView extends View {
         final RectF bounds = new RectF();
         final int style;
         final int minZoom;
+        /** Land polygons name their country or territory and keep x, y pairs for tap tests. */
+        String name;
+        float[][] rings;
         Shape(int style, int minZoom) {
             this.style = style;
             this.minZoom = minZoom;
@@ -43,35 +47,69 @@ final class AtlasView extends View {
         void finish() {
             path.computeBounds(bounds, true);
         }
+        boolean contains(float x, float y) {
+            if (rings == null || !bounds.contains(x, y)) return false;
+            boolean inside = false;
+            for (float[] ring : rings) {
+                for (int i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
+                    float ay = ring[i + 1], by = ring[j + 1];
+                    if ((ay > y) != (by > y) && x < (ring[j] - ring[i]) * (y - ay) / (by - ay) + ring[i])
+                        inside = !inside;
+                }
+            }
+            return inside;
+        }
     }
     static List<Shape> load(Context context) throws IOException {
+        return load(context.getAssets().open("world.bin"));
+    }
+    static List<Shape> load(InputStream stream) throws IOException {
         List<Shape> shapes = new ArrayList<>();
-        try (DataInputStream in =
-                 new DataInputStream(new BufferedInputStream(context.getAssets().open("world.bin")))) {
+        try (DataInputStream in = new DataInputStream(new BufferedInputStream(stream))) {
             for (int type; (type = in.readUnsignedByte()) != 255;) {
                 Shape shape = new Shape(type, in.readUnsignedByte());
                 int rings = in.readInt();
+                boolean land = type == 0 || type == 1;
+                if (land) shape.rings = new float[rings][];
                 for (int r = 0; r < rings; r++) {
                     int count = in.readInt();
+                    float[] ring = land ? new float[count * 2] : null;
                     for (int i = 0; i < count; i++) {
                         float x = in.readFloat(), y = in.readFloat();
                         if (i == 0)
                             shape.path.moveTo(x, y);
                         else
                             shape.path.lineTo(x, y);
+                        if (ring != null) {
+                            ring[2 * i] = x;
+                            ring[2 * i + 1] = y;
+                        }
                     }
+                    if (land) shape.rings[r] = ring;
                     if (type != 2 && type != 3)
                         shape.path.close();
                 }
                 shape.finish();
                 shapes.add(shape);
             }
+            // Land polygons come first, grouped by country or territory in the order listed here.
+            int next = 0;
+            for (int features = in.readInt(); features > 0; features--) {
+                String name = in.readUTF();
+                for (int polygons = in.readInt(); polygons > 0; polygons--) shapes.get(next++).name = name;
+            }
         }
         return shapes;
     }
 
     private AtlasTiles tiles;
+    private List<Shape> atlas = Collections.emptyList();
     private final List<Shape> target = new ArrayList<>();
+    private final List<Shape> pointed = new ArrayList<>();
+    private String label;
+    private double labelLon, labelLat;
+    private final Paint labelText = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF labelBox = new RectF();
     static final class Country {
         String id;
         float span;
@@ -109,6 +147,8 @@ final class AtlasView extends View {
     AtlasView(Context context) {
         super(context);
         dp = getResources().getDisplayMetrics().density;
+        labelText.setColor(0xff315565);
+        labelText.setTextSize(14 * getResources().getDisplayMetrics().scaledDensity);
         setContentDescription("World map");
         setClickable(true);
         drag = new GestureDetector(context, new GestureDetector.SimpleOnGestureListener() {
@@ -234,6 +274,37 @@ final class AtlasView extends View {
     void setAtlas(List<Shape> shapes) {
         if (tiles != null) tiles.close();
         tiles = new AtlasTiles(this, shapes, dp);
+        atlas = shapes;
+        invalidate();
+    }
+    /** Shades the country or territory at a point and labels it there, as hovering does on the website. */
+    String pointAt(double longitude, double latitude) {
+        pointed.clear();
+        label = null;
+        Shape hit = null;
+        float x = (float) longitude, y = (float) -latitude;
+        for (Shape shape : atlas) {
+            if (shape.name != null && shape.contains(x, y)
+                && (hit == null || shape.bounds.width() * shape.bounds.height() < hit.bounds.width() * hit.bounds.height()))
+                hit = shape;
+        }
+        if (hit != null) {
+            for (Shape shape : atlas) if (hit.name.equals(shape.name)) pointed.add(shape);
+            showLabel(hit.name, longitude, latitude);
+        }
+        invalidate();
+        return hit == null ? null : hit.name;
+    }
+    void showLabel(String text, double longitude, double latitude) {
+        label = text;
+        labelLon = longitude;
+        labelLat = latitude;
+        if (text != null) announceForAccessibility(text);
+        invalidate();
+    }
+    void clearLabel() {
+        pointed.clear();
+        label = null;
         invalidate();
     }
     void setPins(JSONArray values) {
@@ -337,7 +408,7 @@ final class AtlasView extends View {
         countries.clear();
         solved = Collections.emptySet();
         selected = "";
-        invalidate();
+        clearLabel();
     }
     void fitGameRegion(int[] bounds) {
         float width = getWidth(), height = getHeight();
@@ -451,6 +522,7 @@ final class AtlasView extends View {
         super.onDraw(c);
         c.drawColor(OCEAN);
         float s = scale(), halfWidth = getWidth() / (2 * s), halfHeight = getHeight() / (2 * s);
+        c.save();
         c.translate(getWidth() / 2f, getHeight() / 2f);
         c.scale(s, s);
         c.translate(-lon, -south);
@@ -463,6 +535,9 @@ final class AtlasView extends View {
                 south + halfHeight);
             if (tiles != null) tiles.draw(c, visible, s, zoom);
             if (reliefVisible) reliefTiles.draw(c,visible,s);
+            for (Shape shape : pointed) {
+                if (RectF.intersects(visible, shape.bounds)) path(c, shape, 0x4082a58e, true, 0);
+            }
             Country active = null;
             for(Country country:countries) {
                 if(country.id.equals(selected)) active=country;
@@ -494,5 +569,32 @@ final class AtlasView extends View {
             c.restore();
         }
         if (tiles != null) tiles.finishFrame();
+        c.restore();
+        if (label != null) drawLabel(c, s);
+    }
+    /** Draws the label beside its point like the website's map tooltip, kept inside the view. */
+    private void drawLabel(Canvas c, float s) {
+        float x = getWidth() / 2f + wrap((float) labelLon - lon) * s;
+        float y = getHeight() / 2f + (-(float) labelLat - south) * s;
+        if (x < 0 || x > getWidth() || y < 0 || y > getHeight()) return;
+        float pad = 8 * dp, gap = 10 * dp, edge = 4 * dp;
+        float width = labelText.measureText(label) + 2 * pad;
+        Paint.FontMetrics metrics = labelText.getFontMetrics();
+        float height = metrics.descent - metrics.ascent + 10 * dp;
+        float left = x + gap + width <= getWidth() - edge ? x + gap : Math.max(edge, x - gap - width);
+        float top = limit(y - height / 2, edge, Math.max(edge, getHeight() - edge - height));
+        float radius = 4 * dp;
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(0x22000000);
+        labelBox.set(left, top + dp, left + width, top + height + dp);
+        c.drawRoundRect(labelBox, radius, radius, paint);
+        labelBox.offset(0, -dp);
+        paint.setColor(Color.WHITE);
+        c.drawRoundRect(labelBox, radius, radius, paint);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(dp);
+        paint.setColor(0xffdfdad3);
+        c.drawRoundRect(labelBox, radius, radius, paint);
+        c.drawText(label, left + pad, top + 5 * dp - metrics.ascent, labelText);
     }
 }

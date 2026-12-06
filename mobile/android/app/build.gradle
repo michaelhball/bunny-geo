@@ -97,6 +97,12 @@ def packAtlas = tasks.register('packAtlas') {
                 lines.each { polygon(3, 3, [it]) }
             }
             stream.writeByte(255)
+            // Name the land polygons written first, so a tap can identify its country.
+            stream.writeInt(world.features.size())
+            world.features.each { feature ->
+                stream.writeUTF(feature.properties.name)
+                stream.writeInt(feature.geometry.coordinates.size())
+            }
         }
     }
 }

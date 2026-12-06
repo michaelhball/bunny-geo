@@ -16,7 +16,7 @@ A fresh installation starts with **countries worldwide**. One card asks you to n
 | Other cards for the same place | Postponed until the next study day |
 
 - **study** shows the cards due in your current selection. On iPad in portrait, read the question on the left below the map and answer on the right. After checking, four ratings replace the answer controls in the same space. In landscape, tap **Move controls below map** or **Move controls to the side** to switch while studying. With the sidebar open, **Hide sidebar** expands the map.
-- **browse** lets you search the atlas and inspect a place on the map.
+- **browse** lets you search the atlas and inspect a place on the map. Point at a country, or tap it on a phone or tablet, to see its name.
 - **games** includes *Countries by continent*. Pick a region, tap an unlabeled place and name it. On iPad, the answer field sits below the map in portrait and landscape. **Find a gap** gives a map hint and **Reveal remaining** shows what you missed. Once the remaining places are shown or the region is complete, point at a country to see its name, or select it on the map or in the list to highlight it in both.
 - **stats** shows recall, daily reviews and how much of your current selection you have covered. Expand **By place type** to see how many cards you have yet to study in each category.
 - **settings** lets you change the daily limits, regions, place types and question directions. You can add lakes, rivers, cities or subdivisions, or enable other decks such as flags and capitals.

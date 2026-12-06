@@ -1526,6 +1526,7 @@ public final class StudyActivity extends Activity {
 
     private void browse() {
         resetPanel();
+        map.onTap = (longitude, latitude) -> map.pointAt(longitude, latitude);
         map.setPins(new JSONArray());
         geometry(null, null, AtlasView.GREEN);
         if (browsePlace == null) map.frame(null, null);
@@ -1578,6 +1579,7 @@ public final class StudyActivity extends Activity {
             if (busy) return;
             PhoneStore.PlaceName item = placeResults.getItem(pos);
             keyboardOff();
+            map.clearLabel();
             work(() -> {
                 JSONObject place = db.place(item.id());
                 ui(() -> {
