@@ -105,7 +105,7 @@ function choosePassword(auth) {
     setup.reset();
     setup.hidden = true;
     heading.textContent = "Password created";
-    status.textContent = "Charting…";
+    status.textContent = "charting…";
     try {
       await updateCurrentUser(auth,verifiedUser);
       location.replace(open.href);
@@ -157,7 +157,7 @@ function startSignIn(auth) {
         }
         login.reset();
         options.hidden = true;
-        status.textContent = "Charting…";
+        status.textContent = "charting…";
         view("opening");
         resolve(credential);
       } catch (error) {status.textContent = message(error);}
