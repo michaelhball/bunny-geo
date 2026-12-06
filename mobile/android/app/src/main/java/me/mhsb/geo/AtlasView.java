@@ -331,6 +331,10 @@ final class AtlasView extends View {
         invalidate();
     }
     void fitPlace(JSONArray point) {
+        fitPlace(point, 64);
+    }
+    /** Centres the highlighted place and shows it with about as much surrounding land again on each side. */
+    void fitPlace(JSONArray point, float maxZoom) {
         frame(point, null);
         if (point == null || getWidth() <= 0 || getHeight() <= 0)
             return;
@@ -343,7 +347,7 @@ final class AtlasView extends View {
         float base = Math.min(getWidth() / 360f, getHeight() / 180f);
         zoom = limit(Math.min(getWidth() / (base * 2.5f * Math.max(dx, 1)),
                          getHeight() / (base * 2.5f * Math.max(dy, 1))),
-            1, 64);
+            1, maxZoom);
         invalidate();
     }
     private JSONObject highlightedGeometry;

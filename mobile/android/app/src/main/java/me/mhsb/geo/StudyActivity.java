@@ -73,6 +73,8 @@ public final class StudyActivity extends Activity {
     private List<PhoneStore.PlaceName> placeNames;
     private ArrayAdapter<PhoneStore.PlaceName> placeResults;
     private JSONObject browsePlace;
+    // About the website's closest zoom for a place shown with its surroundings.
+    private static final float IDENTIFY_ZOOM = 20;
     private boolean relief;
     private boolean busy, ready, started, syncRequested, signingIn, downloadingPlaces;
     private static final ExecutorService atlasIO = Executors.newSingleThreadExecutor();
@@ -1044,8 +1046,9 @@ public final class StudyActivity extends Activity {
             shape = questionGeometry(visible);
         geometry(shape, place.optJSONArray("center"),
             result == null || result.optBoolean("selfGrade") || result.optBoolean("correct") ? AtlasView.GREEN : AtlasView.RED);
-        if (frame)
-            map.frame(card.optJSONArray("center"), card.optJSONArray("mapBounds"));
+        JSONArray bounds = card.optJSONArray("mapBounds");
+        if (frame && identify && bounds == null) map.fitPlace(card.optJSONArray("center"), IDENTIFY_ZOOM);
+        else if (frame) map.frame(card.optJSONArray("center"), bounds);
         map.setPins(pins);
         if (visible.has("rating")) {
             panel.addView(label("Rating saved on this phone", 20, true));
