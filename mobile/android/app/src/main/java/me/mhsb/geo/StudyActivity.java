@@ -1083,10 +1083,7 @@ public final class StudyActivity extends Activity {
             JSONObject facts = result.optJSONObject("facts"), population = result.optJSONObject("population");
             String answerName = population != null ? "About " + population.optString("label") + " people"
                 : mode.equals("capital") && facts != null ? facts.optString("capital") : place.optString("name");
-            LinearLayout title = row();
-            title.setGravity(Gravity.CENTER_VERTICAL);
-            title.addView(label(answerName, 23, true), weight());
-            panel.addView(title);
+            panel.addView(label(answerName, 23, true));
             if (mode.equals("outline")) panel.addView(DeckVisuals.outline(this,card.optJSONObject("geometry")), -1, dp(200));
             if (facts != null && (mode.equals("flag") || mode.equals("fromFlag")))
                 panel.addView(DeckVisuals.flag(this,facts.optString("flag"),"Correct flag"),-1,dp(120));
@@ -1095,18 +1092,13 @@ public final class StudyActivity extends Activity {
             if (population != null) panel.addView(label(population.optString("cue"),16,false));
             panel.addView(label(result.optString("message"), 16, false));
             panel.addView(label("How well did you remember?", 13, false));
-            // The ratings always show in full. A place fact opens over them on request.
-            FrameLayout ratingArea = new FrameLayout(this);
-            panel.addView(ratingArea, -1, -2);
-            LinearLayout grid = column();
-            ratingArea.addView(grid, -1, -2);
             LinearLayout ratings = null;
             int[] fills = {0xfffbf7f3,0xfffbfaf4,0xfff3f7f0,0xfff2f7f7};
             int[] inks = {0xff915e45,0xff79633a,0xff426c4b,0xff456e74};
             String[] names = {"Again", "Hard", "Good", "Easy"};
             JSONArray intervals = result.optJSONArray("intervals");
             for (int i = 0; i < 4; i++) {
-                if (i % 2 == 0) { ratings = row(); grid.addView(ratings); }
+                if (i % 2 == 0) { ratings = row(); panel.addView(ratings); }
                 int grade = i + 1;
                 JSONObject interval = intervals == null ? null : intervals.optJSONObject(i);
                 Button b =
@@ -1117,8 +1109,6 @@ public final class StudyActivity extends Activity {
                 cell.setMargins(i%2==0?0:dp(4),dp(4),i%2==0?dp(4):0,0);
                 b.setLayoutParams(cell);
             }
-            JSONObject fact = result.optJSONObject("placeFact");
-            if (fact != null) factOverRatings(title, ratingArea, grid, fact.optString("text"));
             if (db.onDevice() && !result.has("prepared")) prepareNext(visible.optString("token"));
             return;
         }
@@ -1551,33 +1541,6 @@ public final class StudyActivity extends Activity {
             }
             content.addView(label(place.optString("source"),14,false));dialog.show();
         }));
-    }
-
-    /** Adds a Fact button to the answer's title row that lays the fact over the rating buttons. */
-    private void factOverRatings(LinearLayout title, FrameLayout area, View grid, String text) {
-        TextView sheet = label(text, 15, false);
-        sheet.setTextColor(INK);
-        sheet.setPadding(dp(12), dp(8), dp(12), dp(8));
-        sheet.setBackground(surface(0xfff7f4f0, LINE, 8));
-        sheet.setElevation(dp(2));
-        sheet.setVisibility(View.GONE);
-        FrameLayout.LayoutParams cover = new FrameLayout.LayoutParams(-1, -2);
-        cover.topMargin = dp(4);
-        area.addView(sheet, cover);
-        Button toggle = immediateButton(title, "Fact", () -> {});
-        toggle.setTextColor(ACCENT);
-        toggle.setBackground(new RippleDrawable(ColorStateList.valueOf(0x200b4f6c), null, new ColorDrawable(Color.WHITE)));
-        toggle.setMinHeight(dp(40));
-        Runnable flip = () -> {
-            boolean open = sheet.getVisibility() != View.VISIBLE;
-            // The fact covers the ratings and grows past them when it is longer.
-            if (open) sheet.setMinHeight(grid.getHeight() - dp(4));
-            sheet.setVisibility(open ? View.VISIBLE : View.GONE);
-            grid.setVisibility(open ? View.INVISIBLE : View.VISIBLE);
-            toggle.setText(open ? "Hide fact" : "Fact");
-        };
-        toggle.setOnClickListener(v -> flip.run());
-        sheet.setOnClickListener(v -> flip.run());
     }
 
     private void browse() {
