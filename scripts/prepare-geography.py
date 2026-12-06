@@ -3,6 +3,10 @@
 No Anki database is modified. Source inputs are retained in data/sources.
 """
 import json, math, re, unicodedata
+import shapely
+from shapely.affinity import translate
+from shapely.geometry import LineString, MultiPoint, Point, Polygon, box
+from shapely.ops import nearest_points, unary_union
 from map_boundaries import boundaries
 from subdivisions import prepare_subdivisions
 from lake_cards import prepare_lake_cards
@@ -52,9 +56,6 @@ def subpolys(fs,box):
 
 def celtic_sea(land):
     """Clip the published limits to the same Natural Earth land as the atlas."""
-    from shapely.geometry import Polygon, Point
-    from shapely.ops import unary_union
-
     # Inland waypoints connect the coastal endpoints. Subtracting the land
     # exposes the real shore in between and leaves holes for offshore islands.
     limits = Polygon([
@@ -74,35 +75,120 @@ def celtic_sea(land):
     return {'geometry': {'type': 'Polygon', 'coordinates': rings},
             'properties': {'label_x': -7.5, 'label_y': 50}}
 
-def pacific_extent(fs):
-    """Generalized study envelope, including water between the region's islands.
+def land_shape(units):
+    return unary_union([shapely.make_valid(Polygon(poly[0])) for unit in units for poly in polygons(unit)])
 
-    Work in 0–360 longitude so the hull crosses the Pacific, then split it at
-    the date line to retain valid GeoJSON and point-in-polygon checking.
+def denmark_strait(land):
+    """The water between Greenland and Iceland's Westfjords.
+
+    IHO S-23 (1953) ends the Greenland Sea, and begins the North Atlantic, on a
+    line from Straumnes to Cape Nansen, and names no southern limit for the
+    strait. The study limit in the south runs parallel to that line from
+    Bjargtangar, Iceland's westernmost point, where the Icelandic coast turns
+    away from Greenland.
     """
-    points=sorted({(x if x>=0 else x+360,y) for f in fs for poly in polygons(f) for x,y,*_ in poly[0]})
-    def cross(o,a,b): return (a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0])
-    def half(points):
-        out=[]
-        for p in points:
-            while len(out)>=2 and cross(out[-2],out[-1],p)<=0: out.pop()
-            out.append(p)
-        return out
-    hull=half(points)[:-1]+half(reversed(points))[:-1]
-    def clip(east):
-        result=[]
-        for a,b in zip(hull[-1:]+hull[:-1],hull):
-            inside_a=a[0]>=180 if east else a[0]<=180
-            inside_b=b[0]>=180 if east else b[0]<=180
-            if inside_a!=inside_b:
-                result.append((180,a[1]+(b[1]-a[1])*(180-a[0])/(b[0]-a[0])))
-            if inside_b: result.append(b)
-        ring=[[round(x-360 if east else x,5),round(y,5)] for x,y in result]
-        return [ring+[ring[0]]]
-    return {'type':'MultiPolygon','coordinates':[clip(False),clip(True)]}
+    greenland, iceland = land_shape(match(land, 'Greenland')), land_shape(match(land, 'Iceland'))
+    def shore(island, lon, lat): return nearest_points(island.boundary, Point(lon, lat))[0].coords[0]
+    straumnes, nansen = shore(iceland, -23.141, 66.431), shore(greenland, -29.5, 68.25)
+    bjargtangar = shore(iceland, -24.530, 65.503)
+    ray = LineString([bjargtangar, (bjargtangar[0] + 3 * (nansen[0] - straumnes[0]),
+                                    bjargtangar[1] + 3 * (nansen[1] - straumnes[1]))])
+    crossings = ray.intersection(greenland.boundary)
+    opposite = min(getattr(crossings, 'geoms', [crossings]), key=Point(bjargtangar).distance).coords[0]
+    # Inland waypoints connect the coastal endpoints, as for the Celtic Sea.
+    greenland_inland, iceland_inland = [(-31, 68.6), (-33.4, 68.3)], [(-23.4, 65.68), (-23, 65.85), (-23.25, 66.15)]
+    for island, points in ((greenland, greenland_inland), (iceland, iceland_inland)):
+        if not all(island.contains(Point(p)) for p in points): raise ValueError('Denmark Strait waypoint is not on land')
+    limits = Polygon([straumnes, nansen, *greenland_inland, opposite, bjargtangar, *iceland_inland])
+    water = limits.difference(greenland.union(iceland))
+    parts = water.geoms if water.geom_type == 'MultiPolygon' else [water]
+    strait, = [part for part in parts if part.contains(Point(-27, 67))]
+    rings = [list(ring.coords) for ring in [strait.exterior, *strait.interiors]]
+    return {'geometry': {'type': 'Polygon', 'coordinates': rings},
+            'properties': {'label_x': -27, 'label_y': 67}}
+
+# Natural Earth map units in each Pacific region. Western New Guinea, the Aru
+# Islands, the Torres Strait Islands, Hawaii, and Easter Island come from their
+# parent countries in pacific_regions.
+PACIFIC_UNITS = {
+    'Melanesia': {'Papua New Guinea', 'Bougainville', 'Solomon Is.', 'Vanuatu', 'New Caledonia', 'Fiji'},
+    'Micronesia': {'Palau', 'Micronesia', 'Guam', 'N. Mariana Is.', 'Marshall Is.', 'Nauru', 'Wake Atoll'},
+    'Polynesia': {'American Samoa', 'Cook Is.', 'Fr. Polynesia', 'Niue', 'Pitcairn Is.', 'Samoa', 'Tokelau', 'Tonga',
+                  'Tuvalu', 'Wallis and Futuna Is.', 'New Zealand', 'Baker I.', 'Howland I.', 'Jarvis I.',
+                  'Kingman Reef', 'Palmyra Atoll', 'Johnston Atoll', 'Midway Is.'},
+    'Australia': {'Australia', 'Coral Sea Is.', 'Ashmore and Cartier Is.', 'Norfolk Island'},
+}
+
+def pacific_regions(land):
+    """Melanesia, Micronesia, Polynesia, and Oceania, drawn around their islands.
+
+    Every point of sea belongs to the region of the nearest island, so two regions
+    meet halfway between their islands and no region covers another's land. A
+    region covers its share of the sea inside the convex hull of its islands,
+    widened by MARGIN degrees. Oceania covers the four groups together; its hull
+    leaves out Macquarie Island, which adds only its own margin. Longitudes run
+    from 0 to 360 while the regions are built, and each region is then cut at 180°.
+    """
+    MARGIN = 1.5
+    admin1 = read('admin-1')
+    western_new_guinea = land_shape([f for f in admin1 if props(f).get('admin') == 'Indonesia'
+                                     and props(f).get('name') in ('Papua', 'Papua Barat')]).buffer(0.02)
+    shapely.prepare(western_new_guinea)
+    aru, torres_strait, hawaii = box(133.8, -7.3, 135.2, -5.2), box(141, -10.75, 144.5, -9), box(-179, 18, -154, 29.5)
+    def region(unit, piece):
+        name = props(unit).get('name')
+        if name == 'Australia' and torres_strait.contains(piece): return 'Melanesia'
+        for group, names in PACIFIC_UNITS.items():
+            if name in names: return group
+        if name == 'Indonesia' and (western_new_guinea.intersects(piece) or aru.contains(piece)): return 'Melanesia'
+        if name == 'Kiribati': return 'Micronesia' if piece.bounds[0] > 0 else 'Polynesia'  # Gilberts and Banaba
+        if name == 'United States of America' and hawaii.contains(piece): return 'Polynesia'
+        if name == 'Chile' and piece.bounds[2] < -100: return 'Polynesia'  # Easter Island and Sala y Gómez
+        return None
+    window = box(95, -62, 300, 45)
+    islands = []
+    for unit in land:
+        for poly in polygons(unit):
+            xs = [p[0] for p in poly[0]]
+            if max(xs) - min(xs) > 180: continue  # Antarctica, far south of every region
+            piece = shapely.make_valid(Polygon(poly[0]))
+            shifted = translate(piece, 360) if max(xs) <= 0 else piece
+            if shifted.intersects(window): islands.append((shifted.intersection(window), region(unit, piece)))
+    # Each coastal sample point claims the sea nearest to it.
+    points, owners, seen = [], [], set()
+    for shape, group in islands:
+        for part in getattr(shape, 'geoms', [shape]):
+            if part.geom_type != 'Polygon': continue
+            x1, y1, x2, y2 = part.bounds
+            coords = (shapely.segmentize(part.exterior.simplify(0.05), 0.25).coords[:-1]
+                      if max(x2 - x1, y2 - y1) > 0.2 else [part.centroid.coords[0]])
+            for x, y in coords:
+                key = (round(x, 6), round(y, 6))
+                if key not in seen: seen.add(key); points.append(key); owners.append(group)
+    cells = shapely.voronoi_polygons(MultiPoint(points), extend_to=window.buffer(10), ordered=True).geoms
+    zones = {group: shapely.coverage_union_all([cell for cell, owner in zip(cells, owners) if owner == group])
+             for group in PACIFIC_UNITS}
+    def land_of(groups, keep=lambda shape, group: True):
+        return unary_union([shape for shape, group in islands if group in groups and keep(shape, group)])
+    def outline(groups, hull_land):
+        return hull_land.convex_hull.buffer(MARGIN).intersection(unary_union([zones[g] for g in groups]))
+    shapes = {group: outline([group], land_of([group])) for group in ('Melanesia', 'Micronesia', 'Polynesia')}
+    def macquarie(shape, group): return group == 'Australia' and shape.bounds[3] < -50
+    shapes['Oceania'] = outline(list(PACIFIC_UNITS), land_of(PACIFIC_UNITS, lambda *piece: not macquarie(*piece))).union(
+        land_of(['Australia'], macquarie).buffer(MARGIN).intersection(zones['Australia']))
+    def geojson(shape):
+        shape = shape.simplify(0.02)
+        west = shape.intersection(box(0, -90, 180, 90))
+        east = translate(shape.intersection(box(180, -90, 360, 90)), -360)
+        parts = [part for half in (west, east) for part in getattr(half, 'geoms', [half])
+                 if part.geom_type == 'Polygon' and not part.is_empty]
+        def ring(r): return [[round(x, 5), round(y, 5)] for x, y in r.coords]
+        return {'type': 'MultiPolygon', 'coordinates': [[ring(p.exterior), *map(ring, p.interiors)] for p in parts]}
+    return {name: geojson(shape) for name, shape in shapes.items()}
 
 land=read('map-units');marine=read('marine');lakes=read('lakes');regions=read('regions');disputed=read('disputed')
 notes=json.loads((ROOT/'data/notes.json').read_text())
+pacific=pacific_regions(land)
 answer_aliases=json.loads((ROOT/'data/answer-aliases.json').read_text())
 aliases={'Sahrawi Arab Democratic Republic':'Western Sahara','Gulf of California':'Golfo de California','Saint Martin':'Saint-Martin','Czech Republic':'Czechia','Balkan Peninsula':'Balkans'}
 grouped={'United Kingdom':['England','Scotland','Wales','Northern Ireland'],'Belgium':['Flemish Region','Walloon Region','Brussels'],'Palestine':['Gaza','West Bank'],'Antigua and Barbuda':['Antigua','Barbuda'],'Akrotiri and Dhekelia':['Akrotiri','Dhekelia'],'Pacific Ocean':['North Pacific Ocean','South Pacific Ocean'],'Atlantic Ocean':['North Atlantic Ocean','South Atlantic Ocean'],'Aral Sea':['North Aral Sea','South Aral Sea']}
@@ -115,11 +201,15 @@ deck=[]
 for n in notes:
     name=n['name'];water='UG::Oceans+Seas' in n['tags'];kind='water' if water else 'region' if name in region_names else 'country' if 'UG::Sovereign_State' in n['tags'] else 'territory'
     fs=[];source='Natural Earth 1:10m';g=None;approximate=False
-    if name=='Oceania':
-        fs=[f for part in ['Australia','Melanesia','Micronesia','Polynesia'] for f in match(regions,part)]
-        if len(fs)!=4: raise ValueError('Missing source region for Oceania')
-        g=pacific_extent(fs)
-        source='Generalized study extent enclosing Natural Earth Australia, Melanesia, Micronesia and Polynesia, including intervening ocean'
+    if name in pacific:
+        # The Natural Earth region supplies the label point.
+        fs=match(regions,name) if name!='Oceania' else [f for part in ['Australia','Melanesia','Micronesia','Polynesia'] for f in match(regions,part)]
+        g=pacific[name]
+        source=('Study outline around the islands of Australia, Melanesia, Micronesia, and Polynesia, including the sea between them (Natural Earth 1:10m)'
+                if name=='Oceania' else 'Study outline around the region\'s islands, meeting neighbouring regions halfway between islands (Natural Earth 1:10m)')
+    elif name=='Denmark Strait':
+        fs=[denmark_strait(land)]
+        source='IHO northern limit (Straumnes to Cape Nansen); study southern limit parallel to it from Bjargtangar; Natural Earth 1:10m coastlines'
     elif name=='Celtic Sea':
         fs=[celtic_sea(land)]
         source='IHO sea limits (NOAA NCEI); Natural Earth 1:10m coastlines'

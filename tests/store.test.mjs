@@ -804,7 +804,38 @@ test("Oceania covers its land and intervening ocean on both sides of the date li
     [[139.69, 35.68], false], // Tokyo
     [[-70.67, -33.45], false], // Chile
     [[0, 0], false], // No accidental polygon across the rest of the world
+    [[125.5, -9], false], [[121.5, -8.6], false], // Timor, Flores
+    [[128, 1], false], [[129.5, -3.1], false], [[131.3, -7.6], false], // Halmahera, Seram, Tanimbar
+    [[-177.37, 28.2], true], [[166.1, -50.7], true], [[158.9, -54.6], true], // Midway, Auckland Islands, Macquarie
   ]) assert.equal(checkAnswer(p, "locate", { point }).correct, expected, point.join(","));
+});
+test("Pacific regions cover their own islands and meet halfway between neighbours", () => {
+  const regions = ["melanesia", "micronesia", "polynesia"].map(id => atlas.find(p => p.id === id));
+  for (const [point, expected] of [
+    [[147.18, -9.48], "melanesia"], [[140.7, -2.5], "melanesia"], [[134.4, -6.2], "melanesia"], // Port Moresby, Jayapura, Aru
+    [[142.22, -10.58], "melanesia"], [[178.44, -18.14], "melanesia"], [[-178.8, -18], "melanesia"], // Torres Strait, Suva, Lau
+    [[177.07, -12.5], "melanesia"], [[166.44, -22.27], "melanesia"], // Rotuma, Nouméa
+    [[134.48, 7.34], "micronesia"], [[144.79, 13.44], "micronesia"], [[173, 1.45], "micronesia"], // Palau, Guam, Tarawa
+    [[166.93, -0.53], "micronesia"], [[166.63, 19.3], "micronesia"], // Nauru, Wake
+    [[-157.86, 21.31], "polynesia"], [[-178.3, 28.4], "polynesia"], [[-149.56, -17.55], "polynesia"], // Honolulu, Kure, Tahiti
+    [[174.78, -41.29], "polynesia"], [[169.15, -52.55], "polynesia"], [[-176.5, -44], "polynesia"], // Wellington, Campbell, Chatham
+    [[179.2, -8.52], "polynesia"], [[-176.2, -13.3], "polynesia"], [[-157.4, 1.87], "polynesia"], // Funafuti, Wallis, Kiritimati
+    [[-109.37, -27.12], "polynesia"], [[-105.36, -26.47], "polynesia"], // Easter Island, Sala y Gómez
+    [[128, 1], null], [[129.5, -3.1], null], [[132.7, -5.6], null], [[125.5, -9], null], // Halmahera, Seram, Kai, Timor
+    [[167.95, -29.03], null], [[151.2, -33.87], null], [[-109.21, 10.3], null], // Norfolk, Sydney, Clipperton
+  ]) {
+    const found = regions.filter(p => checkAnswer(p, "locate", {point}).correct).map(p => p.id);
+    assert.deepEqual(found, expected ? [expected] : [], point.join(","));
+  }
+});
+test("Denmark Strait covers the water between the IHO limit and Bjargtangar", () => {
+  const strait = atlas.find(p => p.id === "denmark-strait");
+  for (const [point, expected] of [
+    [[-27, 67], true], [[-25.5, 66.6], true], [[-31.5, 67.9], true], // Mid-strait and both sides
+    [[-27, 68.3], false], // Greenland Sea, north of Straumnes to Cape Nansen
+    [[-28, 65.5], false], // Irminger Sea, south of the Bjargtangar line
+    [[-22.5, 66.2], false], [[-30, 69.5], false], // Iceland and Greenland
+  ]) assert.equal(checkAnswer(strait, "locate", {point}).correct, expected, point.join(","));
 });
 test("Balkan Peninsula is a regional outline and accepts its common name", () => {
   const p = atlas.find((p) => p.id === "balkan-peninsula");
