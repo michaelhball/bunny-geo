@@ -1,23 +1,30 @@
 #!/usr/bin/env bash
+# Prints true when a push to main changes any file a deploy or build target reads.
 # Compare the whole push, including deleted files. A new or rewritten main may
 # have no reachable base commit, in which case build from its current tree.
 set -euo pipefail
 before=${1:?expected the commit before the push}
 after=${2:?expected the commit being deployed}
-case "${3:?expected the web deployment target}" in
+case "${3:?expected a target: cloud-run, signin, signin-workflow or android}" in
   cloud-run)
     paths=(Dockerfile .dockerignore package.json package-lock.json index.html tsconfig.json vite.config.ts
            src/ public/ server/ data/places.json data/approved-facts.json data/vocabulary.json
-           scripts/geo.mjs scripts/local-api.mjs deploy/cloud-run/ deploy/web-changes.sh .github/workflows/ci.yml)
+           scripts/geo.mjs scripts/local-api.mjs deploy/cloud-run/ deploy/changes.sh .github/workflows/ci.yml)
     ;;
   signin)
     paths=(deploy/signin/ package.json package-lock.json public/bunny-geo-touch.png
            public/favicon.ico public/favicon.svg mobile/play/icon-512.png)
     ;;
   signin-workflow)
-    paths=(deploy/firebase/ deploy/web-changes.sh .github/workflows/ci.yml)
+    paths=(deploy/firebase/ deploy/changes.sh .github/workflows/ci.yml)
     ;;
-  *) echo "Unknown web deployment target: $3" >&2; exit 2 ;;
+  android)
+    # Everything the Gradle build packages: the shared scheduler and server code, place data, map and flag assets.
+    paths=(mobile/android/ mobile/engine/ server/ data/places.json data/approved-facts.json data/vocabulary.json
+           src/cityCountries.json public/data/ public/flags/ scripts/build-android-study.mjs scripts/check-android-assets.py
+           package.json package-lock.json deploy/play/ deploy/changes.sh .github/workflows/ci.yml)
+    ;;
+  *) echo "Unknown target: $3" >&2; exit 2 ;;
 esac
 git rev-parse --verify --quiet "$after^{commit}" >/dev/null
 if ! git cat-file -e "$before^{commit}" 2>/dev/null; then

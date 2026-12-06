@@ -10,6 +10,27 @@ on:
 permissions:
   contents: read
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      android: ${{ steps.paths.outputs.android }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && '0' || '1' }}
+      - name: Check whether this push changes the Android app
+        id: paths
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # A push to main builds Android only when its inputs change. Tags, pull requests, the weekly run and manual runs build it every time.
+          if [[ $GITHUB_EVENT_NAME == push && $GITHUB_REF == refs/heads/main ]]; then
+            echo "android=$(bash deploy/changes.sh "$BEFORE" "$GITHUB_SHA" android)" >> "$GITHUB_OUTPUT"
+          else
+            echo "android=true" >> "$GITHUB_OUTPUT"
+          fi
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -48,6 +69,8 @@ jobs:
           path: dist/
           retention-days: 7
   android:
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
@@ -78,6 +101,14 @@ jobs:
           if [[ ! -d "$ANDROID_HOME/ndk/27.3.13750724" ]]; then
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;27.3.13750724'
           fi
+      - name: Reuse downloaded Gradle dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('mobile/android/**/*.gradle', 'mobile/android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
       - name: Build and lint the Android client
         working-directory: mobile/android
         run: JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew --no-daemon :app:assembleDebug :app:assembleHosted :app:bundleRelease :app:testDebugUnitTest :app:lintDebug
@@ -161,10 +192,10 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          changed=$(bash deploy/web-changes.sh "$BEFORE" "$GITHUB_SHA" cloud-run)
+          changed=$(bash deploy/changes.sh "$BEFORE" "$GITHUB_SHA" cloud-run)
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
-          signin=$(bash deploy/web-changes.sh "$BEFORE" "$GITHUB_SHA" signin)
-          workflow=$(bash deploy/web-changes.sh "$BEFORE" "$GITHUB_SHA" signin-workflow)
+          signin=$(bash deploy/changes.sh "$BEFORE" "$GITHUB_SHA" signin)
+          workflow=$(bash deploy/changes.sh "$BEFORE" "$GITHUB_SHA" signin-workflow)
           if [[ $signin == true ]]; then
             echo "signin_mode=publish" >> "$GITHUB_OUTPUT"
           elif [[ $workflow == true ]]; then
@@ -265,7 +296,7 @@ jobs:
         id: latest
         run: |
           git fetch --no-tags origin refs/heads/main
-          changed=$(bash deploy/web-changes.sh "$GITHUB_SHA" FETCH_HEAD signin)
+          changed=$(bash deploy/changes.sh "$GITHUB_SHA" FETCH_HEAD signin)
           echo "superseded=$changed" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: steps.latest.outputs.superseded == 'false'

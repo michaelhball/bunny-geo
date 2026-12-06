@@ -71,7 +71,7 @@ npm run build
 
 Tests use temporary databases. To try switching accounts locally, run `node scripts/account-preview.mjs` after building the frontend and open the [local account chooser](http://127.0.0.1:4392/preview/accounts). It uses eight sample countries and discards the test progress when stopped.
 
-GitHub Actions checks every push to `main`. Changes to the hosted app, API, bundled data, container build or rollout workflow automatically deploy to both production Cloud Run services once the web tests and container checks pass. Mobile-only and documentation-only pushes skip that deployment. [CI and deployment workflow](.github/workflows/ci.yml)
+GitHub Actions checks every push to `main`. Changes to the hosted app, API, bundled data, container build or rollout workflow automatically deploy to both production Cloud Run services once the web tests and container checks pass. Mobile-only and documentation-only pushes skip that deployment. A push to `main` builds and checks the Android app only when a file the Android build reads changes, such as the Android sources, the shared scheduler and server code, place data or map assets. [CI and deployment workflow](.github/workflows/ci.yml)
 
 To publish to Google Play internal testing, push a new version tag on a commit from `main`. The tag sets the Android version and the workflow publishes English (UK) release notes from the Android changes since the last version on the internal track.
 

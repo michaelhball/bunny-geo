@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 
-SCRIPT = Path(__file__).resolve().parents[1] / "web-changes.sh"
+SCRIPT = Path(__file__).resolve().parents[1] / "changes.sh"
 
 
 class ChangedPaths(unittest.TestCase):
@@ -48,3 +48,11 @@ class ChangedPaths(unittest.TestCase):
             self.assertEqual(changed(workflow, login, "signin"), "true")
             icon = commit("mobile/play/icon-512.png")
             self.assertEqual(changed(login, icon, "signin"), "true")
+            self.assertEqual(changed(first, app, "android"), "false")
+            self.assertEqual(changed(workflow, login, "android"), "false")
+            self.assertEqual(changed(docs, removed, "android"), "false")
+            self.assertEqual(changed(app, mobile, "android"), "true")
+            shared = commit("server/store.mjs")
+            self.assertEqual(changed(icon, shared, "android"), "true")
+            cities = commit("src/cityCountries.json")
+            self.assertEqual(changed(shared, cities, "android"), "true")
