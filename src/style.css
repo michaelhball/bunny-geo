@@ -1515,7 +1515,8 @@ kbd {
 
 .drawer-handle, .map-check, .dismiss-keyboard { display: none; }
 
-@media (min-width: 480px) and (orientation: landscape) {
+/* Touch screens held sideways get a narrow sidebar that can be dragged away. A mouse keeps the wide desktop sidebar. */
+@media (min-width: 480px) and (orientation: landscape) and (pointer: coarse) {
   .app:has(.adjustable-layout) { height: 100dvh; min-height: 0; display: flex; flex-direction: column; }
   .app > header { flex: none; }
   .study-page { flex: 1; min-height: 0; width: 100%; }
