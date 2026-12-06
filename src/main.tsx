@@ -16,7 +16,7 @@ import {
 import cityCountries from "./cityCountries.json";
 import { ContinentGame } from "./ContinentGame";
 import { CountryOutline } from "./CountryOutline";
-import { DismissKeyboard, StudyLayout, useTabletOrientation } from "./StudyLayout";
+import { DismissKeyboard, StudyLayout, usePhonePortrait, useTabletOrientation } from "./StudyLayout";
 import { Atlas } from "./Map";
 import { useUpcomingStudy } from "./useUpcomingStudy";
 import { Statistics } from "./Statistics";
@@ -177,6 +177,7 @@ function LocalAccountControls() {
 function App() {
   const tab = useSyncExternalStore(subscribeNavigation, currentTab);
   const tabletOrientation = useTabletOrientation();
+  const phonePortrait = usePhonePortrait();
   const [bottomInLandscape, setBottomInLandscape] = useState(() => {
     try { return localStorage.getItem("bunnygeo.landscapeDock") !== "side"; } catch { return true; }
   });
@@ -197,6 +198,7 @@ function App() {
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
   const [prepared, setPrepared] = useState<any>(null);
+  const [openFact, setOpenFact] = useState<any>(null);
   const [savingRating, setSavingRating] = useState(0);
   const question = prepared ?? savedQuestion;
   const result = prepared ? null : savedResult;
@@ -483,6 +485,9 @@ function App() {
     {result.population.year} population source
   </a>;
   const factSource = result?.placeFact && <a href={result.placeFact.source} target="_blank" rel="noreferrer">Source</a>;
+  // A phone shows the four ratings in full. The place fact opens over them on request.
+  const factBehindButton = phonePortrait && !!result?.placeFact;
+  const factOpen = factBehindButton && openFact === result;
   const flagChoices = question?.card?.mode === "flag" && !result && <div className="flag-choices">
     {question.card.choices.map((choice:any, index:number) => <button key={choice.id}
       aria-label={`Flag ${index+1}`} aria-pressed={text===choice.id} disabled={checkLocked} onClick={() => setText(choice.id)}>
@@ -786,7 +791,14 @@ function App() {
                                           : "Check your answer"}
                                 </span>
                               </div>
-                              <h2>{populationQuestion ? `About ${result.population.label} people` : question.card.mode === "capital" ? result.facts.capital : result.place.name}</h2>
+                              {(() => {
+                                const title = <h2>{populationQuestion ? `About ${result.population.label} people` : question.card.mode === "capital" ? result.facts.capital : result.place.name}</h2>;
+                                return factBehindButton ? <div className="answer-title">
+                                  {title}
+                                  <button className="text-button" aria-expanded={factOpen} aria-controls="place-fact"
+                                    onClick={() => setOpenFact(factOpen ? null : result)}>{factOpen ? "Hide fact" : "Fact"}</button>
+                                </div> : title;
+                              })()}
                               {result.facts && <p>{question.card.mode.toLowerCase().includes("flag") ? result.facts.flag_similarity : result.facts.capital_info}</p>}
                               {!["locate","flag"].includes(question.card.mode) && result.correct === false && !result.revealed ? (
                                 <p>Your answer was <strong>{text.trim()}</strong>.</p>
@@ -804,7 +816,7 @@ function App() {
                                   {plain(result.place.info)}
                                 </p>
                               )}
-                              {result.placeFact && (
+                              {result.placeFact && !factBehindButton && (
                                 <p className="place-info">
                                   {result.placeFact.text}{" "}
                                   {!tabletDocked && factSource}
@@ -881,6 +893,11 @@ function App() {
                               <div className="rating-label" id="rating-label">
                                 How well did you remember?
                               </div>
+                              <div className="rating-area">
+                              {factOpen && <p className="place-info fact-over-ratings" id="place-fact"
+                                ref={el => el?.scrollIntoView({block: "nearest"})} onClick={e => {
+                                if (!(e.target instanceof HTMLAnchorElement)) setOpenFact(null);
+                              }}>{result.placeFact.text} {factSource}</p>}
                               <div className="ratings" role="group" aria-labelledby="rating-label">
                                 {["Again", "Hard", "Good", "Easy"].map(
                                   (label, i) => (
@@ -901,6 +918,7 @@ function App() {
                                     </button>
                                   ),
                                 )}
+                              </div>
                               </div>
                               {tabletDocked && (populationSource || factSource) &&
                                 <div className="answer-sources">{populationSource}{factSource}</div>}

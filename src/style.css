@@ -585,6 +585,13 @@ main {
   padding: 12px;
   margin-bottom: 24px;
 }
+.answer-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.answer-title .text-button { flex: none; min-height: 36px; }
+.rating-area { position: relative; }
+.fact-over-ratings {
+  position: absolute; top: 0; left: 0; right: 0; min-height: 100%; box-sizing: border-box; z-index: 2; margin: 0;
+  padding: 8px 12px; border: 1px solid #e7e2db; box-shadow: 0 2px 8px #0001; font-size: 13px; line-height: 1.35;
+}
 .rating-label {
   font-size: 12px;
   color: #7d7366;
@@ -1375,6 +1382,9 @@ kbd {
   .study-layout[data-map-card] .panel-content { flex: none; }
   .study-layout[data-map-card] h2 { font-size: 1.15rem; margin-block: 4px; }
   .study-layout[data-map-card] .rating-label { margin: 6px 0; }
+  /* Keep all four ratings above the fold on a phone answer screen. */
+  .study-layout[data-map-card] .panel-content:has(.ratings) :is(.feedback, p:not(.small-note, .fact-over-ratings)) { margin-block: 0 6px; }
+  .study-layout[data-map-card] .answer-title .text-button { min-height: 0; padding-block: 4px; }
   .study-layout[data-map-card] .ratings { grid-template-columns: repeat(2, 1fr); gap: 5px; }
   .study-layout[data-map-card] .rate { min-height: 44px; padding: 5px 10px; }
   .study-layout[data-map-card] .panel-content:has(.reveal) {

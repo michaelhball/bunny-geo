@@ -28,6 +28,15 @@ export function useTabletOrientation() {
   return useSyncExternalStore(subscribeTabletOrientation, tabletOrientation);
 }
 
+const phonePortrait = matchMedia("(max-width: 720px) and (orientation: portrait)");
+function subscribePhonePortrait(update: () => void) {
+  phonePortrait.addEventListener("change", update);
+  return () => phonePortrait.removeEventListener("change", update);
+}
+export function usePhonePortrait() {
+  return useSyncExternalStore(subscribePhonePortrait, () => phonePortrait.matches);
+}
+
 export function StudyLayout({children, mapCard, docked = false, className = "", mapAction}: Props) {
   const layout = useRef<HTMLDivElement>(null);
   const [closed, setClosed] = useState(false);
