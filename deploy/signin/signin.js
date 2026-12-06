@@ -16,6 +16,9 @@ const login = byId("login");
 const email = byId("email");
 const password = byId("password");
 
+// "opening" shows only the logo while a signed-in visitor passes through; "card" shows the sign-in panel.
+function view(name) { document.body.dataset.view = name; }
+
 function message(error) {
   switch (error.code) {
     case "auth/popup-closed-by-user": return "Google sign-in was closed. You can try again.";
@@ -52,6 +55,7 @@ function choosePassword(auth) {
   setupAuth.tenantId = auth.tenantId;
   let verifiedUser;
   try { address.value = localStorage.getItem(pendingEmailKey) || ""; } catch {}
+  view("card");
   heading.textContent = "Create a password";
   status.textContent = "Use the email address that received this link.";
   setup.hidden = false;
@@ -101,7 +105,7 @@ function choosePassword(auth) {
     setup.reset();
     setup.hidden = true;
     heading.textContent = "Password created";
-    status.textContent = "Opening bunnygeo…";
+    status.textContent = "Charting…";
     try {
       await updateCurrentUser(auth,verifiedUser);
       location.replace(open.href);
@@ -118,6 +122,7 @@ function startSignIn(auth) {
   let mode;
   function show(next) {
     mode = next;
+    view("card");
     const signingIn = next === "login";
     const creating = next === "create";
     heading.textContent = signingIn ? "Sign in" : creating ? "Create a password" : "Reset your password";
@@ -152,7 +157,8 @@ function startSignIn(auth) {
         }
         login.reset();
         options.hidden = true;
-        status.textContent = "Opening bunnygeo…";
+        status.textContent = "Charting…";
+        view("opening");
         resolve(credential);
       } catch (error) {status.textContent = message(error);}
       finally {busy(false);}
@@ -199,7 +205,9 @@ async function boot() {
     return;
   }
   if (!location.search) {
-    status.textContent = "Return to bunnygeo to sign in.";
+    view("card");
+    status.textContent = "Open bunnygeo to sign in.";
+    open.textContent = "Open bunnygeo";
     open.hidden = false;
     return;
   }
@@ -210,11 +218,20 @@ async function boot() {
     },
     startSignIn:() => startSignIn(auth),
     completeSignOut() {
-      status.textContent = "You are signed out.";
+      view("card");
+      heading.textContent = "Signed out";
+      status.textContent = "You are signed out of bunnygeo.";
+      open.textContent = "Sign in again";
       open.hidden = false;
       return Promise.resolve();
     },
-    handleError(error) { options.hidden = true; status.textContent = message(error); open.hidden = false; },
+    handleError(error) {
+      view("card");
+      options.hidden = true;
+      status.textContent = message(error);
+      open.textContent = "Try again";
+      open.hidden = false;
+    },
   }).start();
 }
-boot().catch(()=>{status.textContent = "The sign-in page could not load. Please reload it.";});
+boot().catch(()=>{view("card"); status.textContent = "The sign-in page could not load. Please reload it.";});
