@@ -110,8 +110,12 @@ export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
         pacific.extend([lat,lon < 0 ? lon + 360 : lon]);
       }
       if (allBounds.isValid() && allBounds.getEast() - allBounds.getWest() > 180) {
-        m.fitBounds(pacific.getEast() - pacific.getWest() < 180 ? pacific : allBounds,
-          { padding: [48, 48], animate: false });
+        const fit = pacific.getEast() - pacific.getWest() < 180 ? pacific : allBounds;
+        m.fitBounds(context ? fit.pad(0.75) : fit, {
+          padding: context ? [80, 80] : [48, 48],
+          maxZoom: context ? 4 : 7,
+          animate: false,
+        });
         return;
       }
     }
@@ -358,12 +362,21 @@ export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
       const polygons: number[][][][] = props.geometry.type === "MultiPolygon"
         ? props.geometry.coordinates : [];
       const boundary = countryBoundary.current?.(polygons);
-      // Natural Earth cuts some shapes at 179.99989° rather than exactly 180°.
-      const onSeam = (lon: number) => Math.abs(Math.abs(lon) - 180) < 1e-3;
-      const seam = (a: number[], b: number[]) =>
-        onSeam(a[0]) && onSeam(b[0]) && Math.sign(a[0]) === Math.sign(b[0]);
+      // A shape that crosses the date line is stored as pieces cut along a meridian
+      // next to 180°. Natural Earth places some cuts slightly short of it, such as
+      // 179.99989° or -179.9751°. A cut edge keeps one longitude, the piece's extreme.
+      const seamEdges = (ring: number[][]) => {
+        const lons = ring.map(point => point[0]);
+        const east = Math.max(...lons), west = Math.min(...lons);
+        const edges = new Set<number>();
+        for (let i = 1; i < ring.length; i++) {
+          const lon = ring[i][0];
+          if (lon === ring[i - 1][0] && 180 - Math.abs(lon) < 0.1 && lon === (lon > 0 ? east : west)) edges.add(i);
+        }
+        return edges;
+      };
       const split = [-1, 1].every(side => polygons.some(poly =>
-        poly[0].some((a, i, ring) => i > 0 && Math.sign(a[0]) === side && seam(a, ring[i - 1]))
+        [...seamEdges(poly[0])].some(i => Math.sign(poly[0][i][0]) === side)
       ));
       const m = map.current;
       if (!m) return;
@@ -388,8 +401,9 @@ export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
         } else if (split) {
           for (const polygon of polygons) for (const ring of polygon) {
             const lines: L.LatLng[][] = [[]];
+            const seams = seamEdges(ring);
             for (let i = 0; i < ring.length; i++) {
-              if (i && seam(ring[i - 1], ring[i])) lines.push([]);
+              if (seams.has(i)) lines.push([]);
               lines[lines.length - 1].push(shift(ring[i]));
             }
             L.polyline(lines, { pane: "answers", interactive: false, color, weight: 2 }).addTo(group);
