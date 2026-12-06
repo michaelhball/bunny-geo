@@ -451,11 +451,12 @@ final class AtlasView extends View {
     void gameProgress(Set<String> ids,String current) {
         solved=ids; selected=current; invalidate();
     }
-    String pickCountry(double x,double y) {
+    /** Repeated taps cycle the targets under a point. Named targets count only when includeNamed is set. */
+    String pickCountry(double x,double y,boolean includeNamed) {
         List<String> matches = new ArrayList<>();
         for(int i=countries.size()-1;i>=0;i--) {
             Country c=countries.get(i);
-            if(solved.contains(c.id)) continue;
+            if(!includeNamed && solved.contains(c.id)) continue;
             double dx=wrap((float)(x-c.markerX)),dy=y-c.markerY;
             boolean hit=c.span*scale()<19*dp && Math.hypot(dx,dy)*scale()<=14*dp;
             if(!hit) for(int j=0;j<c.shapes.size();j++) {

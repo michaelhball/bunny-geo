@@ -635,6 +635,23 @@ public final class StudyActivity extends Activity {
             draft = entry.getText().toString();
     }
     boolean showing(String name) { return tab.equals(name); }
+    /** Scrolls the side panel to centre a view that it hides, and leaves a visible one in place. */
+    void showInPanel(View child) {
+        if (!child.isLaidOut()) {
+            child.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                @Override public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                    v.removeOnLayoutChangeListener(this);
+                    v.post(() -> showInPanel(v));
+                }
+            });
+            return;
+        }
+        int top = 0;
+        for (View v = child; v != null && v != panel; v = (View) v.getParent()) top += v.getTop();
+        int shown = scroll.getScrollY(), height = scroll.getHeight();
+        if (top >= shown && top + child.getHeight() <= shown + height) return;
+        scroll.smoothScrollTo(0, Math.max(0, top - (height - child.getHeight()) / 2));
+    }
     JSONObject readRound(String region) throws Exception {
         return db.api("continent-game?region="+android.net.Uri.encode(region), null);
     }
