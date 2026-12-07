@@ -226,7 +226,7 @@ jobs:
           if-no-files-found: ignore
   ios:
     name: Test the iOS app on a simulator
-    # A push to main runs it when the iOS app or the shared engine changes; pull requests,
+    # A push to main runs it when the iOS app, the website it shows or the engine changes; pull requests,
     # tags, the weekly run and manual runs run it every time.
     needs: changes
     if: needs.changes.outputs.ios == 'true'
@@ -249,7 +249,8 @@ jobs:
           runtimes = json.load(sys.stdin)["devices"]
           ios = sorted((r for r in runtimes if "iOS" in r), key=lambda r: [int(x) for x in r.rsplit("iOS-", 1)[1].split("-")])
           print(next(d["udid"] for d in runtimes[ios[-1]] if d["name"].startswith("iPhone")))')
-          xcodebuild test -project mobile/ios/BunnyGeo.xcodeproj -scheme BunnyGeo -destination "id=$device" CODE_SIGNING_ALLOWED=NO -quiet
+          xcodebuild test -project mobile/ios/BunnyGeo.xcodeproj -scheme BunnyGeo -destination "id=$device" CODE_SIGNING_ALLOWED=NO 2>&1 |
+            grep -E "^Test Case .* (passed|failed)|error:|^\*\* TEST"
   play:
     name: Publish to internal and closed testing
     needs: [test, android, container]

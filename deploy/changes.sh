@@ -26,8 +26,9 @@ case "${3:?expected a target: cloud-run, signin, signin-workflow, android or ios
            package.json package-lock.json deploy/play/ deploy/changes.sh .github/workflows/ci.yml)
     ;;
   ios)
-    # The iOS app, and the shared engine it bundles. The weekly run covers website changes.
-    paths=(mobile/ios/ mobile/engine/ scripts/build-android-study.mjs deploy/changes.sh .github/workflows/ci.yml)
+    # The iOS app bundles the website and the study engine built from the server code.
+    paths=(mobile/ios/ mobile/engine/ server/ src/ public/ data/places.json data/vocabulary.json index.html vite.config.ts
+           package.json package-lock.json scripts/build-android-study.mjs deploy/changes.sh .github/workflows/ci.yml)
     ;;
   *) echo "Unknown target: $3" >&2; exit 2 ;;
 esac
