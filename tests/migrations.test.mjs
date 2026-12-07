@@ -235,7 +235,8 @@ function checkOutlineUpgrade(step, editedId) {
       assert.equal(upgraded.stats().reviews, 1);
       assert.deepEqual(upgraded.db.prepare("SELECT id, memory, due FROM cards ORDER BY id").all(), cards);
       const after = versions(upgraded.db);
-      for (const id of replaced) assert.equal(after[id], before[id] + 1, id);
+      // A later outline migration can replace the same place again.
+      for (const id of replaced) assert.ok(after[id] > before[id], id);
       assert.equal(after[editedId], before[editedId]);
     } finally { upgraded.db.close(); }
   } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -246,6 +247,10 @@ test("unedited Pacific region outlines upgrade in place and keep study history; 
 test("unedited Scandinavia and continent outlines upgrade in place and keep study history; edited outlines stay", () => {
   assert.ok(migrations[outlineSteps[1]].includes("'scandinavia'"));
   checkOutlineUpgrade(outlineSteps[1], "africa");
+});
+test("continent outlines from migration 013 gain the land their coarse coastlines cut off", () => {
+  assert.ok(migrations[outlineSteps[2]].includes("Yucatán"));
+  checkOutlineUpgrade(outlineSteps[2], "south-america");
 });
 
 const originalMelanesiaFact = "The island of New Guinea runs across a boundary on regional maps. Its eastern part is Papua New Guinea in Melanesia, while the western part belongs to Indonesia in Southeast Asia.";

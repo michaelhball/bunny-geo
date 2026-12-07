@@ -26,6 +26,7 @@ export const migrations = [
   readFileSync(new URL("./migrations/011-region-outlines.sql", import.meta.url), "utf8"),
   readFileSync(new URL("./migrations/012-melanesia-fact.sql", import.meta.url), "utf8"),
   readFileSync(new URL("./migrations/013-region-outlines.sql", import.meta.url), "utf8"),
+  readFileSync(new URL("./migrations/014-continent-coastlines.sql", import.meta.url), "utf8"),
 ];
 export const schemaVersion = migrations.length;
 

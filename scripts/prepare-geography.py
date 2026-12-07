@@ -291,7 +291,8 @@ def add_continent_islands(deck):
     """Give each continent the islands and mainland of its countries and territories.
 
     Natural Earth's continent outlines leave out Central America and most islands,
-    such as Great Britain, Madagascar, Sumatra, and Cuba. Each piece of land that
+    such as Great Britain, Madagascar, Sumatra, and Cuba, and their coarse
+    coastlines cut off land such as the Yucatán Peninsula. Each piece of land that
     lies outside every continent outline joins the continent its place belongs to.
     Smaller places claim land first, so an overseas territory follows its own
     continent rather than its parent country's. A country with most of its land
@@ -318,11 +319,17 @@ def add_continent_islands(deck):
         for poly in polygons(p['geometry']):
             piece = shapely.make_valid(Polygon(poly[0], poly[1:]))
             if piece.is_empty: continue
-            covered = base.intersection(piece).area + sum(c.intersection(piece).area for c in claimed if c.intersects(piece))
-            if covered > .5 * piece.area: continue
-            if p['name'] == 'Russia': home = 'Europe' if piece.centroid.x < 70 else 'Asia'
-            added[home].append(piece)
-            claimed.append(piece)
+            outside = piece.difference(base)
+            for c in claimed:
+                if c.intersects(outside): outside = outside.difference(c)
+            island = outside.area > .5 * piece.area
+            # A mostly covered piece adds the land a coarse continent coastline cuts
+            # off, such as the Yucatán Peninsula, but not thin slivers along its coast.
+            for part in getattr(outside, 'geoms', [outside]):
+                if part.geom_type != 'Polygon' or part.is_empty or (not island and part.buffer(-.05).is_empty): continue
+                target = ('Europe' if part.centroid.x < 70 else 'Asia') if p['name'] == 'Russia' else home
+                added[target].append(part)
+                claimed.append(part)
     for n in names:
         # Closing by 0.015° removes slivers where separately simplified neighbours meet.
         # Simplifying by 0.02°, as for the Pacific regions, keeps the outline small.

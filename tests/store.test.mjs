@@ -866,6 +866,7 @@ test("continents cover their islands and Central America, and Scandinavia is Den
     [[142.73, 46.96], ["asia"]], [[125.9, -8.8], ["asia"]], [[33.36, 35.17], ["asia"]], // Sakhalin, Timor-Leste, Nicosia
     [[47.52, -18.91], ["africa"]], [[-15.6, 27.95], ["africa"]], [[-23.6, 15.05], ["africa"]], // Antananarivo, Gran Canaria, Santiago (Cape Verde)
     [[-90.51, 14.63], ["north-america"]], [[-80.4, 8.4], ["north-america"]], [[-79, 22], ["north-america"]], // Guatemala City, Panama, Cuba
+    [[-89.62, 20.97], ["north-america"]], [[-92.6, 16.7], ["north-america"]], [[-49.5, -1], ["south-america"]], // Mérida, Chiapas, Marajó
     [[-77.3, 18.15], ["north-america"]], [[-61.3, 10.45], ["north-america"]], [[-166.6, 53.85], ["north-america"]], // Jamaica, Trinidad, Unalaska
     [[-58.8, -51.7], ["south-america"]], [[-91.1, -0.8], ["south-america"]], // East Falkland, Isabela (Galápagos)
     [[147.18, -9.48], []], [[140.7, -2.5], []], [[-157.86, 21.31], []], // Port Moresby, Jayapura, and Honolulu stay in Oceania
