@@ -27,8 +27,12 @@ export const migrations = [
   readFileSync(new URL("./migrations/012-melanesia-fact.sql", import.meta.url), "utf8"),
   readFileSync(new URL("./migrations/013-region-outlines.sql", import.meta.url), "utf8"),
   readFileSync(new URL("./migrations/014-continent-coastlines.sql", import.meta.url), "utf8"),
+  readFileSync(new URL("./migrations/015-repairs.sql", import.meta.url), "utf8"),
 ];
 export const schemaVersion = migrations.length;
+// Steps that repair places, settings or facts in place. Each changes only entries that
+// still hold the old value, so restoring a backup runs them again on the restored data.
+export const repairs = [6, 11, 12, 13, 14, 15].map(step => migrations[step - 1]);
 
 export function migrate(db, steps = migrations) {
   const current = db.prepare("PRAGMA user_version").get().user_version;

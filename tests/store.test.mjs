@@ -1157,23 +1157,67 @@ test("enabling inland lakes adds both directions, matches the atlas and preserve
   }
 });
 
-test("approved place facts appear only after correct checks, including with legacy notes", () => {
+test("approved place facts appear only after correct checks", () => {
   const place = atlas.find(p => p.id === "black-sea");
   const facts = JSON.parse(readFileSync(new URL("../data/approved-facts.json", import.meta.url)));
   const fact = facts[place.id];
-  const legacyText = "A Greek trading ship survived intact more than two kilometres beneath the Black Sea. The deep water lacks oxygen, allowing even ancient wood to survive.";
-  const store = createStore(":memory:", [{...place, info: "Personal note. " + legacyText}]);
+  const store = createStore(":memory:", [place]);
   try {
     const q = store.question({practice:true, placeId:place.id, mode:"identify"});
     assert.equal(q.card.placeFact, undefined);
-    for (const answer of [{text:"Baltic Sea"}, {reveal:true}]) {
-      const result = store.check(q.token, answer);
-      assert.equal(result.placeFact, undefined);
-      assert.equal(result.place.info, "Personal note.");
-    }
+    for (const answer of [{text:"Baltic Sea"}, {reveal:true}]) assert.equal(store.check(q.token, answer).placeFact, undefined);
     assert.deepEqual(store.check(q.token, {text:"Black Sea"}).placeFact, fact);
   } finally {
     store.db.close();
+  }
+});
+
+test("an upgrade and a restored older backup get the same repairs, and edited entries stay as they are", () => {
+  const legacyNote = "A Greek trading ship survived intact more than two kilometres beneath the Black Sea. The deep water lacks oxygen, allowing even ancient wood to survive.";
+  const celtic = atlas.find(p => p.id === "celtic-sea"), marker = {type:"Point", coordinates:[-7.5, 50]};
+  const old = {
+    "black-sea": {...atlas.find(p => p.id === "black-sea"), info:"Personal note. " + legacyNote},
+    "celtic-sea": {...celtic, geometry:marker, approximate:true, source:"Approximate study location (self-graded)"},
+    "aral-sea": {...atlas.find(p => p.id === "aral-sea"), kind:"water"},
+    "vocab-old": {id:"vocab-old", name:"Old", kind:"vocabulary", region:"Words", info:"A word.", aliases:[], tags:[],
+      geometry:null, center:null, source:"Migs Geo vocabulary"},
+  };
+  const edited = {...atlas.find(p => p.id === "gulf-of-california"), info:"My own note."};
+  const dir = mkdtempSync(path.join(tmpdir(), "bunny-geo-repairs-"));
+  const read = (s, id) => JSON.parse(s.db.prepare("SELECT data FROM places WHERE id=?").get(id).data);
+  // An upgrade from schema 14 runs step 15 only. A restore runs every repair step.
+  const expectRepaired = (s, everyStep) => {
+    assert.equal(read(s, "black-sea").info, "Personal note.");
+    assert.deepEqual(read(s, "celtic-sea").geometry, celtic.geometry);
+    assert.equal(read(s, "celtic-sea").approximate, false);
+    assert.equal(read(s, "aral-sea").kind, everyStep ? "lake" : "water");
+    assert.equal(read(s, "vocab-old").source, "bunnygeo vocabulary");
+    assert.equal(read(s, "gulf-of-california").info, "My own note.");
+    assert.deepEqual(JSON.parse(s.db.prepare("SELECT data FROM settings").get().data).cityCountries, ["FR"]);
+  };
+  try {
+    const file = path.join(dir, "collection.sqlite");
+    let s = createStore(file, [...Object.values(old), edited]);
+    const card = s.db.prepare("SELECT version FROM cards WHERE place_id='celtic-sea' LIMIT 1").get().version;
+    // Write the entries and settings as an older version stored them, at schema 14.
+    for (const p of Object.values(old)) s.db.prepare("UPDATE places SET data=? WHERE id=?").run(JSON.stringify(p), p.id);
+    const settings = JSON.parse(s.db.prepare("SELECT data FROM settings").get().data);
+    delete settings.cityCountries;
+    s.db.prepare("UPDATE settings SET data=?").run(JSON.stringify({...settings, cityCountry:"FR"}));
+    const backup = {...s.exportData(), settings:{...settings, cityCountry:"FR"}};
+    s.db.exec("PRAGMA user_version=14");
+    s.db.close();
+    s = createStore(file);
+    expectRepaired(s, false);
+    assert.equal(s.db.prepare("SELECT version FROM cards WHERE place_id='celtic-sea' LIMIT 1").get().version, card + 1);
+    assert.deepEqual(s.settings().cityCountries, ["FR"]);
+    s.db.close();
+    const restored = createStore(":memory:");
+    restored.restore(backup);
+    expectRepaired(restored, true);
+    restored.db.close();
+  } finally {
+    rmSync(dir, {recursive:true, force:true});
   }
 });
 

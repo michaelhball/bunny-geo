@@ -33,9 +33,9 @@ try {
       statement.run();
       remaining = remaining.slice(statement.sourceSQL.length).trim();
     }
-    // Phones keep no fact review, so statements that edit it stay out of the phone build.
+    // Phones keep no place facts, so statements that edit them stay out of the phone build.
     // A step left empty still advances the schema version.
-    return statements.filter(sql => !sql.includes("'fact-review/"));
+    return statements.filter(sql => !sql.includes("'fact-review/") && !sql.includes("-- Website place facts"));
   });
   writeFileSync(path.join(outDir,"migrations.json"), JSON.stringify(steps));
 } finally { blank.close(); }
@@ -46,10 +46,10 @@ const adapters = {
   "node:sqlite": "export class DatabaseSync {}",
   "node:fs": "export const mkdirSync=undefined,existsSync=undefined,readFileSync=undefined;",
   "node:path": "export default {};",
-  "./migrations.mjs": `export const schemaVersion=${schemaVersion}, migrate=undefined;`,
+  "./migrations.mjs": `export const schemaVersion=${schemaVersion}, migrate=undefined, repairs=undefined;`,
   // Place facts belong to the website's createStore, which phones never call. This keeps
   // the fact module, its texts and its file reads out of the phone build.
-  "./fact-review.mjs": "export const factReview=undefined, withoutLegacyFact=undefined;",
+  "./fact-review.mjs": "export const factReview=undefined;",
 };
 await build({
   configFile:false, publicDir:false, root,

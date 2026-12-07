@@ -16,20 +16,6 @@ function refreshCatalog() {
   modified = mtime;
 }
 refreshCatalog();
-// These three texts were appended to place notes before facts had a separate field.
-const legacyNoteFacts = {
-  "gulf-of-california": "The vaquita lives only in the northern Gulf of California. No other whale, dolphin, or porpoise has such a small range.",
-  "black-sea": "A Greek trading ship survived intact more than two kilometres beneath the Black Sea. The deep water lacks oxygen, allowing even ancient wood to survive.",
-  "lake-1159127099": "Ngāti Tūwharetoa fishers lowered bundles of bracken fern to the lakebed. Freshwater crayfish sheltered among the fronds, and the fishers lifted the bundles into their canoes."
-};
-
-// The answer shows these places' notes without the fact text.
-export function withoutLegacyFact(place) {
-  const legacyText = legacyNoteFacts[place.id];
-  return legacyText && place.info.endsWith(legacyText)
-    ? { ...place, info: place.info.slice(0, -legacyText.length).trimEnd() } : place;
-}
-
 const prefix = "fact-review/";
 const empty = { revision:0, choice:null, comment:"", hold:false, published:null };
 

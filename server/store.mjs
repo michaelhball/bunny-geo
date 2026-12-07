@@ -1,13 +1,13 @@
 import { isDeepStrictEqual } from "node:util";
 import { DatabaseSync } from "node:sqlite";
-import { mkdirSync, existsSync, readFileSync } from "node:fs";
+import { mkdirSync, existsSync } from "node:fs";
 import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { createEmptyCard, fsrs } from "ts-fsrs";
 import {deviceProfileKey, deviceEvent} from "./device-reviews.mjs";
 import {errorReply} from "./errors.mjs";
 import { booleanPointInPolygon } from "@turf/boolean-point-in-polygon";
-import { migrate, schemaVersion } from "./migrations.mjs";
+import { migrate, schemaVersion, repairs } from "./migrations.mjs";
 import { createStudyLog, validateStudyLog } from "./study-log.mjs";
 import { analytics } from "./analytics.mjs";
 import {offlineEvent, offlineTargetHash} from "./offline-answer.mjs";
@@ -15,7 +15,7 @@ import { studyDay, nextStudyDay, scheduleStudyDay } from "./study-day.mjs";
 
 import { normalizePlaceName as normalize, normalizeTerm, placeSpellingHint } from "./place-names.mjs";
 import { continentGame } from "./continent-game.mjs";
-import { factReview, withoutLegacyFact } from "./fact-review.mjs";
+import { factReview } from "./fact-review.mjs";
 import cityRegions from "./city-regions.json" with {type:"json"};
 import cities from "./cities.json" with {type:"json"};
 import {areaKm2} from "./lake-area.mjs";
@@ -313,9 +313,8 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
   }
   // Place facts belong to the website. The phone engine opens the same collection without them.
   const sections = {};
-  const collection = openStudyCollection(db, seed, clock, {sections, celticSeaReference:() => JSON.parse(
-    readFileSync(new URL("../data/places.json", import.meta.url), "utf8")
-  ).find(place => place.id === "celtic-sea")});
+  const collection = openStudyCollection(db, seed, clock, {sections,
+    repair:() => { for (const step of repairs) db.exec(step); }});
   const editorial = sections.factReview = factReview(db, collection.transaction, collection.placeStudyStatus);
   return {
     ...collection,
@@ -323,14 +322,15 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     check(token, answer, options) {
       const result = collection.check(token, answer, options);
       const fact = result.correct === true && editorial.current(result.place.id);
-      return {...result, place:withoutLegacyFact(result.place), ...(fact && {placeFact:fact})};
+      return fact ? {...result, placeFact:fact} : result;
     },
   };
 }
 
 // Both runtimes open the same collection against their own SQLite connection.
-// Each entry of sections adds its own part to backups and restores.
-export function openStudyCollection(db, seed, clock, {sections = {}, celticSeaReference,
+// Each entry of sections adds its own part to backups and restores. A restore calls
+// repair after loading the backup, to bring older data up to date.
+export function openStudyCollection(db, seed, clock, {sections = {}, repair = () => {},
     timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone} = {}) {
   db.prepare("INSERT OR IGNORE INTO settings VALUES(1,?)").run(
     encode(defaults),
@@ -385,7 +385,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, celticSeaRe
     }
   };
   const settings = () =>
-    ({ ...defaults, reviewsPerDay:200, kinds:["country","territory","water","region"], ...withCitySelection(parse(db.prepare("SELECT data FROM settings WHERE id=1").get().data)) });
+    ({ ...defaults, reviewsPerDay:200, kinds:["country","territory","water","region"], ...parse(db.prepare("SELECT data FROM settings WHERE id=1").get().data) });
   const scheduler = () =>
     fsrs({
       request_retention: settings().retention,
@@ -405,8 +405,6 @@ export function openStudyCollection(db, seed, clock, {sections = {}, celticSeaRe
         const geometry = place.geometry;
         if (geometry?.type === "Polygon" || geometry?.type === "MultiPolygon")
           pinAreas.set(geometry, withPinBounds(geometry));
-        if (place.kind === "vocabulary" && ["Migs Geo vocabulary", "Bunny Geo vocabulary", "bunny geo vocabulary"].includes(place.source))
-          place.source = "bunnygeo vocabulary";
         return { ...place, archived: !!row.archived };
       }));
   function selectedKind(p, s) {
@@ -527,18 +525,6 @@ export function openStudyCollection(db, seed, clock, {sections = {}, celticSeaRe
       if (!db.prepare("SELECT id FROM places WHERE id=?").get(p.id))
         putPlace(p);
     db.prepare("INSERT INTO meta VALUES('seeded','1')").run();
-  }
-  function upgradeCelticSeaMarker() {
-    const row = db.prepare("SELECT data FROM places WHERE id='celtic-sea'").get();
-    if (!row) return;
-    const p = parse(row.data);
-    if (p.kind !== "water" || p.source !== "Approximate study location (self-graded)" ||
-        !p.approximate || p.geometry.type !== "Point" || !isDeepStrictEqual(p.geometry.coordinates, [-7.5, 50])) return;
-    const reference = celticSeaReference();
-    db.prepare("UPDATE places SET data=? WHERE id=?").run(
-      encode({...p, geometry:reference.geometry, approximate:false, source:reference.source}), p.id);
-    db.prepare("UPDATE cards SET version=version+1 WHERE place_id=?").run(p.id);
-    placeCache = catalogCache = undefined;
   }
   function addOptionalCards(enabled) {
     catalogCache = undefined;
@@ -1421,7 +1407,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, celticSeaRe
       continents.restore(data.continentGame ?? [], ids);
       db.prepare("DELETE FROM meta WHERE key LIKE 'device-link/%'").run();
       for (const id of data.linkedDevices ?? []) db.prepare("INSERT INTO meta VALUES(?,?)").run(deviceProfileKey(id),"1");
-      upgradeCelticSeaMarker();
+      repair();
       if (restoredSettings.modes.some(mode => vocabularyModes.includes(mode))) installMissingPlaces(vocabularyPlaces);
     });
     placeCache = catalogCache = undefined;
@@ -1453,10 +1439,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, celticSeaRe
       placeCache = catalogCache = undefined;
     }
   }
-  tx(() => {
-    upgradeCelticSeaMarker();
-    installMapPacks(settings());
-  });
+  tx(() => installMapPacks(settings()));
   return {
     continents,
     transaction: tx,

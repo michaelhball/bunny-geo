@@ -35,7 +35,7 @@ test("phone builds carry no place facts or fact code and keep every schema step"
       ["migrations.json", steps.flat().join("\n")], ["catalog.db", stored]]) {
       assert.deepEqual(factsIn(text), [], file);
       // "facts" alone names the capital and flag answer data, which phones need.
-      assert.doesNotMatch(text, /placeFact|factReview|fact-review|fact review|approved-facts|fact-candidates|LegacyFact/i, file);
+      assert.doesNotMatch(text, /placeFact|factReview|fact-review|fact review|place facts?|approved-facts|fact-candidates|LegacyFact|vaquita/i, file);
     }
   } finally { rmSync(out, {recursive: true, force: true}); }
 });
