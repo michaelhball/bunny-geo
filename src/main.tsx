@@ -22,6 +22,7 @@ import { Atlas } from "./Map";
 import { useUpcomingStudy } from "./useUpcomingStudy";
 import { gatedFetch } from "./signInGate";
 import { Statistics } from "./Statistics";
+import { currentTab, navigate, pagePaths, subscribeNavigation } from "./navigation";
 import "./style.css";
 let studyAccount: string | null = null;
 let previewAccounts = false;
@@ -99,28 +100,6 @@ function interval({ seconds, days }: { seconds: number; days: number | null }) {
 }
 function plain(s: string) {
   return s.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&");
-}
-const pagePaths: Record<string, string> = {
-  study: "/", browse: "/browse", settings: "/settings", stats: "/stats", games: "/games", continents: "/games/continents",
-};
-
-function currentTab() {
-  const path = location.pathname.replace(/\/+$/, "") || "/";
-  if (path === "/statistics") return "stats";
-  if (path === "/study/continents") return "continents";
-  return Object.keys(pagePaths).find(tab => pagePaths[tab] === path) ?? "study";
-}
-
-function subscribeNavigation(update: () => void) {
-  window.addEventListener("popstate", update);
-  return () => window.removeEventListener("popstate", update);
-}
-
-function navigate(tab: string) {
-  const path = pagePaths[tab];
-  if (!path || location.pathname === path) return;
-  history.pushState(null, "", path);
-  window.dispatchEvent(new Event("popstate"));
 }
 
 function LocalAccountControls() {
