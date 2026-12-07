@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
+import { decks, kindName, kinds, modeNames, ratingQuestion, ratings } from "../server/card-modes.mjs";
 import {
   ArrowRight,
   Check,
@@ -85,30 +86,9 @@ async function recoverRatings() {
   return count;
 }
 const reviewShuffle = Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
-const modeNames: Record<string,string> = {
-  locate: "Place → map", identify: "Map → place", capital: "Place → capital",
-  outline:"Outline → country", population:"City → population", term:"Definition → word", define:"Word → definition",
-  fromCapital: "Capital → place", flag: "Place → flag", fromFlag: "Flag → place",
-};
-const mapModes = ["locate", "identify"];
-const mapDeck = {id: "geography", name: "Geography", modes: mapModes};
-const vocabularyModes = ["term", "define"];
-const studyDecks = [
-  { id: "outlines", name: "Country outlines", modes: ["outline"] },
-  { id: "flags", name: "Flags", modes: ["flag", "fromFlag"] },
-  { id: "capitals", name: "Capitals", modes: ["capital", "fromCapital"] },
-  { id: "populations", name: "City populations", modes: ["population"] },
-  { id: "vocabulary", name: "Geography vocabulary", modes: vocabularyModes },
-];
-const kindNames: any = {
-  country: "Country",
-  territory: "Territory / island",
-  water: "Oceans, seas & gulfs",
-  lake: "Inland lakes",
-  river:"River", range:"Mountain range", desert:"Desert",
-  region: "Region / continent", usState: "US state",
-  canadaProvince: "Canadian province / territory", australiaState: "Australian state / territory",
-};
+const [mapDeck, ...studyDecks] = decks;
+const mapModes = mapDeck.modes;
+const vocabularyModes = decks.find(deck => deck.id === "vocabulary")!.modes;
 const countryNames = new Intl.DisplayNames(["en"], {type:"region"});
 const cityOptions = cityCountries.map(code=>({code,name:countryNames.of(code) || code})).sort((a,b)=>a.name.localeCompare(b.name));
 const states = ["New", "Learning", "Review", "Relearning"];
@@ -465,6 +445,8 @@ function App() {
     }
     return byPlace;
   }, [cards]);
+  // The place types the browse list can filter by: those its places have.
+  const browseKinds = useMemo(() => kinds.filter(kind => places.some(p => p.kind === kind.id)), [places]);
   const filtered = useMemo(() => places
     .filter(
       (p) =>
@@ -482,10 +464,9 @@ function App() {
   const placeCardCount = useMemo(() => cards.filter(c => c.mode !== "population" && !vocabularyModes.includes(c.mode)).length, [cards]);
   const populationQuestion = question?.card?.mode === "population";
   const pinQuestion = question?.card?.mode === "locate" && !question.card.trace;
-  const answerLabel = populationQuestion ? "Population" : question?.card?.mode === "term" ? "Word"
-    : question?.card?.mode === "outline" ? "Country name" : question?.card?.mode === "capital" ? "Capital" : "Place name";
+  const answerLabel = question?.card?.placeholder ?? "";
   const tabletDocked = tabletOrientation === "portrait" || (tabletOrientation === "landscape" && bottomInLandscape);
-  const dockCheckLabel = question?.card?.mode === "locate" ? (question.card.trace ? "Check trace" : "Check pin") : "Check answer";
+  const dockCheckLabel = question?.card?.check ?? "Check answer";
   const populationSource = result?.population && <a href={result.population.source} target="_blank" rel="noreferrer">
     {result.population.year} population source
   </a>;
@@ -572,7 +553,7 @@ function App() {
               <StudyLayout docked={tabletDocked}
                 mapCard={mapModes.includes(question?.card?.mode)}
                 mapAction={question?.card?.mode === "locate" && !result ? {
-                  label: question.card.trace ? "Check trace" : "Check pin", enabled: hasAnswer && !checkLocked, submit: () => check()
+                  label: question.card.check, enabled: hasAnswer && !checkLocked, submit: () => check()
                 } : undefined}>
                 {vocabularyDeck && !question?.card ? <div className="fact-display"><a href="/vocabulary.html">Geography vocabulary list</a></div>
                 : activeSubject && ["populations", "outlines"].includes(activeSubject.id) && !question?.card ? (
@@ -587,8 +568,8 @@ function App() {
                       <small>{question.card.area} · {question.card.year}</small>
                     </> : question.card.mode === "term" ? <p className="word-prompt">{question.card.definition}</p>
                     : question.card.mode === "define" ? <strong>{question.card.name}</strong>
-                    : question.card.mode === "flag" && !result ? (tabletDocked ? <strong>{question.card.name}</strong> : flagChoices) : question.card.flag || result?.facts?.flag && question.card.mode === "flag"
-                      ? <img className="flag-prompt" src={question.card.flag || result.facts.flag} alt="Flag" />
+                    : question.card.mode === "flag" && !result ? (tabletDocked ? <strong>{question.card.name}</strong> : flagChoices) : question.card.flag || result?.flag && question.card.mode === "flag"
+                      ? <img className="flag-prompt" src={question.card.flag || result.flag} alt="Flag" />
                       : <strong>{question.card.capital || question.card.name}</strong>}
                     {question.card.hint && <small>{question.card.hint}</small>}
                     {(result?.example || question.card.example) &&
@@ -633,7 +614,7 @@ function App() {
                     </div>
                     {enabledDecks.length > 0 ? (
                       <label>Study deck <select value={settings.activeDeck} disabled={busy} onChange={e => saveSettings({activeDeck:e.target.value})}>
-                        <option value="geography">Geography</option>
+                        <option value={mapDeck.id}>{mapDeck.name}</option>
                         {enabledDecks.map(deck => <option key={deck.id} value={deck.id}>{deck.name}</option>)}
                       </select></label>
                     ) : null}
@@ -731,31 +712,13 @@ function App() {
                         <div className="study-copy">
                           <div className="card-meta">
                             <span>{states[question.card.state]}</span>
-                            <span>{populationQuestion ? "City population" : question.card.kind === "vocabulary" ? "Vocabulary" : (kindNames[question.card.kind] || "City")}</span>
+                            <span>{kindName(question.card.kind)}</span>
                           </div>
                           {!result ? (
                             <>
-                              <h2>
-                                {question.card.mode === "locate"
-                                  ? `Find ${question.card.name}`
-                                  : question.card.mode === "outline" ? "Which country is this?"
-                                  : populationQuestion ? "About how many people lived here?"
-                                  : question.card.mode === "term" ? "What is the word?"
-                                  : question.card.mode === "define" ? "Which definition fits?"
-                                  : question.card.mode === "fromFlag" ? "Which place uses this flag?"
-                                  : question.card.mode === "flag" ? `Choose the flag of ${question.card.name}`
-                                  : question.card.mode === "capital" ? "Name the capital"
-                                  : question.card.mode === "fromCapital" ? "Which place has this capital?"
-                                  : question.card.kind === "usState" ? "Name the highlighted US state"
-                                  : question.card.kind === "canadaProvince" ? "Name the highlighted province or territory"
-                                  : question.card.kind === "australiaState" ? "Name the highlighted state or territory"
-                                  : "Name the highlighted place"}
-                              </h2>
-                              {!vocabularyModes.includes(question.card.mode) && question.card.mode !== "outline" && !(tabletDocked && pinQuestion) && <p className="answer-instructions">
-                                {question.card.mode === "locate"
-                                  ? question.card.trace ? "Mark successive points along the river, then check your trace." : "Place a pin on the map. Drag the pin to adjust your answer."
-                                  : populationQuestion ? "An estimate within 25% counts. You can enter 250k or 1.5 million."
-                                  : question.card.mode === "flag" ? "Select a flag, then check your answer." : "Type the name, then check your answer."}
+                              <h2>{question.card.prompt}</h2>
+                              {question.card.instructions && !(tabletDocked && pinQuestion) && <p className="answer-instructions">
+                                {question.card.instructions}
                               </p>}
                               {question.card.approximate && (
                                 <p className="small-note">
@@ -797,14 +760,14 @@ function App() {
                                 </span>
                               </div>
                               {(() => {
-                                const title = <h2>{populationQuestion ? `About ${result.population.label} people` : question.card.mode === "capital" ? result.facts.capital : result.place.name}</h2>;
+                                const title = <h2>{result.title}</h2>;
                                 return factBehindButton ? <div className="answer-title">
                                   {title}
                                   <button className="text-button" aria-expanded={factOpen} aria-controls="place-fact"
                                     onClick={() => setOpenFact(factOpen ? null : result)}>{factOpen ? "Hide fact" : "Fact"}</button>
                                 </div> : title;
                               })()}
-                              {result.facts && <p>{question.card.mode.toLowerCase().includes("flag") ? result.facts.flag_similarity : result.facts.capital_info}</p>}
+                              {result.note && <p>{result.note}</p>}
                               {!["locate","flag"].includes(question.card.mode) && result.correct === false && !result.revealed ? (
                                 <p>Your answer was <strong>{text.trim()}</strong>.</p>
                               ) : (
@@ -896,7 +859,7 @@ function App() {
                           ) : (
                             <>
                               <div className="rating-label" id="rating-label">
-                                How well did you remember?
+                                {ratingQuestion}
                               </div>
                               <div className="rating-area">
                               {factOpen && <p className="place-info fact-over-ratings" id="place-fact"
@@ -904,7 +867,7 @@ function App() {
                                 if (!(e.target instanceof HTMLAnchorElement)) setOpenFact(null);
                               }}>{result.placeFact.text} {factSource}</p>}
                               <div className="ratings" role="group" aria-labelledby="rating-label">
-                                {["Again", "Hard", "Good", "Easy"].map(
+                                {ratings.map(
                                   (label, i) => (
                                     <button
                                       className={"rate rate-" + i + (savingRating === i + 1 ? " saving" : "")}
@@ -1007,9 +970,9 @@ function App() {
                       onChange={(e) => setKind(e.target.value)}
                     >
                       <option value="all">All types</option>
-                      {Object.entries(kindNames).map(([key, label]) => (
-                        <option key={key} value={key}>
-                          {String(label)}
+                      {browseKinds.map(kind => (
+                        <option key={kind.id} value={kind.id}>
+                          {kind.many}
                         </option>
                       ))}
                     </select>
@@ -1036,7 +999,7 @@ function App() {
                           <span>
                             {p.name}
                             <small>
-                              {kindNames[p.kind] || "City"} · {p.region}
+                              {kindName(p.kind)} · {p.region}
                             </small>
                           </span>
                           <span className="place-status">
@@ -1078,7 +1041,7 @@ function App() {
                             <div className="detail-heading">
                               <div>
                                 <span className="eyebrow">
-                                  {kindNames[selected.kind] || "City"} · {selected.region}
+                                  {kindName(selected.kind)} · {selected.region}
                                 </span>
                                 <h2>{selected.name}</h2>
                               </div>
@@ -1290,12 +1253,12 @@ function App() {
               <section className="settings-section" aria-labelledby="place-types-title">
                 <h2 id="place-types-title">Place types</h2>
                 <div className="option-list place-type-options">
-                  {Object.entries({...kindNames, usState:"US states", canadaProvince:"Canadian provinces and territories", australiaState:"Australian states and territories", smallLake:"Small lakes"}).map(([key, label]) => (
-                    <label key={key}>
-                      <input type="checkbox" checked={settings.kinds.includes(key)} disabled={busy}
+                  {kinds.filter(kind => kind.selectable).map(({id, many}) => (
+                    <label key={id}>
+                      <input type="checkbox" checked={settings.kinds.includes(id)} disabled={busy}
                         onChange={e => saveSettings({kinds:e.target.checked
-                          ? [...settings.kinds, key] : settings.kinds.filter((k:string) => k !== key)})} />
-                      {String(label)}
+                          ? [...settings.kinds, id] : settings.kinds.filter((k:string) => k !== id)})} />
+                      {many}
                     </label>
                   ))}
                 </div>

@@ -51,3 +51,43 @@ for (const size of sizes) {
     assert.deepEqual(errors, []);
   });
 }
+
+// Collects every question prompt and answer title in the study replies a page receives.
+function studyWords(page) {
+  const words = {prompts:new Set(), titles:new Set()};
+  const collect = value => {
+    if (!value || typeof value !== "object") return;
+    if (typeof value.prompt === "string") words.prompts.add(value.prompt);
+    if (typeof value.title === "string") words.titles.add(value.title);
+    Object.values(value).forEach(collect);
+  };
+  page.on("response", async response => {
+    if (response.url().includes("/api/study/") && response.ok()) collect(await response.json().catch(() => null));
+  });
+  return words;
+}
+
+test("every deck shows the question and answer wording the study engine sends", {timeout:120000}, async t => {
+  const {decks, modes, ratings} = await import("../../server/card-modes.mjs");
+  const context = await browser.newContext({viewport:{width:1440, height:900}});
+  t.after(() => context.close());
+  const settings = body => fetch(base + "/api/settings", {method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+  assert.equal((await settings({modes})).status, 200);
+  for (const deck of decks) {
+    assert.equal((await settings({activeDeck:deck.id})).status, 200, deck.id);
+    const page = await context.newPage();
+    const words = studyWords(page);
+    await page.goto(base + "/");
+    await page.getByRole("button", {name:/Start studying/}).click();
+    const prompt = (await page.locator(".study-copy h2").textContent()).trim();
+    assert.ok(words.prompts.has(prompt), `${deck.id}: the page asks "${prompt}", which no study reply sent`);
+    await page.getByRole("button", {name:/show answer/i}).click();
+    await page.getByRole("button", {name:/^Good/}).waitFor();
+    const title = (await page.locator(".study-copy h2").first().textContent()).trim();
+    assert.ok(words.titles.has(title), `${deck.id}: the answer is titled "${title}", which no study reply sent`);
+    // Each rating button shows its label, its key and its interval.
+    assert.deepEqual(await page.locator(".ratings button > span").evaluateAll(labels =>
+      labels.map(label => label.firstChild.textContent)), ratings, deck.id);
+    await page.close();
+  }
+});

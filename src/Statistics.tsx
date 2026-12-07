@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Download } from "lucide-react";
+import { kindName, modeNames, ratings } from "../server/card-modes.mjs";
 import "./statistics.css";
 
 type Metrics = {
@@ -44,23 +45,14 @@ type Report = {
   byStage: Group[];
   confusions: { cardId: string; name: string; answer: string; count: number }[];
 };
-const names: Record<string, string> = {
-  outline: "Outline → country", population: "City population", locate: "Place → map",
-  identify: "Map → place",
-  capital: "Place → capital", fromCapital: "Capital → place",
-  flag: "Place → flag", fromFlag: "Flag → place", term:"Definition → word", define:"Word → definition",
-  country: "Countries",
-  usState: "US states", canadaProvince: "Canadian provinces and territories", australiaState: "Australian states and territories",
-  territory: "Territories / islands",
-  water: "Bodies of water",
-  lake: "Inland lakes", smallLake: "Small lakes", river: "Rivers", range: "Mountain ranges",
-  desert: "Deserts", city: "Cities", vocabulary: "Geography vocabulary",
-  region: "Regions / continents",
+const stageNames: Record<string, string> = {
   new: "New",
   learning: "Learning",
   review: "Review",
   relearning: "Relearning",
 };
+const groupName = (grouping: string, id: string) =>
+  grouping === "byMode" ? modeNames[id] ?? id : grouping === "byKind" ? kindName(id, "many") : stageNames[id] ?? id;
 const percent = (n: number | null) => (n === null ? "—" : `${Math.round(n)}%`);
 const time = (ms: number | null) =>
   ms === null
@@ -300,7 +292,7 @@ export function Statistics({
                     <thead><tr><th>Place type</th><th>Unseen</th><th>Selected</th></tr></thead>
                     <tbody>{studyPool.byKind.map(group => (
                       <tr key={group.kind}>
-                        <th scope="row">{names[group.kind] ?? group.kind}</th>
+                        <th scope="row">{kindName(group.kind, "many")}</th>
                         <td>{group.unseen.toLocaleString()}</td><td>{group.cards.toLocaleString()}</td>
                       </tr>
                     ))}</tbody>
@@ -456,7 +448,7 @@ export function Statistics({
                 <tbody>
                   {data[grouping].map((r) => (
                     <tr key={r.id}>
-                      <th>{names[r.id] || r.id}</th>
+                      <th>{groupName(grouping, r.id)}</th>
                       <td>{r.reviews}</td>
                       <td>
                         <FirstTry row={r} />
@@ -514,7 +506,7 @@ export function Statistics({
                           {c.name}
                         </button>
                       </th>
-                      <td>{names[c.mode]}</td>
+                      <td>{modeNames[c.mode]}</td>
                       <td>{c.reviews}</td>
                       <td>
                         <FirstTry row={c} />
@@ -541,7 +533,7 @@ export function Statistics({
               <div className="analytics-answer-history">
                 <div className="analytics-section-heading">
                   <h3>
-                    {selected.name} · {names[selected.mode]}
+                    {selected.name} · {modeNames[selected.mode]}
                   </h3>
                   <button
                     className="text-button"
@@ -604,7 +596,7 @@ export function Statistics({
                                 </td>
                                 <td>{outcome}</td>
                                 <td>
-                                  {["", "Again", "Hard", "Good", "Easy"][a.rating]}
+                                  {ratings[a.rating - 1]}
                                 </td>
                                 <td>{time(a.responseMs)}</td>
                               </tr>

@@ -16,6 +16,7 @@ export const decks = [
 ];
 export const deckOf = mode => decks.find(deck => deck.modes.includes(mode))?.id;
 
+/** @type {Record<string, string>} */
 export const modeNames = {
   locate:"Place → map", identify:"Map → place", capital:"Place → capital", fromCapital:"Capital → place",
   flag:"Place → flag", fromFlag:"Flag → place", term:"Definition → word", define:"Word → definition",
