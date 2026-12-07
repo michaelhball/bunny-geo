@@ -37,7 +37,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: [24, 26]
+        # Each Node version runs the tests in a different time zone, so a test that
+        # assumes which study day a UTC time falls on fails in one of them.
+        include:
+          - node: 24
+            tz: UTC
+          - node: 26
+            tz: America/Los_Angeles
+    env:
+      TZ: ${{ matrix.tz }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
