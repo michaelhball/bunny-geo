@@ -1,0 +1,109 @@
+package me.mhsb.geo;
+
+import android.content.Context;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/**
+ * The decks, card modes, place types and ratings, with the words the screens show for them.
+ * The build writes labels.json from server/card-modes.mjs, so the website and the app share them.
+ * An id the file does not name shows as the id itself.
+ */
+final class Labels {
+    record Deck(String id, String name, List<String> modes) {}
+
+    /** Decks in the order settings show them. */
+    final List<Deck> decks;
+    /** Place types a player can choose to study, in the order lists show them. */
+    final List<String> selectableKinds;
+    /** Every place type, in the order lists show them. */
+    final List<String> kinds;
+    final String ratingQuestion;
+    /** The four rating labels, from Again to Easy. */
+    final List<String> ratings;
+    private final Map<String, String> modeNames = new HashMap<>();
+    private final Map<String, String> oneKind = new HashMap<>(), manyKinds = new HashMap<>();
+
+    private static Labels shared;
+
+    static synchronized Labels of(Context context) {
+        if (shared == null) {
+            try (InputStream in = context.getAssets().open("labels.json")) {
+                shared = read(in);
+            } catch (IOException | JSONException e) {
+                throw new IllegalStateException("The app is missing its labels", e);
+            }
+        }
+        return shared;
+    }
+
+    static Labels read(InputStream in) throws IOException, JSONException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        for (int n; (n = in.read(buffer)) > 0;) bytes.write(buffer, 0, n);
+        return new Labels(new JSONObject(bytes.toString(StandardCharsets.UTF_8.name())));
+    }
+
+    private Labels(JSONObject table) throws JSONException {
+        List<Deck> deckList = new ArrayList<>();
+        JSONArray deckArray = table.getJSONArray("decks");
+        for (int i = 0; i < deckArray.length(); i++) {
+            JSONObject deck = deckArray.getJSONObject(i);
+            deckList.add(new Deck(deck.getString("id"), deck.getString("name"), strings(deck.getJSONArray("modes"))));
+        }
+        decks = Collections.unmodifiableList(deckList);
+        JSONObject names = table.getJSONObject("modeNames");
+        for (var keys = names.keys(); keys.hasNext();) {
+            String mode = keys.next();
+            modeNames.put(mode, names.getString(mode));
+        }
+        List<String> all = new ArrayList<>(), selectable = new ArrayList<>();
+        JSONArray kindArray = table.getJSONArray("kinds");
+        for (int i = 0; i < kindArray.length(); i++) {
+            JSONObject kind = kindArray.getJSONObject(i);
+            String id = kind.getString("id");
+            all.add(id);
+            if (kind.getBoolean("selectable")) selectable.add(id);
+            oneKind.put(id, kind.getString("one"));
+            manyKinds.put(id, kind.getString("many"));
+        }
+        kinds = Collections.unmodifiableList(all);
+        selectableKinds = Collections.unmodifiableList(selectable);
+        ratingQuestion = table.getString("ratingQuestion");
+        ratings = strings(table.getJSONArray("ratings"));
+    }
+
+    private static List<String> strings(JSONArray array) throws JSONException {
+        List<String> list = new ArrayList<>();
+        for (int i = 0; i < array.length(); i++) list.add(array.getString(i));
+        return Collections.unmodifiableList(list);
+    }
+
+    /** The name of a question direction, such as Place → map for locate. */
+    String mode(String id) { return modeNames.getOrDefault(id, id); }
+
+    /** One place's type, such as Country. */
+    String kindOne(String id) { return oneKind.getOrDefault(id, id); }
+
+    /** A place type in a list of choices, such as Countries. */
+    String kindMany(String id) { return manyKinds.getOrDefault(id, id); }
+
+    /** The label of a rating from 1 (Again) to 4 (Easy), or an empty label for any other number. */
+    String rating(int grade) { return grade >= 1 && grade <= ratings.size() ? ratings.get(grade - 1) : ""; }
+
+    /** The deck with this id, or the first deck when no deck has it. */
+    Deck deck(String id) {
+        for (Deck deck : decks) if (deck.id().equals(id)) return deck;
+        return decks.get(0);
+    }
+}

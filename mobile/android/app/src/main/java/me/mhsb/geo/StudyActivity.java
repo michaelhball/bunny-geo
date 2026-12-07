@@ -341,7 +341,8 @@ public final class StudyActivity extends Activity {
         mapPane.addView(edge, new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER_VERTICAL|Gravity.END));
 
         LinearLayout actions = row();
-        mapCheck = immediateButton(actions, "Check pin", () -> {
+        // A pin or trace question sets the label before the button shows.
+        mapCheck = immediateButton(actions, "", () -> {
             if (check == null || !check.isEnabled() || (busy && preview == null) || queuedCheck != null) return;
             toggleSidebar();
             check(false);
@@ -1082,29 +1083,30 @@ public final class StudyActivity extends Activity {
             return;
         }
         if (result != null) {
-            JSONObject facts = result.optJSONObject("facts"), population = result.optJSONObject("population");
-            String answerName = population != null ? "About " + population.optString("label") + " people"
-                : mode.equals("capital") && facts != null ? facts.optString("capital") : place.optString("name");
-            panel.addView(label(answerName, 23, true));
+            JSONObject population = result.optJSONObject("population");
+            // An answer without a title (a saved solution shown before sync, or a question an older
+            // version of the app downloaded) shows the place's name.
+            panel.addView(label(result.isNull("title") ? place.optString("name") : result.optString("title"), 23, true));
+            String note = text(result, "note"), flag = text(result, "flag");
+            if (!note.isEmpty()) panel.addView(label(note, 16, false));
             if (mode.equals("outline")) panel.addView(DeckVisuals.outline(this,card.optJSONObject("geometry")), -1, dp(200));
-            if (facts != null && (mode.equals("flag") || mode.equals("fromFlag")))
-                panel.addView(DeckVisuals.flag(this,facts.optString("flag"),"Correct flag"),-1,dp(120));
+            if (!flag.isEmpty()) panel.addView(DeckVisuals.flag(this,flag,"Correct flag"),-1,dp(120));
             if (mode.equals("define") || mode.equals("term")) panel.addView(label(place.optString("info"),16,false));
             if (!result.optString("example").isEmpty()) panel.addView(label(result.optString("example"),16,false));
             if (population != null) panel.addView(label(population.optString("cue"),16,false));
             panel.addView(label(result.optString("message"), 16, false));
-            panel.addView(label("How well did you remember?", 13, false));
+            Labels labels = Labels.of(this);
+            panel.addView(label(labels.ratingQuestion, 13, false));
             LinearLayout ratings = null;
             int[] fills = {0xfffbf7f3,0xfffbfaf4,0xfff3f7f0,0xfff2f7f7};
             int[] inks = {0xff915e45,0xff79633a,0xff426c4b,0xff456e74};
-            String[] names = {"Again", "Hard", "Good", "Easy"};
             JSONArray intervals = result.optJSONArray("intervals");
             for (int i = 0; i < 4; i++) {
                 if (i % 2 == 0) { ratings = row(); panel.addView(ratings); }
                 int grade = i + 1;
                 JSONObject interval = intervals == null ? null : intervals.optJSONObject(i);
-                Button b =
-                    button(ratings, interval == null ? names[i] : names[i] + "\n" + formatInterval(interval), () -> rate(grade));
+                String name = labels.rating(grade);
+                Button b = button(ratings, interval == null ? name : name + "\n" + formatInterval(interval), () -> rate(grade));
                 styleButton(b, fills[i], LINE, inks[i]);
                 b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
                 LinearLayout.LayoutParams cell = weight();
@@ -1114,37 +1116,36 @@ public final class StudyActivity extends Activity {
             if (db.onDevice() && !result.has("prepared")) prepareNext(visible.optString("token"));
             return;
         }
-        String prompt = "Name the highlighted place";
+        // The question's subject sits above its heading: an outline, a flag, a name or a definition.
         switch (mode) {
-            case "locate": prompt = (trace ? "Trace " : "Find ") + card.optString("name"); break;
-            case "outline":
-                panel.addView(DeckVisuals.outline(this,card.optJSONObject("geometry")),-1,dp(260));
-                prompt = "Which country is this?"; break;
-            case "capital": prompt = "What is the capital of " + card.optString("name") + "?"; break;
-            case "fromCapital": prompt = "Which place has " + card.optString("capital") + " as its capital?"; break;
-            case "fromFlag":
-                panel.addView(DeckVisuals.flag(this,card.optString("flag"),"Flag to identify"),-1,dp(180));
-                prompt = "Which place uses this flag?"; break;
-            case "flag": prompt = "Choose the flag of " + card.optString("name"); break;
-            case "term": prompt = card.optString("definition"); break;
-            case "define": prompt = "Which definition fits " + card.optString("name") + "?"; break;
-            case "population": prompt = "About how many people lived in " + card.optString("name") +
-                ", " + card.optString("country") + "?"; break;
+            case "outline": panel.addView(DeckVisuals.outline(this,card.optJSONObject("geometry")),-1,dp(260)); break;
+            case "fromFlag": panel.addView(DeckVisuals.flag(this,card.optString("flag"),"Flag to identify"),-1,dp(180)); break;
+            case "capital", "define": panel.addView(label(card.optString("name"),28,true)); break;
+            case "fromCapital": panel.addView(label(card.optString("capital"),28,true)); break;
+            case "term": panel.addView(label(card.optString("definition"),20,true)); break;
+            case "population":
+                panel.addView(label(card.optString("name") + ", " + card.optString("country"),28,true));
+                panel.addView(label(card.optString("area") + " · " + card.optInt("year"),14,false));
+                break;
+            default: break;
         }
         LinearLayout heading = row();
         heading.setGravity(Gravity.CENTER_VERTICAL);
         panel.addView(heading);
-        heading.addView(label(prompt, 20, true), weight());
+        // A question an older version of the app downloaded has no heading, so the heading stays empty.
+        heading.addView(label(text(card, "prompt"), 20, true), weight());
         addQuestionMenu(heading, trace);
-        if (mode.equals("population"))
-            panel.addView(label(card.optString("area") + " · " + card.optInt("year") + " · Within 25% counts",16,false));
+        // Pin and trace questions keep their short map guidance beside the check button instead.
+        String instructions = text(card, "instructions");
+        if (!locating && !instructions.isEmpty()) panel.addView(label(instructions,15,false));
         if (!card.optString("hint").isEmpty()) panel.addView(label(card.optString("hint"),16,false));
         if (!card.optString("example").isEmpty()) panel.addView(label(card.optString("example"),16,false));
         boolean choice = mode.equals("flag") || mode.equals("define");
         LinearLayout answerRow = row();
         answerRow.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
-        check = immediateButton(answerRow, locating && !trace ? "Check pin" : "Check", () -> check(false));
-        check.setContentDescription(locating && !trace ? "Check pin" : "Check answer");
+        String checkLabel = card.optString("check", "Check");
+        check = immediateButton(answerRow, checkLabel, () -> check(false));
+        check.setContentDescription(checkLabel);
         check.setMinimumHeight(dp(48));
         StateListDrawable checkSurface = new StateListDrawable();
         checkSurface.addState(new int[]{-android.R.attr.state_enabled}, surface(0xfff1f2f0,LINE,8));
@@ -1157,7 +1158,7 @@ public final class StudyActivity extends Activity {
         check.setEnabled(locating ? pins.length() >= (trace ? 2 : 1) : !draft.trim().isEmpty());
         if (locating) {
             pinQuestion = true;
-            mapCheck.setText(trace ? "Check trace" : "Check pin");
+            mapCheck.setText(checkLabel);
             updateMapCheck();
         }
         if (choice) {
@@ -1207,8 +1208,7 @@ public final class StudyActivity extends Activity {
                 map.postInvalidateOnAnimation();
             };
         } else {
-            entry = answerField("Place name");
-            entry.setHint(mode.equals("population") ? "Population, e.g. 250k" : mode.equals("term") ? "Word" : mode.equals("capital") ? "Capital" : "Place name");
+            entry = answerField(text(card, "placeholder"));
             entry.setText(draft);
             answerRow.addView(entry, 0, weight());
             Button submit = check;
@@ -1225,6 +1225,10 @@ public final class StudyActivity extends Activity {
             });
         }
         panel.addView(answerRow);
+    }
+    /** A reply's text, or an empty text when the reply leaves it out or sends null. */
+    private static String text(JSONObject reply, String key) {
+        return reply.isNull(key) ? "" : reply.optString(key);
     }
     private void addQuestionMenu(LinearLayout heading, boolean trace) {
         Button more = actionButton(heading, "⋮", anchor -> {
@@ -1518,7 +1522,8 @@ public final class StudyActivity extends Activity {
             LinearLayout content=column();
             content.setPadding(dp(16),dp(8),dp(16),0);
             String info=android.text.Html.fromHtml(place.optString("info"),android.text.Html.FROM_HTML_MODE_LEGACY).toString();
-            content.addView(label(place.optString("region")+" · "+place.optString("kind"),15,false));
+            Labels labels=Labels.of(this);
+            content.addView(label(place.optString("region")+" · "+labels.kindOne(place.optString("kind")),15,false));
             if(!info.isEmpty()) content.addView(label(info,16,false));
             JSONArray aliases=place.optJSONArray("aliases");
             if(aliases!=null && aliases.length()>0) {
@@ -1534,7 +1539,7 @@ public final class StudyActivity extends Activity {
                 JSONObject c=cards.optJSONObject(i);
                 boolean paused=c.optBoolean("suspended");
                 String state=states[Math.max(0,Math.min(3,c.optInt("state")))];
-                content.addView(label(c.optString("mode")+" · "+(paused?"Paused":state),16,true));
+                content.addView(label(labels.mode(c.optString("mode"))+" · "+(paused?"Paused":state),16,true));
                 if(!c.isNull("dueDay")) content.addView(label(c.optString("dueDay"),14,false));
                 button(content,paused?"Resume card":"Pause card",()->{
                     dialog.dismiss();
@@ -1569,13 +1574,19 @@ public final class StudyActivity extends Activity {
         });
         LinearLayout filters=row();
         panel.addView(filters);
-        Button typeFilter=button(filters,browseKind.isEmpty()?"All types":browseKind,()->{
+        Labels labels=Labels.of(this);
+        Button typeFilter=button(filters,browseKind.isEmpty()?"All types":labels.kindMany(browseKind),()->{
+            // The types the saved places have, in the shared order, then any the table does not name.
             TreeSet<String> types = new TreeSet<>();
             if (placeNames != null) for (var place : placeNames) types.add(place.kind());
-            List<String> kinds = new ArrayList<>(types);
-            kinds.add(0, "All types");
-            new AlertDialog.Builder(this).setTitle("Place type").setItems(kinds.toArray(new String[0]),(dialog,i)->{
-                browseKind=i==0?"":kinds.get(i); selectedPlace=""; browsePlace=null; browse();
+            List<String> kinds = new ArrayList<>();
+            for (String kind : labels.kinds) if (types.remove(kind)) kinds.add(kind);
+            kinds.addAll(types);
+            List<String> names = new ArrayList<>();
+            names.add("All types");
+            for (String kind : kinds) names.add(labels.kindMany(kind));
+            new AlertDialog.Builder(this).setTitle("Place type").setItems(names.toArray(new String[0]),(dialog,i)->{
+                browseKind=i==0?"":kinds.get(i-1); selectedPlace=""; browsePlace=null; browse();
             }).show();
         });
         typeFilter.setLayoutParams(weight());

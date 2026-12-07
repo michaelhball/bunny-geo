@@ -93,7 +93,7 @@ final class StatsScreen {
         for (int i = 0; i < groups.length(); i++) {
             JSONObject group = groups.optJSONObject(i);
             rows.add(String.format(Locale.getDefault(), "%s\n%,d unseen of %,d selected",
-                SettingsScreen.kindName(group.optString("kind")), group.optInt("unseen"), group.optInt("cards")));
+                Labels.of(app).kindMany(group.optString("kind")), group.optInt("unseen"), group.optInt("cards")));
         }
         new AlertDialog.Builder(app).setTitle("By place type").setItems(rows.toArray(new String[0]), null)
             .setPositiveButton("Close", null).show();
@@ -124,10 +124,12 @@ final class StatsScreen {
 
     private void rows(String title,String key) {
         JSONArray array=report.optJSONArray(key);
+        Labels names=Labels.of(app);
         List<String> labels=new ArrayList<>();
         for(int i=0;i<array.length();i++) {
             JSONObject r=array.optJSONObject(key.equals("daily")?array.length()-1-i:i);
-            String heading=r.optString("label",r.optString("id"));
+            String id=r.optString("id");
+            String heading=key.equals("byMode")?names.mode(id):key.equals("byKind")?names.kindMany(id):r.optString("label",id);
             if(key.equals("confusions")) labels.add(r.optString("name")+" → "+r.optString("answer")+" · "+r.optInt("count"));
             else if(key.equals("daily")) labels.add(heading+" · "+r.optInt("reviews")+" reviews\n"+
                 r.optInt("introduced")+" new · "+(r.optInt("reviews")-r.optInt("introduced"))+" repeats");
@@ -141,11 +143,12 @@ final class StatsScreen {
     }
     private void cards() {
         JSONArray cards=report.optJSONArray("cards");
+        Labels labels=Labels.of(app);
         List<String> names=new ArrayList<>();
         Map<String,JSONObject> byName=new HashMap<>();
         for(int i=0;i<cards.length();i++) {
             JSONObject r=cards.optJSONObject(i);
-            String name=r.optString("name")+" · "+r.optString("mode")+"\n"+r.optInt("reviews")+" reviews · "+percent(r,"firstAccuracy")+" first try";
+            String name=r.optString("name")+" · "+labels.mode(r.optString("mode"))+"\n"+r.optInt("reviews")+" reviews · "+percent(r,"firstAccuracy")+" first try";
             names.add(name);byName.put(name,r);
         }
         LinearLayout layout=new LinearLayout(app); layout.setOrientation(LinearLayout.VERTICAL);
@@ -168,15 +171,15 @@ final class StatsScreen {
     }
     private void history(JSONObject card,JSONArray records) {
         List<String> lines=new ArrayList<>();
-        String[] grades={"","Again","Hard","Good","Easy"};
+        Labels labels=Labels.of(app);
         for(int i=records.length()-1;i>=0;i--) {
             JSONObject r=records.optJSONObject(i), answer=r.optJSONObject("answer"), first=r.optJSONObject("first");
             String what=answer==null?"":answer.optBoolean("reveal")?"Revealed":
                 answer.optString("text",answer.optString("point",answer.optString("path","")));
             String outcome=first==null?"":first.optBoolean("revealed")?"Revealed":first.isNull("correct")?"Self-graded":first.optBoolean("correct")?"Correct":"Incorrect";
-            lines.add(r.optString("at")+" · "+grades[r.optInt("rating")]+"\n"+what+" · "+outcome+" · "+time(r,"responseMs"));
+            lines.add(r.optString("at")+" · "+labels.rating(r.optInt("rating"))+"\n"+what+" · "+outcome+" · "+time(r,"responseMs"));
         }
-        new AlertDialog.Builder(app).setTitle(card.optString("name")+" · "+card.optString("mode"))
+        new AlertDialog.Builder(app).setTitle(card.optString("name")+" · "+labels.mode(card.optString("mode")))
             .setItems(lines.toArray(new String[0]),null).setNegativeButton("Close",null).show();
     }
 }
