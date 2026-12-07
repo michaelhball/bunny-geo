@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { createStore, checkAnswer } from "../server/store.mjs";
+import { createStore } from "../server/store.mjs";
+import { checkAnswer } from "../server/answers.mjs";
 import { atlas, testPlaces, openCollection, answer } from "./fixtures/collection.mjs";
 
 test("practice and checks leave progress unchanged; duplicate ratings are idempotent", () => {

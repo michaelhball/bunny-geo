@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {booleanPointInPolygon} from "@turf/boolean-point-in-polygon";
-import {checkAnswer} from "../server/store.mjs";
+import {checkAnswer} from "../server/answers.mjs";
 
 const places = JSON.parse(readFileSync(new URL("../data/places.json", import.meta.url), "utf8"));
 const kmPerDegree = 6371 * Math.PI / 180;

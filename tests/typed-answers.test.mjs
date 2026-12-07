@@ -1,7 +1,9 @@
 // Typed answers: spellings, aliases and regional variants a typed name accepts.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createStore, checkAnswer, validateGeometry } from "../server/store.mjs";
+import { createStore } from "../server/store.mjs";
+import { checkAnswer } from "../server/answers.mjs";
+import { validateGeometry } from "../server/geometry.mjs";
 import { atlas, testPlaces } from "./fixtures/collection.mjs";
 
 test("typing accepts case/accents/aliases but does not accept a different place", () => {

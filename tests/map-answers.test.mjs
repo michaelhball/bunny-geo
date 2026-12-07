@@ -1,7 +1,8 @@
 // Map answers: pins against outlines, and the outlines of the bundled seas, regions and continents.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkAnswer, validateGeometry } from "../server/store.mjs";
+import { checkAnswer } from "../server/answers.mjs";
+import { validateGeometry } from "../server/geometry.mjs";
 import { atlas, square, openCollection } from "./fixtures/collection.mjs";
 
 test("a locate result reuses an offline outline only while its card version matches", () => {

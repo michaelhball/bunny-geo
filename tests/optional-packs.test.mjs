@@ -2,7 +2,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createStore, checkAnswer, validateGeometry } from "../server/store.mjs";
+import { createStore } from "../server/store.mjs";
+import { checkAnswer } from "../server/answers.mjs";
+import { validateGeometry } from "../server/geometry.mjs";
 import { atlas, square, testPlaces, openCollection } from "./fixtures/collection.mjs";
 
 test("optional directions are isolated by deck and round-trip with ratings", () => {

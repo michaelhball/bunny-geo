@@ -13,7 +13,7 @@ import { analytics } from "./analytics.mjs";
 import {offlineEvent, offlineTargetHash} from "./offline-answer.mjs";
 import { studyDay, nextStudyDay, scheduleStudyDay } from "./study-day.mjs";
 
-import { normalizePlaceName as normalize, normalizeTerm, placeSpellingHint } from "./place-names.mjs";
+import { placeSpellingHint } from "./place-names.mjs";
 import { continentGame } from "./continent-game.mjs";
 import { factReview } from "./fact-review.mjs";
 import cityRegions from "./city-regions.json" with {type:"json"};
@@ -21,274 +21,24 @@ import cities from "./cities.json" with {type:"json"};
 import {areaKm2} from "./lake-area.mjs";
 import lakeLocations from "./lake-locations.json" with {type:"json"};
 import lakePlaces from "./lake-places.json" with {type:"json"};
-import canadaProvinces from "./canada-provinces.json" with {type:"json"};
-import australiaStates from "./australia-states.json" with {type:"json"};
-import usStates from "./us-states.json" with {type:"json"};
 import physicalPlaces from "./physical-places.json" with {type:"json"};
 import capitalsAndFlags from "./capitals-and-flags.json" with { type: "json" };
-import {populationPlaces, populationFeedback, checkPopulation, validatePopulation} from "./population.mjs";
-import vocabulary from "../data/vocabulary.json" with {type:"json"};
-import {answerWords, deckOf, decks, modes, questionWords, selectableKinds} from "./card-modes.mjs";
+import {populationPlaces, populationFeedback, validatePopulation} from "./population.mjs";
+import {answerWords, deckOf, modes, questionWords} from "./card-modes.mjs";
+import {checkAnswer} from "./answers.mjs";
+import {defaultCardModes, flagChoices, hasCountryOutline, optionalModes, subdivisionBounds, subdivisionKind, subdivisionPacks,
+  textOnly, vocabularyExample, vocabularyModes, vocabularyPlaces} from "./catalog.mjs";
+import {validateGeometry, withPinBounds} from "./geometry.mjs";
+import {defaults, validateSettings, withCitySelection} from "./settings.mjs";
 
-const subdivisionPacks = {usState:usStates, canadaProvince:canadaProvinces, australiaState:australiaStates};
-const subdivisionBounds = {
-  usState:[-125,24,-66,50], alaska:[-190,50,-129,72], hawaii:[-161.5,18.5,-154.3,22.8],
-  canadaProvince:[-141,41,-52,84], australiaState:[111,-45,155,-9],
-};
-const vocabularyModes = ["term", "define"];
-const vocabularyId = term => "vocab-" + term.replaceAll(" ", "-");
-const vocabularyExamples = new Map(vocabulary.map(({term, example}) => [term, example]));
-function vocabularyExample(place, hideTerm = false) {
-  if (place.kind !== "vocabulary" || place.id !== vocabularyId(place.name)) return undefined;
-  return vocabularyExamples.get(place.name)?.replace("{term}", hideTerm ? "____" : place.name);
-}
-const vocabularyPlaces = vocabulary.map(({term, definition, group, aliases = []}) => ({
-  id: vocabularyId(term), kind: "vocabulary", name: term, info: definition,
-  region: group, aliases, tags: [], source: "bunnygeo vocabulary", geometry: null, center: null,
-  approximate: false, small: false, archived: false,
-}));
-const optionalModes = { capital: "capital", fromCapital: "capital", flag: "flag", fromFlag: "flag" };
-export const defaults = {
-  lakeCutoffKm2: 0,
-  lakeMinimumKm2: 0,
-  cityCountry: "",
-  cityCountries: [],
-  activeDeck: "geography",
-  newPerDay: 15,
-  reviewsPerDay: 150,
-  retention: 0.9,
-  kinds: ["country"],
-  regions: [],
-  modes: ["locate", "identify"],
-  burySiblings: true,
-};
 const parse = JSON.parse,
   encode = JSON.stringify;
-// Turf uses an inclusive bounding box to skip distant polygons before testing their rings.
-function withPinBounds(geometry) {
-  if (geometry.bbox) return geometry;
-  const bbox = [Infinity, Infinity, -Infinity, -Infinity];
-  const polygons = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
-  for (const polygon of polygons) {
-    for (const ring of polygon) {
-      for (const [x,y] of ring) {
-        bbox[0] = Math.min(bbox[0], x);
-        bbox[1] = Math.min(bbox[1], y);
-        bbox[2] = Math.max(bbox[2], x);
-        bbox[3] = Math.max(bbox[3], y);
-      }
-    }
-  }
-  return {...geometry, bbox};
-}
 const hydrate = (c) => ({
   ...c,
   due: new Date(c.due),
   ...(c.last_review ? { last_review: new Date(c.last_review) } : {}),
 });
-export function validateGeometry(g) {
-  if (!g || !["Point", "Polygon", "MultiPolygon","MultiLineString"].includes(g.type))
-    throw Error("Geometry must be GeoJSON Point, Polygon, or MultiPolygon.");
-  const pos = (p) =>
-    Array.isArray(p) &&
-    p.length === 2 &&
-    p.every(Number.isFinite) &&
-    Math.abs(p[0]) <= 180 &&
-    Math.abs(p[1]) <= 90;
-  if (g.type === "MultiLineString") {
-    if (!Array.isArray(g.coordinates) || !g.coordinates.length || !g.coordinates.every(line => Array.isArray(line) && line.length >= 2 && line.every(pos))) throw Error("Invalid river path.");
-    return g;
-  }
-  const ring = (r) =>
-    Array.isArray(r) &&
-    r.length >= 4 &&
-    r.every(pos) &&
-    encode(r[0]) === encode(r.at(-1));
-  const poly = (p) => Array.isArray(p) && p.length > 0 && p.every(ring);
-  if (
-    !(g.type === "Point"
-      ? pos(g.coordinates)
-      : g.type === "Polygon"
-        ? poly(g.coordinates)
-        : Array.isArray(g.coordinates) &&
-          g.coordinates.length > 0 &&
-          g.coordinates.every(poly))
-  )
-    throw Error("Invalid coordinates or unclosed polygon ring.");
-  return g;
-}
-function withCitySelection(input) {
-  if (!Object.hasOwn(input, "cityCountries") && !Object.hasOwn(input, "cityCountry")) return input;
-  const codes = Object.hasOwn(input, "cityCountries") ? input.cityCountries
-    : input.cityCountry === "" ? [] : [input.cityCountry];
-  if (!Array.isArray(codes) || codes.some(code => typeof code !== "string" || !Object.hasOwn(cities, code))) {
-    throw Error("Choose supported city country codes.");
-  }
-  const cityCountries = [...new Set(codes)];
-  return {...input, cityCountries, cityCountry:cityCountries[0] ?? ""};
-}
-export function validateSettings(s) {
-  s = { lakeMinimumKm2:0, lakeCutoffKm2:0, cityCountry:"", cityCountries:[], activeDeck: "geography", reviewsPerDay: 200, ...withCitySelection(s) };
-  if (!Number.isFinite(s.lakeCutoffKm2) || s.lakeCutoffKm2 < 0) throw Error("Lake cutoff must be a nonnegative area in km².");
-  if (!Number.isFinite(s.lakeMinimumKm2) || s.lakeMinimumKm2 < 0 || s.lakeMinimumKm2 > s.lakeCutoffKm2) throw Error("Small lake minimum must be between zero and the inland lake cutoff.");
-  if (!decks.some(deck => deck.id === s.activeDeck)) throw Error("Invalid deck.");
-  if (!Number.isInteger(s.newPerDay) || s.newPerDay < 0 || s.newPerDay > 500)
-    throw Error("New cards per day must be 0–500.");
-  if (!Number.isInteger(s.reviewsPerDay) || s.reviewsPerDay < 0 || s.reviewsPerDay > 5000)
-    throw Error("Reviews per day must be 0–5000.");
-  if (!Number.isFinite(s.retention) || s.retention < 0.7 || s.retention > 0.97)
-    throw Error("Retention must be 0.70–0.97.");
-  if (
-    !Array.isArray(s.kinds) ||
-    !s.kinds.length ||
-    s.kinds.some((k) => !selectableKinds.includes(k))
-  )
-    throw Error("Choose at least one valid place type.");
-  if (
-    !Array.isArray(s.modes) ||
-    !s.modes.length ||
-    s.modes.some((m) => !modes.includes(m))
-  )
-    throw Error("Choose at least one question direction.");
-  if (
-    !Array.isArray(s.regions) ||
-    s.regions.some((x) => typeof x !== "string") ||
-    typeof s.burySiblings !== "boolean"
-  )
-    throw Error("Invalid filters.");
-  if (s.activeDeck !== "geography" && !s.modes.some(mode => deckOf(mode) === s.activeDeck)) {
-    s = {...s, activeDeck:"geography"};
-  }
-  return Object.fromEntries(Object.keys(defaults).map((k) => [k, s[k]]));
-}
-const distance = (a, b) => {
-  const r = Math.PI / 180;
-  return (
-    6371 *
-    2 *
-    Math.asin(
-      Math.min(
-        1,
-        Math.sqrt(
-          Math.sin(((a[1] - b[1]) * r) / 2) ** 2 +
-            Math.cos(a[1] * r) *
-              Math.cos(b[1] * r) *
-              Math.sin(((a[0] - b[0]) * r) / 2) ** 2,
-        ),
-      ),
-    )
-  );
-};
-// Alaska and Hawaii already have cards in the original territory collection.
-function subdivisionKind(p) {
-  if (p.kind === "territory" && (p.id === "alaska" || p.id === "hawaii")) return "usState";
-  return Object.hasOwn(subdivisionPacks, p.kind) ? p.kind : null;
-}
 const withQuestionWords = card => ({...card, ...questionWords(card)});
-function defaultCardModes(kind) {
-  if (kind === "population") return ["population"];
-  return kind === "vocabulary" ? vocabularyModes : ["locate", "identify"];
-}
-const textOnly = kind => kind === "vocabulary" || kind === "population";
-function hasCountryOutline(place) {
-  return place.kind === "country" && ["Polygon", "MultiPolygon"].includes(place.geometry?.type);
-}
-function flagChoices(id, token) {
-  const rank = key => createHash("sha256").update(token + key).digest("hex");
-  const candidates = Object.keys(capitalsAndFlags).filter(key => key !== id && capitalsAndFlags[key].flag && capitalsAndFlags[key].flag !== capitalsAndFlags[id].flag);
-  const others = candidates.sort((a,b) => rank(a).localeCompare(rank(b))).slice(0,3);
-  return [...others,id].sort((a,b) => rank("order"+a).localeCompare(rank("order"+b)))
-    .map(key => ({ id: key, flag: capitalsAndFlags[key].flag }));
-}
-function lakeName(value) {
-  const name = value.trim().replace(/^the\s+/i, "");
-  return normalize(name.replace(/^lake\s+|\s+lake$/gi, ""));
-}
-
-function matchesPlaceName(place, text) {
-  const normalizeName = place.kind === "vocabulary" ? normalizeTerm : normalize;
-  const guess = normalizeName(text);
-  const lake = place.kind === "lake" && lakeName(text);
-  return [place.name, ...place.aliases].some(name =>
-    normalizeName(name) === guess || (lake && lakeName(name) === lake));
-}
-
-// Kilometres from a point to the nearest point on a ring's edges. Edges are measured on a
-// flat map centred on the point, which is accurate for the few kilometres that matter here.
-function distanceToRing(point, ring) {
-  const km = 6371 * Math.PI / 180, across = Math.cos(point[1] * Math.PI / 180);
-  const flat = ([lon, lat]) => [((lon - point[0] + 540) % 360 - 180) * across * km, (lat - point[1]) * km];
-  let nearest = Infinity;
-  for (let i = 1; i < ring.length; i++) {
-    const [ax, ay] = flat(ring[i - 1]), [bx, by] = flat(ring[i]);
-    const dx = bx - ax, dy = by - ay, length = dx * dx + dy * dy;
-    const t = length ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / length)) : 0;
-    nearest = Math.min(nearest, Math.hypot(ax + t * dx, ay + t * dy));
-  }
-  return nearest;
-}
-
-export function checkAnswer(p, mode, answer) {
-  if (answer?.reveal)
-    return {
-      correct: false,
-      revealed: true,
-      message: "Answer revealed. Use Again if you did not recall it.",
-    };
-  if (mode === "population") return checkPopulation(p, answer);
-  if (mode !== "locate") {
-    if (typeof answer?.text !== "string" || !answer.text.trim())
-      throw Error("Enter a name, or reveal the answer.");
-    const cityList = value => value.split(",").map(normalize).sort().join(",");
-    const correct = mode === "define" ? answer.text === p.info : mode === "capital" ? cityList(capitalsAndFlags[p.id].capital) === cityList(answer.text)
-      : mode === "flag" ? answer.text === p.id
-      : matchesPlaceName(p, answer.text);
-    return {
-      correct,
-      message: correct
-        ? "That’s right."
-        : "Compare your answer below. You can still rate your recall if it was a spelling variation.",
-    };
-  }
-  if (p.geometry.type === "MultiLineString") {
-    validateGeometry({type:"MultiLineString", coordinates:[answer?.path]});
-    return {correct:null, message:"Compare your trace with the river and rate your recall."};
-  }
-  const point = answer?.point;
-  if (
-    !Array.isArray(point) ||
-    point.length !== 2 ||
-    point.some((x) => !Number.isFinite(x)) ||
-    Math.abs(point[0]) > 180 ||
-    Math.abs(point[1]) > 90
-  )
-    throw Error("Select a location on the map.");
-  if (p.kind === "city" && p.geometry.type === "Point") {
-    const km = distance(point, p.geometry.coordinates);
-    return { correct:km <= 25, message:`Your pin was ${Math.round(km)} km from the city center (25 km tolerance).` };
-  }
-  if (p.approximate || p.geometry.type === "Point")
-    return {
-      correct: null,
-      message:
-        "This location has an approximate study marker. Compare your pin and rate your recall.",
-    };
-  let correct = booleanPointInPolygon(point, p.geometry);
-  // Small places accept a pin within 3 km of any coast or boundary, as the study screen says.
-  if (!correct && p.small) {
-    const polys =
-      p.geometry.type === "MultiPolygon"
-        ? p.geometry.coordinates
-        : [p.geometry.coordinates];
-    correct = polys.some((poly) => poly.some((ring) => distanceToRing(point, ring) <= 3));
-  }
-  return {
-    correct,
-    message: correct
-      ? "That’s the right place."
-      : "Your pin is outside the mapped area. Take a look at the highlighted answer.",
-  };
-}
 export function createStore(filename, seed = [], clock = () => new Date()) {
   if (filename !== ":memory:")
     mkdirSync(path.dirname(filename), { recursive: true });
