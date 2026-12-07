@@ -33,7 +33,9 @@ try {
       statement.run();
       remaining = remaining.slice(statement.sourceSQL.length).trim();
     }
-    return statements;
+    // Phones keep no fact review, so statements that edit it stay out of the phone build.
+    // A step left empty still advances the schema version.
+    return statements.filter(sql => !sql.includes("'fact-review/"));
   });
   writeFileSync(path.join(outDir,"migrations.json"), JSON.stringify(steps));
 } finally { blank.close(); }
@@ -45,7 +47,8 @@ const adapters = {
   "node:fs": "export const mkdirSync=undefined,existsSync=undefined,readFileSync=undefined;",
   "node:path": "export default {};",
   "./migrations.mjs": `export const schemaVersion=${schemaVersion}, migrate=undefined;`,
-  "./fact-review.mjs": `import facts from ${JSON.stringify(path.join(root,"data/approved-facts.json"))}; export const factReview=()=>({current:id=>facts[id] ?? null});`,
+  // Phones show no place facts, so no fact text enters a phone build.
+  "./fact-review.mjs": "export const factReview=()=>({current:()=>null,backup:()=>[],restore:()=>{}}), withoutLegacyFact=place=>place;",
 };
 await build({
   configFile:false, publicDir:false, root,

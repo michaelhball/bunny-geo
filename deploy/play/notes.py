@@ -6,7 +6,7 @@ from version import LAST_UNTAGGED_CODE, LAST_UNTAGGED_COMMIT
 LIMIT = 500
 ANDROID_INPUTS = (
     "mobile/android/app", "mobile/engine", "server", "data/places.json",
-    "data/vocabulary.json", "data/approved-facts.json", "src/cityCountries.json",
+    "data/vocabulary.json", "src/cityCountries.json",
     "public/data", "public/flags", "scripts/build-android-study.mjs",
     ":(exclude)mobile/android/app/src/test", ":(exclude)mobile/android/app/src/androidTest",
 )

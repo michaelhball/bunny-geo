@@ -14,7 +14,7 @@ import { studyDay, nextStudyDay, scheduleStudyDay } from "./study-day.mjs";
 
 import { normalizePlaceName as normalize, normalizeTerm, placeSpellingHint } from "./place-names.mjs";
 import { continentGame } from "./continent-game.mjs";
-import { factReview } from "./fact-review.mjs";
+import { factReview, withoutLegacyFact } from "./fact-review.mjs";
 import cityRegions from "./city-regions.json" with {type:"json"};
 import cities from "./cities.json" with {type:"json"};
 import {areaKm2} from "./lake-area.mjs";
@@ -27,13 +27,6 @@ import physicalPlaces from "./physical-places.json" with {type:"json"};
 import facts from "./geography-facts.json" with { type: "json" };
 import {populationPlaces, populationFeedback, checkPopulation, validatePopulation} from "./population.mjs";
 import vocabulary from "../data/vocabulary.json" with {type:"json"};
-
-// These three texts were appended to place notes before facts had a separate field.
-const legacyNoteFacts = {
-  "gulf-of-california": "The vaquita lives only in the northern Gulf of California. No other whale, dolphin, or porpoise has such a small range.",
-  "black-sea": "A Greek trading ship survived intact more than two kilometres beneath the Black Sea. The deep water lacks oxygen, allowing even ancient wood to survive.",
-  "lake-1159127099": "Ngāti Tūwharetoa fishers lowered bundles of bracken fern to the lakebed. Freshwater crayfish sheltered among the fronds, and the fishers lifted the bundles into their canoes."
-};
 
 const subdivisionPacks = {usState:usStates, canadaProvince:canadaProvinces, australiaState:australiaStates};
 const subdivisionBounds = {
@@ -920,9 +913,7 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
     a.checked = true;
     a.checkedAt = +now;
     const fact = editorial.current(p.id);
-    const legacyText = legacyNoteFacts[p.id];
-    const answerPlace = legacyText && p.info.endsWith(legacyText)
-      ? { ...p, info: p.info.slice(0, -legacyText.length).trimEnd() } : p;
+    const answerPlace = withoutLegacyFact(p);
     const prepared = !a.practice && previewShuffle !== undefined
       ? prepareUpcoming(token, a.card, previewShuffle, 1, now)[0] : null;
     const reuseGeometry = questionGeometryVersion === a.card.version && ["identify","outline","locate"].includes(a.card.mode)
