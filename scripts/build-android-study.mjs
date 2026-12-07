@@ -56,8 +56,8 @@ const adapters = {
   // the fact module, its texts and its file reads out of the phone build.
   "fact-review.mjs": "export const factReview=undefined;",
 };
-// The modules whose server imports the phone build replaces.
-const adapted = /\/(server\/store|mobile\/engine\/migrate)\.mjs$/;
+// The server and engine modules whose imports the phone build replaces.
+const adapted = /\/(server|mobile\/engine)\/[^/]+\.mjs$/;
 await build({
   configFile:false, publicDir:false, root,
   plugins:[{name:"android-study",enforce:"pre",
