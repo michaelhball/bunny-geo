@@ -14,6 +14,11 @@ const root = new URL("../../", import.meta.url);
 /** Builds study.js, migrations.json and catalog.db into out. */
 export function buildPhoneEngine(out) {
   execFileSync(process.execPath, ["scripts/build-android-study.mjs", out], {cwd:root, stdio:"pipe"});
+  return loadPhoneEngine(out);
+}
+
+/** Reads a phone engine that was built into out. */
+export function loadPhoneEngine(out) {
   return {
     study:readFileSync(path.join(out, "study.js"), "utf8"),
     migrations:JSON.parse(readFileSync(path.join(out, "migrations.json"), "utf8")),
