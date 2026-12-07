@@ -222,6 +222,21 @@ function matchesPlaceName(place, text) {
     normalizeName(name) === guess || (lake && lakeName(name) === lake));
 }
 
+// Kilometres from a point to the nearest point on a ring's edges. Edges are measured on a
+// flat map centred on the point, which is accurate for the few kilometres that matter here.
+function distanceToRing(point, ring) {
+  const km = 6371 * Math.PI / 180, across = Math.cos(point[1] * Math.PI / 180);
+  const flat = ([lon, lat]) => [((lon - point[0] + 540) % 360 - 180) * across * km, (lat - point[1]) * km];
+  let nearest = Infinity;
+  for (let i = 1; i < ring.length; i++) {
+    const [ax, ay] = flat(ring[i - 1]), [bx, by] = flat(ring[i]);
+    const dx = bx - ax, dy = by - ay, length = dx * dx + dy * dy;
+    const t = length ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / length)) : 0;
+    nearest = Math.min(nearest, Math.hypot(ax + t * dx, ay + t * dy));
+  }
+  return nearest;
+}
+
 export function checkAnswer(p, mode, answer) {
   if (answer?.reveal)
     return {
@@ -269,12 +284,13 @@ export function checkAnswer(p, mode, answer) {
         "This location has an approximate study marker. Compare your pin and rate your recall.",
     };
   let correct = booleanPointInPolygon(point, p.geometry);
+  // Small places accept a pin within 3 km of any coast or boundary, as the study screen says.
   if (!correct && p.small) {
     const polys =
       p.geometry.type === "MultiPolygon"
         ? p.geometry.coordinates
         : [p.geometry.coordinates];
-    correct = polys.some((poly) => poly[0].some((v) => distance(point, v) < 3));
+    correct = polys.some((poly) => poly.some((ring) => distanceToRing(point, ring) <= 3));
   }
   return {
     correct,
