@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createStore } from "../server/store.mjs";
+import { studyDay } from "../server/study-day.mjs";
 
 const seed = [
   {
@@ -139,7 +140,8 @@ test("statistics use original classifications and honor date/card filters", () =
     name: "Renamed",
     tags: ["new-tag"],
   });
-  advance(86400000);
+  // The study day of the second review depends on the local time zone.
+  const secondDay = studyDay(advance(86400000));
   s.setSettings({ newPerDay: 0 });
   rate(s, "Renamed", 3);
   const all = s.analytics();
@@ -148,7 +150,7 @@ test("statistics use original classifications and honor date/card filters", () =
   assert.equal(all.byTag.find((x) => x.id === "test").reviews, 1);
   assert.equal(all.cards[0].name, "Renamed");
   assert.equal(
-    s.analytics({ from: "2026-11-10", to: "2026-11-10" }).summary.reviews,
+    s.analytics({ from: secondDay, to: secondDay }).summary.reviews,
     1,
   );
   assert.equal(s.analytics({ cardId: q.card.id }).summary.reviews, 2);
