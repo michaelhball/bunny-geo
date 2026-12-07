@@ -261,25 +261,4 @@ public class AccountSyncTest {
         assertFalse(original.active());
         assertTrue(next.active());
     }
-
-    @Test
-    public void legacyPendingAnswersAreRecoveredOnlyIntoTheConfirmedOwnerScope() throws Exception {
-        String legacy = PhoneStore.LEGACY_API + "#123456";
-        phone.getWritableDatabase().execSQL("INSERT INTO state VALUES(?,?)",
-            new Object[] {legacy + "/session", PhoneStore.pack("{\"rating\":4}")});
-        saveOffline(legacy, A, "old-token");
-        login(B, "second");
-        assertEquals(0, phone.state("session").length());
-        assertEquals(0, phone.syncOffline(phone.scope()));
-        login(A, "first");
-        phone.migrateOwnerCache(phone.scope());
-        assertEquals(4, phone.state("session").getInt("rating"));
-        assertEquals("old-token", phone.offline.firstPending(phone.scope()).token());
-        phone.clearSession();
-        phone.migrateOwnerCache(phone.scope());
-        assertEquals(0, phone.state("session").length());
-        phone.syncOffline(phone.scope());
-        assertEquals(1, ownerPosts.get());
-        assertEquals(0, guestPosts.get());
-    }
 }

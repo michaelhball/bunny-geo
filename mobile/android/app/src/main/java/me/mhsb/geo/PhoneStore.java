@@ -36,7 +36,6 @@ final class PhoneStore extends SQLiteOpenHelper {
     final SavedSignIn credentials;
     final OfflineStudy offline = new OfflineStudy(this);
     static boolean hosted() { return BuildConfig.API_URL.startsWith("https://"); }
-    static final String LEGACY_API = "https://bunny-geo-myv3zj5mra-ew.a.run.app/api/";
 
     PhoneStore(Context context) {
         this(context, BuildConfig.API_URL, hosted());
@@ -169,8 +168,6 @@ final class PhoneStore extends SQLiteOpenHelper {
                 throw new IOException("Could not open your study account. Please try again.");
             String account = c.getHeaderField("X-Bunny-Geo-Account");
             StudySignIn login = new StudySignIn(config, tokens, account, credentials);
-            if ("owner".equals(account))
-                migrateOwnerCache(apiUrl + "#owner");
             if (onDevice()) {
                 JSONObject draft = state("session");
                 if (draft.has("rating")) {
@@ -188,34 +185,6 @@ final class PhoneStore extends SQLiteOpenHelper {
             signIn = login;
         } finally {
             c.disconnect();
-        }
-    }
-
-    // Only the original owner could download questions through the legacy IAM service.
-    // Called after the new service confirms this is that owner's account.
-    void migrateOwnerCache(String destination) throws IOException {
-        SQLiteDatabase db = getWritableDatabase();
-        db.beginTransactionNonExclusive();
-        try {
-            String marker = destination + "/legacy-cache-migrated";
-            if (android.database.DatabaseUtils.longForQuery(
-                    db, "SELECT count(*) FROM state WHERE id=?", new String[] {marker})
-                != 0)
-                return;
-            for (String id : new String[]{"session","stats"}) {
-                // Scoped rows superseded v1's unscoped copy. Keep the originals in case
-                // an interrupted upgrade left multiple drafts.
-                db.execSQL(
-                    "INSERT OR IGNORE INTO state(id,value) SELECT ?,value FROM state WHERE id=? OR id LIKE ? "
-                        + "ORDER BY (id=?) ASC,rowid DESC LIMIT 1",
-                    new Object[] {destination + "/" + id, id, LEGACY_API + "#%/" + id, id});
-            }
-            db.execSQL("UPDATE offline_cards SET scope=? WHERE scope LIKE ? AND account='owner'",
-                new Object[] {destination, LEGACY_API + "#%"});
-            db.execSQL("INSERT INTO state(id,value) VALUES(?,?)", new Object[] {marker, pack("{}")});
-            db.setTransactionSuccessful();
-        } finally {
-            db.endTransaction();
         }
     }
 
