@@ -10,14 +10,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashSet;
 import java.util.Set;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /** Local EPSG:4326 tiles shared with the web atlas. Decode off the gesture thread. */
 final class ReliefTiles {
     private final AssetManager assets;
     private final AtlasView map;
-    private final ExecutorService loader = Executors.newSingleThreadExecutor();
+    private final Background loader = new Background("relief tiles");
     private final Set<String> pending = new HashSet<>(), absent = new HashSet<>();
     private final MapTileCache overview = new MapTileCache(1024 * 1024);
     private final MapTileCache world = new MapTileCache(12 * 1024 * 1024);

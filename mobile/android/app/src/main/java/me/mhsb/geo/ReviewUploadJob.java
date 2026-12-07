@@ -8,12 +8,10 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /** Network-constrained fallback for reviews saved just before leaving the app. */
 public final class ReviewUploadJob extends JobService {
-    static final ExecutorService worker = Executors.newSingleThreadExecutor();
+    static final Background worker = new Background("uploads");
     private static final int ID = 12864;
     private static final Object lock = new Object();
     private static long generation;
@@ -41,7 +39,7 @@ public final class ReviewUploadJob extends JobService {
                 String scope = store.scope();
                 if (scope != null && store.offline.firstPending(scope) != null)
                     store.exchange(scope,"",false);
-            } catch (Exception e) { retry = true; }
+            } catch (Throwable e) { retry = true; }
             boolean failed = retry;
             new Handler(Looper.getMainLooper()).post(() -> {
                 if (current != params) return;

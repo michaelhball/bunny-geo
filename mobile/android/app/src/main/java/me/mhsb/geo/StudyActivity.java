@@ -29,15 +29,13 @@ import android.widget.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 public final class StudyActivity extends Activity {
     static final int INK = 0xff173540, MUTED = 0xff766d60, ACCENT = 0xff0b4f6c, LINE = 0xffe5e1dc, PAPER = 0xffffffff, BACK = 0xfff4efe5;
-    private static final ExecutorService io = Executors.newSingleThreadExecutor();
+    private static final Background io = new Background("study");
     private final String shuffle = UUID.randomUUID().toString();
     private PhoneStore db;
     private LinearLayout page, header, identity, tabs, body, side;
@@ -78,12 +76,12 @@ public final class StudyActivity extends Activity {
     private static final float IDENTIFY_ZOOM = 20;
     private boolean relief;
     private boolean busy, ready, started, syncRequested, signingIn, downloadingPlaces;
-    private static final ExecutorService atlasIO = Executors.newSingleThreadExecutor();
+    private static final Background atlasIO = new Background("map");
     private final android.os.Handler syncTimer = new android.os.Handler(android.os.Looper.getMainLooper());
     private boolean continueStudy;
     private final Runnable flushReviews = () -> { syncRequested = true; syncWhenReady(); };
     private boolean offlineSyncing;
-    private static final ExecutorService catalogIO = Executors.newSingleThreadExecutor();
+    private static final Background catalogIO = new Background("places");
     private ScrollView scroll;
     private final class SidePanel extends LinearLayout {
         SidePanel() { super(StudyActivity.this); setOrientation(VERTICAL); }
@@ -600,7 +598,7 @@ public final class StudyActivity extends Activity {
                     done.run();
                     syncWhenReady();
                 });
-            } catch (Exception e) {
+            } catch (Throwable e) {
                 ui(() -> {
                     busy = false;
                     updateAccount();

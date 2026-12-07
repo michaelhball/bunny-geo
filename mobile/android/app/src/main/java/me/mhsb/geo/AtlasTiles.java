@@ -10,15 +10,13 @@ import android.view.View;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Comparator;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /** Rasterize static geography off the UI thread. Pins and quiz overlays remain live vectors. */
 final class AtlasTiles {
     private static final int SIZE = 256, LAND = 0xfffaf9f2, EDGE = 0xff82938a;
     private static final int MEMORY = 16 * 1024 * 1024;
     private final MapTileCache cache = new MapTileCache(MEMORY);
-    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final Background worker = new Background("map tiles");
     private final View view;
     private final List<AtlasView.Shape> atlas;
     private final float density;
