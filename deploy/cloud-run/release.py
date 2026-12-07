@@ -31,7 +31,7 @@ def release(image, run_number):
     repo = f"{os.environ['REGION']}-docker.pkg.dev/{os.environ['PROJECT_ID']}/bunny-geo/app"
     if not re.fullmatch(re.escape(repo) + r"@sha256:[0-9a-f]{64}", image):
         raise ValueError("Expected a bunny geo Artifact Registry image digest.")
-    previous = {service: serving(service) for service in ("bunny-geo", "bunny-geo-web")}
+    previous = {service: serving(service) for service in ("bunny-geo-web",)}
     ready = {}
     for service, revision in previous.items():
         spec = json.loads(run("revisions", "describe", revision))["spec"]

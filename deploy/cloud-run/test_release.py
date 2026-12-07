@@ -38,10 +38,10 @@ class CloudRunRelease(unittest.TestCase):
         return prepared, traffic
 
     def test_first_main_deployment_after_tag_then_retry(self):
-        services = ["bunny-geo", "bunny-geo-web"]
+        services = ["bunny-geo-web"]
         self.assertEqual(self.run_rollout(dict.fromkeys(services)),
                          (services, {s: s + "-new" for s in services}))
         self.assertEqual(self.run_rollout(dict.fromkeys(services, 25)), ([], {}))
 
-    def test_older_run_cannot_roll_back_either_service(self):
-        self.assertEqual(self.run_rollout({"bunny-geo": 24, "bunny-geo-web": 26}), ([], {}))
+    def test_older_run_cannot_roll_back_the_service(self):
+        self.assertEqual(self.run_rollout({"bunny-geo-web": 26}), ([], {}))

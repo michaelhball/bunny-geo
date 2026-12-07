@@ -46,9 +46,7 @@ const linkedSignIn = signInTest && !!process.env.GEO_SIGNIN_TEST_TENANT;
 const testDocuments = linkedSignIn ? firestoreDocuments(process.env.GEO_SIGNIN_TEST_PROJECT,
   runtimeIdentity(), "bunny-geo-signin-test") : null;
 const accounts = signInTest ? signInTestCollections(testDocuments, runtime) : cloud;
-// The pre-existing Android/desktop transport is a separate, owner-only IAM
-// service. Every browser deployment requires an IAP identity before any route.
-const legacyOwner = process.env.K_SERVICE === "bunny-geo" && process.env.GEO_PRIVATE_OWNER_TRANSPORT === "iam";
+// Every hosted deployment requires an IAP identity before any route.
 const identityPlatform = process.env.GEO_IDENTITY_TENANT || process.env.GEO_IDENTITY_PROJECT
   ? {tenant:process.env.GEO_IDENTITY_TENANT, project:process.env.GEO_IDENTITY_PROJECT} : undefined;
 const identify = linkedSignIn ? linkedTestAccount({
@@ -56,7 +54,7 @@ const identify = linkedSignIn ? linkedTestAccount({
   project:process.env.GEO_SIGNIN_TEST_PROJECT, tenant:process.env.GEO_SIGNIN_TEST_TENANT, uid:process.env.GEO_SIGNIN_TEST_UID,
 }) : signInTest ? invitedTestAccount({
   audience:process.env.GEO_IAP_AUDIENCE, email:process.env.GEO_SIGNIN_TEST_EMAIL,
-}) : process.env.K_SERVICE && !legacyOwner ? webAccounts({
+}) : process.env.K_SERVICE ? webAccounts({
   audience:process.env.GEO_IAP_AUDIENCE,
   owner:{subject:process.env.GEO_OWNER_SUB, email:process.env.GEO_OWNER_EMAIL, uid:process.env.GEO_OWNER_UID},
   identityPlatform,
@@ -225,8 +223,6 @@ const server = http.createServer({ headersTimeout: 15000, requestTimeout: 60000 
     if (!matchingOrigins.length)
       return json(res, { error: "Unrecognized host. Check the configured origins." }, 403);
     const browserOrigins = matchingOrigins.map(url => url.origin);
-    if (cloud && process.env.GEO_DESKTOP_PROXY_PORT === "4388")
-      browserOrigins.push("http://127.0.0.1:4388", "http://localhost:4388");
     if (req.headers.origin && !browserOrigins.includes(req.headers.origin))
       return json(
         res,

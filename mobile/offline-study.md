@@ -6,7 +6,7 @@ The phone should be able to download today's work, finish several reviews in air
 
 The Android atlas and downloaded browse geometry already work offline. The existing study protocol can save one question, an answer check and an unsent rating in the phone's SQLite database. The web can prefetch up to four speculative prompts. A preview by itself creates no durable attempt. The server already checks card versions and deduplicates online ratings by attempt token.
 
-On the web, a verified Google IAP identity selects an account. Guests receive the shared catalog and have their own schedule, review history, settings and game state. The existing Android service authenticates a single owner through Cloud Run IAM. Adding a guest as an invoker of that service would route the guest to the owner's data.
+On the web, a verified Google IAP identity selects an account. Guests receive the shared catalog and have their own schedule, review history, settings and game state.
 
 ## First milestone contract
 
