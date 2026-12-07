@@ -16,7 +16,8 @@ import {fileURLToPath, pathToFileURL} from "node:url";
 import {isDeepStrictEqual, parseArgs} from "node:util";
 import {DatabaseSync} from "node:sqlite";
 import {downloadCollection, firestoreDocuments} from "../server/firestore-state.mjs";
-import {createStore, modes, selectableKinds} from "../server/store.mjs";
+import {modes} from "../server/card-modes.mjs";
+import {createStore, selectableKinds} from "../server/store.mjs";
 import cities from "../server/cities.json" with {type:"json"};
 
 /** Reads the catalog of an open SQLite collection. */

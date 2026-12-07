@@ -28,6 +28,7 @@ import physicalPlaces from "./physical-places.json" with {type:"json"};
 import facts from "./geography-facts.json" with { type: "json" };
 import {populationPlaces, populationFeedback, checkPopulation, validatePopulation} from "./population.mjs";
 import vocabulary from "../data/vocabulary.json" with {type:"json"};
+import {modes} from "./card-modes.mjs";
 
 const subdivisionPacks = {usState:usStates, canadaProvince:canadaProvinces, australiaState:australiaStates};
 const subdivisionBounds = {
@@ -47,7 +48,6 @@ const vocabularyPlaces = vocabulary.map(({term, definition, group, aliases = []}
   approximate: false, small: false, archived: false,
 }));
 const optionalModes = { capital: "capital", fromCapital: "capital", flag: "flag", fromFlag: "flag" };
-export const modes = ["locate", "identify", ...Object.keys(optionalModes), ...vocabularyModes, "population", "outline"];
 // Place types a study selection can include.
 export const selectableKinds = ["country", "territory", "water", "region", "river", "range", "desert", "lake", "smallLake", ...Object.keys(subdivisionPacks)];
 export const defaults = {

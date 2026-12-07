@@ -285,3 +285,24 @@ test("the original Oceania marker upgrades to the region outline", () => {
   assert.ok(update.includes(place.source));
   db.close();
 });
+
+test("the study log accepts a card mode added after the last schema change, and the upgrade keeps every attempt and check", () => {
+  const original = createStore(":memory:", [{id:"sample",name:"Sample",kind:"country",geometry:{type:"Point",coordinates:[1,2]}}]);
+  try {
+    const q = original.question();
+    original.check(q.token, {reveal:true});
+    original.review(q.token, 3);
+    const open = original.question({practice:true,placeId:"sample"});
+    original.check(open.token,{reveal:true});
+    const before = original.exportData();
+    // Rebuild the log under the last fixed list of modes, keeping its rows.
+    original.db.exec(migrations[8]);
+    original.db.exec("PRAGMA user_version=15");
+    migrate(original.db);
+    for (const field of ["studyLog","reviews","cards","settings"])
+      assert.deepEqual(original.exportData()[field], before[field]);
+    assert.deepEqual(original.db.prepare("PRAGMA foreign_key_check").all(),[]);
+    original.db.prepare(`INSERT INTO study_attempts (id, card_id, place_id, mode, practice, started_at, snapshot)
+      VALUES ('later', 'sample:later', 'sample', 'later', 1, '2026-12-08T10:00:00.000Z', '{}')`).run();
+  } finally { original.db.close(); }
+});
