@@ -126,6 +126,8 @@ def buildLocalStudy = tasks.register('buildLocalStudy', Exec) {
 android.sourceSets.main.assets.srcDir(studyAssets)
 android.sourceSets.main.assets.srcDir(referenceDir)
 android.sourceSets.main.assets.srcDir(atlasAssets)
+// Server replies the tests replay; tests/samples.test.mjs checks them against the real server.
+android.sourceSets.test.resources.srcDir(new File(projectRoot, 'tests/samples'))
 tasks.named('preBuild').configure { dependsOn(packAtlas, referenceAssets, buildLocalStudy) }
 
 

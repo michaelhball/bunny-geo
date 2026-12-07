@@ -1,0 +1,9 @@
+{
+  "reply": {
+    "status": 409,
+    "body": {
+      "error": "This offline question already has a different rating or answer.",
+      "retry": false
+    }
+  }
+}

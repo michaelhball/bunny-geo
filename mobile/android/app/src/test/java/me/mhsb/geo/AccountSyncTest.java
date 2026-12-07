@@ -269,7 +269,7 @@ public class AccountSyncTest {
         server.setDispatcher(new Dispatcher() {
             @Override
             public MockResponse dispatch(RecordedRequest request) {
-                return new MockResponse().setResponseCode(403).setBody("{\"error\":\"Unrecognized host.\",\"retry\":true}");
+                return Samples.reply("unrecognized-host", A);
             }
         });
         PhoneStore.ServerError kept = assertThrows(PhoneStore.ServerError.class, () -> phone.request("stats", "GET", null));
@@ -278,7 +278,7 @@ public class AccountSyncTest {
         server.setDispatcher(new Dispatcher() {
             @Override
             public MockResponse dispatch(RecordedRequest request) {
-                return new MockResponse().setResponseCode(400).setBody("{\"error\":\"Invalid rating.\",\"retry\":false}");
+                return Samples.reply("request-fault", A);
             }
         });
         assertFalse(assertThrows(PhoneStore.ServerError.class, () -> phone.request("stats", "GET", null)).retry);
@@ -286,8 +286,7 @@ public class AccountSyncTest {
         server.setDispatcher(new Dispatcher() {
             @Override
             public MockResponse dispatch(RecordedRequest request) {
-                return new MockResponse().setResponseCode(403)
-                    .setBody("{\"error\":\"This Google account does not have access.\",\"retry\":true,\"signIn\":\"rejected\"}");
+                return Samples.reply("sign-in-rejected", A);
             }
         });
         assertThrows(IOException.class, () -> phone.request("stats", "GET", null));
@@ -317,11 +316,8 @@ public class AccountSyncTest {
                 try { token = new JSONObject(request.getBody().readUtf8()).getString("token"); }
                 catch (Exception e) { return new MockResponse().setResponseCode(500); }
                 sent.add(token);
-                MockResponse reply = new MockResponse().setHeader("X-Bunny-Geo-Account", A);
-                return token.equals("refused")
-                    ? reply.setResponseCode(409).setBody(
-                        "{\"error\":\"This offline question already has a different rating or answer.\",\"retry\":false}")
-                    : reply.setBody("{\"status\":\"applied\"}");
+                return token.equals("refused") ? Samples.reply("offline-review-refused", A)
+                    : new MockResponse().setHeader("X-Bunny-Geo-Account", A).setBody("{\"status\":\"applied\"}");
             }
         });
         assertEquals(0, phone.syncOffline(scope));
@@ -340,20 +336,24 @@ public class AccountSyncTest {
     @Test
     public void aRejectedDeviceReviewIsKeptAndTheBatchCompletes() throws Exception {
         login(A, "first");
-        JSONArray events = new JSONArray()
-            .put(new JSONObject().put("id", "first-review").put("cardId", "alpha:locate"))
-            .put(new JSONObject().put("id", "second-review").put("cardId", "atlantis:locate"));
+        // One review applies, one conflicts and one names a card the server does not know.
+        JSONObject sent = Samples.read("device-reviews").getJSONObject("request");
+        String profile = sent.getString("profile");
+        JSONArray events = sent.getJSONArray("events");
         server.setDispatcher(new Dispatcher() {
             @Override
             public MockResponse dispatch(RecordedRequest request) {
-                return new MockResponse().setHeader("X-Bunny-Geo-Account", A).setBody(
-                    "{\"profile\":\"phone\",\"receipts\":[{\"id\":\"first-review\",\"status\":\"conflict\"},"
-                    + "{\"id\":\"second-review\",\"status\":\"rejected\",\"error\":\"Unknown card.\"}]}");
+                try { assertEquals(sent.toString(), new JSONObject(request.getBody().readUtf8()).toString()); }
+                catch (org.json.JSONException e) { throw new AssertionError(e); }
+                return Samples.reply("device-reviews", A);
             }
         });
-        assertEquals(1, phone.uploadDeviceBatch("phone", A, events));
-        JSONObject kept = phone.state("set-aside/phone/second-review");
-        assertEquals("atlantis:locate", kept.getJSONObject("event").getString("cardId"));
+        assertEquals(1, phone.uploadDeviceBatch(profile, A, events));
+        String rejected = events.getJSONObject(2).getString("id");
+        JSONObject kept = phone.state("set-aside/" + profile + "/" + rejected);
+        assertEquals("atlantis:identify", kept.getJSONObject("event").getString("cardId"));
         assertEquals("Unknown card.", kept.getString("error"));
+        assertEquals(0, phone.state("set-aside/" + profile + "/" + events.getJSONObject(0).getString("id")).length());
+        assertEquals(0, phone.state("set-aside/" + profile + "/" + events.getJSONObject(1).getString("id")).length());
     }
 }

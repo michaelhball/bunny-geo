@@ -19,8 +19,9 @@ case "${3:?expected a target: cloud-run, signin, signin-workflow or android}" in
     paths=(deploy/firebase/ deploy/changes.sh .github/workflows/ci.yml)
     ;;
   android)
-    # Everything the Gradle build packages: the shared scheduler and server code, place data, map and flag assets.
-    paths=(mobile/android/ mobile/engine/ server/ data/places.json data/vocabulary.json
+    # Everything the Gradle build packages: the shared scheduler and server code, place data, map and flag assets,
+    # and the server reply samples its tests replay.
+    paths=(mobile/android/ mobile/engine/ server/ data/places.json data/vocabulary.json tests/samples/
            src/cityCountries.json public/data/ public/flags/ scripts/build-android-study.mjs scripts/check-android-assets.py
            package.json package-lock.json deploy/play/ deploy/changes.sh .github/workflows/ci.yml)
     ;;

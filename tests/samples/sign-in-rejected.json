@@ -1,0 +1,10 @@
+{
+  "reply": {
+    "status": 403,
+    "body": {
+      "error": "This Google account does not have access.",
+      "retry": true,
+      "signIn": "rejected"
+    }
+  }
+}

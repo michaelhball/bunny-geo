@@ -1,0 +1,9 @@
+{
+  "reply": {
+    "status": 400,
+    "body": {
+      "error": "Rating must be 1 (Again), 2 (Hard), 3 (Good), or 4 (Easy).",
+      "retry": false
+    }
+  }
+}

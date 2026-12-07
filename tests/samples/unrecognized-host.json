@@ -1,0 +1,9 @@
+{
+  "reply": {
+    "status": 403,
+    "body": {
+      "error": "Unrecognized host. Check the configured origins.",
+      "retry": true
+    }
+  }
+}
