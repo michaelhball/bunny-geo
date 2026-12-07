@@ -6,6 +6,7 @@ import {build} from "vite";
 import {createStore} from "../server/store.mjs";
 import {DatabaseSync} from "node:sqlite";
 import {migrations, schemaVersion} from "../server/migrations.mjs";
+import {labels} from "../server/card-modes.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const outDir = path.resolve(process.argv[2]);
@@ -39,6 +40,8 @@ try {
   });
   writeFileSync(path.join(outDir,"migrations.json"), JSON.stringify(steps));
 } finally { blank.close(); }
+// The decks, modes, place types and ratings, with the labels the Android screens show.
+writeFileSync(path.join(outDir,"labels.json"), JSON.stringify(labels));
 
 const host = path.join(root,"mobile/engine/native.mjs");
 // The handset has a prepared database and no collection editing interface.

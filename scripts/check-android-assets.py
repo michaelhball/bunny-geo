@@ -10,6 +10,7 @@ root = Path(__file__).resolve().parents[1]
 apk = root / "mobile/android/app/build/outputs/apk/hosted/app-hosted.apk"
 with ZipFile(apk) as package:
     assert package.getinfo("assets/study.js").file_size > 0
+    assert json.loads(package.read("assets/labels.json"))["ratings"] == ["Again", "Hard", "Good", "Easy"]
     steps = json.loads(package.read("assets/migrations.json"))
     with tempfile.TemporaryDirectory() as work:
         db_file = Path(work) / "catalog.db"
