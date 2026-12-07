@@ -8,6 +8,11 @@ import android.graphics.Path;
 import android.graphics.RectF;
 import java.util.Set;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.Map;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
@@ -59,6 +64,29 @@ final class AtlasView extends View {
             }
             return inside;
         }
+        /**
+         * Returns the distance in degrees from a point to the nearest edge, or infinity when the bounds
+         * lie farther than reach. The shape repeats every 360 degrees east and west, as the map draws it.
+         */
+        float distance(float x, float y, float reach) {
+            float nearest = Float.POSITIVE_INFINITY;
+            if (rings == null || y < bounds.top - reach || y > bounds.bottom + reach) return nearest;
+            for (float copy = -360; copy <= 360; copy += 360) {
+                float px = x - copy;
+                if (px < bounds.left - reach || px > bounds.right + reach) continue;
+                for (float[] ring : rings) {
+                    for (int i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2)
+                        nearest = Math.min(nearest, squaredToSegment(px, y, ring[j], ring[j + 1], ring[i], ring[i + 1]));
+                }
+            }
+            return (float) Math.sqrt(nearest);
+        }
+        private static float squaredToSegment(float x, float y, float ax, float ay, float bx, float by) {
+            float dx = bx - ax, dy = by - ay, length = dx * dx + dy * dy;
+            float t = length == 0 ? 0 : limit(((x - ax) * dx + (y - ay) * dy) / length, 0, 1);
+            float ex = x - ax - t * dx, ey = y - ay - t * dy;
+            return ex * ex + ey * ey;
+        }
     }
     static List<Shape> load(Context context) throws IOException {
         return load(context.getAssets().open("world.bin"));
@@ -108,6 +136,10 @@ final class AtlasView extends View {
     private final List<Shape> pointed = new ArrayList<>();
     private String label;
     private double labelLon, labelLat;
+    /** The last browse tap, the view it was made in, and the places named by taps at that spot. */
+    private double tapLon, tapLat;
+    private float tapViewLon = Float.NaN, tapViewSouth, tapScale;
+    private final Set<String> tapNamed = new HashSet<>();
     private final Paint labelText = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF labelBox = new RectF();
     static final class Country {
@@ -277,23 +309,66 @@ final class AtlasView extends View {
         atlas = shapes;
         invalidate();
     }
-    /** Shades the country or territory at a point and labels it there, as hovering does on the website. */
+    /**
+     * Shades the country or territory at a point and labels it there, as hovering does on the website.
+     * A tap in the sea names the place whose outline lies within 16 dp on screen. Further taps within
+     * 8 dp of the last one, with the map unmoved, name the other places in reach one after another.
+     */
     String pointAt(double longitude, double latitude) {
         pointed.clear();
         label = null;
-        Shape hit = null;
-        float x = (float) longitude, y = (float) -latitude;
-        for (Shape shape : atlas) {
-            if (shape.name != null && shape.contains(x, y)
-                && (hit == null || shape.bounds.width() * shape.bounds.height() < hit.bounds.width() * hit.bounds.height()))
-                hit = shape;
+        float s = scale();
+        boolean again = lon == tapViewLon && south == tapViewSouth && s == tapScale
+            && Math.hypot(wrap((float) (longitude - tapLon)), latitude - tapLat) * s <= 8 * dp;
+        if (!again) tapNamed.clear();
+        tapLon = longitude;
+        tapLat = latitude;
+        tapViewLon = lon;
+        tapViewSouth = south;
+        tapScale = s;
+        List<String> names = placesNear((float) longitude, (float) -latitude, 16 * dp / s);
+        String hit = null;
+        for (String name : names) {
+            if (!tapNamed.contains(name)) {
+                hit = name;
+                break;
+            }
+        }
+        if (hit == null) {
+            tapNamed.clear();
+            if (!names.isEmpty()) hit = names.get(0);
         }
         if (hit != null) {
-            for (Shape shape : atlas) if (hit.name.equals(shape.name)) pointed.add(shape);
-            showLabel(hit.name, longitude, latitude);
+            tapNamed.add(hit);
+            for (Shape shape : atlas) if (hit.equals(shape.name)) pointed.add(shape);
+            showLabel(hit, longitude, latitude);
         }
         invalidate();
-        return hit == null ? null : hit.name;
+        return hit;
+    }
+    /**
+     * Lists the places a tap could mean: those containing the point, smallest bounds first,
+     * then those whose outline lies within reach degrees, nearest first.
+     */
+    private List<String> placesNear(float x, float y, float reach) {
+        List<Shape> inside = new ArrayList<>();
+        Map<String, Float> distances = new HashMap<>();
+        for (Shape shape : atlas) {
+            if (shape.name == null) continue;
+            if (shape.contains(x, y)) {
+                inside.add(shape);
+            } else {
+                float distance = shape.distance(x, y, reach);
+                if (distance <= reach) distances.merge(shape.name, distance, Math::min);
+            }
+        }
+        inside.sort(Comparator.comparingDouble(shape -> shape.bounds.width() * shape.bounds.height()));
+        List<Map.Entry<String, Float>> near = new ArrayList<>(distances.entrySet());
+        near.sort(Map.Entry.comparingByValue());
+        Set<String> names = new LinkedHashSet<>();
+        for (Shape shape : inside) names.add(shape.name);
+        for (Map.Entry<String, Float> entry : near) names.add(entry.getKey());
+        return new ArrayList<>(names);
     }
     void showLabel(String text, double longitude, double latitude) {
         label = text;
@@ -304,6 +379,7 @@ final class AtlasView extends View {
     }
     void clearLabel() {
         pointed.clear();
+        tapNamed.clear();
         label = null;
         invalidate();
     }
