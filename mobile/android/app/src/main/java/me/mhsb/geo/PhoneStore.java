@@ -383,27 +383,41 @@ final class PhoneStore extends SQLiteOpenHelper {
         }
         return conflicts;
     }
-    private int uploadDeviceBatch(String profile, String account, JSONArray events) throws Exception {
+    int uploadDeviceBatch(String profile, String account, JSONArray events) throws Exception {
         JSONObject reply = request("study/device/reviews","POST",new JSONObject().put("profile",profile).put("events",events),account);
         JSONArray receipts = reply.getJSONArray("receipts");
         if (!profile.equals(reply.getString("profile")) || receipts.length() != events.length())
             throw new IOException("Incomplete device review acknowledgement.");
         int conflicts = 0;
         for (int i=0; i<events.length(); i++) {
-            JSONObject receipt = receipts.getJSONObject(i);
+            JSONObject receipt = receipts.getJSONObject(i), event = events.getJSONObject(i);
             String status = receipt.getString("status");
-            if (!events.getJSONObject(i).getString("id").equals(receipt.getString("id")) ||
-                !("applied".equals(status) || "conflict".equals(status))) throw new IOException("Unexpected device review acknowledgement.");
+            if (!event.getString("id").equals(receipt.getString("id")) ||
+                !("applied".equals(status) || "conflict".equals(status) || "rejected".equals(status)))
+                throw new IOException("Unexpected device review acknowledgement.");
             if ("conflict".equals(status)) conflicts++;
+            if ("rejected".equals(status)) setAside("set-aside/" + profile + "/" + event.getString("id"), event, receipt);
         }
         return conflicts;
+    }
+    // The server can never accept this review. Keep it on the phone, apart from the
+    // upload queue, so the reviews after it still upload.
+    void setAside(String key, JSONObject event, JSONObject receipt) throws IOException, JSONException {
+        writeState(key, new JSONObject().put("event", event).put("error", receipt.optString("error")));
     }
     int syncOffline(String scope) throws Exception {
         if (scope == null || !scope.equals(scope()))
             throw new IOException("Sign in to the account that saved these reviews.");
         int conflicts = uploadDeviceProfiles(scope);
         for (OfflineStudy.Pending row; (row = offline.firstPending(scope)) != null;) {
-            JSONObject receipt = request("study/offline/review", "POST", row.event(), row.account());
+            JSONObject receipt;
+            try {
+                receipt = request("study/offline/review", "POST", row.event(), row.account());
+            } catch (ServerError e) {
+                if (e.retry) throw e;
+                receipt = new JSONObject().put("status", "rejected").put("error", e.getMessage())
+                    .put("authenticatedAccount", row.account());
+            }
             offline.acknowledge(scope, row, receipt);
             if ("conflict".equals(receipt.getString("status")))
                 conflicts++;

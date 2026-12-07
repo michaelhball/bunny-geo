@@ -293,4 +293,67 @@ public class AccountSyncTest {
         assertThrows(IOException.class, () -> phone.request("stats", "GET", null));
         assertFalse(current.active());
     }
+
+    @Test
+    public void aReviewTheServerCanNeverAcceptIsSetAsideAndTheNextOneUploads() throws Exception {
+        login(A, "first");
+        String scope = phone.scope();
+        long now = System.currentTimeMillis();
+        JSONArray questions = new JSONArray();
+        for (String token : new String[]{"refused", "accepted"})
+            questions.put(new JSONObject().put("token", token).put("card", new JSONObject()).put("offlinePlace", new JSONObject()));
+        phone.offline.download(scope, A, new JSONObject().put("nextDayAt", OfflineStudy.time(now + 60000)).put("questions", questions), now);
+        for (int i = 0; i < 2; i++) {
+            phone.offline.start(scope, now);
+            phone.offline.check(scope, phone.offline.read(scope, now).active(),
+                new JSONObject().put("elapsedMs", 200).put("answer", new JSONObject().put("text", "Paris")), new JSONArray());
+            phone.offline.rate(scope, phone.offline.read(scope, now).active(), 3, now + 200 + i);
+        }
+        java.util.List<String> sent = new java.util.concurrent.CopyOnWriteArrayList<>();
+        server.setDispatcher(new Dispatcher() {
+            @Override
+            public MockResponse dispatch(RecordedRequest request) {
+                String token;
+                try { token = new JSONObject(request.getBody().readUtf8()).getString("token"); }
+                catch (Exception e) { return new MockResponse().setResponseCode(500); }
+                sent.add(token);
+                MockResponse reply = new MockResponse().setHeader("X-Bunny-Geo-Account", A);
+                return token.equals("refused")
+                    ? reply.setResponseCode(409).setBody(
+                        "{\"error\":\"This offline question already has a different rating or answer.\",\"retry\":false}")
+                    : reply.setBody("{\"status\":\"applied\"}");
+            }
+        });
+        assertEquals(0, phone.syncOffline(scope));
+        assertEquals(java.util.List.of("refused", "accepted"), sent);
+        assertNull(phone.offline.firstPending(scope));
+        assertEquals(0, phone.offline.read(scope, System.currentTimeMillis()).pending());
+        try (var kept = phone.getReadableDatabase().rawQuery(
+                "SELECT token FROM offline_cards WHERE scope=? AND phase='set-aside'", new String[]{scope})) {
+            assertTrue(kept.moveToFirst());
+            assertEquals("refused", kept.getString(0));
+        }
+        phone.syncOffline(scope);
+        assertEquals(2, sent.size());
+    }
+
+    @Test
+    public void aRejectedDeviceReviewIsKeptAndTheBatchCompletes() throws Exception {
+        login(A, "first");
+        JSONArray events = new JSONArray()
+            .put(new JSONObject().put("id", "first-review").put("cardId", "alpha:locate"))
+            .put(new JSONObject().put("id", "second-review").put("cardId", "atlantis:locate"));
+        server.setDispatcher(new Dispatcher() {
+            @Override
+            public MockResponse dispatch(RecordedRequest request) {
+                return new MockResponse().setHeader("X-Bunny-Geo-Account", A).setBody(
+                    "{\"profile\":\"phone\",\"receipts\":[{\"id\":\"first-review\",\"status\":\"conflict\"},"
+                    + "{\"id\":\"second-review\",\"status\":\"rejected\",\"error\":\"Unknown card.\"}]}");
+            }
+        });
+        assertEquals(1, phone.uploadDeviceBatch("phone", A, events));
+        JSONObject kept = phone.state("set-aside/phone/second-review");
+        assertEquals("atlantis:locate", kept.getJSONObject("event").getString("cardId"));
+        assertEquals("Unknown card.", kept.getString("error"));
+    }
 }

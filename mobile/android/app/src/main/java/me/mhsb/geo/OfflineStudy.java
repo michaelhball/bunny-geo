@@ -49,6 +49,7 @@ final class OfflineStudy {
                     case "active": active = activeQuestion(scope,c); break;
                     case "ready": if (c.getLong(1) > now) remaining++; break;
                     case "queued": pending++; break;
+                    case "set-aside": break;
                     default: throw new IOException("Unknown offline review state.");
                 }
             }
@@ -141,7 +142,7 @@ final class OfflineStudy {
         JSONArray events = new JSONArray(), held = new JSONArray();
         try (Cursor rows = store.getReadableDatabase().rawQuery(
                 "SELECT token,phase,CASE WHEN phase='queued' THEN data END FROM offline_cards " +
-                "WHERE scope=? AND (phase!='ready' OR expires>?) ORDER BY rowid",
+                "WHERE scope=? AND (phase IN ('queued','active') OR (phase='ready' AND expires>?)) ORDER BY rowid",
                 new String[]{scope, Long.toString(now)})) {
             while (rows.moveToNext()) {
                 if ("queued".equals(rows.getString(1)) && events.length() < 8)
@@ -269,6 +270,15 @@ final class OfflineStudy {
         if (!row.account().equals(receipt.optString("authenticatedAccount")))
             throw new IOException("The sync receipt belongs to another account.");
         String status = receipt.getString("status");
+        if (status.equals("rejected")) {
+            // The server can never accept this review. Keep it, out of the upload queue.
+            ContentValues kept = new ContentValues();
+            kept.put("phase", "set-aside");
+            kept.put("progress", PhoneStore.pack(new JSONObject().put("error", receipt.optString("error")).toString()));
+            store.getWritableDatabase().update("offline_cards", kept, "scope=? AND token=? AND account=? AND phase='queued'",
+                new String[]{scope,row.token(),row.account()});
+            return;
+        }
         if (!status.equals("applied") && !status.equals("conflict")) throw new IOException("Unexpected offline review receipt.");
         store.getWritableDatabase().delete("offline_cards","scope=? AND token=? AND account=? AND phase='queued'",
             new String[]{scope,row.token(),row.account()});
