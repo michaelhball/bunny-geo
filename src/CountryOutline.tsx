@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { outlineShape, type OutlineGeometry } from "./outlineShape";
+import { outlineShape, type OutlineGeometry } from "../server/outline-shape.mjs";
 
 export function CountryOutline({geometry, correct}: {geometry: OutlineGeometry; correct?: boolean}) {
   const [showAll, setShowAll] = useState(false);

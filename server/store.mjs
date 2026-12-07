@@ -30,6 +30,7 @@ import {defaultCardModes, flagChoices, hasCountryOutline, optionalModes, subdivi
 import {validateGeometry, withPinBounds} from "./geometry.mjs";
 import {defaults, validateSettings, withCitySelection} from "./settings.mjs";
 import {collectionBackups} from "./backups.mjs";
+import {outlineShape} from "./outline-shape.mjs";
 import {collectionSync} from "./offline-sync.mjs";
 import {studyQueue} from "./queue.mjs";
 import {hydrate} from "./card-memory.mjs";
@@ -407,7 +408,9 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
         ...(card.mode === "fromCapital" && { capital: capitalsAndFlags[p.id].capital, hint: capitalsAndFlags[p.id].capital_hint }),
         ...(card.mode === "fromFlag" && { flag: capitalsAndFlags[p.id].flag }),
         ...(card.mode === "flag" && { choices: flagChoices(p.id, token) }),
+        // Android 0.0.23 and older draw an outline card from its geometry.
         geometry: ["identify", "outline"].includes(card.mode) ? p.geometry : null,
+        ...(card.mode === "outline" && {outline:outlineShape(p.geometry)}),
         center: card.mode === "identify" ? p.center : null,
         approximate: p.approximate,
         trace: card.mode === "locate" && p.geometry.type === "MultiLineString",

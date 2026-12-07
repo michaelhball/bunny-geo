@@ -9,8 +9,8 @@ COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY index.html tsconfig.json vite.config.ts ./
 COPY src ./src
-# The website shows the card wording the study engine defines.
-COPY server/card-modes.mjs ./server/card-modes.mjs
+# The website shows the card wording and draws the country outlines the study engine defines.
+COPY server/card-modes.mjs server/outline-shape.mjs ./server/
 COPY public ./public
 RUN npm run build
 

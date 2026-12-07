@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { outlineShape } from "../src/outlineShape.ts";
+import { outlineShape } from "../server/outline-shape.mjs";
 
 test("outlines keep islands across the date line together and preserve interior holes", () => {
   const ring = (west, east, south, north) => [

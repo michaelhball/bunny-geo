@@ -6,6 +6,7 @@ import { createStore } from "../server/store.mjs";
 import { checkAnswer } from "../server/answers.mjs";
 import { validateGeometry } from "../server/geometry.mjs";
 import { atlas, square, testPlaces, openCollection } from "./fixtures/collection.mjs";
+import {outlineShape} from "../server/outline-shape.mjs";
 
 test("optional directions are isolated by deck and round-trip with ratings", () => {
   const store = createStore(":memory:", atlas.filter(p => p.id === "france"));
@@ -446,6 +447,7 @@ test("country outlines are optional, accept country aliases, and keep their own 
     assert.deepEqual(store.cards().filter(c => c.mode === "outline").map(c => c.place_id), ["alpha"]);
     const q = store.question();
     assert.deepEqual(q.card.geometry,square);
+    assert.deepEqual(q.card.outline,outlineShape(square));
     assert.equal(q.card.name,null);
     assert.equal(q.card.center,null);
     assert.equal(q.card.mode,"outline");

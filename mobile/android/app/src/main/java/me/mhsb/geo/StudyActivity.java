@@ -1089,7 +1089,7 @@ public final class StudyActivity extends Activity {
             panel.addView(label(result.isNull("title") ? place.optString("name") : result.optString("title"), 23, true));
             String note = text(result, "note"), flag = text(result, "flag");
             if (!note.isEmpty()) panel.addView(label(note, 16, false));
-            if (mode.equals("outline")) panel.addView(DeckVisuals.outline(this,card.optJSONObject("geometry")), -1, dp(200));
+            if (mode.equals("outline")) panel.addView(DeckVisuals.outline(this,card.optJSONObject("outline")), -1, dp(200));
             if (!flag.isEmpty()) panel.addView(DeckVisuals.flag(this,flag,"Correct flag"),-1,dp(120));
             if (mode.equals("define") || mode.equals("term")) panel.addView(label(place.optString("info"),16,false));
             if (!result.optString("example").isEmpty()) panel.addView(label(result.optString("example"),16,false));
@@ -1118,7 +1118,7 @@ public final class StudyActivity extends Activity {
         }
         // The question's subject sits above its heading: an outline, a flag, a name or a definition.
         switch (mode) {
-            case "outline": panel.addView(DeckVisuals.outline(this,card.optJSONObject("geometry")),-1,dp(260)); break;
+            case "outline": panel.addView(DeckVisuals.outline(this,card.optJSONObject("outline")),-1,dp(260)); break;
             case "fromFlag": panel.addView(DeckVisuals.flag(this,card.optString("flag"),"Flag to identify"),-1,dp(180)); break;
             case "capital", "define": panel.addView(label(card.optString("name"),28,true)); break;
             case "fromCapital": panel.addView(label(card.optString("capital"),28,true)); break;
