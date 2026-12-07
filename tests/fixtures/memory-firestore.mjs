@@ -3,6 +3,8 @@ export function memoryFirestore() {
   let revision = 0;
   return {
     get:async path => docs.get(path),
+    // Every stored document path, for tests that look for leftovers.
+    paths:() => [...docs.keys()],
     getMany:async paths => paths.map(path => docs.get(path)),
     async commit(writes) {
       for (const {path,condition} of writes) {

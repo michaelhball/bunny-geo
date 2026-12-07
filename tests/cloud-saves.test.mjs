@@ -1,0 +1,140 @@
+// How the website saves an account's collection to Firestore when a save is too large for
+// one commit, when a save is cut off halfway, and when a release adds migrations.
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {mkdtempSync, rmSync, writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import path from "node:path";
+import {DatabaseSync} from "node:sqlite";
+import {cloudCollection, downloadCollection} from "../server/firestore-state.mjs";
+import {schemaVersion} from "../server/migrations.mjs";
+import {memoryFirestore} from "./fixtures/memory-firestore.mjs";
+import {atlas} from "./fixtures/collection.mjs";
+
+const account = "a".repeat(64), head = "bunnyGeoAccounts/" + account;
+
+// Records each commit's document paths, and can fail a chosen commit before it writes.
+function recordedFirestore() {
+  const store = memoryFirestore(), commits = [];
+  let failAt = 0;
+  return {
+    ...store, commits,
+    failCommit:n => { failAt = commits.length + n; },
+    async commit(writes) {
+      commits.push(writes.map(w => w.path));
+      if (commits.length === failAt) throw Object.assign(Error("Connection lost"), {status:503});
+      return store.commit(writes);
+    },
+  };
+}
+
+function workspace(t) {
+  const dir = mkdtempSync(path.join(tmpdir(), "bunny-geo-cloud-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  return dir;
+}
+
+// Opens the collection the way another server instance would, and reads the filler table.
+async function filler(documents, dir) {
+  const reader = cloudCollection(documents, dir, account);
+  try {
+    return await reader.run(s => s.db.prepare("SELECT data FROM filler").all()
+      .map(row => createHash("sha256").update(row.data).digest("hex")));
+  } finally { await reader.close(); }
+}
+
+async function blockDocuments(documents) {
+  const referenced = new Set(JSON.parse((await documents.get(head)).fields.layout.stringValue).map(b => head + "/blocks/" + b.id));
+  const stored = documents.paths().filter(p => p.startsWith(head + "/blocks/"));
+  return {referenced, unreferenced:stored.filter(p => !referenced.has(p))};
+}
+
+// About 6 MB that does not compress: more than one Firestore commit carries.
+const large = 6_000_000;
+
+test("a save too large for one commit stages its blocks in small commits, then changes the head once", async t => {
+  const documents = recordedFirestore(), dir = workspace(t);
+  const writer = cloudCollection(documents, dir, account, atlas.slice(0, 5));
+  t.after(() => writer.close());
+  const write = sql => writer.run(s => {
+    s.db.exec("CREATE TABLE IF NOT EXISTS filler(data BLOB)");
+    s.db.prepare(sql).run(large);
+    return s.db.prepare("SELECT data FROM filler").all().map(row => createHash("sha256").update(row.data).digest("hex"));
+  });
+
+  for (const sql of ["INSERT INTO filler VALUES(randomblob(?))", "UPDATE filler SET data=randomblob(?)"]) {
+    const from = documents.commits.length;
+    const written = await write(sql);
+    const commits = documents.commits.slice(from), heads = commits.filter(paths => paths.includes(head));
+    assert.equal(heads.length, 1, "one commit changes the head");
+    const staged = commits.slice(0, commits.indexOf(heads[0]));
+    assert.ok(staged.length >= 2, `the blocks go ahead in ${staged.length} commits`);
+    for (const paths of staged) assert.ok(paths.length <= 24 && paths.every(p => p.startsWith(head + "/blocks/")));
+    assert.deepEqual(await filler(documents, dir), written);
+    // Blocks the new head no longer uses are deleted.
+    assert.deepEqual((await blockDocuments(documents)).unreferenced, []);
+  }
+});
+
+test("a large save cut off halfway leaves the previous collection in place", async t => {
+  const documents = recordedFirestore(), dir = workspace(t);
+  const writer = cloudCollection(documents, dir, account, atlas.slice(0, 5));
+  t.after(() => writer.close());
+  await writer.run(s => { s.db.exec("CREATE TABLE filler(data BLOB)"); s.db.prepare("INSERT INTO filler VALUES(randomblob(?))").run(large); });
+  const saved = await filler(documents, dir), version = (await documents.get(head)).updateTime;
+
+  documents.failCommit(2);
+  await assert.rejects(writer.run(s => s.db.prepare("UPDATE filler SET data=randomblob(?)").run(large)), /Connection lost/);
+  assert.equal((await documents.get(head)).updateTime, version);
+  assert.deepEqual(await filler(documents, dir), saved);
+  // The blocks staged before the cut are unreferenced; the head still finds all of its own.
+  const {referenced, unreferenced} = await blockDocuments(documents);
+  assert.ok(unreferenced.length > 0);
+  for (const p of referenced) assert.ok(await documents.get(p), p);
+
+  // The next save starts from the saved head and goes through.
+  await writer.run(s => s.db.prepare("UPDATE filler SET data=randomblob(?)").run(large));
+  assert.notDeepEqual(await filler(documents, dir), saved);
+});
+
+test("the first open after a release with new migrations saves the migrated collection before it answers", async t => {
+  const documents = recordedFirestore(), dir = workspace(t);
+  const celtic = atlas.find(p => p.id === "celtic-sea"), marker = {type:"Point", coordinates:[-7.5, 50]};
+  // An older release saved the Celtic Sea as a marker and the city country as one value, at schema 14.
+  const older = cloudCollection(documents, dir, account, [celtic]);
+  await older.run(s => {
+    s.db.prepare("UPDATE places SET data=? WHERE id='celtic-sea'")
+      .run(JSON.stringify({...celtic, geometry:marker, approximate:true, source:"Approximate study location (self-graded)"}));
+    const settings = JSON.parse(s.db.prepare("SELECT data FROM settings").get().data);
+    delete settings.cityCountries;
+    s.db.prepare("UPDATE settings SET data=?").run(JSON.stringify({...settings, cityCountry:"FR"}));
+    s.db.exec("PRAGMA user_version=14");
+  });
+  await older.close();
+  const schemaOf = async () => {
+    const file = path.join(dir, "head.sqlite");
+    writeFileSync(file, (await downloadCollection(documents, account)).bytes);
+    const db = new DatabaseSync(file, {readOnly:true});
+    try {
+      return {schema:db.prepare("PRAGMA user_version").get().user_version,
+        celtic:JSON.parse(db.prepare("SELECT data FROM places WHERE id='celtic-sea'").get().data).geometry.type};
+    } finally { db.close(); }
+  };
+  assert.deepEqual(await schemaOf(), {schema:14, celtic:"Point"});
+
+  const current = cloudCollection(documents, dir, account);
+  t.after(() => current.close());
+  const before = documents.commits.length;
+  const seen = await current.run(s => ({commits:documents.commits.length - before, cityCountries:s.settings().cityCountries}));
+  assert.equal(seen.commits, 1, "the migrated collection is saved before the request runs");
+  assert.deepEqual(seen.cityCountries, ["FR"]);
+  assert.deepEqual(await schemaOf(), {schema:schemaVersion, celtic:celtic.geometry.type});
+
+  // Another instance opens the migrated head without saving again.
+  const after = documents.commits.length;
+  const another = cloudCollection(documents, dir, account);
+  await another.run(s => s.stats());
+  await another.close();
+  assert.equal(documents.commits.length, after);
+});
