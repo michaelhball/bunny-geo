@@ -5,7 +5,7 @@ No Anki database is modified. Source inputs are retained in data/sources.
 import json, math, re, unicodedata
 import shapely
 from shapely.affinity import translate
-from shapely.geometry import LineString, MultiPoint, Point, Polygon, box
+from shapely.geometry import LineString, MultiPoint, Point, Polygon, box, shape
 from shapely.ops import nearest_points, unary_union
 from map_boundaries import boundaries
 from subdivisions import prepare_subdivisions
@@ -46,6 +46,11 @@ def compact(g):
             rings.append([[round(x,5),round(y,5)] for x,y,*_ in reduced])
         out.append(rings)
     return {'type':'MultiPolygon','coordinates':out}
+def multipolygon(geom):
+    """GeoJSON MultiPolygon coordinates for a Shapely polygon or multipolygon."""
+    def ring(r): return [[x, y] for x, y, *_ in r.coords]
+    return {'type': 'MultiPolygon', 'coordinates': [[ring(part.exterior), *map(ring, part.interiors)]
+                                                    for part in getattr(geom, 'geoms', [geom]) if part.geom_type == 'Polygon']}
 def subpolys(fs,box):
     x1,y1,x2,y2=box; result=[]
     for f in fs:
@@ -220,6 +225,13 @@ for n in notes:
         parent,box=boxes[name];fs=subpolys(match(land,parent),box)
     elif name in ['Abkhazia','South Ossetia','Transnistria']:
         fs=match(disputed,name,('brk_name','name_en'))
+    elif name=='Scandinavia':
+        # Denmark, Norway, and Sweden, as Wikipedia's article defines the region. The
+        # Natural Earth feature of that name is the Scandinavian Peninsula, which
+        # leaves out Denmark and includes part of Finland.
+        fs=[{'geometry':multipolygon(unary_union([shapely.make_valid(Polygon(poly[0], poly[1:]))
+              for part in ['Denmark','Norway','Sweden'] for f in match(land,part) for poly in polygons(f)]).simplify(0.02))}]
+        source='Denmark, Norway, and Sweden (Natural Earth 1:10m map units)'
     elif name=='European Union':
         member_names=[x['name'] for x in notes if 'UG::European_Union' in x['tags']]
         fs=[f for member in member_names for f in (match(land,member,('admin',)) or match(land,member))]
@@ -275,6 +287,50 @@ deck.append({
     'info':'Haiti occupies the western part of the island and the Dominican Republic the eastern part.',
     'source':'Natural Earth 1:10m', 'small':False, 'approximate':False,
 })
+def add_continent_islands(deck):
+    """Give each continent the islands and mainland of its countries and territories.
+
+    Natural Earth's continent outlines leave out Central America and most islands,
+    such as Great Britain, Madagascar, Sumatra, and Cuba. Each piece of land that
+    lies outside every continent outline joins the continent its place belongs to.
+    Smaller places claim land first, so an overseas territory follows its own
+    continent rather than its parent country's. A country with most of its land
+    inside one continent outline gives its outside pieces to that continent, so
+    Azerbaijan's Caspian islands join Asia. Russia's islands west of 70°E, such
+    as Novaya Zemlya and Franz Josef Land, join Europe, and those east of it,
+    such as Sakhalin and the New Siberian Islands, join Asia.
+    """
+    names = ['Europe', 'Asia', 'Africa', 'North America', 'South America']
+    entry = {p['name']: p for p in deck if p['kind'] == 'region'}
+    def shape_of(g): return shapely.make_valid(shape(g))
+    outline = {n: shape_of(entry[n]['geometry']) for n in names}
+    base = unary_union([outline[n] for n in names] + [shape_of(entry[n]['geometry']) for n in ('Oceania', 'Antarctica')])
+    shapely.prepare(base)
+    units = sorted((p for p in deck if p['kind'] in ('country', 'territory') and p['region'] in names
+                    and p['geometry']['type'] != 'Point'), key=lambda p: shape_of(p['geometry']).area)
+    added = {n: [] for n in names}
+    claimed = []
+    for p in units:
+        land = shape_of(p['geometry'])
+        shares = {n: outline[n].intersection(land).area for n in names}
+        main = max(shares, key=shares.get)
+        home = main if shares[main] > .5 * land.area else p['region']
+        for poly in polygons(p['geometry']):
+            piece = shapely.make_valid(Polygon(poly[0], poly[1:]))
+            if piece.is_empty: continue
+            covered = base.intersection(piece).area + sum(c.intersection(piece).area for c in claimed if c.intersects(piece))
+            if covered > .5 * piece.area: continue
+            if p['name'] == 'Russia': home = 'Europe' if piece.centroid.x < 70 else 'Asia'
+            added[home].append(piece)
+            claimed.append(piece)
+    for n in names:
+        # Closing by 0.015° removes slivers where separately simplified neighbours meet.
+        # Simplifying by 0.02°, as for the Pacific regions, keeps the outline small.
+        joined = unary_union([outline[n], *added[n]]).buffer(.015, join_style='mitre').buffer(-.015, join_style='mitre')
+        joined = joined.simplify(0.02)
+        entry[n]['geometry'] = compact(multipolygon(joined))
+        entry[n]['source'] = 'Natural Earth 1:10m continent outline, with the islands and mainland of its countries and territories'
+add_continent_islands(deck)
 base={'type':'FeatureCollection','features':[{'type':'Feature','properties':{'name':props(f).get('name_long') or props(f).get('name')},'geometry':compact(f['geometry'])} for f in land]}
 base['boundaries'] = boundaries(land, simplify)
 base['subdivisionBorders'], packs = prepare_subdivisions(read('admin-1'))

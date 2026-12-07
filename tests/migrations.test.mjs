@@ -243,6 +243,10 @@ function checkOutlineUpgrade(step, editedId) {
 test("unedited Pacific region outlines upgrade in place and keep study history; edited outlines stay", () => {
   checkOutlineUpgrade(outlineSteps[0], "polynesia");
 });
+test("unedited Scandinavia and continent outlines upgrade in place and keep study history; edited outlines stay", () => {
+  assert.ok(migrations[outlineSteps[1]].includes("'scandinavia'"));
+  checkOutlineUpgrade(outlineSteps[1], "africa");
+});
 
 const originalMelanesiaFact = "The island of New Guinea runs across a boundary on regional maps. Its eastern part is Papua New Guinea in Melanesia, while the western part belongs to Indonesia in Southeast Asia.";
 test("the Melanesia fact upgrades from its original wording and keeps a changed fact", () => {

@@ -855,6 +855,25 @@ test("Pacific regions cover their own islands and meet halfway between neighbour
     assert.deepEqual(found, expected ? [expected] : [], point.join(","));
   }
 });
+test("continents cover their islands and Central America, and Scandinavia is Denmark, Norway, and Sweden", () => {
+  const places = ["europe", "asia", "africa", "north-america", "south-america", "scandinavia"].map(id => atlas.find(p => p.id === id));
+  for (const [point, expected] of [
+    [[-0.13, 51.51], ["europe"]], [[-7.94, 53.42], ["europe"]], [[-19, 64.7], ["europe"]], // London, Athlone, inland Iceland
+    [[16, 78.6], ["europe"]], [[-25.5, 37.78], ["europe"]], [[55, 73.5], ["europe"]], // Spitsbergen, São Miguel, Novaya Zemlya
+    [[12.08, 55.64], ["europe", "scandinavia"]], [[10.75, 59.91], ["europe", "scandinavia"]], [[17.64, 59.86], ["europe", "scandinavia"]], // Roskilde, Oslo, Uppsala
+    [[25.73, 66.5], ["europe"]], [[23.76, 61.5], ["europe"]], // Rovaniemi and Tampere lie outside Scandinavia
+    [[107.6, -6.9], ["asia"]], [[121, 15.5], ["asia"]], [[80.63, 7.29], ["asia"]], // Bandung, Luzon, Kandy
+    [[142.73, 46.96], ["asia"]], [[125.9, -8.8], ["asia"]], [[33.36, 35.17], ["asia"]], // Sakhalin, Timor-Leste, Nicosia
+    [[47.52, -18.91], ["africa"]], [[-15.6, 27.95], ["africa"]], [[-23.6, 15.05], ["africa"]], // Antananarivo, Gran Canaria, Santiago (Cape Verde)
+    [[-90.51, 14.63], ["north-america"]], [[-80.4, 8.4], ["north-america"]], [[-79, 22], ["north-america"]], // Guatemala City, Panama, Cuba
+    [[-77.3, 18.15], ["north-america"]], [[-61.3, 10.45], ["north-america"]], [[-166.6, 53.85], ["north-america"]], // Jamaica, Trinidad, Unalaska
+    [[-58.8, -51.7], ["south-america"]], [[-91.1, -0.8], ["south-america"]], // East Falkland, Isabela (Galápagos)
+    [[147.18, -9.48], []], [[140.7, -2.5], []], [[-157.86, 21.31], []], // Port Moresby, Jayapura, and Honolulu stay in Oceania
+  ]) {
+    const found = places.filter(p => checkAnswer(p, "locate", {point}).correct).map(p => p.id);
+    assert.deepEqual(found, expected, point.join(","));
+  }
+});
 test("Denmark Strait covers the water between the IHO limit and Bjargtangar", () => {
   const strait = atlas.find(p => p.id === "denmark-strait");
   for (const [point, expected] of [
