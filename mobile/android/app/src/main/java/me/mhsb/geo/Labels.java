@@ -29,6 +29,8 @@ final class Labels {
     /** Every place type, in the order lists show them. */
     final List<String> kinds;
     final String ratingQuestion;
+    /** The heading and answer label of a question that asks a highlighted country's name. */
+    final String namePrompt, namePlaceholder;
     /** The four rating labels, from Again to Easy. */
     final List<String> ratings;
     private final Map<String, String> modeNames = new HashMap<>();
@@ -62,6 +64,9 @@ final class Labels {
             deckList.add(new Deck(deck.getString("id"), deck.getString("name"), strings(deck.getJSONArray("modes"))));
         }
         decks = Collections.unmodifiableList(deckList);
+        JSONObject nameCountry = table.getJSONObject("nameCountry");
+        namePrompt = nameCountry.getString("prompt");
+        namePlaceholder = nameCountry.getString("placeholder");
         JSONObject names = table.getJSONObject("modeNames");
         for (var keys = names.keys(); keys.hasNext();) {
             String mode = keys.next();

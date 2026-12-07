@@ -148,8 +148,9 @@ final class ContinentScreen {
         else if(!finished) {
             if(selected.isEmpty()) app.panel.addView(app.label("Tap teal land or an island circle.",16,false));
             else {
-                app.panel.addView(app.label("Name the highlighted place",18,true));
-                answer=app.answerField("Place name");answer.setText(draft);
+                Labels labels=Labels.of(app);
+                app.panel.addView(app.label(labels.namePrompt,18,true));
+                answer=app.answerField(labels.namePlaceholder);answer.setText(draft);
                 answer.setOnEditorActionListener((v,action,event)->{if(!app.isWorking()) submit();return true;});
                 app.panel.addView(answer);app.primary(app.button(app.panel,"Check answer",this::submit));
             }

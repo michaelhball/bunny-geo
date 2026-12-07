@@ -486,7 +486,7 @@ export function Statistics({
                     <th>Direction</th>
                     <th>Reviews</th>
                     <th>First try</th>
-                    <th>Again</th>
+                    <th>{ratings[0]}</th>
                     <th>Rated recall</th>
                   </tr>
                 </thead>

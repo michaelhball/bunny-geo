@@ -91,5 +91,9 @@ export function answerWords(mode, place, capitalAndFlag, population) {
   };
 }
 
+// The words of a question that highlights a country on the map and asks its name, which
+// the continent game asks too.
+export const nameCountry = questionWords({mode:"identify", kind:"country"});
+
 // Everything above that a list or label shows, for the Android app's labels.json.
-export const labels = {modes, decks, modeNames, kinds, ratingQuestion, ratings};
+export const labels = {modes, decks, modeNames, kinds, ratingQuestion, ratings, nameCountry};

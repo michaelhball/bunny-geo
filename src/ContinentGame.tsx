@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState, type ReactNode} from "react";
 import {ContinentMap, type GameCountry} from "./ContinentMap";
+import {nameCountry} from "../server/card-modes.mjs";
 import { DismissKeyboard, StudyLayout, useTabletOrientation } from "./StudyLayout";
 import "./continent-game.css";
 
@@ -142,10 +143,10 @@ function Round({region,initial,api,onReload,children}: {
       <div className="continent-turn">
         {game.complete ? <h2>Region complete</h2>
           : !revealed && <form onSubmit={e=>{e.preventDefault();submit();}}>
-            <label htmlFor="continent-answer">{selected ? "Name the highlighted place" : "Select a country or territory"}</label>
+            <label htmlFor="continent-answer">{selected ? nameCountry.prompt : "Select a country or territory"}</label>
             <input ref={input} id="continent-answer" enterKeyHint="done" autoCorrect="off" readOnly={!selected} autoComplete="off" spellCheck={false}
               aria-keyshortcuts={selected && !busy && !confirmingRestart ? "T" : undefined} title="Press T to focus your answer"
-              placeholder="Place name" value={text} onChange={e=>{setText(e.target.value);setMessage("");}} />
+              placeholder={nameCountry.placeholder ?? ""} value={text} onChange={e=>{setText(e.target.value);setMessage("");}} />
             <button className="primary" disabled={busy || !selected || !text.trim()}
               onPointerDown={e => {
                 // Keep the keyboard in place until the tap submits the form.

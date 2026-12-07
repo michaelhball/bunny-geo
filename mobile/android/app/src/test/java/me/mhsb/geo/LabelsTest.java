@@ -44,6 +44,8 @@ public class LabelsTest {
         assertFalse(labels.selectableKinds.contains("city"));
         assertEquals("Cities", labels.kindMany("city"));
         assertEquals("How well did you remember?", labels.ratingQuestion);
+        assertEquals("Name the highlighted place", labels.namePrompt);
+        assertEquals("Place name", labels.namePlaceholder);
         assertEquals(Arrays.asList("Again", "Hard", "Good", "Easy"), labels.ratings);
         assertEquals("Easy", labels.rating(4));
     }
