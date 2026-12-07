@@ -25,10 +25,10 @@ import canadaProvinces from "./canada-provinces.json" with {type:"json"};
 import australiaStates from "./australia-states.json" with {type:"json"};
 import usStates from "./us-states.json" with {type:"json"};
 import physicalPlaces from "./physical-places.json" with {type:"json"};
-import facts from "./geography-facts.json" with { type: "json" };
+import capitalsAndFlags from "./capitals-and-flags.json" with { type: "json" };
 import {populationPlaces, populationFeedback, checkPopulation, validatePopulation} from "./population.mjs";
 import vocabulary from "../data/vocabulary.json" with {type:"json"};
-import {modes} from "./card-modes.mjs";
+import {answerWords, deckOf, decks, modes, questionWords, selectableKinds} from "./card-modes.mjs";
 
 const subdivisionPacks = {usState:usStates, canadaProvince:canadaProvinces, australiaState:australiaStates};
 const subdivisionBounds = {
@@ -48,8 +48,6 @@ const vocabularyPlaces = vocabulary.map(({term, definition, group, aliases = []}
   approximate: false, small: false, archived: false,
 }));
 const optionalModes = { capital: "capital", fromCapital: "capital", flag: "flag", fromFlag: "flag" };
-// Place types a study selection can include.
-export const selectableKinds = ["country", "territory", "water", "region", "river", "range", "desert", "lake", "smallLake", ...Object.keys(subdivisionPacks)];
 export const defaults = {
   lakeCutoffKm2: 0,
   lakeMinimumKm2: 0,
@@ -133,7 +131,7 @@ export function validateSettings(s) {
   s = { lakeMinimumKm2:0, lakeCutoffKm2:0, cityCountry:"", cityCountries:[], activeDeck: "geography", reviewsPerDay: 200, ...withCitySelection(s) };
   if (!Number.isFinite(s.lakeCutoffKm2) || s.lakeCutoffKm2 < 0) throw Error("Lake cutoff must be a nonnegative area in km².");
   if (!Number.isFinite(s.lakeMinimumKm2) || s.lakeMinimumKm2 < 0 || s.lakeMinimumKm2 > s.lakeCutoffKm2) throw Error("Small lake minimum must be between zero and the inland lake cutoff.");
-  if (!["geography","flags","capitals","vocabulary","populations","outlines"].includes(s.activeDeck)) throw Error("Invalid deck.");
+  if (!decks.some(deck => deck.id === s.activeDeck)) throw Error("Invalid deck.");
   if (!Number.isInteger(s.newPerDay) || s.newPerDay < 0 || s.newPerDay > 500)
     throw Error("New cards per day must be 0–500.");
   if (!Number.isInteger(s.reviewsPerDay) || s.reviewsPerDay < 0 || s.reviewsPerDay > 5000)
@@ -158,7 +156,7 @@ export function validateSettings(s) {
     typeof s.burySiblings !== "boolean"
   )
     throw Error("Invalid filters.");
-  if (s.activeDeck !== "geography" && !s.modes.some(mode => cardDeck(mode) === s.activeDeck)) {
+  if (s.activeDeck !== "geography" && !s.modes.some(mode => deckOf(mode) === s.activeDeck)) {
     s = {...s, activeDeck:"geography"};
   }
   return Object.fromEntries(Object.keys(defaults).map((k) => [k, s[k]]));
@@ -181,12 +179,12 @@ const distance = (a, b) => {
     )
   );
 };
-const isFlag = mode => mode === "flag" || mode === "fromFlag";
 // Alaska and Hawaii already have cards in the original territory collection.
 function subdivisionKind(p) {
   if (p.kind === "territory" && (p.id === "alaska" || p.id === "hawaii")) return "usState";
   return Object.hasOwn(subdivisionPacks, p.kind) ? p.kind : null;
 }
+const withQuestionWords = card => ({...card, ...questionWords(card)});
 function defaultCardModes(kind) {
   if (kind === "population") return ["population"];
   return kind === "vocabulary" ? vocabularyModes : ["locate", "identify"];
@@ -195,19 +193,12 @@ const textOnly = kind => kind === "vocabulary" || kind === "population";
 function hasCountryOutline(place) {
   return place.kind === "country" && ["Polygon", "MultiPolygon"].includes(place.geometry?.type);
 }
-function cardDeck(mode) {
-  if (mode === "outline") return "outlines";
-  if (mode === "population") return "populations";
-  if (vocabularyModes.includes(mode)) return "vocabulary";
-  if (mode === "capital" || mode === "fromCapital") return "capitals";
-  return isFlag(mode) ? "flags" : "geography";
-}
 function flagChoices(id, token) {
   const rank = key => createHash("sha256").update(token + key).digest("hex");
-  const candidates = Object.keys(facts).filter(key => key !== id && facts[key].flag && facts[key].flag !== facts[id].flag);
+  const candidates = Object.keys(capitalsAndFlags).filter(key => key !== id && capitalsAndFlags[key].flag && capitalsAndFlags[key].flag !== capitalsAndFlags[id].flag);
   const others = candidates.sort((a,b) => rank(a).localeCompare(rank(b))).slice(0,3);
   return [...others,id].sort((a,b) => rank("order"+a).localeCompare(rank("order"+b)))
-    .map(key => ({ id: key, flag: facts[key].flag }));
+    .map(key => ({ id: key, flag: capitalsAndFlags[key].flag }));
 }
 function lakeName(value) {
   const name = value.trim().replace(/^the\s+/i, "");
@@ -248,9 +239,8 @@ export function checkAnswer(p, mode, answer) {
   if (mode !== "locate") {
     if (typeof answer?.text !== "string" || !answer.text.trim())
       throw Error("Enter a name, or reveal the answer.");
-    const fact = facts[p.id];
     const cityList = value => value.split(",").map(normalize).sort().join(",");
-    const correct = mode === "define" ? answer.text === p.info : mode === "capital" ? cityList(fact.capital) === cityList(answer.text)
+    const correct = mode === "define" ? answer.text === p.info : mode === "capital" ? cityList(capitalsAndFlags[p.id].capital) === cityList(answer.text)
       : mode === "flag" ? answer.text === p.id
       : matchesPlaceName(p, answer.text);
     return {
@@ -444,7 +434,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
   function placeStudyStatus() {
     const s = settings();
     const eligible = new Set(cards().filter(c => !c.suspended && s.modes.includes(c.mode) &&
-      cardDeck(c.mode) === s.activeDeck).map(c => c.place_id));
+      deckOf(c.mode) === s.activeDeck).map(c => c.place_id));
     return places().filter(p => !p.archived && !textOnly(p.kind)).map(p => ({
       id:p.id, name:p.name, studying:eligible.has(p.id) && selectedKind(p,s) !== null,
     }));
@@ -547,7 +537,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     const insert = db.prepare("INSERT OR IGNORE INTO cards(id,place_id,mode,memory,due,state) VALUES(?,?,?,?,?,0)");
     for (const mode of enabled.filter(m => m === "outline" || Object.hasOwn(optionalModes, m))) {
       for (const p of places()) {
-        if (mode === "outline" ? !hasCountryOutline(p) : !facts[p.id]?.[optionalModes[mode]]) continue;
+        if (mode === "outline" ? !hasCountryOutline(p) : !capitalsAndFlags[p.id]?.[optionalModes[mode]]) continue;
         const memory = createEmptyCard(clock());
         insert.run(p.id + ":" + mode, p.id, mode, encode(memory), +memory.due);
       }
@@ -621,9 +611,9 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
         .prepare(
           "SELECT r.card_id,r.place_id,r.is_new,c.mode,json_extract(r.before_card,'$.state') AS previous_state, x.review_id AS conflict FROM reviews r LEFT JOIN offline_review_conflicts x ON r.id=x.review_id LEFT JOIN cards c ON c.id=r.card_id WHERE r.day=? AND r.undone=0 ORDER BY r.at,r.rowid",
         )
-        .all(day).filter(r => cardDeck(r.card_id.split(":").at(-1)) === s.activeDeck);
+        .all(day).filter(r => deckOf(r.card_id.split(":").at(-1)) === s.activeDeck);
     const kinds = new Map(places().map(p => [p.id, selectedKind(p, s)]));
-    const modes = s.modes.filter(mode => cardDeck(mode) === s.activeDeck);
+    const modes = s.modes.filter(mode => deckOf(mode) === s.activeDeck);
     const candidates = modes.length ? db.prepare(`SELECT id,place_id,mode,due,state FROM cards
       WHERE suspended=0 AND mode IN (${modes.map(() => "?").join(",")})`).all(...modes)
       .filter(c => kinds.get(c.place_id)) : [];
@@ -634,7 +624,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     const today = activity.filter(row => !row.conflict);
     const skipped = new Set(finishing.map(card => card.id));
     for (const card of finishing) {
-      if (cardDeck(card.mode) === s.activeDeck)
+      if (deckOf(card.mode) === s.activeDeck)
         today.push({place_id:card.place_id, card_id:card.id, mode:card.mode, is_new:card.state === 0, previous_state:card.state});
     }
     const seenPlaces = new Set(today.map((r) => r.place_id)),
@@ -801,7 +791,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
       ...(offline === true && ["identify", "locate"].includes(card.mode) && {
         offlinePlace: {name:p.name, geometry:p.geometry, center:p.center},
       }),
-      card: {
+      card: withQuestionWords({
         id: card.id,
         mode: card.mode,
         state: card.state,
@@ -812,15 +802,15 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
         ...(card.mode === "population" && {country:p.region, year:p.population.year, area:p.population.area}),
         ...(card.mode === "term" && {definition:p.info, example:vocabularyExample(p, true)}),
         ...(card.mode === "define" && {definitions:definitionChoices(p, token), example:vocabularyExample(p)}),
-        ...(card.mode === "fromCapital" && { capital: facts[p.id].capital, hint: facts[p.id].capital_hint }),
-        ...(card.mode === "fromFlag" && { flag: facts[p.id].flag }),
+        ...(card.mode === "fromCapital" && { capital: capitalsAndFlags[p.id].capital, hint: capitalsAndFlags[p.id].capital_hint }),
+        ...(card.mode === "fromFlag" && { flag: capitalsAndFlags[p.id].flag }),
         ...(card.mode === "flag" && { choices: flagChoices(p.id, token) }),
         geometry: ["identify", "outline"].includes(card.mode) ? p.geometry : null,
         center: card.mode === "identify" ? p.center : null,
         approximate: p.approximate,
         trace: card.mode === "locate" && p.geometry.type === "MultiLineString",
         small: p.small,
-      },
+      }),
       counts: queued.counts,
     };
   }
@@ -954,7 +944,9 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
       ...a.result,
       ...(prepared && (prepared.token === preparedToken ? {preparedToken} : {prepared})),
       ...(reuseGeometry && {reuseQuestionGeometry:true}),
-      ...(Object.hasOwn(optionalModes, a.card.mode) && { facts: facts[p.id] }),
+      ...answerWords(a.card.mode, p, capitalsAndFlags[p.id], a.result.population),
+      // Android 0.0.23 and older read the capital and flag answer from "facts".
+      ...(Object.hasOwn(optionalModes, a.card.mode) && { facts: capitalsAndFlags[p.id] }),
       ...(p.kind === "vocabulary" && {example:vocabularyExample(p)}),
       place: reuseGeometry ? {...p, geometry:undefined} : p,
       intervals:ratingIntervals(a.card, now),
@@ -1007,7 +999,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     const dailyReviewCount = () => db.prepare(`
       SELECT DISTINCT card_id FROM reviews WHERE day=? AND undone=0 AND json_extract(before_card,'$.state')=2
       AND id NOT IN (SELECT review_id FROM offline_review_conflicts)
-    `).all(studyDay(clock())).filter(r => cardDeck(r.card_id.split(":").at(-1)) === config.activeDeck).length;
+    `).all(studyDay(clock())).filter(r => deckOf(r.card_id.split(":").at(-1)) === config.activeDeck).length;
     if (current.state === 2 && dailyReviewCount() >= config.reviewsPerDay)
       throw Error("Daily review limit reached. Raise it in Settings or continue after 4am.");
     const now = clock();
@@ -1107,10 +1099,13 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
           delete prompt.card.geometry;
           prompt.card.useAnswerGeometry = true;
         }
+        const population = q.next.mode === "population" ? populationFeedback(p, places()) : undefined;
         prompt.feedback = {intervals:ratingIntervals(q.next, now),
+          ...answerWords(q.next.mode, p, capitalsAndFlags[p.id], population),
           ...(p.kind === "vocabulary" && {example:vocabularyExample(p)}),
-          ...(Object.hasOwn(optionalModes, q.next.mode) && {facts:facts[p.id]}),
-          ...(q.next.mode === "population" && {population:populationFeedback(p, places())})};
+          // Android 0.0.23 and older read the capital and flag answer from "facts".
+          ...(Object.hasOwn(optionalModes, q.next.mode) && {facts:capitalsAndFlags[p.id]}),
+          ...(population && {population})};
         questions.push(prompt);
         finishing.push(q.next);
       }
@@ -1393,7 +1388,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
         !modes.includes(c.mode) ||
         (c.mode === "population") !== populationIds.has(c.place_id) ||
         vocabularyModes.includes(c.mode) !== vocabIds.has(c.place_id) ||
-        (Object.hasOwn(optionalModes,c.mode) && !facts[c.place_id]?.[optionalModes[c.mode]]) ||
+        (Object.hasOwn(optionalModes,c.mode) && !capitalsAndFlags[c.place_id]?.[optionalModes[c.mode]]) ||
         c.id !== `${c.place_id}:${c.mode}` ||
         !Number.isInteger(c.version) ||
         c.version < 0

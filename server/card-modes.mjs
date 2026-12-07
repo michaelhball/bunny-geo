@@ -1,3 +1,94 @@
-// Every kind of card the app can show. A card's id is its place id and its mode, so the
-// order here is also the order settings list them in.
+// Every deck, card mode and place type, with the words the apps show for them. The website
+// and the iOS app import this module, the Android app reads it as labels.json, and the study
+// engine adds each card's question and answer words to the replies it sends.
+
+// A card's id is its place id and its mode.
 export const modes = ["locate", "identify", "capital", "fromCapital", "flag", "fromFlag", "term", "define", "population", "outline"];
+
+// Decks in the order settings show them.
+export const decks = [
+  {id:"geography", name:"Geography", modes:["locate", "identify"]},
+  {id:"outlines", name:"Country outlines", modes:["outline"]},
+  {id:"flags", name:"Flags", modes:["flag", "fromFlag"]},
+  {id:"capitals", name:"Capitals", modes:["capital", "fromCapital"]},
+  {id:"populations", name:"City populations", modes:["population"]},
+  {id:"vocabulary", name:"Geography vocabulary", modes:["term", "define"]},
+];
+export const deckOf = mode => decks.find(deck => deck.modes.includes(mode))?.id;
+
+export const modeNames = {
+  locate:"Place → map", identify:"Map → place", capital:"Place → capital", fromCapital:"Capital → place",
+  flag:"Place → flag", fromFlag:"Flag → place", term:"Definition → word", define:"Word → definition",
+  population:"City → population", outline:"Outline → country",
+};
+
+// Place types in the order lists show them: "one" names a single place's type, "many" names
+// the type in a list of choices. Settings offer the selectable types for study.
+export const kinds = [
+  {id:"country", one:"Country", many:"Countries", selectable:true},
+  {id:"territory", one:"Territory / island", many:"Territories / islands", selectable:true},
+  {id:"water", one:"Ocean, sea or gulf", many:"Oceans, seas & gulfs", selectable:true},
+  {id:"lake", one:"Inland lake", many:"Inland lakes", selectable:true},
+  {id:"smallLake", one:"Small lake", many:"Small lakes", selectable:true},
+  {id:"river", one:"River", many:"Rivers", selectable:true},
+  {id:"range", one:"Mountain range", many:"Mountain ranges", selectable:true},
+  {id:"desert", one:"Desert", many:"Deserts", selectable:true},
+  {id:"region", one:"Region / continent", many:"Regions / continents", selectable:true},
+  {id:"usState", one:"US state", many:"US states", selectable:true},
+  {id:"canadaProvince", one:"Canadian province / territory", many:"Canadian provinces and territories", selectable:true},
+  {id:"australiaState", one:"Australian state / territory", many:"Australian states and territories", selectable:true},
+  {id:"city", one:"City", many:"Cities", selectable:false},
+  {id:"population", one:"City population", many:"City populations", selectable:false},
+  {id:"vocabulary", one:"Vocabulary", many:"Geography vocabulary", selectable:false},
+];
+export const selectableKinds = kinds.filter(kind => kind.selectable).map(kind => kind.id);
+export const kindName = (id, count = "one") => kinds.find(kind => kind.id === id)?.[count] ?? id;
+
+export const ratingQuestion = "How well did you remember?";
+export const ratings = ["Again", "Hard", "Good", "Easy"];
+
+const typeName = "Type the name, then check your answer.";
+const highlighted = {
+  usState:"Name the highlighted US state",
+  canadaProvince:"Name the highlighted province or territory",
+  australiaState:"Name the highlighted state or territory",
+};
+const questions = {
+  locate:card => ({
+    prompt:`Find ${card.name}`,
+    instructions:card.trace ? "Mark successive points along the river, then check your trace."
+      : "Place a pin on the map. Drag the pin to adjust your answer.",
+    check:card.trace ? "Check trace" : "Check pin",
+  }),
+  identify:card => ({prompt:highlighted[card.kind] ?? "Name the highlighted place", instructions:typeName, placeholder:"Place name"}),
+  capital:() => ({prompt:"Name the capital", instructions:typeName, placeholder:"Capital"}),
+  fromCapital:() => ({prompt:"Which place has this capital?", instructions:typeName, placeholder:"Place name"}),
+  flag:card => ({prompt:`Choose the flag of ${card.name}`, instructions:"Select a flag, then check your answer."}),
+  fromFlag:() => ({prompt:"Which place uses this flag?", instructions:typeName, placeholder:"Place name"}),
+  term:() => ({prompt:"What is the word?", placeholder:"Word"}),
+  define:() => ({prompt:"Which definition fits?"}),
+  population:() => ({prompt:"About how many people lived here?",
+    instructions:"An estimate within 25% counts. You can enter 250k or 1.5 million.", placeholder:"Population"}),
+  outline:() => ({prompt:"Which country is this?", placeholder:"Country name"}),
+};
+
+// The words a question shows: its heading, how to answer (null when the question needs no
+// help), the label of the typed answer (null when the answer is a pin or a choice) and the
+// check button's label. The card carries its mode, kind, name and whether it is a trace.
+export function questionWords(card) {
+  return {instructions:null, placeholder:null, check:"Check answer", ...questions[card.mode](card)};
+}
+
+// The answer's heading and the line under it. capitalAndFlag holds a country's capital and
+// flag notes (server/capitals-and-flags.json); population is the population answer, if any.
+export function answerWords(mode, place, capitalAndFlag, population) {
+  const flagMode = mode === "flag" || mode === "fromFlag";
+  return {
+    title:population ? `About ${population.label} people` : mode === "capital" ? capitalAndFlag.capital : place.name,
+    note:(capitalAndFlag && (flagMode ? capitalAndFlag.flag_similarity : capitalAndFlag.capital_info)) || null,
+    flag:(flagMode && capitalAndFlag?.flag) || null,
+  };
+}
+
+// Everything above that a list or label shows, for the Android app's labels.json.
+export const labels = {modes, decks, modeNames, kinds, ratingQuestion, ratings};
