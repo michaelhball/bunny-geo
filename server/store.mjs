@@ -806,12 +806,13 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
     const stored = parse(row.snapshot);
     if (stored.offline) throw Error("Sync this downloaded question using offline review.");
     const snapshot = stored.card;
-    const last = db.prepare("SELECT result FROM study_checks WHERE attempt_id=? ORDER BY sequence DESC LIMIT 1").get(token);
+    const last = db.prepare("SELECT result, at FROM study_checks WHERE attempt_id=? ORDER BY sequence DESC LIMIT 1").get(token);
     const attempt = {
       card: { ...current, ...snapshot },
       practice: Boolean(row.practice),
       started: Date.parse(row.started_at),
       checked: Boolean(last),
+      checkedAt: last ? Date.parse(last.at) : undefined,
       result: last && parse(last.result),
     };
     if (row.rating !== null) {
@@ -917,12 +918,13 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
     const now = clock();
     if (!prior) studyLog.check(token, answer, a.result, id, elapsedMs);
     a.checked = true;
+    a.checkedAt = +now;
     const fact = editorial.current(p.id);
     const legacyText = legacyNoteFacts[p.id];
     const answerPlace = legacyText && p.info.endsWith(legacyText)
       ? { ...p, info: p.info.slice(0, -legacyText.length).trimEnd() } : p;
     const prepared = !a.practice && previewShuffle !== undefined
-      ? prepareUpcoming(token, a.card, previewShuffle, 1)[0] : null;
+      ? prepareUpcoming(token, a.card, previewShuffle, 1, now)[0] : null;
     const reuseGeometry = questionGeometryVersion === a.card.version && ["identify","outline","locate"].includes(a.card.mode)
       && getCard(a.card.id).version === a.card.version;
     return {
@@ -1500,7 +1502,16 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
       if (typeof shuffle !== "string" || shuffle.length > 128) throw Error("Invalid shuffle key.");
       const saved = recordRating(token, rating);
       const queued = queue(shuffle);
-      return {...saved, ...(!saved.practice && {counts:queued.counts}), next: question({shuffle, offline}, queued, token), stats: stats(queued)};
+      // Check prepared the next card, and the page shows it as soon as the rating
+      // is sent. Choosing it as of the check keeps that card in place: a repeat
+      // that came due since the check takes the slot after it. When nothing was
+      // due at the check, the live queue chooses.
+      const checkedAt = loadAttempt(token)?.checkedAt;
+      const lined = checkedAt < +clock() && studyDay(new Date(checkedAt)) === queued.studyDay
+        ? queue(shuffle, [], {now:new Date(checkedAt)}).next : undefined;
+      const waiting = lined && [1, 3].includes(lined.state) && lined.due > checkedAt;
+      const next = lined && !waiting ? {...queued, next:lined} : queued;
+      return {...saved, ...(!saved.practice && {counts:queued.counts}), next: question({shuffle, offline}, next, token), stats: stats(queued)};
     },
     undo,
     stats,

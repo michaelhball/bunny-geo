@@ -220,6 +220,33 @@ test("batch pin outlines use the exact current versions without starting or chec
     assert.equal(s.stats().reviews,0);
   } finally {s.db.close();}
 });
+test("repeats that come due between check and rating follow the prepared card", () => {
+  let reshuffled = 0;
+  for (const shuffle of ["a", "b", "c", "d", "e", "f", "g", "h"]) {
+    const {store:s, advance} = setup(5);
+    try {
+      s.setSettings({modes:["identify"], newPerDay:5});
+      for (let i = 0; i < 5; i++) {
+        const q = s.question({shuffle});
+        s.check(q.token, {reveal:true});
+        s.review(q.token, 1);
+        advance(1000);
+      }
+      // Two of the five one-minute repeats are due at the check; three more come due before the rating.
+      advance(56 * 1000);
+      const q = s.question({shuffle});
+      const {prepared} = s.check(q.token, {reveal:true}, {previewShuffle:shuffle});
+      advance(5 * 1000);
+      if (s.queue(shuffle, [s.getCard(q.card.id)]).next.id !== prepared.card.id) reshuffled++;
+      const saved = s.advance(q.token, 3, shuffle);
+      assert.equal(saved.next.token, prepared.token);
+      s.check(saved.next.token, {reveal:true});
+      const after = s.advance(saved.next.token, 3, shuffle).next;
+      assert.ok(![q.card.id, prepared.card.id].includes(after.card.id));
+    } finally {s.db.close();}
+  }
+  assert.ok(reshuffled > 0, "a live reshuffle would have replaced the prepared card for some order");
+});
 test("a paused preview is replaced and a lone learning card waits for its real grade", () => {
   const {store:s} = setup(2);
   try {
