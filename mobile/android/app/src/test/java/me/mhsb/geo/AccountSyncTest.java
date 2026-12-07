@@ -272,7 +272,7 @@ public class AccountSyncTest {
                 return Samples.reply("unrecognized-host", A);
             }
         });
-        PhoneStore.ServerError kept = assertThrows(PhoneStore.ServerError.class, () -> phone.request("stats", "GET", null));
+        ServerClient.ServerError kept = assertThrows(ServerClient.ServerError.class, () -> phone.request("stats", "GET", null));
         assertTrue(kept.retry);
         assertTrue(current.active());
         server.setDispatcher(new Dispatcher() {
@@ -281,7 +281,7 @@ public class AccountSyncTest {
                 return Samples.reply("request-fault", A);
             }
         });
-        assertFalse(assertThrows(PhoneStore.ServerError.class, () -> phone.request("stats", "GET", null)).retry);
+        assertFalse(assertThrows(ServerClient.ServerError.class, () -> phone.request("stats", "GET", null)).retry);
         assertTrue(current.active());
         server.setDispatcher(new Dispatcher() {
             @Override

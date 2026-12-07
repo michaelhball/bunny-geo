@@ -13,10 +13,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.io.OutputStream;
 import java.io.StringWriter;
 import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
@@ -34,6 +32,7 @@ final class PhoneStore extends SQLiteOpenHelper {
     private boolean closed;
     private final String apiUrl;
     private final boolean requireAccount;
+    private final ServerClient server;
     volatile StudySignIn signIn;
     final SavedSignIn credentials;
     final OfflineStudy offline = new OfflineStudy(this);
@@ -47,6 +46,7 @@ final class PhoneStore extends SQLiteOpenHelper {
         appContext = context.getApplicationContext();
         this.apiUrl = apiUrl;
         this.requireAccount = requireAccount;
+        server = new ServerClient(this, apiUrl, requireAccount);
         credentials = new SavedSignIn(context);
         setWriteAheadLoggingEnabled(true);
     }
@@ -158,7 +158,7 @@ final class PhoneStore extends SQLiteOpenHelper {
         }
         return bytes.toByteArray();
     }
-    private static String read(InputStream in) throws IOException {
+    static String read(InputStream in) throws IOException {
         try (BufferedReader reader =
                  new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
             char[] buf = new char[8192];
@@ -187,7 +187,7 @@ final class PhoneStore extends SQLiteOpenHelper {
 
     void authorize(StudySignIn.Configuration config, StudySignIn.Tokens tokens) throws Exception {
         // Discover the same immutable account the web API uses before opening any cached data.
-        HttpURLConnection c = connection("stats", "GET", null, tokens.id(), null);
+        HttpURLConnection c = server.connection("stats", "GET", null, tokens.id(), null);
         try {
             int status = c.getResponseCode();
             if (status == 401 || status == 403)
@@ -285,57 +285,6 @@ final class PhoneStore extends SQLiteOpenHelper {
             db.endTransaction();
         }
     }
-    private HttpURLConnection connect(String route, String method, JSONObject body, String expectedAccount, StudySignIn login) throws IOException {
-        if (!requireAccount)
-            return connection(route, method, body, null, null);
-        if (login == null || !login.active())
-            throw new IOException("Sign in to sync with bunnygeo.");
-        if (expectedAccount != null && !expectedAccount.isEmpty() && !expectedAccount.equals(login.account))
-            throw new IOException("These saved reviews belong to another account.");
-        return connection(route, method, body, login.token(), login.account);
-    }
-    private HttpURLConnection connection(
-        String route, String method, JSONObject body, String token, String account) throws IOException {
-        HttpURLConnection c = (HttpURLConnection) new URL(apiUrl + route).openConnection();
-        if (token != null)
-            c.setRequestProperty("Authorization", "Bearer " + token);
-        if (account != null)
-            c.setRequestProperty("X-Bunny-Geo-Account", account);
-        c.setRequestProperty("Accept", "application/json");
-        c.setConnectTimeout(requireAccount ? 15000 : 3500);
-        c.setReadTimeout(20000);
-        c.setInstanceFollowRedirects(false);
-        if (body != null) {
-            c.setRequestMethod(method);
-            c.setDoOutput(true);
-            c.setRequestProperty("Content-Type", "application/json");
-            try (OutputStream out = c.getOutputStream()) {
-                out.write(body.toString().getBytes(StandardCharsets.UTF_8));
-            }
-        }
-        return c;
-    }
-    // The server answers every error with whether sending the same request again can
-    // succeed. An answer without that field, such as a gateway's page, is judged by status.
-    static boolean requestFault(int status) {
-        return status == 400 || status == 404 || status == 405 || status == 413 || status == 415;
-    }
-    static final class ServerError extends IOException {
-        final int status;
-        final boolean retry;
-        ServerError(int status, String message, boolean retry) {
-            super(message);
-            this.status = status;
-            this.retry = retry;
-        }
-    }
-    private static JSONObject errorReply(String text) {
-        try {
-            return new JSONObject(text);
-        } catch (JSONException e) {
-            return new JSONObject();
-        }
-    }
     JSONObject api(String route, JSONObject body) throws IOException, JSONException {
         return request(route, body == null ? "GET" : "POST", body);
     }
@@ -349,36 +298,7 @@ final class PhoneStore extends SQLiteOpenHelper {
             if (!"GET".equals(method)) progressChanged = true;
             return reply;
         }
-        StudySignIn login = signIn;
-        HttpURLConnection c = connect(route, method, body, expectedAccount, login);
-        try {
-            int status = c.getResponseCode();
-            if (status != 200) {
-                InputStream error = c.getErrorStream();
-                JSONObject reply = errorReply(error == null ? "" : read(error));
-                // Only the sign-in gate, or the server refusing the identity itself, ends the
-                // sign-in. Any other refusal keeps it.
-                if (requireAccount && (status == 401 || status == 403)
-                        && (c.getHeaderField("X-Goog-IAP-Generated-Response") != null
-                            || "rejected".equals(reply.optString("signIn")))) {
-                    login.close();
-                    throw new IOException("Sign in again with your invited account.");
-                }
-                throw new ServerError(status, reply.optString("error", "Request failed"), reply.has("retry")
-                    ? reply.optBoolean("retry") : !requestFault(status));
-            }
-            String account = c.getHeaderField("X-Bunny-Geo-Account");
-            String response = read(c.getInputStream());
-            if (requireAccount && (login != signIn || !login.active() || !login.account.equals(account)))
-                throw new IOException("The signed-in account does not match these saved reviews.");
-            if (response.startsWith("[")) return new JSONObject().put("items", new JSONArray(response));
-            JSONObject json = new JSONObject(response);
-            if (expectedAccount != null)
-                json.put("authenticatedAccount", requireAccount ? account : "local");
-            return json;
-        } finally {
-            c.disconnect();
-        }
+        return server.request(route, method, body, expectedAccount);
     }
     private int uploadDeviceProfiles(String scope) throws Exception {
         int conflicts = 0;
@@ -445,7 +365,7 @@ final class PhoneStore extends SQLiteOpenHelper {
             JSONObject receipt;
             try {
                 receipt = request("study/offline/review", "POST", row.event(), row.account());
-            } catch (ServerError e) {
+            } catch (ServerClient.ServerError e) {
                 if (e.retry) throw e;
                 receipt = new JSONObject().put("status", "rejected").put("error", e.getMessage())
                     .put("authenticatedAccount", row.account());
@@ -538,7 +458,7 @@ final class PhoneStore extends SQLiteOpenHelper {
     }
     int syncPlaces() throws IOException {
         StudySignIn login = signIn;
-        HttpURLConnection c = connect("places?geometry=true", "GET", null, null, login);
+        HttpURLConnection c = server.connect("places?geometry=true", "GET", null, null, login);
         try (JsonReader in =
                  new JsonReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
             if (requireAccount
