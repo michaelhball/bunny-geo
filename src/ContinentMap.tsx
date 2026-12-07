@@ -8,10 +8,9 @@ import contextUrl from "./assets/game-context.svg?url";
 import {answerParts} from "./answerRings";
 
 export type GameCountry = {id:string; center:[number,number]; geometry:Extract<Geometry, {type:"Polygon" | "MultiPolygon"}>};
-const frames: Record<string,[L.LatLngTuple,L.LatLngTuple]> = {
-  americas:[[-56,-169],[84,-12]], europe:[[34,-25],[72,55]], africa:[[-36,-26],[38,64]],
-  asia:[[-12,25],[56,146]], pacific:[[-49,110],[29,227]],
-};
+// A region's frame from the server: west, south, east and north, in degrees.
+export type Bounds = [number, number, number, number];
+const frame = ([west, south, east, north]: Bounds): [L.LatLngTuple, L.LatLngTuple] => [[south, west], [north, east]];
 const neutral = {color:"#175c69", fillColor:"#9bd3d9", weight:1.45, fillOpacity:1};
 const selectedStyle = {color:"#804b11", fillColor:"#f6c56a", weight:2.4, fillOpacity:1};
 const solvedStyle = {color:"#4e6d50", fillColor:"#a8bb98", weight:1.1, fillOpacity:1};
@@ -21,9 +20,9 @@ const text = (name:string) => Object.assign(document.createElement("span"),{text
 
 type CountryLayer = {id:string; shape:L.GeoJSON; dots:L.LayerGroup; parts:ReturnType<typeof answerParts>};
 // With names, every country in the round can be selected, and hovering shows its name.
-export function ContinentMap({region,countries,selected,solved,names,onSelect,hint}: {
+export function ContinentMap({bounds,countries,selected,solved,names,onSelect,hint}: {
   hint:{id:string; name:string} | null; names:Map<string,string> | null;
-  region:string; countries:GameCountry[]; selected:string | null; solved:{id:string}[]; onSelect:(id:string, overlaps:boolean)=>void;
+  bounds:Bounds; countries:GameCountry[]; selected:string | null; solved:{id:string}[]; onSelect:(id:string, overlaps:boolean)=>void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -36,7 +35,7 @@ export function ContinentMap({region,countries,selected,solved,names,onSelect,hi
     return neutral;
   }
   function fit() {
-    map.current?.fitBounds(frames[region], {padding:[16,16],animate:false});
+    map.current?.fitBounds(frame(bounds), {padding:[16,16],animate:false});
   }
   useEffect(() => {
     if (!host.current) return;
@@ -45,7 +44,7 @@ export function ContinentMap({region,countries,selected,solved,names,onSelect,hi
     map.current=m;
     fit();
     const stopZoom = trackpadZoom(m);
-    const center = L.latLngBounds(frames[region]).getCenter().lng;
+    const center = L.latLngBounds(frame(bounds)).getCenter().lng;
     const wrap = (lon:number) => lon + 360*Math.round((center-lon)/360);
     for (const shift of [-360, 0, 360]) {
       L.imageOverlay(contextUrl, [[-90,-180+shift],[90,180+shift]], {pane:"tilePane", interactive:false}).addTo(m);
@@ -134,7 +133,7 @@ export function ContinentMap({region,countries,selected,solved,names,onSelect,hi
     const observer = new ResizeObserver(() => m.invalidateSize());
     observer.observe(host.current);
     return () => {observer.disconnect();stopZoom();m.remove();map.current=null;layers.current=[];};
-  },[countries,region]);
+  },[countries,bounds]);
   useEffect(() => {
     for (const {id,shape,dots} of layers.current) {
       shape.unbindTooltip();
@@ -158,13 +157,13 @@ export function ContinentMap({region,countries,selected,solved,names,onSelect,hi
     const country = hint && countries.find(p=>p.id===hint.id);
     if (!m || !country || !hint) return;
     const [lon,lat] = country.center;
-    const meridian = L.latLngBounds(frames[region]).getCenter().lng;
+    const meridian = L.latLngBounds(frame(bounds)).getCenter().lng;
     const anchor = L.latLng(lat,lon+360*Math.round((meridian-lon)/360));
     m.panInside(anchor,{padding:[65,35],animate:false});
     const label = L.tooltip({direction:"auto",offset:[6,0],opacity:1,className:"map-tooltip"})
       .setLatLng(anchor).setContent(text(hint.name)).addTo(m);
     return () => {label.remove();};
-  },[hint,countries,region]);
+  },[hint,countries,bounds]);
   return <div className="atlas continent-map">
     <div className="map-canvas" ref={host} aria-label="Unlabeled country map" />
     <div className="game-map-key" aria-label="Map legend">

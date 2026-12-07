@@ -17,7 +17,7 @@ import java.util.*;
 import org.json.*;
 
 final class ContinentScreen {
-    private static final int TO_NAME = 0xff175c69, SELECTED = 0xff945d11, NAMED = 0xff58744d, PICKED_ROW = 0xfff7eddb;
+    private static final int PICKED_ROW = 0xfff7eddb;
     private final StudyActivity app;
     private final AtlasView map;
     private JSONArray regions, remaining;
@@ -29,14 +29,6 @@ final class ContinentScreen {
     private Set<String> solved=new HashSet<>();
     private String region="americas", selected="", draft="";
     private EditText answer;
-    private static final Map<String,int[]> FRAMES=new HashMap<>();
-    static {
-        FRAMES.put("americas",new int[]{-169,-56,-12,84});
-        FRAMES.put("europe",new int[]{-25,34,55,72});
-        FRAMES.put("africa",new int[]{-26,-36,64,38});
-        FRAMES.put("asia",new int[]{25,-12,146,56});
-        FRAMES.put("pacific",new int[]{110,-49,227,29});
-    }
 
     ContinentScreen(StudyActivity app,AtlasView map) {this.app=app;this.map=map;}
     void open() {
@@ -67,8 +59,10 @@ final class ContinentScreen {
                 JSONObject p=countries.optJSONObject(i); roster.put(p.optString("id"),p);
             }
             selected=""; draft=""; remaining=null;
-            int[] frame=FRAMES.get(region);
-            if(frame!=null) map.fitGameRegion(frame);
+            // The server sends the region's frame: west, south, east and north, in degrees.
+            JSONArray bounds=response.optJSONObject("region").optJSONArray("bounds");
+            if(bounds!=null&&bounds.length()==4)
+                map.fitGameRegion(new int[]{bounds.optInt(0),bounds.optInt(1),bounds.optInt(2),bounds.optInt(3)});
             update(data);
         });
     }
@@ -179,9 +173,9 @@ final class ContinentScreen {
     }
     private TextView legend(boolean complete,boolean finished) {
         SpannableStringBuilder key=new SpannableStringBuilder();
-        if(!complete) swatch(key,TO_NAME,finished?"Not named":"To name");
-        swatch(key,SELECTED,"Selected");
-        if(!solved.isEmpty()) swatch(key,NAMED,"Named");
+        if(!complete) swatch(key,AtlasView.GAME_EDGE,finished?"Not named":"To name");
+        swatch(key,AtlasView.PICKED_EDGE,"Selected");
+        if(!solved.isEmpty()) swatch(key,AtlasView.NAMED_EDGE,"Named");
         TextView view=app.label("",13,false);
         view.setText(key);
         view.setGravity(Gravity.START);

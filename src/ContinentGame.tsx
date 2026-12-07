@@ -1,10 +1,10 @@
 import {useEffect, useRef, useState, type ReactNode} from "react";
-import {ContinentMap, type GameCountry} from "./ContinentMap";
+import {ContinentMap, type Bounds, type GameCountry} from "./ContinentMap";
 import {nameCountry} from "../server/card-modes.mjs";
 import { DismissKeyboard, StudyLayout, useTabletOrientation } from "./StudyLayout";
 import "./continent-game.css";
 
-type Region = {id:string; name:string; total:number};
+type Region = {id:string; name:string; bounds:Bounds; total:number};
 type NamedCountry = {id:string; name:string};
 type Progress = {round:string; solved:NamedCountry[]; total:number; complete:boolean};
 type Game = Progress & {countries:GameCountry[]};
@@ -130,7 +130,7 @@ function Round({region,initial,api,onReload,children}: {
     </div>
   );
   return <StudyLayout className="continent-layout" docked={docked}>
-    <ContinentMap region={region.id} countries={game.countries} selected={finished ? hint?.id ?? null : selected} hint={hint} solved={game.solved} names={names} onSelect={pick} />
+    <ContinentMap bounds={region.bounds} countries={game.countries} selected={finished ? hint?.id ?? null : selected} hint={hint} solved={game.solved} names={names} onSelect={pick} />
     <aside className="study-panel continent-panel" id="study-sidebar" ref={panel}>
       <div className="continent-round">
         {children}

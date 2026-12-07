@@ -1,12 +1,14 @@
 import {placeSpellingHint} from "./place-names.mjs";
 import {randomUUID} from "node:crypto";
 
+// Each game region: its name, the catalog regions it plays, and the map frame the apps fit
+// on opening it (west, south, east and north, in degrees).
 const regions = new Map([
-  ["americas", ["Americas", ["North America", "South America"]]],
-  ["europe", ["Europe", ["Europe"]]],
-  ["africa", ["Africa", ["Africa"]]],
-  ["asia", ["Asia", ["Asia"]]],
-  ["pacific", ["Pacific", ["Oceania"]]],
+  ["americas", ["Americas", ["North America", "South America"], [-169, -56, -12, 84]]],
+  ["europe", ["Europe", ["Europe"], [-25, 34, 55, 72]]],
+  ["africa", ["Africa", ["Africa"], [-26, -36, 64, 38]]],
+  ["asia", ["Asia", ["Asia"], [25, -12, 146, 56]]],
+  ["pacific", ["Pacific", ["Oceania"], [110, -49, 227, 29]]],
 ]);
 
 // Each of these areas is already covered by separately playable constituent places.
@@ -56,7 +58,7 @@ export function continentGame(db, tx, places, checkAnswer) {
     });
   }
   return {
-    regions: () => [...regions].map(([id,[name]]) => ({id,name,total:roster(id).length})),
+    regions: () => [...regions].map(([id,[name,,bounds]]) => ({id,name,bounds,total:roster(id).length})),
     open(region) {
       const countries = roster(region);
       return {...progress(countries,read(region)), countries:countries.map(({id,geometry,center}) => ({id,geometry,center}))};

@@ -604,10 +604,14 @@ final class AtlasView extends View {
     void centerOn(JSONArray point) {
         lon=wrap((float)point.optDouble(0)); south=-(float)point.optDouble(1); invalidate();
     }
+    // The continent game's colours, the same as the website's: countries still to name, the
+    // selected country and named countries. The game's legend uses the edge colours.
+    static final int GAME_EDGE=0xff175c69, GAME_FILL=0xff9bd3d9, PICKED_EDGE=0xff804b11, PICKED_FILL=0xfff6c56a,
+        NAMED_EDGE=0xff4e6d50, NAMED_FILL=0xffa8bb98;
     private void drawCountry(Canvas c,Country country,float s) {
         boolean current=country.id.equals(selected), named=solved.contains(country.id);
-        int edge=current?0xff804b11:named?0xff4e6d50:0xff175c69;
-        int fill=current?0xfff6c56a:named?0xffa8bb98:0xff9bd3d9;
+        int edge=current?PICKED_EDGE:named?NAMED_EDGE:GAME_EDGE;
+        int fill=current?PICKED_FILL:named?NAMED_FILL:GAME_FILL;
         for(Shape shape:country.shapes) {
             if (!RectF.intersects(visible,shape.bounds)) continue;
             path(c,shape,fill,true,0); path(c,shape,edge,false,current?2.4f:1.35f);

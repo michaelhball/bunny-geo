@@ -96,6 +96,9 @@ test(
     const opened = (await call("/continent-game?region=pacific")).body;
     assert.deepEqual(opened.game, pacific);
     assert.equal(opened.region.id, "pacific");
+    // The Pacific frame crosses the antimeridian, so its east edge is past 180 degrees.
+    assert.deepEqual(opened.region.bounds, [110, -49, 227, 29]);
+    for (const region of opened.regions) assert.ok(region.bounds[0] < region.bounds[2] && region.bounds[1] < region.bounds[3]);
     assert.deepEqual(opened.regions, (await call("/continent-game")).body);
     assert.equal((await call("/continent-game?region=unknown")).body.region.id, "americas");
     const missingBefore = (await call("/continent-game/pacific/remaining")).body;
