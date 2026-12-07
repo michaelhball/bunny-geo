@@ -73,7 +73,7 @@ Tests use temporary databases. To try switching accounts locally, run `node scri
 
 GitHub Actions checks every push to `main`. Changes to the hosted app, API, bundled data, container build or rollout workflow automatically deploy to both production Cloud Run services once the web tests and container checks pass. Mobile-only and documentation-only pushes skip that deployment. A push to `main` builds and checks the Android app only when a file the Android build reads changes, such as the Android sources, the shared scheduler and server code, place data or map assets. [CI and deployment workflow](.github/workflows/ci.yml)
 
-To publish to Google Play internal testing, push a new version tag on a commit from `main`. The tag sets the Android version and the workflow publishes English (UK) release notes from the Android changes since the last version on the internal track.
+To publish to Google Play internal and closed testing, push a new version tag on a commit from `main`. The tag sets the Android version. The workflow publishes the bundle to internal testing, then the same bundle to closed testing, each with English (UK) release notes from the Android changes since that track's last version. Google reviews the closed release before closed testers receive it. The closed track is `alpha` unless the repository variable `BUNNY_GEO_PLAY_CLOSED_TRACK` names another, and each track needs a first release made in Play Console. If the closed step fails, rerun the job: it skips the internal release that already went out.
 
 For example, to release version 0.0.22 from the current commit on `main`:
 
@@ -82,7 +82,7 @@ git tag v0.0.22
 git push origin v0.0.22
 ```
 
-For hand-written Play notes, use an annotated tag with the release text as its message (up to 500 characters). Closed testing and public Play releases are promoted separately.
+For hand-written Play notes, use an annotated tag with the release text as its message (up to 500 characters). Public Play releases are promoted separately.
 
 Signed-out visitors and link previews see the Firebase-hosted sign-in page. The same workflow builds that page with `npm run build:signin-test`. When its source, dependencies or shared icons change on `main`, CI publishes changed assets to the test sign-in site first and then to the live site. Each keeps its own `config.json` and Hosting rules. Edits to the deployment workflow alone verify both sign-in pages without publishing them. [Sign-in page](deploy/signin/index.html)
 

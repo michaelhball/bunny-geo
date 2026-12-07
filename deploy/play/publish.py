@@ -1,4 +1,4 @@
-"""Promote a signed bunnygeo bundle to the Google Play internal track."""
+"""Publish a signed bunnygeo bundle to Google Play internal testing, then closed testing."""
 import json
 import os
 import re
@@ -41,37 +41,40 @@ def request(method, path, data=None, *, media=False):
         raise RuntimeError(f"Play returned HTTP {error.code} for {method} {path}. {detail}") from None
 
 
-def publish(bundle, code, name, tag, call=request):
-    if tag != "v" + name or code != version_code(tag):
-        raise ValueError("The tested Android bundle version does not match the release tag")
+def release(call, track, code, name, tag, bundle=None):
+    """Make version `code` the release on `track` in one Play edit, uploading `bundle` first when given."""
+    label = "internal testing" if track == "internal" else "closed testing"
     edit_id = call("POST", EDITS, {})["id"]
     if not re.fullmatch(r"[a-zA-Z0-9_-]+", edit_id):
         raise ValueError("Unexpected Play edit identifier")
     edit = EDITS + "/" + edit_id
-    track = edit + "/tracks/internal"
+    path = edit + "/tracks/" + track
     committed = False
     try:
-        releases = call("GET", track).get("releases", [])
-        for release in releases:
-            if release["status"] != "completed":
-                raise RuntimeError("The internal track has a release in progress. Finish it in Play Console.")
+        releases = call("GET", path).get("releases", [])
+        for existing in releases:
+            if existing["status"] != "completed":
+                raise RuntimeError(f"The {label} track has a release in progress. Finish it in Play Console.")
         current = max((int(v) for r in releases for v in r.get("versionCodes", [])), default=0)
         if current >= code:
-            print(f"Internal testing already serves version code {current}.")
+            print(f"The {label} track already serves version code {current}.")
             return
+        # A track without a release is not the one testers use: Play Console sets up testers
+        # with the first release, so automated updates start after it.
         if not current:
-            raise RuntimeError("Publish the first internal release in Play Console before enabling automated updates.")
+            raise RuntimeError(f"Publish the first release on the {label} track '{track}' in Play Console before enabling automated updates.")
         notes = release_notes(tag, current)
-        result = call("POST", edit + "/bundles?uploadType=media", bundle, media=True)
-        if int(result["versionCode"]) != code:
-            raise RuntimeError("The uploaded bundle has a different version code from the tested build.")
-        call("PUT", track, {"track": "internal", "releases": [{
+        if bundle is not None:
+            result = call("POST", edit + "/bundles?uploadType=media", bundle, media=True)
+            if int(result["versionCode"]) != code:
+                raise RuntimeError("The uploaded bundle has a different version code from the tested build.")
+        call("PUT", path, {"track": track, "releases": [{
             "name": name, "versionCodes": [str(code)], "status": "completed",
             "releaseNotes": [{"language": "en-GB", "text": notes}],
         }]})
         call("POST", edit + ":commit")
         committed = True
-        print(f"Published {PACKAGE} {name} ({code}) to internal testing.\n{notes}")
+        print(f"Published {PACKAGE} {name} ({code}) to {label}.\n{notes}")
     finally:
         if not committed:
             try:
@@ -80,10 +83,21 @@ def publish(bundle, code, name, tag, call=request):
                 print(f"Could not discard the unused Play edit. {error}", file=sys.stderr)
 
 
+def publish(bundle, code, name, tag, closed_track, call=request):
+    if tag != "v" + name or code != version_code(tag):
+        raise ValueError("The tested Android bundle version does not match the release tag")
+    if not re.fullmatch(r"[A-Za-z0-9:_-]+", closed_track) or closed_track in ("internal", "production"):
+        raise ValueError("Name the closed testing track, such as alpha")
+    release(call, "internal", code, name, tag, bundle)
+    # Closed testing reuses the bundle the internal release uploaded. Play reviews the
+    # release before closed testers receive it.
+    release(call, closed_track, code, name, tag)
+
+
 if __name__ == "__main__":
     manifest = ElementTree.parse(sys.argv[2]).getroot()
     if manifest.attrib["package"] != PACKAGE:
         raise ValueError("Unexpected Play application ID")
     android = "{http://schemas.android.com/apk/res/android}"
     publish(Path(sys.argv[1]), int(manifest.attrib[android + "versionCode"]),
-            manifest.attrib[android + "versionName"], sys.argv[3])
+            manifest.attrib[android + "versionName"], sys.argv[3], sys.argv[4])

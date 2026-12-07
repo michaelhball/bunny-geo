@@ -129,7 +129,7 @@ jobs:
           if-no-files-found: error
           overwrite: true
   play:
-    name: Publish to internal testing
+    name: Publish to internal and closed testing
     needs: [test, android, container]
     if: needs.android.outputs.release_code != '' && vars.BUNNY_GEO_PLAY_INTERNAL == 'true'
     runs-on: ubuntu-latest
@@ -170,10 +170,11 @@ jobs:
           token_format: access_token
           access_token_scopes: https://www.googleapis.com/auth/androidpublisher
           create_credentials_file: false
-      - name: Publish a newer Android version to the internal track
+      - name: Publish a newer Android version to internal testing, then closed testing
         env:
           PLAY_ACCESS_TOKEN: ${{ steps.publisher.outputs.access_token }}
-        run: python3 deploy/play/internal.py "$RUNNER_TEMP/play/internal.aab" "$RUNNER_TEMP/play/AndroidManifest.xml" "$GITHUB_REF_NAME"
+          PLAY_CLOSED_TRACK: ${{ vars.BUNNY_GEO_PLAY_CLOSED_TRACK || 'alpha' }}
+        run: python3 deploy/play/publish.py "$RUNNER_TEMP/play/internal.aab" "$RUNNER_TEMP/play/AndroidManifest.xml" "$GITHUB_REF_NAME" "$PLAY_CLOSED_TRACK"
   container:
     needs: test
     runs-on: ubuntu-latest

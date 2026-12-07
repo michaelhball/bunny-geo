@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-import internal
+import publish
 from notes import release_notes
 from version import version_code
 
@@ -56,25 +56,56 @@ class TaggedRelease(unittest.TestCase):
             git("tag", "v0.0.26")
             self.assertEqual(len(release_notes("v0.0.26", 26)), 500)
 
-    def test_internal_release_includes_notes(self):
-        call = Mock(side_effect=[{"id": "test"}, {"releases": [
-            {"status": "completed", "versionCodes": ["24"]},
-        ]}, {"versionCode": 25}, {}, {}])
-        with patch("internal.release_notes", return_value="Drag a map pin.") as notes:
-            internal.publish(Path("bundle.aab"), 25, "0.0.22", "v0.0.22", call)
-        notes.assert_called_once_with("v0.0.22", 24)
-        method, track, data = call.call_args_list[3].args
-        self.assertEqual((method, track), ("PUT", internal.EDITS + "/test/tracks/internal"))
-        self.assertEqual(data["releases"][0]["releaseNotes"], [{"language": "en-GB", "text": "Drag a map pin."}])
-        self.assertEqual(call.call_args.args, ("POST", internal.EDITS + "/test:commit"))
+    def test_release_reaches_internal_then_closed_testing_with_notes(self):
+        call = Mock(side_effect=[
+            {"id": "first"}, {"releases": [{"status": "completed", "versionCodes": ["25"]}]}, {"versionCode": 26}, {}, {},
+            {"id": "second"}, {"releases": [{"status": "completed", "versionCodes": ["24"]}]}, {}, {},
+        ])
+        notes = {25: "Drag a map pin.", 24: "Drag a map pin.\nKeep the map steady."}
+        with patch("publish.release_notes", side_effect=lambda tag, code: notes[code]):
+            publish.publish(Path("bundle.aab"), 26, "0.0.23", "v0.0.23", "alpha", call)
+        steps = [c.args[:2] for c in call.call_args_list]
+        self.assertEqual(steps, [
+            ("POST", publish.EDITS), ("GET", publish.EDITS + "/first/tracks/internal"),
+            ("POST", publish.EDITS + "/first/bundles?uploadType=media"), ("PUT", publish.EDITS + "/first/tracks/internal"),
+            ("POST", publish.EDITS + "/first:commit"),
+            ("POST", publish.EDITS), ("GET", publish.EDITS + "/second/tracks/alpha"),
+            ("PUT", publish.EDITS + "/second/tracks/alpha"), ("POST", publish.EDITS + "/second:commit"),
+        ])
+        internal, closed = call.call_args_list[3].args[2], call.call_args_list[7].args[2]
+        self.assertEqual(internal["releases"][0]["releaseNotes"], [{"language": "en-GB", "text": notes[25]}])
+        # Closed testers on an older version get the notes since their version, for the same bundle.
+        self.assertEqual(closed["track"], "alpha")
+        self.assertEqual(closed["releases"][0]["versionCodes"], ["26"])
+        self.assertEqual(closed["releases"][0]["releaseNotes"], [{"language": "en-GB", "text": notes[24]}])
 
-    def test_mismatched_bundle_and_retried_tag(self):
+    def test_retried_tag_finishes_closed_testing_without_uploading_again(self):
+        call = Mock(side_effect=[
+            {"id": "first"}, {"releases": [{"status": "completed", "versionCodes": ["26"]}]}, {},
+            {"id": "second"}, {"releases": [{"status": "completed", "versionCodes": ["24"]}]}, {}, {},
+        ])
+        with patch("publish.release_notes", return_value="Drag a map pin."):
+            publish.publish(Path("bundle.aab"), 26, "0.0.23", "v0.0.23", "alpha", call)
+        self.assertEqual([c.args[0] for c in call.call_args_list], ["POST", "GET", "DELETE", "POST", "GET", "PUT", "POST"])
+        self.assertFalse(any(c.kwargs.get("media") for c in call.call_args_list))
+
+    def test_closed_track_without_a_release_or_with_one_in_progress_stops(self):
+        for releases, message in [([], "first release on the closed testing track 'alpha'"),
+                                  ([{"status": "draft", "versionCodes": ["25"]}], "in progress")]:
+            with self.subTest(message=message):
+                call = Mock(side_effect=[
+                    {"id": "first"}, {"releases": [{"status": "completed", "versionCodes": ["26"]}]}, {},
+                    {"id": "second"}, {"releases": releases}, {},
+                ])
+                with self.assertRaisesRegex(RuntimeError, message):
+                    publish.publish(Path("bundle.aab"), 26, "0.0.23", "v0.0.23", "alpha", call)
+                self.assertEqual(call.call_args.args, ("DELETE", publish.EDITS + "/second"))
+
+    def test_mismatched_bundle_and_track_names(self):
         call = Mock()
         with self.assertRaisesRegex(ValueError, "does not match"):
-            internal.publish(Path("bundle.aab"), 24, "0.0.21", "v0.0.22", call)
+            publish.publish(Path("bundle.aab"), 24, "0.0.21", "v0.0.22", "alpha", call)
+        for track in ("", "internal", "production", "alpha/../x"):
+            with self.subTest(track=track), self.assertRaisesRegex(ValueError, "closed testing track"):
+                publish.publish(Path("bundle.aab"), 25, "0.0.22", "v0.0.22", track, call)
         call.assert_not_called()
-        call.side_effect = [{"id": "test"}, {"releases": [
-            {"status": "completed", "versionCodes": ["25"]},
-        ]}, {}]
-        internal.publish(Path("bundle.aab"), 25, "0.0.22", "v0.0.22", call)
-        self.assertEqual([c.args[0] for c in call.call_args_list], ["POST", "GET", "DELETE"])
