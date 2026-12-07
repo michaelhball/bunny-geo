@@ -124,6 +124,12 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ runner.os }}-${{ hashFiles('mobile/android/**/*.gradle', 'mobile/android/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: gradle-${{ runner.os }}-
+      - name: Reuse the Android runtime Robolectric downloads for unit tests
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('mobile/android/app/build.gradle') }}
+          restore-keys: robolectric-
       - name: Build and lint the Android client
         working-directory: mobile/android
         run: JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew --no-daemon :app:assembleDebug :app:assembleHosted :app:bundleRelease :app:testDebugUnitTest :app:lintDebug
@@ -190,8 +196,8 @@ jobs:
           PLAY_ACCESS_TOKEN: ${{ steps.publisher.outputs.access_token }}
           PLAY_CLOSED_TRACK: ${{ vars.BUNNY_GEO_PLAY_CLOSED_TRACK || 'alpha' }}
         run: python3 deploy/play/publish.py "$RUNNER_TEMP/play/internal.aab" "$RUNNER_TEMP/play/AndroidManifest.xml" "$GITHUB_REF_NAME" "$PLAY_CLOSED_TRACK"
+  # Builds and checks the image alongside the tests; the deploy waits for both.
   container:
-    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
@@ -226,15 +232,21 @@ jobs:
         run: python3 -B -m unittest discover -s deploy/cloud-run
       - name: Test Firebase Hosting rollouts
         run: python3 -B -m unittest discover -s deploy/firebase
+      # A push to main that changes nothing the image contains skips the image steps. Pull
+      # requests, tags, manual runs and the weekly run build and scan the image every time.
       - name: Build production image
+        if: steps.web.outputs.changed != 'false'
         run: docker build --tag bunny-geo:ci .
       - name: Check health, SQLite, persistence, and backups
+        if: steps.web.outputs.changed != 'false'
         run: node scripts/container-smoke.mjs bunny-geo:ci
       - name: Export image for OS vulnerability scanning
+        if: steps.web.outputs.changed != 'false'
         run: |
           docker save bunny-geo:ci > "${{ runner.temp }}/bunny-geo.tar"
           chmod 0444 "${{ runner.temp }}/bunny-geo.tar"
       - name: Check for fixable high and critical OS advisories
+        if: steps.web.outputs.changed != 'false'
         run: |
           docker run --rm --cap-drop=ALL --security-opt=no-new-privileges \
             --volume "${{ runner.temp }}/bunny-geo.tar:/image.tar:ro" \
@@ -251,7 +263,7 @@ jobs:
           if-no-files-found: error
   deploy:
     name: Deploy to Cloud Run
-    needs: container
+    needs: [test, container]
     if: needs.container.outputs.web_changed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -291,7 +303,7 @@ jobs:
           python3 deploy/cloud-run/release.py "$image" "$GITHUB_RUN_NUMBER" >> "$GITHUB_STEP_SUMMARY"
   signin:
     name: Verify or publish Firebase sign-in
-    needs: container
+    needs: [test, container]
     if: needs.container.outputs.signin_mode != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
