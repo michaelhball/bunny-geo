@@ -2,7 +2,7 @@
 
 A fresh install opens on **study**. The public atlas, study collection and scheduler ship in the app. Reviews, settings, statistics and continent games work on the phone with or without a connection. Fresh profiles start with countries worldwide, naming and locating, 15 new cards per day and up to 150 scheduled reviews per day.
 
-Each local profile has its own private SQLite database. Updates reuse that database and back it up on the device before migrating its schema. Uninstalling or clearing app storage removes local study data.
+Each local profile has its own private SQLite database. Updates reuse that database and back it up on the device before migrating its schema. The study engine runs the migration (`mobile/engine/migrate.mjs`), the same code on Android and iOS; each app supplies only the migration steps and the backup copy. Uninstalling or clearing app storage removes local study data.
 
 In landscape, tap **Hide sidebar** on the map for more room to explore. Tap **Show sidebar** or use Android Back to return to the controls.
 

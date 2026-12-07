@@ -1,6 +1,7 @@
 import {openStudyCollection} from "../../server/store.mjs";
 import {deviceReviewPage} from "../../server/device-reviews.mjs";
 import {studyRoute} from "../../server/study-route.mjs";
+export {migrate} from "./migrate.mjs";
 
 const db = {
   exec(sql) { deviceSql("run", sql, []); },

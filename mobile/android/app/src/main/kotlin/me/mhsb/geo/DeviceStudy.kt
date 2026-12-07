@@ -38,7 +38,6 @@ internal class DeviceStudy(context: Context, profile: String) : Closeable {
         db = BundledSQLiteDriver().open(file.path)
         try {
             db.prepare("PRAGMA foreign_keys=ON").use { it.step() }
-            migrate(context, file)
             val digest = MessageDigest.getInstance("SHA-256")
             js.function("deviceUuid") { _: Array<Any?> -> UUID.randomUUID().toString() }
             js.function("deviceZone") { _: Array<Any?> -> TimeZone.getDefault().id }
@@ -49,41 +48,32 @@ internal class DeviceStudy(context: Context, profile: String) : Closeable {
                 query(args[0] as String, args[1] as String, args[2] as List<*>)
             }
             js.function("deviceInput") { _: Array<Any?> -> input }
+            js.function("deviceMigrations") { _: Array<Any?> ->
+                context.assets.open("migrations.json").bufferedReader().use { it.readText() }
+            }
+            js.function("deviceBackup") { args: Array<Any?> -> backup(file, (args[0] as Number).toInt()); "" }
             context.assets.open("study.js").bufferedReader().use {
                 val script = it.readText()
                 runBlocking { js.evaluate<Any?>(script + "\n;void 0;", asModule = false) }
             }
+            // The engine brings the collection up to its schema before it opens it.
+            val migration = JSONObject(runBlocking { js.evaluate<String>("bunnyStudy.migrate()", asModule = false) })
+            check(!migration.has("error")) { migration.getString("error") }
         } catch (e: Throwable) {
             close()
             throw e
         }
     }
 
-    private fun migrate(context: Context, file: File) {
-        val steps = context.assets.open("migrations.json").bufferedReader().use { JSONArray(it.readText()) }
-        val version = db.prepare("PRAGMA user_version").use { it.step(); it.getInt(0) }
-        check(version <= steps.length()) { "Open this collection with a newer version of bunnygeo." }
-        if (version == steps.length()) return
-        val backup = File(file.parentFile, file.name + ".before-v" + steps.length())
-        if (!backup.exists()) {
-            val partial = File.createTempFile("migration-", ".sqlite", file.parentFile)
-            try {
-                db.prepare("VACUUM INTO ?").use { it.bindText(1,partial.path); it.step() }
-                check(partial.renameTo(backup)) { "Could not back up local progress before updating." }
-            } finally { partial.delete() }
-        }
-        db.prepare("BEGIN IMMEDIATE").use { it.step() }
+    /** Copies the collection aside before the engine upgrades it, once for each schema version. */
+    private fun backup(file: File, version: Int) {
+        val backup = File(file.parentFile, file.name + ".before-v" + version)
+        if (backup.exists()) return
+        val partial = File.createTempFile("migration-", ".sqlite", file.parentFile)
         try {
-            for (i in version until steps.length()) {
-                val statements = steps.getJSONArray(i)
-                for (j in 0 until statements.length()) db.prepare(statements.getString(j)).use { it.step() }
-                db.prepare("PRAGMA user_version=" + (i+1)).use { it.step() }
-            }
-            db.prepare("COMMIT").use { it.step() }
-        } catch (e: Throwable) {
-            db.prepare("ROLLBACK").use { it.step() }
-            throw e
-        }
+            db.prepare("VACUUM INTO ?").use { it.bindText(1,partial.path); it.step() }
+            check(partial.renameTo(backup)) { "Could not back up local progress before updating." }
+        } finally { partial.delete() }
     }
 
     private fun query(mode: String, sql: String, args: List<*>): String {

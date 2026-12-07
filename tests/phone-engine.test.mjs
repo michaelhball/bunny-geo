@@ -1,7 +1,7 @@
 import test, {before, after} from "node:test";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
-import {mkdtempSync, readFileSync, rmSync} from "node:fs";
+import {existsSync, mkdtempSync, readFileSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {DatabaseSync} from "node:sqlite";
@@ -35,7 +35,7 @@ test("fact search finds a fact written with escapes and in the server migrations
 
 test("phone builds carry no place facts or fact code and keep every schema step", () => {
   {
-    const steps = engine.migrations;
+    const steps = JSON.parse(engine.migrations);
     assert.equal(steps.length, migrations.length);
     const db = new DatabaseSync(path.join(out, "catalog.db"), {readOnly: true});
     const stored = db.prepare("SELECT group_concat(text, char(10)) AS text FROM (SELECT key || value AS text FROM meta UNION ALL SELECT data FROM places)").get().text;
@@ -136,4 +136,32 @@ test("the phone engine studies a fresh install, keeps progress across a restart,
   assert.deepEqual(result.leftOut, {cards:0, reviews:0});
   assert.deepEqual(reinstalled.call("stats").history, phone.call("stats").history);
   assert.deepEqual(reinstalled.call("device/reviews", "GET", {cursor:0}), phone.call("device/reviews", "GET", {cursor:0}));
+});
+
+test("the phone engine upgrades a collection in one step, keeps a backup, and leaves it as it was when a step fails", t => {
+  const dir = mkdtempSync(path.join(tmpdir(), "bunny-geo-phone-migrate-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const file = installCollection(engine, path.join(dir, "collection.sqlite"));
+  const version = migrations.length;
+  const earlier = () => {
+    const db = new DatabaseSync(file);
+    db.exec(`INSERT OR REPLACE INTO meta(key, value) VALUES ('upgrade-test', 'kept'); PRAGMA user_version=${version - 1}`);
+    db.close();
+  };
+  earlier();
+  const steps = JSON.parse(engine.migrations);
+  const failing = JSON.stringify([...steps.slice(0, -1), ["DELETE FROM meta WHERE key='upgrade-test'", "INVALID STATEMENT"]]);
+  assert.throws(() => openPhone(engine, file, {migrations:failing}), /syntax error/);
+  assert.ok(existsSync(`${file}.before-v${version}`), "the engine copies the collection aside before the first step");
+  const unchanged = new DatabaseSync(file, {readOnly:true});
+  assert.equal(unchanged.prepare("PRAGMA user_version").get().user_version, version - 1);
+  assert.equal(unchanged.prepare("SELECT value FROM meta WHERE key='upgrade-test'").get()?.value, "kept");
+  unchanged.close();
+
+  const phone = openPhone(engine, file);
+  assert.equal(phone.db.prepare("PRAGMA user_version").get().user_version, version);
+  assert.equal(phone.db.prepare("SELECT value FROM meta WHERE key='upgrade-test'").get()?.value, "kept");
+  phone.close();
+  new DatabaseSync(file).exec(`PRAGMA user_version=${version + 1}`);
+  assert.throws(() => openPhone(engine, file), /^Error: Open this collection with a newer version of bunnygeo\.$/);
 });

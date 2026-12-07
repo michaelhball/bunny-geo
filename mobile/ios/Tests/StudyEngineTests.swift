@@ -75,22 +75,40 @@ final class StudyEngineTests: XCTestCase {
     }
 
     func testMigrationBacksUpProgressAndRollsBackOnFailure() throws {
-        let upgraded = directory.appendingPathComponent("upgraded")
-        try FileManager.default.createDirectory(at: upgraded, withIntermediateDirectories: true)
-        var db: StudyDatabase? = try StudyDatabase(directory: directory, resources: resources)
-        _ = try db?.query("run", "INSERT INTO meta(key,value) VALUES (?,?)", ["upgrade-test", "kept"])
-        db = nil
+        // A collection one schema version behind, with a row the failing step deletes.
+        _ = try StudyEngine(directory: directory, resources: resources)
         let list = resources.appendingPathComponent("migrations.json")
         var steps = try JSONDecoder().decode([[String]].self, from: Data(contentsOf: list))
-        steps.append(["DELETE FROM meta WHERE key='upgrade-test'", "INVALID STATEMENT"])
+        var db: StudyDatabase? = try StudyDatabase(directory: directory, resources: resources)
+        _ = try db?.query("run", "INSERT INTO meta(key,value) VALUES (?,?)", ["upgrade-test", "kept"])
+        _ = try db?.query("run", "PRAGMA user_version=\(steps.count - 1)")
+        db = nil
+        // The same engine with a last step that fails halfway.
+        let upgraded = directory.appendingPathComponent("upgraded")
+        try FileManager.default.createDirectory(at: upgraded, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: resources.appendingPathComponent("study.js"), to: upgraded.appendingPathComponent("study.js"))
         let migrations = upgraded.appendingPathComponent("migrations.json")
+        steps[steps.count - 1] = ["DELETE FROM meta WHERE key='upgrade-test'", "INVALID STATEMENT"]
         try JSONEncoder().encode(steps).write(to: migrations)
-        XCTAssertThrowsError(try StudyDatabase(directory: directory, resources: upgraded))
+        XCTAssertThrowsError(try StudyEngine(directory: directory, resources: upgraded))
         XCTAssertTrue(FileManager.default.fileExists(atPath: directory.appendingPathComponent("study.sqlite.before-v\(steps.count)").path))
         steps[steps.count - 1] = ["CREATE TABLE migration_test(id INTEGER PRIMARY KEY)"]
         try JSONEncoder().encode(steps).write(to: migrations)
-        let migrated = try StudyDatabase(directory: directory, resources: upgraded)
+        _ = try StudyEngine(directory: directory, resources: upgraded)
+        let migrated = try StudyDatabase(directory: directory, resources: resources)
         let row = try migrated.query("get", "SELECT value FROM meta WHERE key='upgrade-test'") as? [String: Any]
         XCTAssertEqual(row?["value"] as? String, "kept")
+        let version = try migrated.query("get", "PRAGMA user_version") as? [String: Any]
+        XCTAssertEqual((version?["user_version"] as? NSNumber)?.intValue, steps.count)
+    }
+
+    func testNewerCollectionAsksForANewerApp() throws {
+        _ = try StudyEngine(directory: directory, resources: resources)
+        let db = try StudyDatabase(directory: directory, resources: resources)
+        let steps = try JSONDecoder().decode([[String]].self, from: Data(contentsOf: resources.appendingPathComponent("migrations.json")))
+        _ = try db.query("run", "PRAGMA user_version=\(steps.count + 1)")
+        XCTAssertThrowsError(try StudyEngine(directory: directory, resources: resources)) { error in
+            XCTAssertEqual(error.localizedDescription, "Open this collection with a newer version of bunnygeo.")
+        }
     }
 }

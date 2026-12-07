@@ -1,9 +1,9 @@
 // Runs the built phone engine (study.js) in Node the way Android's DeviceStudy runs it in
-// QuickJS: through bunnyStudy.request, against a copy of the shipped catalog, with the same
-// host functions. The host keeps the phone's limits, so a test fails where a phone would:
+// QuickJS: through bunnyStudy.migrate and bunnyStudy.request, against a copy of the shipped
+// catalog, with the same host functions. The host keeps the phone's limits, so a test fails where a phone would:
 // one SQL statement per call, only text, number and null parameters, and no Intl.
 import {execFileSync} from "node:child_process";
-import {copyFileSync, readFileSync} from "node:fs";
+import {copyFileSync, existsSync, readFileSync, renameSync} from "node:fs";
 import {createHash, randomUUID} from "node:crypto";
 import path from "node:path";
 import vm from "node:vm";
@@ -21,7 +21,7 @@ export function buildPhoneEngine(out) {
 export function loadPhoneEngine(out) {
   return {
     study:readFileSync(path.join(out, "study.js"), "utf8"),
-    migrations:JSON.parse(readFileSync(path.join(out, "migrations.json"), "utf8")),
+    migrations:readFileSync(path.join(out, "migrations.json"), "utf8"),
     catalog:path.join(out, "catalog.db"),
   };
 }
@@ -32,19 +32,13 @@ export function installCollection(engine, file) {
   return file;
 }
 
-/** Applies the phone's migration steps the way DeviceStudy.migrate does. */
-export function migrateCollection(engine, file) {
-  const db = new DatabaseSync(file);
-  try {
-    const version = db.prepare("PRAGMA user_version").get().user_version;
-    if (version > engine.migrations.length) throw Error("Open this collection with a newer version of bunnygeo.");
-    db.exec("BEGIN IMMEDIATE");
-    for (let i = version; i < engine.migrations.length; i++) {
-      for (const sql of engine.migrations[i]) db.prepare(sql).run();
-      db.exec(`PRAGMA user_version=${i + 1}`);
-    }
-    db.exec("COMMIT");
-  } finally { db.close(); }
+/** Copies the collection aside before an upgrade, once per schema version, as DeviceStudy does. */
+function backup(db, file, version) {
+  const copy = `${file}.before-v${version}`;
+  if (existsSync(copy)) return;
+  const partial = `${file}.partial`;
+  db.prepare("VACUUM INTO ?").run(partial);
+  renameSync(partial, copy);
 }
 
 function oneStatement(db, sql) {
@@ -59,8 +53,11 @@ function phoneValue(value) {
   throw Error("Invalid study database parameter: " + typeof value);
 }
 
-/** Opens a collection file with the phone engine. Each open is a fresh app process. */
-export function openPhone(engine, file, {zone = "Europe/Berlin"} = {}) {
+/**
+ * Opens a collection file with the phone engine, which first brings it up to its schema.
+ * Each open is a fresh app process. Engines from before the engine ran migrations open as they are.
+ */
+export function openPhone(engine, file, {zone = "Europe/Berlin", migrations = engine.migrations} = {}) {
   const db = new DatabaseSync(file);
   db.exec("PRAGMA foreign_keys=ON");
   let input = "";
@@ -70,6 +67,8 @@ export function openPhone(engine, file, {zone = "Europe/Berlin"} = {}) {
     deviceZone:() => zone,
     deviceHash:text => createHash("sha256").update(text).digest("hex"),
     deviceInput:() => input,
+    deviceMigrations:() => migrations,
+    deviceBackup:version => backup(db, file, version),
     deviceSql(mode, sql, args) {
       const statement = oneStatement(db, sql);
       const values = args.map(phoneValue);
@@ -79,6 +78,10 @@ export function openPhone(engine, file, {zone = "Europe/Berlin"} = {}) {
     },
   });
   vm.runInContext(engine.study, context);
+  if (vm.runInContext("typeof bunnyStudy.migrate", context) === "function") {
+    const {error} = JSON.parse(vm.runInContext("bunnyStudy.migrate()", context));
+    if (error) { db.close(); throw Error(error); }
+  }
   // DeviceStudy.text: the route's path and query, the method and the JSON body.
   const text = (route, method = "GET", body = null) => {
     const url = new URL("study://local/" + route);

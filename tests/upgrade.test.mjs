@@ -10,7 +10,7 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {createStore} from "../server/store.mjs";
-import {buildPhoneEngine, installCollection, loadPhoneEngine, migrateCollection, openPhone} from "./fixtures/phone-engine.mjs";
+import {buildPhoneEngine, installCollection, loadPhoneEngine, openPhone} from "./fixtures/phone-engine.mjs";
 import {catalogDifferences, catalogOf} from "../scripts/compare-catalogs.mjs";
 import {DatabaseSync} from "node:sqlite";
 
@@ -71,7 +71,6 @@ for (const release of releases) {
     const serverCopy = path.join(dir, release.version + "-server.sqlite");
     copyFileSync(file, serverCopy);
 
-    migrateCollection(current, file);
     phone = openPhone(current, file);
     t.after(() => phone.close());
     const after = progress(phone.db);

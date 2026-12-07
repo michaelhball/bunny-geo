@@ -17,6 +17,13 @@ final class StudyEngine {
         let database = try StudyDatabase(directory: directory, resources: resources)
         guard let js = JSContext() else { throw StudyError("Could not start the study engine.") }
         context = js
+        // A host function that fails raises the error in the engine, which can catch it.
+        func raise(_ error: Error) {
+            let current = JSContext.current()
+            let exception = JSValue(newErrorFromMessage: error.localizedDescription, in: current)
+            exception?.setValue(500, forProperty: "status")
+            current?.exception = exception
+        }
         let sql: @convention(block) (String, String, [Any]) -> String = { mode, sql, args in
             do {
                 let value = try database.query(mode, sql, args)
@@ -24,12 +31,16 @@ final class StudyEngine {
                 let json = try JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed])
                 return String(decoding: json, as: UTF8.self)
             } catch {
-                let current = JSContext.current()
-                let exception = JSValue(newErrorFromMessage: error.localizedDescription, in: current)
-                exception?.setValue(500, forProperty: "status")
-                current?.exception = exception
+                raise(error)
                 return ""
             }
+        }
+        let migrations: @convention(block) () -> String = {
+            do { return try String(contentsOf: resources.appendingPathComponent("migrations.json"), encoding: .utf8) }
+            catch { raise(error); return "" }
+        }
+        let backup: @convention(block) (Double) -> Void = { version in
+            do { try database.backup(version: Int(version)) } catch { raise(error) }
         }
         let uuid: @convention(block) () -> String = { UUID().uuidString.lowercased() }
         let zone: @convention(block) () -> String = { TimeZone.autoupdatingCurrent.identifier }
@@ -40,12 +51,19 @@ final class StudyEngine {
         js.setObject(uuid, forKeyedSubscript: "deviceUuid" as NSString)
         js.setObject(zone, forKeyedSubscript: "deviceZone" as NSString)
         js.setObject(hash, forKeyedSubscript: "deviceHash" as NSString)
+        js.setObject(migrations, forKeyedSubscript: "deviceMigrations" as NSString)
+        js.setObject(backup, forKeyedSubscript: "deviceBackup" as NSString)
         let script = resources.appendingPathComponent("study.js")
         js.evaluateScript(try String(contentsOf: script, encoding: .utf8), withSourceURL: script)
         guard js.exception == nil, let fn = js.objectForKeyedSubscript("bunnyStudy")?.forProperty("request"), !fn.isUndefined else {
             throw StudyError(js.exception?.toString() ?? "Could not load the bundled study rules.")
         }
         requestFunction = fn
+        // The engine brings the collection up to its schema before it opens it.
+        let migration = js.objectForKeyedSubscript("bunnyStudy")?.forProperty("migrate")?.call(withArguments: [])?.toString() ?? ""
+        let reply = try JSONSerialization.jsonObject(with: Data(migration.utf8)) as? [String: Any]
+        if let error = reply?["error"] as? String { throw StudyError(error) }
+        guard reply?["version"] != nil else { throw StudyError("Could not update the saved study collection.") }
     }
 
     func request(_ route: String, method: String = "GET", body: [String: Any] = [:]) throws -> String {

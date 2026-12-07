@@ -9,6 +9,7 @@ struct StudyError: LocalizedError {
 
 final class StudyDatabase {
     private let handle: OpaquePointer
+    private let file: URL
     private let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
     init(directory: URL, resources: URL) throws {
@@ -27,37 +28,20 @@ final class StudyDatabase {
             throw StudyError("Could not open the saved study collection.")
         }
         handle = database
+        self.file = file
         try execute("PRAGMA foreign_keys=ON")
-        let steps = try JSONDecoder().decode([[String]].self, from: Data(contentsOf: resources.appendingPathComponent("migrations.json")))
-        try migrate(file: file, steps: steps)
     }
 
     deinit { sqlite3_close(handle) }
 
-    private func migrate(file: URL, steps: [[String]]) throws {
-        let row = try query("get", "PRAGMA user_version") as? [String: Any]
-        guard let version = (row?["user_version"] as? NSNumber)?.intValue, version <= steps.count else {
-            throw StudyError("Open this collection with a newer version of bunnygeo.")
-        }
-        guard version < steps.count else { return }
-        let backup = file.appendingPathExtension("before-v\(steps.count)")
-        if !FileManager.default.fileExists(atPath: backup.path) {
-            let temp = file.deletingLastPathComponent().appendingPathComponent(UUID().uuidString)
-            defer { try? FileManager.default.removeItem(at: temp) }
-            try execute("VACUUM INTO ?", [temp.path])
-            try FileManager.default.moveItem(at: temp, to: backup)
-        }
-        try execute("BEGIN IMMEDIATE")
-        do {
-            for index in version..<steps.count {
-                for sql in steps[index] { try execute(sql) }
-                try execute("PRAGMA user_version=\(index + 1)")
-            }
-            try execute("COMMIT")
-        } catch {
-            try? execute("ROLLBACK")
-            throw error
-        }
+    /// Copies the collection aside before the engine upgrades it, once for each schema version.
+    func backup(version: Int) throws {
+        let backup = file.appendingPathExtension("before-v\(version)")
+        if FileManager.default.fileExists(atPath: backup.path) { return }
+        let temp = file.deletingLastPathComponent().appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: temp) }
+        try execute("VACUUM INTO ?", [temp.path])
+        try FileManager.default.moveItem(at: temp, to: backup)
     }
 
     private func execute(_ sql: String, _ args: [Any] = []) throws {

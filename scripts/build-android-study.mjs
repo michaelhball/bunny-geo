@@ -49,17 +49,22 @@ const adapters = {
   "node:sqlite": "export class DatabaseSync {}",
   "node:fs": "export const mkdirSync=undefined,existsSync=undefined,readFileSync=undefined;",
   "node:path": "export default {};",
-  "./migrations.mjs": `export const schemaVersion=${schemaVersion}, migrate=undefined, repairs=undefined;`,
+  // The engine runs the phone's migrations itself (mobile/engine/migrate.mjs) from the
+  // host's migrations.json, so it needs only the schema version.
+  "migrations.mjs": `export const schemaVersion=${schemaVersion}, migrate=undefined, repairs=undefined;`,
   // Place facts belong to the website's createStore, which phones never call. This keeps
   // the fact module, its texts and its file reads out of the phone build.
-  "./fact-review.mjs": "export const factReview=undefined;",
+  "fact-review.mjs": "export const factReview=undefined;",
 };
+// The modules whose server imports the phone build replaces.
+const adapted = /\/(server\/store|mobile\/engine\/migrate)\.mjs$/;
 await build({
   configFile:false, publicDir:false, root,
   plugins:[{name:"android-study",enforce:"pre",
     resolveId(id, importer) {
       if (id === "node:crypto" || id === "node:util") return host;
-      if (Object.hasOwn(adapters,id) && importer?.endsWith("/server/store.mjs")) return "\0android:"+id;
+      const name = id.startsWith("node:") ? id : path.basename(id);
+      if (Object.hasOwn(adapters,name) && adapted.test(importer ?? "")) return "\0android:"+name;
     },
     load(id) { if (id.startsWith("\0android:")) return adapters[id.slice(9)]; },
   }],
