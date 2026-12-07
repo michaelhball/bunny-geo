@@ -149,6 +149,78 @@ jobs:
           retention-days: 1
           if-no-files-found: error
           overwrite: true
+  emulator:
+    name: Use the Android app on an emulator
+    # Version tags, the weekly run and manual runs install the app on an emulator, study,
+    # upgrade over earlier releases, and back up and restore through Android.
+    if: github.ref_type == 'tag' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # The oldest release still supported, as in tests/upgrade.test.mjs. It has no tag.
+      OLDEST_RELEASE: 0.0.21=f948c642f8462e508345d8a298bf7357d9b9c951
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Ensure the native symbol tools are installed
+        run: |
+          if [[ ! -d "$ANDROID_HOME/ndk/27.3.13750724" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;27.3.13750724'
+          fi
+      - name: Reuse downloaded Gradle dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('mobile/android/**/*.gradle', 'mobile/android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+      # Every build here is signed with this runner's debug key, so each one installs over the others.
+      - name: Build this commit and the earlier releases it must upgrade
+        id: builds
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          (cd mobile/android && ./gradlew --no-daemon -q :app:assembleOfflineTest)
+          previous=$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD^)
+          releases=("${previous#v}=$(git rev-list -n 1 "$previous")" "$OLDEST_RELEASE")
+          args=""
+          for release in $(printf '%s\n' "${releases[@]}" | sort -u); do
+            version=${release%%=*}
+            node scripts/build-release-apk.mjs "${release#*=}" "$RUNNER_TEMP/releases/$version.apk"
+            args="$args --previous $version=$RUNNER_TEMP/releases/$version.apk"
+          done
+          echo "previous=$args" >> "$GITHUB_OUTPUT"
+      - name: Let the emulator use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Study, relaunch, upgrade, back up and restore on an emulator
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          ram-size: 4096M
+          disk-size: 6G
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: node scripts/emulator-test.mjs --serial emulator-5554 --current mobile/android/app/build/outputs/apk/offlineTest/app-offlineTest.apk ${{ steps.builds.outputs.previous }} --artifacts "$RUNNER_TEMP/emulator"
+      - name: Save the screen and log of a failed emulator test
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: emulator-failure
+          path: ${{ runner.temp }}/emulator/
+          retention-days: 7
+          if-no-files-found: ignore
   play:
     name: Publish to internal and closed testing
     needs: [test, android, container]

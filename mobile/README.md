@@ -34,6 +34,17 @@ While studying, the app normally uploads after four ratings, when the buffer run
 
 The native app includes the continent game, settings, statistics and all scheduled study decks. Under settings, enable the directions you want and choose the active study deck. Linked accounts load their games and settings from the server. Stats includes period filters, per-card history and a JSON export.
 
+## Emulator test
+
+On every version tag, every Monday and on a manual run, GitHub Actions installs the app on an Android emulator and uses it as a learner does. A fresh install studies a card and keeps it after the app is stopped and relaunched. The newest earlier release and 0.0.21 each study a card, and this build installs over them without losing the card. Then Android backs the app up, the app is uninstalled and installed again, and the restore brings the reviews back. The job builds every app version as `offlineTest` from its own commit, all signed with the runner's debug key. To run it on your own emulator:
+
+```sh
+node scripts/build-release-apk.mjs <commit of an earlier release> old.apk
+node scripts/emulator-test.mjs --serial <emulator serial> --current mobile/android/app/build/outputs/apk/offlineTest/app-offlineTest.apk --previous 0.0.21=old.apk
+```
+
+The test uninstalls `bunnygeo test` first, and leaves Android's backup settings as it found them.
+
 ## Build variants and Google sign-in
 
 The hosted preview and release use the same invited accounts as [the website](https://geo.agiantbunny.com). Choose **Continue with Google** or enter the email and password used on the website. **Create a password** and **Forgot password?** send an email link. After choosing a password, return to the app to sign in.
