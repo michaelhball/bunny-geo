@@ -10,7 +10,7 @@ Keep personal progress and backups out of Git. `data/local/` is private runtime 
 
 When changing the database schema or shared catalog (including categories, places and card templates), update both the production web database and the Android app’s bundled catalog and on-device migration. Verify the same change on a fresh install and an in-place upgrade with existing reviews. Preserve stable card IDs, settings, review history, schedules and pending sync events on both platforms.
 
-Node.js 24+, React, Vite, Leaflet canvas rendering, SQLite, and FSRS-6. `npm test`, `npx tsc --noEmit`, and `npm run build` are the checks. Integration tests start an isolated loopback server and may require sandbox network approval. `npm start` serves the production build at `127.0.0.1:4387`; `npm run dev` enables development mode.
+Node.js 24+, React, Vite, Leaflet canvas rendering, SQLite, and FSRS-6. `npm test`, `npx tsc --noEmit`, `npm run build`, and then `npm run test:browser` (Google Chrome) are the checks. Integration tests start an isolated loopback server and may require sandbox network approval. `npm start` serves the production build at `127.0.0.1:4387`; `npm run dev` enables development mode.
 
 Run routine development and testing locally. Use the deployed service only for checks that require its infrastructure, such as real network latency, Cloud Run, DNS or Google sign-in.
 

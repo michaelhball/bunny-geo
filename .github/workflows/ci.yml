@@ -56,6 +56,8 @@ jobs:
       - run: npm test
       - run: npx tsc --noEmit
       - run: npm run build
+      - name: Study a card in Chrome at desktop, phone and tablet sizes
+        run: npm run test:browser
       - run: npm run build:signin-test
       - name: Save tested sign-in page
         if: matrix.node == 26 && github.event_name == 'push' && github.ref == 'refs/heads/main'

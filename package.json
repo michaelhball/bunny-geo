@@ -11,6 +11,7 @@
     "build": "vite build",
     "start": "node scripts/start.mjs",
     "test": "node --test tests/*.test.mjs",
+    "test:browser": "node --test tests/browser/*.test.mjs",
     "build:signin-test": "vite build deploy/signin --outDir ../../out/signin-test --emptyOutDir"
   },
   "dependencies": {
@@ -32,6 +33,7 @@
     "@vitejs/plugin-react": "6.3.0",
     "firebase": "13.4.0",
     "gcip-iap": "2.0.0",
+    "playwright-core": "1.65.2",
     "typescript": "7.0.2",
     "vite": "8.4.0"
   },

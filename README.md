@@ -69,7 +69,10 @@ The local server stores progress in `data/local/geography.sqlite` and takes a st
 npm test
 npx tsc --noEmit
 npm run build
+npm run test:browser
 ```
+
+`npm run test:browser` opens the built website in the installed Google Chrome at desktop, phone and tablet sizes, studies a card at each, and fails on any browser error.
 
 Tests use temporary databases. To try switching accounts locally, run `node scripts/account-preview.mjs` after building the frontend and open the [local account chooser](http://127.0.0.1:4392/preview/accounts). It uses eight sample countries and discards the test progress when stopped.
 
