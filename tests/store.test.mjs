@@ -798,7 +798,8 @@ test("an original Celtic Sea marker upgrades without losing study history or per
     const marker = {type:"Point", coordinates:[-7.5,50]};
     db.updatePlace(ref.id, {geometry:marker, approximate:true, source:"Approximate study location (self-graded)", info:"My note"});
     const {q} = answer(db);
-    const previous = db.exportData();
+    // A backup made before the repair step, which still holds the marker.
+    const previous = {...db.exportData(), schemaVersion:14};
     db.restore(previous);
     assert.deepEqual(db.place(ref.id).geometry, ref.geometry);
     assert.equal(db.place(ref.id).info, "My note");
@@ -1185,7 +1186,7 @@ test("an upgrade and a restored older backup get the same repairs, and edited en
   const edited = {...atlas.find(p => p.id === "gulf-of-california"), info:"My own note."};
   const dir = mkdtempSync(path.join(tmpdir(), "bunny-geo-repairs-"));
   const read = (s, id) => JSON.parse(s.db.prepare("SELECT data FROM places WHERE id=?").get(id).data);
-  // An upgrade from schema 14 runs step 15 only. A restore runs every repair step.
+  // An upgrade from schema 14 runs step 15 only. A restore of a schema 5 backup runs every repair step.
   const expectRepaired = (s, everyStep) => {
     assert.equal(read(s, "black-sea").info, "Personal note.");
     assert.deepEqual(read(s, "celtic-sea").geometry, celtic.geometry);
@@ -1204,7 +1205,7 @@ test("an upgrade and a restored older backup get the same repairs, and edited en
     const settings = JSON.parse(s.db.prepare("SELECT data FROM settings").get().data);
     delete settings.cityCountries;
     s.db.prepare("UPDATE settings SET data=?").run(JSON.stringify({...settings, cityCountry:"FR"}));
-    const backup = {...s.exportData(), settings:{...settings, cityCountry:"FR"}};
+    const backup = {...s.exportData(), schemaVersion:5, settings:{...settings, cityCountry:"FR"}};
     s.db.exec("PRAGMA user_version=14");
     s.db.close();
     s = createStore(file);
@@ -1216,6 +1217,12 @@ test("an upgrade and a restored older backup get the same repairs, and edited en
     restored.restore(backup);
     expectRepaired(restored, true);
     restored.db.close();
+    // A backup from after step 6 keeps a lake that was set back to water on purpose.
+    const recent = createStore(":memory:");
+    recent.restore({...backup, schemaVersion:14});
+    assert.equal(read(recent, "aral-sea").kind, "water");
+    assert.equal(read(recent, "black-sea").info, "Personal note.");
+    recent.db.close();
   } finally {
     rmSync(dir, {recursive:true, force:true});
   }

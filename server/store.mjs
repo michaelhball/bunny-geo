@@ -314,7 +314,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
   // Place facts belong to the website. The phone engine opens the same collection without them.
   const sections = {};
   const collection = openStudyCollection(db, seed, clock, {sections,
-    repair:() => { for (const step of repairs) db.exec(step); }});
+    repair:version => { for (const {step, sql} of repairs) if (step > version) db.exec(sql); }});
   const editorial = sections.factReview = factReview(db, collection.transaction, collection.placeStudyStatus);
   return {
     ...collection,
@@ -329,7 +329,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
 
 // Both runtimes open the same collection against their own SQLite connection.
 // Each entry of sections adds its own part to backups and restores. A restore calls
-// repair after loading the backup, to bring older data up to date.
+// repair with the backup's schema version, to bring older data up to date.
 export function openStudyCollection(db, seed, clock, {sections = {}, repair = () => {},
     timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone} = {}) {
   db.prepare("INSERT OR IGNORE INTO settings VALUES(1,?)").run(
@@ -1365,9 +1365,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
       for (const p of data.places)
         db.prepare("INSERT INTO places VALUES(?,?,?)").run(
           p.id,
-          encode((data.schemaVersion ?? 0) < 6 && p.kind === "water" &&
-            ["aral-sea", "dead-sea", "caspian-sea", "sea-of-galilee"].includes(p.id)
-              ? { ...p, kind: "lake" } : p),
+          encode(p),
           p.archived ? 1 : 0,
         );
       for (const c of data.cards)
@@ -1407,7 +1405,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
       continents.restore(data.continentGame ?? [], ids);
       db.prepare("DELETE FROM meta WHERE key LIKE 'device-link/%'").run();
       for (const id of data.linkedDevices ?? []) db.prepare("INSERT INTO meta VALUES(?,?)").run(deviceProfileKey(id),"1");
-      repair();
+      repair(data.schemaVersion ?? 0);
       if (restoredSettings.modes.some(mode => vocabularyModes.includes(mode))) installMissingPlaces(vocabularyPlaces);
     });
     placeCache = catalogCache = undefined;
