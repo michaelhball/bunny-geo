@@ -863,7 +863,7 @@ public final class StudyActivity extends Activity {
             try (PhoneStore uploader = new PhoneStore(getApplicationContext())) {
                 uploader.signIn = identity;
                 uploader.offline.prompts = db.offline.prompts;
-                conflicts = uploader.exchange(scope,shuffle,true);
+                conflicts = uploader.uploads.exchange(scope,shuffle,true);
             } catch (Exception e) { failure = e; }
             int overlaps = conflicts;
             Exception error = failure;
@@ -914,7 +914,7 @@ public final class StudyActivity extends Activity {
             }
             if (!db.onDevice() && scope != null) {
                 try {
-                    conflicts[0] = db.syncOffline(scope);
+                    conflicts[0] = db.uploads.syncOffline(scope);
                 } finally {
                     updateSavedCards(scope);
                 }

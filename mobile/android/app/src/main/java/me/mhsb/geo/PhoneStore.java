@@ -23,7 +23,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 final class PhoneStore extends SQLiteOpenHelper {
-    private final Context appContext;
+    final Context appContext;
     private String deviceId;
     // A study request changed the signed-out collection since the last progress backup.
     private volatile boolean progressChanged;
@@ -31,11 +31,12 @@ final class PhoneStore extends SQLiteOpenHelper {
     private JSONObject preparedPinPlace;
     private boolean closed;
     private final String apiUrl;
-    private final boolean requireAccount;
+    final boolean requireAccount;
     private final ServerClient server;
     volatile StudySignIn signIn;
     final SavedSignIn credentials;
     final OfflineStudy offline = new OfflineStudy(this);
+    final ReviewUploads uploads = new ReviewUploads(this);
     static boolean hosted() { return BuildConfig.API_URL.startsWith("https://"); }
 
     PhoneStore(Context context) {
@@ -263,7 +264,7 @@ final class PhoneStore extends SQLiteOpenHelper {
             } finally { db.endTransaction(); }
         } else writeState(id,value);
     }
-    private void writeState(String id, JSONObject value) throws IOException {
+    void writeState(String id, JSONObject value) throws IOException {
         ContentValues row = new ContentValues();
         row.put("id", id);
         row.put("value", pack(value.toString()));
@@ -300,100 +301,6 @@ final class PhoneStore extends SQLiteOpenHelper {
         }
         return server.request(route, method, body, expectedAccount);
     }
-    private int uploadDeviceProfiles(String scope) throws Exception {
-        int conflicts = 0;
-        try (Cursor profiles = getReadableDatabase().rawQuery(
-                "SELECT id,cursor FROM device_profiles WHERE account=? AND finished=0 ORDER BY rowid", new String[]{scope})) {
-            while (profiles.moveToNext()) {
-                String profile = profiles.getString(0);
-                long cursor = profiles.getLong(1);
-                String account = scope.substring(scope.lastIndexOf('#') + 1);
-                try (DeviceStudy journal = new DeviceStudy(appContext, profile)) {
-                    if (cursor == 0) {
-                        JSONObject info = journal.request("device/profile", "GET", null).put("profile", profile);
-                        JSONObject reply = request("study/device/link", "POST", info, account);
-                        if (!profile.equals(reply.getString("profile"))) throw new IOException("Unexpected profile acknowledgement.");
-                    }
-                    while (true) {
-                        JSONObject page = journal.request("device/reviews", "GET", new JSONObject().put("cursor",cursor));
-                        JSONArray events = page.getJSONArray("events");
-                        if (events.length() == 0) {
-                            getWritableDatabase().execSQL("UPDATE device_profiles SET finished=1 WHERE id=? AND account=?",
-                                new Object[]{profile,scope});
-                            break;
-                        }
-                        int n = uploadDeviceBatch(profile, account, events);
-                        long next = page.getLong("cursor");
-                        if (next <= cursor) throw new IOException("Invalid device review cursor.");
-                        getWritableDatabase().execSQL("UPDATE device_profiles SET cursor=max(cursor,?) WHERE id=? AND account=?",
-                            new Object[]{next,profile,scope});
-                        cursor = next;
-                        conflicts += n;
-                    }
-                }
-            }
-        }
-        return conflicts;
-    }
-    int uploadDeviceBatch(String profile, String account, JSONArray events) throws Exception {
-        JSONObject reply = request("study/device/reviews","POST",new JSONObject().put("profile",profile).put("events",events),account);
-        JSONArray receipts = reply.getJSONArray("receipts");
-        if (!profile.equals(reply.getString("profile")) || receipts.length() != events.length())
-            throw new IOException("Incomplete device review acknowledgement.");
-        int conflicts = 0;
-        for (int i=0; i<events.length(); i++) {
-            JSONObject receipt = receipts.getJSONObject(i), event = events.getJSONObject(i);
-            String status = receipt.getString("status");
-            if (!event.getString("id").equals(receipt.getString("id")) ||
-                !("applied".equals(status) || "conflict".equals(status) || "rejected".equals(status)))
-                throw new IOException("Unexpected device review acknowledgement.");
-            if ("conflict".equals(status)) conflicts++;
-            if ("rejected".equals(status)) setAside("set-aside/" + profile + "/" + event.getString("id"), event, receipt);
-        }
-        return conflicts;
-    }
-    // The server can never accept this review. Keep it on the phone, apart from the
-    // upload queue, so the reviews after it still upload.
-    void setAside(String key, JSONObject event, JSONObject receipt) throws IOException, JSONException {
-        writeState(key, new JSONObject().put("event", event).put("error", receipt.optString("error")));
-    }
-    int syncOffline(String scope) throws Exception {
-        if (scope == null || !scope.equals(scope()))
-            throw new IOException("Sign in to the account that saved these reviews.");
-        int conflicts = uploadDeviceProfiles(scope);
-        for (OfflineStudy.Pending row; (row = offline.firstPending(scope)) != null;) {
-            JSONObject receipt;
-            try {
-                receipt = request("study/offline/review", "POST", row.event(), row.account());
-            } catch (ServerClient.ServerError e) {
-                if (e.retry) throw e;
-                receipt = new JSONObject().put("status", "rejected").put("error", e.getMessage())
-                    .put("authenticatedAccount", row.account());
-            }
-            offline.acknowledge(scope, row, receipt);
-            if ("conflict".equals(receipt.getString("status")))
-                conflicts++;
-        }
-        return conflicts;
-    }
-
-    int exchange(String scope, String shuffle, boolean refill) throws Exception {
-        if (scope == null || !scope.equals(scope()) || onDevice())
-            throw new IOException("Sign in to the account that saved these reviews.");
-        int conflicts = uploadDeviceProfiles(scope);
-        String account = requireAccount ? signIn.account : "local";
-        OfflineStudy.Batch batch;
-        do {
-            batch = offline.batch(scope, System.currentTimeMillis());
-            int limit = refill ? 8 : 0;
-            if (!refill && batch.events().length() == 0) break;
-            JSONObject reply = request("study/offline/exchange","POST",new JSONObject()
-                .put("events",batch.events()).put("held",batch.held()).put("limit",limit).put("shuffle",shuffle),account);
-            conflicts += offline.accept(scope,account,batch,reply,System.currentTimeMillis());
-        } while (batch.events().length() == 8 && offline.firstPending(scope) != null);
-        return conflicts;
-    }
-
     private static void copy(JsonReader in, JsonWriter out) throws IOException {
         switch (in.peek()) {
             case BEGIN_ARRAY:

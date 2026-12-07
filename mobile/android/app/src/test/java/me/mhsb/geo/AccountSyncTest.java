@@ -136,25 +136,25 @@ public class AccountSyncTest {
         String guest = phone.scope();
         assertEquals(0, phone.state("session").length());
         assertEquals(0, phone.offline.read(guest, System.currentTimeMillis()).pending());
-        assertThrows(IOException.class, () -> phone.syncOffline(owner));
+        assertThrows(IOException.class, () -> phone.uploads.syncOffline(owner));
         assertThrows(
             IOException.class, () -> phone.request("study/offline/review", "POST", new JSONObject(), A));
         assertEquals(0, guestPosts.get());
         saveOffline(guest, B, "shared-token");
-        phone.syncOffline(guest);
+        phone.uploads.syncOffline(guest);
         assertEquals(1, guestPosts.get());
         assertNotNull(phone.offline.firstPending(owner));
 
         login(A, "first");
         assertEquals(3, phone.state("session").getInt("rating"));
         wrongReceipt.set(true);
-        assertThrows(IOException.class, () -> phone.syncOffline(owner));
+        assertThrows(IOException.class, () -> phone.uploads.syncOffline(owner));
         assertNotNull(phone.offline.firstPending(owner));
         wrongReceipt.set(false);
-        phone.syncOffline(owner);
+        phone.uploads.syncOffline(owner);
         assertEquals(2, ownerPosts.get());
         assertNull(phone.offline.firstPending(owner));
-        assertEquals(0, phone.syncOffline(owner));
+        assertEquals(0, phone.uploads.syncOffline(owner));
         assertEquals(2, ownerPosts.get());
     }
 
@@ -197,7 +197,7 @@ public class AccountSyncTest {
         var executor = java.util.concurrent.Executors.newSingleThreadExecutor();
         try (PhoneStore uploader = new PhoneStore(context,api,true)) {
             uploader.signIn = phone.signIn;
-            var upload = executor.submit(() -> uploader.exchange(scope,"",true));
+            var upload = executor.submit(() -> uploader.uploads.exchange(scope,"",true));
             try {
                 assertTrue(received.await(5,java.util.concurrent.TimeUnit.SECONDS));
                 phone.offline.check(scope,phone.offline.read(scope,now).active(),check,new JSONArray());
@@ -238,7 +238,7 @@ public class AccountSyncTest {
                 return new MockResponse().setHeader("X-Bunny-Geo-Account",A).setBody(reply);
             }
         });
-        assertEquals(0,phone.exchange(scope,"",true));
+        assertEquals(0,phone.uploads.exchange(scope,"",true));
         assertEquals(1,server.getRequestCount());
         assertEquals(8,new JSONObject(server.takeRequest().getBody().readUtf8()).getJSONArray("events").length());
         assertNull(phone.offline.firstPending(scope));
@@ -320,7 +320,7 @@ public class AccountSyncTest {
                     : new MockResponse().setHeader("X-Bunny-Geo-Account", A).setBody("{\"status\":\"applied\"}");
             }
         });
-        assertEquals(0, phone.syncOffline(scope));
+        assertEquals(0, phone.uploads.syncOffline(scope));
         assertEquals(java.util.List.of("refused", "accepted"), sent);
         assertNull(phone.offline.firstPending(scope));
         assertEquals(0, phone.offline.read(scope, System.currentTimeMillis()).pending());
@@ -329,7 +329,7 @@ public class AccountSyncTest {
             assertTrue(kept.moveToFirst());
             assertEquals("refused", kept.getString(0));
         }
-        phone.syncOffline(scope);
+        phone.uploads.syncOffline(scope);
         assertEquals(2, sent.size());
     }
 
@@ -348,7 +348,7 @@ public class AccountSyncTest {
                 return Samples.reply("device-reviews", A);
             }
         });
-        assertEquals(1, phone.uploadDeviceBatch(profile, A, events));
+        assertEquals(1, phone.uploads.uploadDeviceBatch(profile, A, events));
         String rejected = events.getJSONObject(2).getString("id");
         JSONObject kept = phone.state("set-aside/" + profile + "/" + rejected);
         assertEquals("atlantis:identify", kept.getJSONObject("event").getString("cardId"));

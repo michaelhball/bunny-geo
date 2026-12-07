@@ -38,7 +38,7 @@ public final class ReviewUploadJob extends JobService {
                 if (PhoneStore.hosted()) store.signIn = StudySignIn.restore(store.credentials);
                 String scope = store.scope();
                 if (scope != null && store.offline.firstPending(scope) != null)
-                    store.exchange(scope,"",false);
+                    store.uploads.exchange(scope,"",false);
             } catch (Throwable e) { retry = true; }
             boolean failed = retry;
             new Handler(Looper.getMainLooper()).post(() -> {
