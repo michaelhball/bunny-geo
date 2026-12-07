@@ -18,6 +18,10 @@ adb install -r mobile/android/app/build/outputs/apk/hosted/app-hosted.apk
 
 Open **bunnygeo** on the phone. For later updates, use the same build variant and signing key. The sideloaded preview and Play release install as separate apps and have separate local databases.
 
+## Progress backup
+
+When you study signed out, the app saves your progress to one compressed file whenever you leave it: settings, card schedules, ratings, the study log and continent games, without the place catalog (about 830 KB for 3,000 ratings). Android's backup service keeps that file and nothing else from the app. After a reinstall or on a new phone, the app restores it into the catalog it ships, matching cards by ID, and leaves out cards for places that catalog lacks. Linking an account moves your progress to the account and deletes the file, and signing out later starts an empty collection.
+
 ## Optional cloud sync
 
 Open **settings → Cloud → Link an invited account** to combine local reviews with that account’s web history. Review IDs make interrupted uploads safe to retry. When two devices studied the same version of a card, both reviews count in history and the existing cloud schedule takes precedence. An established account keeps its study preferences. Signing out returns to on-device study. Pending account uploads stay associated with their original owner.

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and later: back up and transfer the progress file only. Sign-in, settings caches and the study databases stay on the phone. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="backup/progress.json.gz" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="backup/progress.json.gz" />
+    </device-transfer>
+</data-extraction-rules>

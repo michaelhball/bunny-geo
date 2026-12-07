@@ -393,6 +393,10 @@ public final class StudyActivity extends Activity {
     @Override
     protected void onStop() {
         started = false;
+        io.execute(() -> {
+            try { db.saveProgressBackup(); }
+            catch (Exception e) { android.util.Log.w("bunnygeo", "Could not save the progress backup", e); }
+        });
         syncTimer.removeCallbacks(flushReviews);
         connectivity.unregisterNetworkCallback(networkCallback);
         super.onStop();

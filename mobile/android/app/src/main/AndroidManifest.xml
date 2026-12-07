@@ -2,7 +2,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <application android:label="@string/app_name" android:allowBackup="false"
+    <application android:label="@string/app_name" android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules" android:dataExtractionRules="@xml/data_extraction_rules"
         android:networkSecurityConfig="@xml/network_security"
         android:icon="@mipmap/ic_launcher" android:theme="@style/BunnyGeoTheme">
         <service android:name=".ReviewUploadJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />

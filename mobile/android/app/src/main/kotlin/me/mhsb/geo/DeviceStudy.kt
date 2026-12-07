@@ -117,13 +117,16 @@ internal class DeviceStudy(context: Context, profile: String) : Closeable {
         }
     }
 
-    @Synchronized fun request(route: String, method: String, body: JSONObject?): JSONObject {
+    fun request(route: String, method: String, body: JSONObject?): JSONObject = JSONObject(text(route, method, body))
+
+    /** The engine's reply as JSON text, for a caller that stores it without reading it. */
+    @Synchronized fun text(route: String, method: String, body: JSONObject?): String {
         val uri = Uri.parse("study://local/" + route)
         val query = JSONObject()
         for (key in uri.queryParameterNames) query.put(key, uri.getQueryParameter(key))
         input = JSONArray().put(uri.encodedPath!!.drop(1)).put(query).put(method).put(body ?: JSONObject()).toString()
         try {
-            return JSONObject(runBlocking { js.evaluate<String>("bunnyStudy.request(...JSON.parse(deviceInput()))", asModule=false) })
+            return runBlocking { js.evaluate<String>("bunnyStudy.request(...JSON.parse(deviceInput()))", asModule=false) }
         } finally { input = "" }
     }
 

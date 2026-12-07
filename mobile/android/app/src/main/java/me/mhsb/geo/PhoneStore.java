@@ -27,6 +27,8 @@ import org.json.JSONObject;
 final class PhoneStore extends SQLiteOpenHelper {
     private final Context appContext;
     private String deviceId;
+    // A study request changed the signed-out collection since the last progress backup.
+    private volatile boolean progressChanged;
     private DeviceStudy device, gradingCatalog;
     private JSONObject preparedPinPlace;
     private boolean closed;
@@ -70,6 +72,7 @@ final class PhoneStore extends SQLiteOpenHelper {
     boolean onDevice() { return deviceId != null; }
     void openDevice() {
         SQLiteDatabase db = getWritableDatabase();
+        boolean created = false;
         db.beginTransactionNonExclusive();
         try {
             try (Cursor row = db.rawQuery("SELECT id FROM device_profiles WHERE account IS NULL", null)) {
@@ -77,11 +80,36 @@ final class PhoneStore extends SQLiteOpenHelper {
                 else {
                     deviceId = java.util.UUID.randomUUID().toString();
                     db.execSQL("INSERT INTO device_profiles(id) VALUES(?)", new Object[]{deviceId});
+                    created = true;
                 }
             }
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
         device = new DeviceStudy(appContext, deviceId);
+        if (created) restoreProgress();
+    }
+    // A new collection on a phone that Android restored from a backup starts from the
+    // saved progress. A failed restore leaves the new collection empty.
+    private void restoreProgress() {
+        java.io.File file = ProgressBackup.file(appContext);
+        if (!file.exists()) return;
+        try {
+            JSONObject result = device.request("device/restore-progress", "POST", new JSONObject(ProgressBackup.read(file)));
+            android.util.Log.i("bunnygeo", "Restored progress: " + result);
+        } catch (Exception e) {
+            android.util.Log.w("bunnygeo", "Could not restore the progress backup", e);
+        }
+    }
+    /** Saves the signed-out collection's progress for Android's backup service, if it changed. */
+    synchronized void saveProgressBackup() throws IOException {
+        if (!onDevice() || !progressChanged) return;
+        progressChanged = false;
+        try {
+            ProgressBackup.write(ProgressBackup.file(appContext), device.text("device/progress", "GET", null));
+        } catch (IOException | RuntimeException e) {
+            progressChanged = true;
+            throw e;
+        }
     }
     @Override public synchronized void close() {
         closed = true;
@@ -179,6 +207,8 @@ final class PhoneStore extends SQLiteOpenHelper {
                 // Commit ownership before any upload. An interrupted link can only resume for this account.
                 getWritableDatabase().execSQL("UPDATE device_profiles SET account=? WHERE id=? AND account IS NULL",
                     new Object[]{apiUrl + "#" + account, deviceId});
+                // The progress now belongs to the account. A later signed-out collection starts empty.
+                ProgressBackup.file(appContext).delete();
             }
             login.activate();
             if (device != null) { device.close(); device = null; deviceId = null; }
@@ -315,7 +345,9 @@ final class PhoneStore extends SQLiteOpenHelper {
     JSONObject request(String route, String method, JSONObject body, String expectedAccount) throws IOException, JSONException {
         if (onDevice()) {
             if (expectedAccount != null) throw new IOException("Link an invited account to sync.");
-            return device.request(route, method, body);
+            JSONObject reply = device.request(route, method, body);
+            if (!"GET".equals(method)) progressChanged = true;
+            return reply;
         }
         StudySignIn login = signIn;
         HttpURLConnection c = connect(route, method, body, expectedAccount, login);

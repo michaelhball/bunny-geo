@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and earlier: back up the progress file only. Sign-in, settings caches and the study databases stay on the phone. -->
+<full-backup-content>
+    <include domain="file" path="backup/progress.json.gz" />
+</full-backup-content>
