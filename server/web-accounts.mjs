@@ -3,7 +3,7 @@ import {createRemoteJWKSet, jwtVerify} from "jose";
 
 const issuer = "https://cloud.google.com/iap";
 const googleKeys = createRemoteJWKSet(new URL("https://www.gstatic.com/iap/verify/public_key-jwk"));
-const forbidden = () => Object.assign(Error("This Google account does not have access."), {status:403});
+const forbidden = () => Object.assign(Error("This Google account does not have access."), {status:403, signIn:"rejected"});
 
 function googleSubject(value) {
   // Google accounts have numeric IDs. IAP can qualify them by identity provider.

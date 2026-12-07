@@ -69,6 +69,11 @@ test(
     assert.equal((await call("/settings", "GET", undefined, {"Sec-Fetch-Site": "cross-site"})).status, 403);
     assert.equal((await call("/settings", "PATCH", {}, {"Content-Type": "application/json-more"})).status, 415);
     assert.equal((await call("/settings", "PATCH", {padding: "x".repeat(256 * 1024)})).status, 413);
+    // Each error says whether the same request can succeed later.
+    assert.deepEqual((await call("/settings", "PATCH", { reviewsPerDay: -1 })).body.retry, false);
+    assert.deepEqual((await call("/no-such-route")).body, {error:"Unknown endpoint or method. See GET /api/docs.", retry:false});
+    const broken = await localApi("/api/settings", {method:"PATCH", headers:{"Content-Type":"application/json"}, body:"{"}, cliEnv);
+    assert.deepEqual([broken.status, await broken.json()], [400, {error:"The request body is not valid JSON.", retry:false}]);
     // Deliberately split the UTF-8 sequence for é across HTTP chunks.
     const payload = Buffer.from(
       JSON.stringify({

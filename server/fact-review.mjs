@@ -99,7 +99,7 @@ export function factReview(db, tx, places) {
         // Publishing changes the card's fact, but leaves the reviewer's draft intact.
         const onlyPublishedSince = old.publishedFromRevision === old.revision - 1 &&
           input.revision === old.publishedFromRevision;
-        if (input.revision !== old.revision && !onlyPublishedSince) throw Object.assign(Error("This decision changed in another tab. Reload before editing."),{status:409});
+        if (input.revision !== old.revision && !onlyPublishedSince) throw Object.assign(Error("This decision changed in another tab. Reload before editing."),{status:409, retry:false});
         if (input.choice !== null && !options.get(id)?.some(o=>o.id===input.choice)) throw Error("Unknown candidate.");
         const candidates = options.get(id) ?? [];
         const offered = candidates[3];

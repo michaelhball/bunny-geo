@@ -1019,7 +1019,7 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
     if (!snapshot?.offline) throw Object.assign(Error("Unknown offline question for this account."), {status:404});
     const issued = snapshot.offline, e = offlineEvent(input, issued, clock);
     if (row.review_id) {
-      if (issued.receipt !== e.fingerprint) throw Object.assign(Error("This offline question already has a different rating or answer."), {status:409});
+      if (issued.receipt !== e.fingerprint) throw Object.assign(Error("This offline question already has a different rating or answer."), {status:409, retry:false});
       return {status:issued.status};
     }
     const current = getCard(row.card_id), p = place(row.place_id);
@@ -1131,7 +1131,7 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
         if (prior) {
           const s = parse(prior.snapshot);
           if (s.deviceReceipt !== e.receipt || s.deviceProfile !== profile)
-            throw Object.assign(Error("This review ID was already used for a different event."), {status:409});
+            throw Object.assign(Error("This review ID was already used for a different event."), {status:409, retry:false});
           return {id:e.id, status:s.deviceStatus};
         }
         const card = deviceCard(e.cardId), p = place(card.place_id);

@@ -1313,9 +1313,24 @@
       },
       "Error": {
         "type": "object",
+        "required": [
+          "error",
+          "retry"
+        ],
         "properties": {
           "error": {
             "type": "string"
+          },
+          "retry": {
+            "type": "boolean",
+            "description": "Whether sending the same request again can succeed. False when the request itself is at fault."
+          },
+          "signIn": {
+            "type": "string",
+            "enum": [
+              "rejected"
+            ],
+            "description": "Present when the signed-in identity has no account here."
           }
         }
       }

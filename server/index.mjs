@@ -12,6 +12,7 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { errorReply, withRetry } from "./errors.mjs";
 import { defaultDataDir, ownerOperation, ownerSocket } from "./owner-access.mjs";
 import { prepareStorage } from "./private-storage.mjs";
 import {invitedTestAccount, linkedTestAccount, webAccounts} from "./web-accounts.mjs";
@@ -81,7 +82,7 @@ function encodingQuality(req, name) {
   return wildcard;
 }
 const json = (res, data, status = 200) => {
-  const body = JSON.stringify(data);
+  const body = JSON.stringify(withRetry(data, status));
   const compress = body.length >= 8192 && encodingQuality(res.req,"gzip") > 0 &&
     /^\/api\/(study\/(opening|upcoming|pin-outlines|check|rate|next|overview|offline\/pack)|stats|analytics|browse|places|cards|continent-game)([/?]|$)/.test(res.req.url);
   res.writeHead(status, {
@@ -107,7 +108,11 @@ async function body(req, limit) {
     if (bytes > limit) throw tooLarge();
     raw += c;
   }
-  return raw ? JSON.parse(raw) : {};
+  try {
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    throw Error("The request body is not valid JSON.");
+  }
 }
 function ownerApi(res, p, m, input) {
   const store = localStore;
@@ -161,7 +166,7 @@ async function api(req, res, url, owner = false, account) {
     res.setHeader("X-Bunny-Geo-Account", account);
     const expectedAccount = req.headers["x-bunny-geo-account"];
     if (deviceSync && identify && !expectedAccount)
-      return json(res, {error:"Confirm the signed-in account before syncing saved reviews."}, 409);
+      return json(res, {error:"Confirm the signed-in account before syncing saved reviews.", retry:false}, 409);
     if (expectedAccount !== undefined && expectedAccount !== account)
       return json(res, {error:"Your signed-in account changed. Reload this page."}, 409);
   }
@@ -286,7 +291,9 @@ const server = http.createServer({ headersTimeout: 15000, requestTimeout: 60000 
     if (req.method === "HEAD") res.end();
     else createReadStream(representation).on("error", () => res.destroy()).pipe(res);
   } catch (e) {
-    json(res, { error: e.message }, [403,404,409,413,503].includes(e.status) ? e.status : 400);
+    const reply = errorReply(e);
+    if (reply.unexpected) console.error(e);
+    json(res, reply.data, reply.status);
   }
 });
 server.on("error", (error) => {
@@ -304,7 +311,9 @@ const ownerServer = http.createServer(async (req, res) => {
   try {
     await api(req, res, new URL(req.url, "http://localhost"), true);
   } catch (error) {
-    json(res, { error: error.message }, [409, 413].includes(error.status) ? error.status : 400);
+    const reply = errorReply(error);
+    if (reply.unexpected) console.error(error);
+    json(res, reply.data, reply.status);
   }
 });
 server.listen(port, host, () => {

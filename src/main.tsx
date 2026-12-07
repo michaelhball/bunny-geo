@@ -32,8 +32,11 @@ async function api(route: string, method = "GET", data?: any, signal?: AbortSign
     headers: { "Content-Type": "application/json", ...(studyAccount && {"X-Bunny-Geo-Account":studyAccount}) },
     ...(data === undefined ? {} : { body: JSON.stringify(data) }),
   });
-  const result = await r.json();
-  if (!r.ok) throw Object.assign(Error(result.error || "Request failed."), {status:r.status});
+  // A gateway in front of the server can answer with a page instead of JSON.
+  const result = await r.json().catch(() => {
+    throw Object.assign(Error("The server could not be reached. Try again."), {status:r.status, retry:true});
+  });
+  if (!r.ok) throw Object.assign(Error(result.error || "Request failed."), {status:r.status, retry:result.retry});
   const account = r.headers.get("X-Bunny-Geo-Account");
   if (studyAccount && account !== studyAccount) throw Error("Your signed-in account changed. Reload this page.");
   if (account) studyAccount = account;
@@ -73,7 +76,8 @@ async function recoverRatings() {
       await api("/study/rate", "POST", {token,rating});
       count++;
     } catch (error:any) {
-      if (error.status === 400) forgetRating(token);
+      // Keep the rating unless the server says sending it again can never succeed.
+      if (error.retry === false) forgetRating(token);
       throw error;
     }
     forgetRating(token);
@@ -399,7 +403,7 @@ function App() {
           setStats(await api("/stats"));
         }
       } catch (e:any) {
-        if (e.status === 400) forgetRating(question.token);
+        if (e.retry === false) forgetRating(question.token);
         setText(text); setTrace(trace); setPoint(point);
         throw e;
       } finally {
