@@ -22,7 +22,7 @@ test("fact search finds a fact written with escapes and in the server migrations
   assert.ok(factsIn(migrations.join("\n")).length > 0);
 });
 
-test("phone builds carry no place facts and keep every schema step", () => {
+test("phone builds carry no place facts or fact code and keep every schema step", () => {
   const out = mkdtempSync(path.join(tmpdir(), "bunny-geo-phone-"));
   try {
     execFileSync(process.execPath, ["scripts/build-android-study.mjs", out], {cwd: root, stdio: "pipe"});
@@ -32,7 +32,10 @@ test("phone builds carry no place facts and keep every schema step", () => {
     const stored = db.prepare("SELECT group_concat(text, char(10)) AS text FROM (SELECT key || value AS text FROM meta UNION ALL SELECT data FROM places)").get().text;
     db.close();
     for (const [file, text] of [["study.js", readFileSync(path.join(out, "study.js"), "utf8")],
-      ["migrations.json", steps.flat().join("\n")], ["catalog.db", stored]])
+      ["migrations.json", steps.flat().join("\n")], ["catalog.db", stored]]) {
       assert.deepEqual(factsIn(text), [], file);
+      // "facts" alone names the capital and flag answer data, which phones need.
+      assert.doesNotMatch(text, /placeFact|factReview|fact-review|fact review|approved-facts|fact-candidates|LegacyFact/i, file);
+    }
   } finally { rmSync(out, {recursive: true, force: true}); }
 });

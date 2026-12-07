@@ -144,6 +144,8 @@ test("linked study checks locally and exchanges completed reviews and fresh ques
   assert.equal(a.card.geometry,undefined);
   assert.equal(s.gradeDownloaded(a.card.mode,a.offlinePlace,{text:a.offlinePlace.name}).correct,true);
   assert.equal(a.feedback.intervals.length,4);
+  // Place facts stay on the website.
+  assert.ok(initial.questions.every(q => !Object.hasOwn(q.feedback,"placeFact")));
   const events = [a,b].map(q => {const e = completion(q,now()); advance(6000); return e;});
   const input = {events, held:[c.token,d.token], limit:4, shuffle:"phone"};
   const reply = s.exchangeOffline(input);

@@ -311,13 +311,27 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
     db.close();
     throw error;
   }
-  return openStudyCollection(db, seed, clock, () => JSON.parse(
+  // Place facts belong to the website. The phone engine opens the same collection without them.
+  const sections = {};
+  const collection = openStudyCollection(db, seed, clock, {sections, celticSeaReference:() => JSON.parse(
     readFileSync(new URL("../data/places.json", import.meta.url), "utf8")
-  ).find(place => place.id === "celtic-sea"));
+  ).find(place => place.id === "celtic-sea")});
+  const editorial = sections.factReview = factReview(db, collection.transaction, collection.placeStudyStatus);
+  return {
+    ...collection,
+    editorial,
+    check(token, answer, options) {
+      const result = collection.check(token, answer, options);
+      const fact = result.correct === true && editorial.current(result.place.id);
+      return {...result, place:withoutLegacyFact(result.place), ...(fact && {placeFact:fact})};
+    },
+  };
 }
 
 // Both runtimes open the same collection against their own SQLite connection.
-export function openStudyCollection(db, seed, clock, celticSeaReference, timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone) {
+// Each entry of sections adds its own part to backups and restores.
+export function openStudyCollection(db, seed, clock, {sections = {}, celticSeaReference,
+    timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone} = {}) {
   db.prepare("INSERT OR IGNORE INTO settings VALUES(1,?)").run(
     encode(defaults),
   );
@@ -412,14 +426,15 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
     }
     return s.kinds.includes(kind) ? kind : null;
   }
-  const editorial = factReview(db, tx, () => {
+  // Every mapped place, and whether the current settings study it.
+  function placeStudyStatus() {
     const s = settings();
     const eligible = new Set(cards().filter(c => !c.suspended && s.modes.includes(c.mode) &&
       cardDeck(c.mode) === s.activeDeck).map(c => c.place_id));
     return places().filter(p => !p.archived && !textOnly(p.kind)).map(p => ({
       id:p.id, name:p.name, studying:eligible.has(p.id) && selectedKind(p,s) !== null,
     }));
-  });
+  }
   const place = (id) => {
     const p = places().find((p) => p.id === id);
     if (!p) throw Error("Unknown place.");
@@ -929,8 +944,6 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
     if (!prior) studyLog.check(token, answer, a.result, id, elapsedMs);
     a.checked = true;
     a.checkedAt = +now;
-    const fact = editorial.current(p.id);
-    const answerPlace = withoutLegacyFact(p);
     const prepared = !a.practice && previewShuffle !== undefined
       ? prepareUpcoming(token, a.card, previewShuffle, 1, now)[0] : null;
     const reuseGeometry = questionGeometryVersion === a.card.version && ["identify","outline","locate"].includes(a.card.mode)
@@ -941,8 +954,7 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
       ...(reuseGeometry && {reuseQuestionGeometry:true}),
       ...(Object.hasOwn(optionalModes, a.card.mode) && { facts: facts[p.id] }),
       ...(p.kind === "vocabulary" && {example:vocabularyExample(p)}),
-      place: reuseGeometry ? {...answerPlace, geometry:undefined} : answerPlace,
-      ...(a.result.correct === true && fact && { placeFact: fact }),
+      place: reuseGeometry ? {...p, geometry:undefined} : p,
       intervals:ratingIntervals(a.card, now),
     };
   }
@@ -1096,8 +1108,7 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
         prompt.feedback = {intervals:ratingIntervals(q.next, now),
           ...(p.kind === "vocabulary" && {example:vocabularyExample(p)}),
           ...(Object.hasOwn(optionalModes, q.next.mode) && {facts:facts[p.id]}),
-          ...(q.next.mode === "population" && {population:populationFeedback(p, places())}),
-          placeFact:editorial.current(p.id)};
+          ...(q.next.mode === "population" && {population:populationFeedback(p, places())})};
         questions.push(prompt);
         finishing.push(q.next);
       }
@@ -1235,9 +1246,9 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
     cards: cards(),
     reviews: db.prepare("SELECT r.*, x.review_id IS NOT NULL AS offline_conflict FROM reviews r LEFT JOIN offline_review_conflicts x ON r.id=x.review_id ORDER BY r.rowid").all(),
     studyLog: studyLog.exportData(),
-    factReview: editorial.backup(),
     continentGame: continents.backup(),
     linkedDevices: db.prepare("SELECT key FROM meta WHERE key LIKE 'device-link/%'").all().map(row => row.key.slice(12)),
+    ...Object.fromEntries(Object.entries(sections).map(([name, section]) => [name, section.backup()])),
   });
   function restore(data) {
     if (
@@ -1406,7 +1417,7 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
         encode(restoredSettings),
       );
       studyLog.restore(logData);
-      editorial.restore(data.factReview ?? []);
+      for (const [name, section] of Object.entries(sections)) section.restore(data[name] ?? []);
       continents.restore(data.continentGame ?? [], ids);
       db.prepare("DELETE FROM meta WHERE key LIKE 'device-link/%'").run();
       for (const id of data.linkedDevices ?? []) db.prepare("INSERT INTO meta VALUES(?,?)").run(deviceProfileKey(id),"1");
@@ -1448,7 +1459,8 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
   });
   return {
     continents,
-    editorial,
+    transaction: tx,
+    placeStudyStatus,
     studyCatalog,
     applyStudyCatalog,
     populations: () => {

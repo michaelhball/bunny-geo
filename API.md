@@ -155,7 +155,7 @@ The optional `lake` kind installs 511 named inland-water places (1,022 independe
 
 The marine filter (`water`) includes oceans, seas, gulfs, bays, and straits. The Aral Sea, Caspian Sea, Dead Sea, and Sea of Galilee are classified as `lake`. Together with the optional pack this gives 515 lake places.
 
-For places with an entry in `data/approved-facts.json`, a correct study check includes `placeFact: {text, source}`. Wrong answers, reveals and self-graded checks omit this field.
+For places with an entry in `data/approved-facts.json`, a correct study check on the website includes `placeFact: {text, source}`. Wrong answers, reveals and self-graded checks omit this field. Place facts stay on the website: questions downloaded to a phone and the phone's own study engine carry none.
 
 ## Fact review
 

@@ -14,7 +14,7 @@ const db = {
 };
 let collection, pinTarget;
 export function request(path, query, method, input, wrapLists = true) {
-  collection ??= openStudyCollection(db, [], () => new Date(), undefined, deviceZone);
+  collection ??= openStudyCollection(db, [], () => new Date(), {timeZone:deviceZone});
   if (path === "device/next-preview") return JSON.stringify(collection.upcoming(input.token,input.shuffle,1)[0] ?? {});
   if (path === "device/check") {
     const result = collection.check(input.token,input.answer,input);

@@ -47,8 +47,9 @@ const adapters = {
   "node:fs": "export const mkdirSync=undefined,existsSync=undefined,readFileSync=undefined;",
   "node:path": "export default {};",
   "./migrations.mjs": `export const schemaVersion=${schemaVersion}, migrate=undefined;`,
-  // Phones show no place facts, so no fact text enters a phone build.
-  "./fact-review.mjs": "export const factReview=()=>({current:()=>null,backup:()=>[],restore:()=>{}}), withoutLegacyFact=place=>place;",
+  // Place facts belong to the website's createStore, which phones never call. This keeps
+  // the fact module, its texts and its file reads out of the phone build.
+  "./fact-review.mjs": "export const factReview=undefined, withoutLegacyFact=undefined;",
 };
 await build({
   configFile:false, publicDir:false, root,
