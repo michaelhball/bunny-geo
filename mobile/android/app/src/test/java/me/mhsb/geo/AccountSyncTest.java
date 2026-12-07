@@ -254,11 +254,43 @@ public class AccountSyncTest {
             @Override
             public MockResponse dispatch(RecordedRequest request) {
                 phone.signIn = next;
-                return new MockResponse().setResponseCode(401);
+                return new MockResponse().setResponseCode(401).setHeader("X-Goog-IAP-Generated-Response", "true");
             }
         });
         assertThrows(IOException.class, () -> phone.request("stats", "GET", null));
         assertFalse(original.active());
         assertTrue(next.active());
+    }
+
+    @Test
+    public void onlyARefusedIdentityEndsTheSignIn() throws Exception {
+        login(A, "first");
+        StudySignIn current = phone.signIn;
+        server.setDispatcher(new Dispatcher() {
+            @Override
+            public MockResponse dispatch(RecordedRequest request) {
+                return new MockResponse().setResponseCode(403).setBody("{\"error\":\"Unrecognized host.\",\"retry\":true}");
+            }
+        });
+        PhoneStore.ServerError kept = assertThrows(PhoneStore.ServerError.class, () -> phone.request("stats", "GET", null));
+        assertTrue(kept.retry);
+        assertTrue(current.active());
+        server.setDispatcher(new Dispatcher() {
+            @Override
+            public MockResponse dispatch(RecordedRequest request) {
+                return new MockResponse().setResponseCode(400).setBody("{\"error\":\"Invalid rating.\",\"retry\":false}");
+            }
+        });
+        assertFalse(assertThrows(PhoneStore.ServerError.class, () -> phone.request("stats", "GET", null)).retry);
+        assertTrue(current.active());
+        server.setDispatcher(new Dispatcher() {
+            @Override
+            public MockResponse dispatch(RecordedRequest request) {
+                return new MockResponse().setResponseCode(403)
+                    .setBody("{\"error\":\"This Google account does not have access.\",\"retry\":true,\"signIn\":\"rejected\"}");
+            }
+        });
+        assertThrows(IOException.class, () -> phone.request("stats", "GET", null));
+        assertFalse(current.active());
     }
 }

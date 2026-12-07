@@ -285,6 +285,27 @@ final class PhoneStore extends SQLiteOpenHelper {
         }
         return c;
     }
+    // The server answers every error with whether sending the same request again can
+    // succeed. An answer without that field, such as a gateway's page, is judged by status.
+    static boolean requestFault(int status) {
+        return status == 400 || status == 404 || status == 405 || status == 413 || status == 415;
+    }
+    static final class ServerError extends IOException {
+        final int status;
+        final boolean retry;
+        ServerError(int status, String message, boolean retry) {
+            super(message);
+            this.status = status;
+            this.retry = retry;
+        }
+    }
+    private static JSONObject errorReply(String text) {
+        try {
+            return new JSONObject(text);
+        } catch (JSONException e) {
+            return new JSONObject();
+        }
+    }
     JSONObject api(String route, JSONObject body) throws IOException, JSONException {
         return request(route, body == null ? "GET" : "POST", body);
     }
@@ -300,16 +321,19 @@ final class PhoneStore extends SQLiteOpenHelper {
         HttpURLConnection c = connect(route, method, body, expectedAccount, login);
         try {
             int status = c.getResponseCode();
-            if (requireAccount && (status == 401 || status == 403)) {
-                login.close();
-                throw new IOException("Sign in again with your invited account.");
-            }
             if (status != 200) {
                 InputStream error = c.getErrorStream();
-                String message = error == null
-                    ? "Request failed"
-                    : new JSONObject(read(error)).optString("error", "Request failed");
-                throw new IOException(message);
+                JSONObject reply = errorReply(error == null ? "" : read(error));
+                // Only the sign-in gate, or the server refusing the identity itself, ends the
+                // sign-in. Any other refusal keeps it.
+                if (requireAccount && (status == 401 || status == 403)
+                        && (c.getHeaderField("X-Goog-IAP-Generated-Response") != null
+                            || "rejected".equals(reply.optString("signIn")))) {
+                    login.close();
+                    throw new IOException("Sign in again with your invited account.");
+                }
+                throw new ServerError(status, reply.optString("error", "Request failed"), reply.has("retry")
+                    ? reply.optBoolean("retry") : !requestFault(status));
             }
             String account = c.getHeaderField("X-Bunny-Geo-Account");
             String response = read(c.getInputStream());
