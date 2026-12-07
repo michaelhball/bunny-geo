@@ -24,6 +24,7 @@ import { api, forgetRating, recoverRatings, rememberRating } from "./api";
 import { Statistics } from "./Statistics";
 import { currentTab, navigate, pagePaths, subscribeNavigation } from "./navigation";
 import { LocalAccountControls } from "./LocalAccountControls";
+import { interval, plain, states } from "./format";
 import "./style.css";
 const reviewShuffle = Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
 const [mapDeck, ...studyDecks] = decks;
@@ -31,15 +32,6 @@ const mapModes = mapDeck.modes;
 const vocabularyModes = decks.find(deck => deck.id === "vocabulary")!.modes;
 const countryNames = new Intl.DisplayNames(["en"], {type:"region"});
 const cityOptions = cityCountries.map(code=>({code,name:countryNames.of(code) || code})).sort((a,b)=>a.name.localeCompare(b.name));
-const states = ["New", "Learning", "Review", "Relearning"];
-function interval({ seconds, days }: { seconds: number; days: number | null }) {
-  if (days !== null) return `${days} day${days === 1 ? "" : "s"}`;
-  if (seconds < 3600) return `${Math.max(1, Math.round(seconds / 60))} min`;
-  return `${Math.round(seconds / 3600)} hr`;
-}
-function plain(s: string) {
-  return s.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&");
-}
 
 function App() {
   const tab = useSyncExternalStore(subscribeNavigation, currentTab);
