@@ -8,6 +8,7 @@ import {DatabaseSync} from "node:sqlite";
 import {migrations} from "../server/migrations.mjs";
 import {createStore} from "../server/store.mjs";
 import {buildPhoneEngine, installCollection, openPhone} from "./fixtures/phone-engine.mjs";
+import {catalogDifferences, catalogOf} from "../scripts/compare-catalogs.mjs";
 
 // One build serves every test in this file.
 let out, engine;
@@ -46,6 +47,23 @@ test("phone builds carry no place facts or fact code and keep every schema step"
       assert.doesNotMatch(text, /placeFact|factReview|fact-review|fact review|place facts?|approved-facts|fact-candidates|LegacyFact|vaquita/i, file);
     }
   }
+});
+
+test("the phone ships exactly the catalog a new website collection starts with", t => {
+  const server = createStore(":memory:", JSON.parse(readFileSync(new URL("data/places.json", root), "utf8")));
+  const phone = new DatabaseSync(engine.catalog, {readOnly:true});
+  t.after(() => { server.db.close(); phone.close(); });
+  const differences = catalogDifferences(catalogOf(server.db), catalogOf(phone));
+  assert.deepEqual(differences, {placesOnlyInFirst:[], placesOnlyInSecond:[], changedPlaces:[], cardsOnlyInFirst:[], cardsOnlyInSecond:[]});
+  assert.equal(catalogOf(phone).schema, migrations.length);
+});
+
+test("the catalog comparison names each place and field that differs", () => {
+  const catalog = places => ({schema:15, places:new Map(places.map(p => [p.id, p])), cards:new Set(places.map(p => p.id + ":identify"))});
+  const a = catalog([{id:"peru", name:"Peru", source:"x"}, {id:"chad", name:"Chad"}]);
+  const b = catalog([{id:"peru", name:"Peru", source:"y"}, {id:"mali", name:"Mali"}]);
+  assert.deepEqual(catalogDifferences(a, b), {placesOnlyInFirst:["chad"], placesOnlyInSecond:["mali"],
+    changedPlaces:[{id:"peru", fields:["source"]}], cardsOnlyInFirst:["chad:identify"], cardsOnlyInSecond:["mali:identify"]});
 });
 
 test("the phone stand-in refuses what a phone refuses", t => {

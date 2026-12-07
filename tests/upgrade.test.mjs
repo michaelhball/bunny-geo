@@ -11,6 +11,10 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {createStore} from "../server/store.mjs";
 import {buildPhoneEngine, installCollection, loadPhoneEngine, migrateCollection, openPhone} from "./fixtures/phone-engine.mjs";
+import {catalogDifferences, catalogOf} from "../scripts/compare-catalogs.mjs";
+import {DatabaseSync} from "node:sqlite";
+
+const sameCatalog = {placesOnlyInFirst:[], placesOnlyInSecond:[], changedPlaces:[], cardsOnlyInFirst:[], cardsOnlyInSecond:[]};
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 // The oldest supported release and the newest published one.
@@ -83,6 +87,10 @@ for (const release of releases) {
     phone.call("device/check", "POST", {token:q.token, answer:{reveal:true}, elapsedMs:500, displayMap:true});
     phone.call("study/rate", "POST", {token:q.token, rating:3});
     assert.equal(phone.call("stats").reviews, before.reviews.length + 1);
+    // An upgraded collection ends with exactly the catalog a fresh install ships.
+    const shipped = new DatabaseSync(current.catalog, {readOnly:true});
+    t.after(() => shipped.close());
+    assert.deepEqual(catalogDifferences(catalogOf(phone.db), catalogOf(shipped)), sameCatalog);
 
     // The server opens the same file with its own migrations.
     const server = createStore(serverCopy);
@@ -90,6 +98,7 @@ for (const release of releases) {
     const upgraded = progress(server.db);
     assert.deepEqual(upgraded.reviews, before.reviews);
     for (const card of before.cards) assert.deepEqual(upgraded.cards.find(c => c.id === card.id), card, card.id);
+    assert.deepEqual(catalogDifferences(catalogOf(server.db), catalogOf(shipped)), sameCatalog);
   });
 
   test(`a web backup from ${release.version} restores into the current catalog`, t => {

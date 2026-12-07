@@ -41,6 +41,8 @@ On a Mac with Xcode, an iOS Simulator runtime and Node.js 24 or later, run `npm 
 
 Android and iOS build their starting SQLite database from the same public seed. When changing the catalogue or schema, test both a fresh install and an upgrade with existing reviews on each platform. The iOS app copies the seed on first launch and backs up the saved database before applying migrations.
 
+`npm test` checks that the phone catalogue matches a new website collection, and that collections created by 0.0.21 and 0.0.23 upgrade to exactly that catalogue with their progress intact. To compare the live website's collection with the phone catalogue, run `node scripts/compare-catalogs.mjs --account <your gcloud account>`. It reads the website's collection from Firestore without changing it, and lists the places, cards and fields that differ.
+
 ## Optional sync and the website
 
 If you have an invitation, open **settings → Cloud → Link an invited account** on Android. Use Google or your invited email and password. Sign in with the same account on the website to study across devices. The catalog is shared, and each account has its own progress, stats, settings and games. [Open bunnygeo on the web](https://geo.agiantbunny.com)

@@ -78,9 +78,28 @@ async function readChunks(documents, paths) {
   return buffers;
 }
 
-export function cloudCollection(documents, directory, accountKey = "owner", initialPlaces = []) {
+// Reads a collection's current SQLite image without changing anything in Firestore.
+// Returns null when the collection has no saved revision yet.
+export async function downloadCollection(documents, accountKey = "owner", head) {
+  head ??= await documents.get(manifestPath(accountKey));
+  if (!head) return null;
+  const blocks = JSON.parse(head.fields.layout.stringValue);
+  const chunks = await readChunks(documents, blocks.map(b => manifestPath(accountKey) + "/blocks/" + b.id));
+  const bytes = Buffer.concat(chunks.map((chunk, i) => {
+    const clear = gunzipSync(chunk);
+    if (digest(clear) !== blocks[i].hash) throw unavailable("Cloud block checksum mismatch.");
+    return clear;
+  }));
+  return {bytes, blocks, version:head.updateTime};
+}
+
+function manifestPath(accountKey) {
   if (accountKey !== "owner" && !/^[a-f0-9]{64}$/.test(accountKey)) throw Error("Invalid account key.");
-  const live = accountKey === "owner" ? ownerManifest : "bunnyGeoAccounts/" + accountKey;
+  return accountKey === "owner" ? ownerManifest : "bunnyGeoAccounts/" + accountKey;
+}
+
+export function cloudCollection(documents, directory, accountKey = "owner", initialPlaces = []) {
+  const live = manifestPath(accountKey);
   let store, workspace, filename, version, blocks = [], tail = Promise.resolve();
   function discard() {
     store?.db.close();
@@ -129,15 +148,10 @@ export function cloudCollection(documents, directory, accountKey = "owner", init
     workspace = mkdtempSync(join(directory,"cloud-"));
     filename = join(workspace,"projection.sqlite");
     if (head) {
-      blocks = JSON.parse(head.fields.layout.stringValue);
-      const chunks = await readChunks(documents,blocks.map(b=>live+"/blocks/"+b.id));
-      const clear = chunks.map((chunk,i)=>{
-        const bytes=gunzipSync(chunk);
-        if (digest(bytes)!==blocks[i].hash) throw unavailable("Cloud block checksum mismatch.");
-        return bytes;
-      });
-      writeFileSync(filename,Buffer.concat(clear),{mode:0o600});
-      version=head.updateTime;
+      const saved = await downloadCollection(documents, accountKey, head);
+      blocks = saved.blocks;
+      writeFileSync(filename,saved.bytes,{mode:0o600});
+      version=saved.version;
       store=createStore(filename);
       // Persist any startup migrations before acknowledging reads.
       await save();

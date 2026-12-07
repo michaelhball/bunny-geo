@@ -47,7 +47,9 @@ const vocabularyPlaces = vocabulary.map(({term, definition, group, aliases = []}
   approximate: false, small: false, archived: false,
 }));
 const optionalModes = { capital: "capital", fromCapital: "capital", flag: "flag", fromFlag: "flag" };
-const modes = ["locate", "identify", ...Object.keys(optionalModes), ...vocabularyModes, "population", "outline"];
+export const modes = ["locate", "identify", ...Object.keys(optionalModes), ...vocabularyModes, "population", "outline"];
+// Place types a study selection can include.
+export const selectableKinds = ["country", "territory", "water", "region", "river", "range", "desert", "lake", "smallLake", ...Object.keys(subdivisionPacks)];
 export const defaults = {
   lakeCutoffKm2: 0,
   lakeMinimumKm2: 0,
@@ -141,9 +143,7 @@ export function validateSettings(s) {
   if (
     !Array.isArray(s.kinds) ||
     !s.kinds.length ||
-    s.kinds.some(
-      (k) => !["country", "territory", "water", "region","river","range","desert","lake","smallLake",...Object.keys(subdivisionPacks)].includes(k),
-    )
+    s.kinds.some((k) => !selectableKinds.includes(k))
   )
     throw Error("Choose at least one valid place type.");
   if (
