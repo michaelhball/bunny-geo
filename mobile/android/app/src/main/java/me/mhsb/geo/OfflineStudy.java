@@ -106,7 +106,7 @@ final class OfflineStudy {
             if (feedback != null) {
                 for (var keys = feedback.keys(); keys.hasNext();) {
                     String key = keys.next();
-                    if (!key.equals("placeFact") || result.optBoolean("correct")) result.put(key,feedback.get(key));
+                    result.put(key,feedback.get(key));
                 }
             }
         }
