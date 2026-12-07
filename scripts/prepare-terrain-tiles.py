@@ -1,24 +1,29 @@
 """Prepare the offline EPSG:4326 relief pyramid from NOAA ETOPO 2022 GeoTIFFs.
 Usage: python prepare-terrain-tiles.py GLOBAL_60s.tif NZ_15s.vrt
 Requires rasterio, NumPy and Pillow. Tile coordinates match Leaflet EPSG:4326.
+Each tile set's extent (west, south, east, north) and zoom levels come from data/terrain.json,
+which the website and the Android app read too.
 """
 from pathlib import Path
-import math, sys
+import json, math, sys
 import numpy as np
 from PIL import Image
 import rasterio
 from rasterio.enums import Resampling
 from rasterio.windows import from_bounds
 
-root = Path(__file__).resolve().parents[1] / "public/data/terrain"
+repo = Path(__file__).resolve().parents[1]
+root = repo / "public/data/terrain"
+tiles = json.loads((repo / "data/terrain.json").read_text())["tiles"]
 size = 512
 palette = np.array([[166,187,151], [183,192,157], [189,177,139],
                     [170,148,119], [180,165,149], [235,234,222]])
 levels = [0,450,1400,2800,4200,5700]
 
-def render(source, family, zooms, extent):
+def render(source, family):
+    extent = tiles[family]["extent"]
     with rasterio.open(source) as src:
-        for z in zooms:
+        for z in range(tiles[family]["minZoom"], tiles[family]["maxZoom"] + 1):
             span = 180 / 2**z
             step = span / size
             west,south,east,north = extent
@@ -43,5 +48,5 @@ def render(source, family, zooms, extent):
                     Image.fromarray(rgba).save(file,quality=86,method=2)
             print(f"{family} zoom {z}",flush=True)
 if __name__ == "__main__":
-    render(sys.argv[1],"world",range(5),(-180,-90,180,90))
-    render(sys.argv[2],"nz",(5,6),(165,-48,179,-33))
+    render(sys.argv[1],"world")
+    render(sys.argv[2],"nz")

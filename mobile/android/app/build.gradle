@@ -119,7 +119,7 @@ def studyAssets = layout.buildDirectory.dir('generated/local-study')
 def buildLocalStudy = tasks.register('buildLocalStudy', Exec) {
     workingDir projectRoot
     inputs.files(fileTree(new File(projectRoot, 'server')), fileTree(new File(projectRoot, 'mobile/engine')))
-    inputs.files(['data/places.json','data/vocabulary.json','scripts/build-android-study.mjs','package-lock.json'].collect { new File(projectRoot, it) })
+    inputs.files(['data/places.json','data/vocabulary.json','data/terrain.json','scripts/build-android-study.mjs','package-lock.json'].collect { new File(projectRoot, it) })
     outputs.dir(studyAssets)
     commandLine 'node', 'scripts/build-android-study.mjs', studyAssets.get().asFile
 }

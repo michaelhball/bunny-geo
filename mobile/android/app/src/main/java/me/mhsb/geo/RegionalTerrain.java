@@ -16,7 +16,7 @@ final class RegionalTerrain implements GLSurfaceView.Renderer {
     private final FloatBuffer vertices, colors;
     private final ShortBuffer triangles;
     private volatile float yaw=0, tilt=36, distance=3;
-    private RegionalTerrain(ShortBuffer grid,double longitude,double latitude,double degrees) {
+    private RegionalTerrain(ShortBuffer grid,TerrainTable table,double longitude,double latitude,double degrees) {
         vertices=floats(ROWS*COLS*3);
         colors=floats(ROWS*COLS*4);
         triangles=ByteBuffer.allocateDirect((ROWS-1)*(COLS-1)*6*2).order(ByteOrder.nativeOrder()).asShortBuffer();
@@ -30,7 +30,7 @@ final class RegionalTerrain implements GLSurfaceView.Renderer {
             vertices.put((float)(2*x)).put((float)(Math.max(0,h)*2/(1000*km)*Math.min(30,km/55)))
                 .put((float)((z-.5)*2*depth/(width*cosine)));
             double light=Math.max(.7,Math.min(1.14,1+(height(grid,gx-1,gy-1)-h)/4800));
-            int color=h<0?0x8eb5c5:h<800?0x9ab083:h<2200?0xa9a778:h<4200?0xa38c70:0xe1dfce;
+            int color=table.meshColour(h);
             for(int shift:new int[]{16,8,0}) colors.put((float)Math.min(1,((color>>shift)&255)*light/255));
             colors.put(1);
             if(col+1<COLS && row+1<ROWS){
@@ -55,7 +55,7 @@ final class RegionalTerrain implements GLSurfaceView.Renderer {
     static RegionalTerrain load(AssetManager assets,double lon,double lat,double width) throws IOException {
         byte[] values=new byte[2160*1080*2];
         try(DataInputStream in=new DataInputStream(assets.open("relief.i16"))){in.readFully(values);}
-        return new RegionalTerrain(ByteBuffer.wrap(values).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer(),lon,lat,width);
+        return new RegionalTerrain(ByteBuffer.wrap(values).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer(),TerrainTable.of(assets),lon,lat,width);
     }
     void show(StudyActivity app) {
         GLSurfaceView view=new GLSurfaceView(app);

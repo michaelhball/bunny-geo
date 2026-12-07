@@ -14,6 +14,7 @@ import java.util.Set;
 /** Local EPSG:4326 tiles shared with the web atlas. Decode off the gesture thread. */
 final class ReliefTiles {
     private final AssetManager assets;
+    private final TerrainTable.TileSet worldTiles, regionalTiles;
     private final AtlasView map;
     private final Background loader = new Background("relief tiles");
     private final Set<String> pending = new HashSet<>(), absent = new HashSet<>();
@@ -23,7 +24,13 @@ final class ReliefTiles {
     private volatile int worldLevel = -1, regionalLevel = -1;
     private boolean closed;
 
-    ReliefTiles(AtlasView map) { this.map = map; assets = map.getContext().getAssets(); }
+    ReliefTiles(AtlasView map) {
+        this.map = map;
+        assets = map.getContext().getAssets();
+        TerrainTable table = TerrainTable.of(assets);
+        worldTiles = table.world;
+        regionalTiles = table.regional;
+    }
     void close() {
         closed = true;
         loader.shutdownNow();
@@ -44,10 +51,10 @@ final class ReliefTiles {
         int y1 = Math.min(rows-1,(int)Math.floor((visible.bottom+90)/side));
         for (int x=x0; x<=x1; x++) for (int y=y0; y<=y1; y++) {
             float left = x*side-180, top = y*side-90;
-            if (nz && !(left<179 && left+side>165 && top<48 && top+side>33)) continue;
+            if (nz && !regionalTiles.overlaps(left,top,side)) continue;
             MapTileCache.Tile tile = new MapTileCache.Tile(z+1,0,x,y);
             if (cache.draw(canvas,tile)) continue;
-            String key = "terrain/"+(nz?"nz":"world")+"/"+z+"/"+x+"/"+y+".webp";
+            String key = "terrain/"+(nz?regionalTiles:worldTiles).folder()+"/"+z+"/"+x+"/"+y+".webp";
             if (!closed && !absent.contains(key) && pending.add(key)) loader.execute(() -> load(key,tile,cache,nz,z));
         }
         if (cache.animating()) map.postInvalidateOnAnimation();
@@ -77,8 +84,8 @@ final class ReliefTiles {
 
     void draw(Canvas canvas, RectF bounds, float pixelsPerDegree) {
         int level = (int)Math.round(Math.log(pixelsPerDegree*180/256)/Math.log(2));
-        worldLevel = Math.min(4,Math.max(0,level));
-        regionalLevel = level>=5 ? Math.min(6,level) : -1;
+        worldLevel = Math.min(worldTiles.maxZoom(),Math.max(worldTiles.minZoom(),level));
+        regionalLevel = level>=regionalTiles.minZoom() ? Math.min(regionalTiles.maxZoom(),level) : -1;
         drawBand(canvas,bounds,0,false);
         if (worldLevel > 0) drawBand(canvas,bounds,worldLevel,false);
         if (regionalLevel>=0) drawBand(canvas,bounds,regionalLevel,true);

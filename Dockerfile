@@ -11,6 +11,7 @@ COPY index.html tsconfig.json vite.config.ts ./
 COPY src ./src
 # The website shows the card wording and draws the country outlines the study engine defines.
 COPY server/card-modes.mjs server/outline-shape.mjs ./server/
+COPY data/terrain.json ./data/
 COPY public ./public
 RUN npm run build
 

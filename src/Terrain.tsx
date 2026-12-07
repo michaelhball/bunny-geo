@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { gatedFetch } from "./signInGate";
+import terrain from "../data/terrain.json";
 
 export type TerrainView = { lon: number; lat: number; width: number };
 let heights: Promise<Int16Array> | undefined;
@@ -27,11 +28,8 @@ function surface(values: Int16Array, view: TerrainView) {
   geometry.rotateX(-Math.PI / 2);
   const position = geometry.attributes.position;
   const colors = new Float32Array(position.count * 3);
-  const stops = [
-    [-8000, "#527d9b"], [-100, "#9bc7d1"], [-1, "#b0d3d8"],
-    [0, "#98b380"], [900, "#abb581"], [2300, "#aa916c"],
-    [4000, "#aa9b86"], [5500, "#f1eee6"],
-  ] as const;
+  // Height in metres and the colour at that height; colours blend between stops.
+  const stops = terrain.meshColours as [number, string][];
   const palette = stops.map(([, hex]) => new THREE.Color(hex));
   const color = new THREE.Color();
   for (let i = 0; i < position.count; i++) {

@@ -42,6 +42,8 @@ try {
 } finally { blank.close(); }
 // The decks, modes, place types and ratings, with the labels the Android screens show.
 writeFileSync(path.join(outDir,"labels.json"), JSON.stringify(labels));
+// The relief tile sets and the 3D terrain colours, which the website reads from the same file.
+copyFileSync(path.join(root,"data/terrain.json"), path.join(outDir,"terrain.json"));
 
 const host = path.join(root,"mobile/engine/native.mjs");
 // The handset has a prepared database and no collection editing interface.
