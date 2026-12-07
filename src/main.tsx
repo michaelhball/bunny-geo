@@ -19,12 +19,13 @@ import { CountryOutline } from "./CountryOutline";
 import { DismissKeyboard, StudyLayout, usePhonePortrait, useTabletOrientation } from "./StudyLayout";
 import { Atlas } from "./Map";
 import { useUpcomingStudy } from "./useUpcomingStudy";
+import { gatedFetch } from "./signInGate";
 import { Statistics } from "./Statistics";
 import "./style.css";
 let studyAccount: string | null = null;
 let previewAccounts = false;
 async function api(route: string, method = "GET", data?: any, signal?: AbortSignal) {
-  const r = await fetch("/api" + route, {
+  const r = await gatedFetch("/api" + route, {
     method, signal,
     ...(["/study/opening","/study/upcoming","/study/pin-outlines"].includes(route) && {priority:"low" as const}),
     ...(route === "/study/rate" && {keepalive:true}),

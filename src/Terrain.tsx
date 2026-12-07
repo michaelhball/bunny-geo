@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { gatedFetch } from "./signInGate";
 
 export type TerrainView = { lon: number; lat: number; width: number };
 let heights: Promise<Int16Array> | undefined;
 function grid() {
   const bundled = import.meta.env.MODE === "ios";
-  return heights ??= fetch(bundled ? "/data/relief.i16" : "/data/relief.i16.gz").then(async response => {
+  return heights ??= gatedFetch(bundled ? "/data/relief.i16" : "/data/relief.i16.gz").then(async response => {
     if (!response.ok) throw Error();
     const bytes = bundled ? await response.arrayBuffer()
       : await new Response(response.body!.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();

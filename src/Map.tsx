@@ -15,6 +15,7 @@ import { worldDetail } from "./worldDetail";
 import { Plus, Minus, Maximize, LocateFixed } from "lucide-react";
 
 import type { TerrainView } from "./Terrain";
+import { gatedFetch } from "./signInGate";
 const Terrain = lazy(() => import("./Terrain"));
 
 type Props = {
@@ -55,7 +56,7 @@ const atlasFiles = new Map<string, Promise<any>>();
 function loadAtlas(url: string) {
   let pending = atlasFiles.get(url);
   if (!pending) {
-    pending = fetch(url).then(r => {
+    pending = gatedFetch(url).then(r => {
       if (!r.ok) throw Error("Could not load the map. Reload to try again.");
       return r.json();
     }).catch(error => { atlasFiles.delete(url); throw error; });
