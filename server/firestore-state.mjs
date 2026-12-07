@@ -172,6 +172,17 @@ export function cloudCollection(documents, directory, accountKey = "owner", init
     await open();
     return (await apply(action)).result;
   }
+  // Firestore refuses a save whose collection changed after it was read, and writes
+  // nothing. The request then runs once more on the current collection.
+  async function runFresh(action) {
+    try {
+      return await runCurrent(action);
+    } catch (error) {
+      if (!error.conflict) throw error;
+      discard();
+      return await runCurrent(action);
+    }
+  }
   return {
     run(action, {conditionalWrite = false, preview = false} = {}) {
       const pending = tail.then(async () => {
@@ -179,7 +190,7 @@ export function cloudCollection(documents, directory, accountKey = "owner", init
           // A prompt preview creates no attempt. The following check and rating
           // independently validate it against the current durable revision.
           if (preview && store && version) return await action(store);
-          if (!conditionalWrite || !store || !version) return await runCurrent(action);
+          if (!conditionalWrite || !store || !version) return await runFresh(action);
           // A successful manifest precondition confirms the exact version we read.
           // Only a no-op, a stale attempt, or a competing writer needs a separate read.
           let outcome;

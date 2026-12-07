@@ -8,7 +8,7 @@ export function memoryFirestore() {
       for (const {path,condition} of writes) {
         if ((condition?.exists === false && docs.has(path)) ||
             (condition?.updateTime && docs.get(path)?.updateTime !== condition.updateTime))
-          throw Object.assign(Error("Concurrent change"), {conflict:true});
+          throw Object.assign(Error("Concurrent change"), {status:503, conflict:true});
       }
       const updateTime = String(++revision);
       return writes.map(({path,fields}) => {

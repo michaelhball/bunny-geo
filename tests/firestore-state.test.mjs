@@ -20,15 +20,17 @@ test("batch reads restore manifest order and leave missing blocks detectable", a
 
 test("hosted study survives restart, competing writers and a lost commit acknowledgement", async () => {
   const docs=new Map();
-  let revision=0,loseAck=false,headReads=0;
+  let revision=0,loseAck=false,headReads=0,refuse=0;
   const warm = {conditionalWrite:true};
   const documents={
     get:async path=>{if(path==="bunnyGeoState/live")headReads++;return docs.get(path);},
     getMany:async paths=>paths.map(path=>docs.get(path)),
     async commit(changes) {
+      const conflict = message => Object.assign(Error(message),{status:503,conflict:true});
+      if (refuse>0 && changes.some(c=>c.condition)) {refuse--;throw conflict("Concurrent change");}
       for (const {path,condition} of changes) {
-        if (condition?.exists===false && docs.has(path)) throw Error("Already exists");
-        if (condition?.updateTime && docs.get(path)?.updateTime!==condition.updateTime) throw Object.assign(Error("Concurrent change"),{conflict:true});
+        if (condition?.exists===false && docs.has(path)) throw conflict("Already exists");
+        if (condition?.updateTime && docs.get(path)?.updateTime!==condition.updateTime) throw conflict("Concurrent change");
       }
       const updateTime=String(++revision);
       const result=changes.map(({path,fields})=>{
@@ -73,8 +75,15 @@ test("hosted study survives restart, competing writers and a lost commit acknowl
     await ready;
     await second.run(s=>s.setSettings({newPerDay:12}));
     unblock();
-    await assert.rejects(stale,/Concurrent change/);
-    assert.equal(await first.run(s=>s.settings().newPerDay),12);
+    await stale;
+    assert.equal(await second.run(s=>s.settings().newPerDay),22,"a refused save runs once more on the current collection");
+    refuse=1;
+    await first.run(s=>s.setSettings({newPerDay:15}));
+    assert.equal(await second.run(s=>s.settings().newPerDay),15);
+    refuse=2;
+    await assert.rejects(first.run(s=>s.setSettings({newPerDay:16})),{status:503,conflict:true});
+    assert.equal(await second.run(s=>s.settings().newPerDay),15,"a second refusal is reported, not retried");
+    refuse=0;
     await first.run(s=>s.createPlace({...seed[0],id:"beta",name:"Beta"}));
     const [download] = (await first.run(s=>s.offlinePack())).questions;
     const timestamp = new Date().toISOString();
