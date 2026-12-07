@@ -15,6 +15,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       android: ${{ steps.paths.outputs.android }}
+      ios: ${{ steps.paths.outputs.ios }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,8 +29,10 @@ jobs:
           # A push to main builds Android only when its inputs change. Tags, pull requests, the weekly run and manual runs build it every time.
           if [[ $GITHUB_EVENT_NAME == push && $GITHUB_REF == refs/heads/main ]]; then
             echo "android=$(bash deploy/changes.sh "$BEFORE" "$GITHUB_SHA" android)" >> "$GITHUB_OUTPUT"
+            echo "ios=$(bash deploy/changes.sh "$BEFORE" "$GITHUB_SHA" ios)" >> "$GITHUB_OUTPUT"
           else
             echo "android=true" >> "$GITHUB_OUTPUT"
+            echo "ios=true" >> "$GITHUB_OUTPUT"
           fi
   test:
     runs-on: ubuntu-latest
@@ -221,6 +224,32 @@ jobs:
           path: ${{ runner.temp }}/emulator/
           retention-days: 7
           if-no-files-found: ignore
+  ios:
+    name: Test the iOS app on a simulator
+    # A push to main runs it when the iOS app or the shared engine changes; pull requests,
+    # tags, the weekly run and manual runs run it every time.
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Run the SQLite, scheduling and interface tests
+        run: |
+          # The newest iPhone simulator this runner's Xcode has.
+          device=$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          runtimes = json.load(sys.stdin)["devices"]
+          ios = sorted((r for r in runtimes if "iOS" in r), key=lambda r: [int(x) for x in r.rsplit("iOS-", 1)[1].split("-")])
+          print(next(d["udid"] for d in runtimes[ios[-1]] if d["name"].startswith("iPhone")))')
+          xcodebuild test -project mobile/ios/BunnyGeo.xcodeproj -scheme BunnyGeo -destination "id=$device" CODE_SIGNING_ALLOWED=NO -quiet
   play:
     name: Publish to internal and closed testing
     needs: [test, android, container]

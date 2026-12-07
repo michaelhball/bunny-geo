@@ -5,7 +5,7 @@
 set -euo pipefail
 before=${1:?expected the commit before the push}
 after=${2:?expected the commit being deployed}
-case "${3:?expected a target: cloud-run, signin, signin-workflow or android}" in
+case "${3:?expected a target: cloud-run, signin, signin-workflow, android or ios}" in
   cloud-run)
     paths=(Dockerfile .dockerignore package.json package-lock.json index.html tsconfig.json vite.config.ts
            src/ public/ server/ data/places.json data/approved-facts.json data/vocabulary.json
@@ -24,6 +24,10 @@ case "${3:?expected a target: cloud-run, signin, signin-workflow or android}" in
     paths=(mobile/android/ mobile/engine/ server/ data/places.json data/vocabulary.json tests/samples/
            src/cityCountries.json public/data/ public/flags/ scripts/build-android-study.mjs scripts/check-android-assets.py
            package.json package-lock.json deploy/play/ deploy/changes.sh .github/workflows/ci.yml)
+    ;;
+  ios)
+    # The iOS app, and the shared engine it bundles. The weekly run covers website changes.
+    paths=(mobile/ios/ mobile/engine/ scripts/build-android-study.mjs deploy/changes.sh .github/workflows/ci.yml)
     ;;
   *) echo "Unknown target: $3" >&2; exit 2 ;;
 esac
