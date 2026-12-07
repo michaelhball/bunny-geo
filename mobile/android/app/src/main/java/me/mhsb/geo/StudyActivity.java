@@ -68,8 +68,8 @@ public final class StudyActivity extends Activity {
     private JSONArray pins = new JSONArray();
     private String tab = "study", draft = "", query = "", browseKind = "", selectedPlace = "";
     private String requestedTab;
-    private List<PhoneStore.PlaceName> placeNames;
-    private ArrayAdapter<PhoneStore.PlaceName> placeResults;
+    private List<PlaceCache.PlaceName> placeNames;
+    private ArrayAdapter<PlaceCache.PlaceName> placeResults;
     private JSONObject browsePlace;
     private JSONObject answerShown;
     // About the website's closest zoom for a place shown with its surroundings.
@@ -1492,7 +1492,7 @@ public final class StudyActivity extends Activity {
                 store.signIn = identity;
                 JSONObject previous = store.state("catalogSync");
                 if (!force && day.equals(previous.optString("day")) && count == previous.optInt("places", -2)) return;
-                store.syncPlaces();
+                store.places.sync();
                 store.save("catalogSync", obj("day", day, "places", count));
                 ui(() -> {
                     placeNames = null;
@@ -1609,7 +1609,7 @@ public final class StudyActivity extends Activity {
         list.setAdapter(placeResults);
         list.setOnItemClickListener((parent, v, pos, id) -> {
             if (busy) return;
-            PhoneStore.PlaceName item = placeResults.getItem(pos);
+            PlaceCache.PlaceName item = placeResults.getItem(pos);
             keyboardOff();
             map.clearLabel();
             work(() -> {

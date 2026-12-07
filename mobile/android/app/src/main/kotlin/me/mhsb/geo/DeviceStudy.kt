@@ -120,13 +120,13 @@ internal class DeviceStudy(context: Context, profile: String) : Closeable {
         } finally { input = "" }
     }
 
-    fun names(): List<PhoneStore.PlaceName> {
-        val rows = mutableListOf<PhoneStore.PlaceName>()
+    fun names(): List<PlaceCache.PlaceName> {
+        val rows = mutableListOf<PlaceCache.PlaceName>()
         db.prepare("""SELECT id,json_extract(data,'$.name'),json_extract(data,'$.kind') FROM places
             WHERE archived=0 AND json_extract(data,'$.geometry') IS NOT NULL ORDER BY 2 COLLATE NOCASE""").use {
             while (it.step()) {
                 val name = it.getText(1)
-                rows.add(PhoneStore.PlaceName(it.getText(0),name,it.getText(2),name.lowercase(java.util.Locale.ROOT)))
+                rows.add(PlaceCache.PlaceName(it.getText(0),name,it.getText(2),name.lowercase(java.util.Locale.ROOT)))
             }
         }
         return rows
