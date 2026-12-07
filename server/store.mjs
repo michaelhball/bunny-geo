@@ -1236,6 +1236,100 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     linkedDevices: db.prepare("SELECT key FROM meta WHERE key LIKE 'device-link/%'").all().map(row => row.key.slice(12)),
     ...Object.fromEntries(Object.entries(sections).map(([name, section]) => [name, section.backup()])),
   });
+  // Throws unless memory is scheduling memory the scheduler accepts.
+  function validateMemory(memory) {
+    if (!Number.isFinite(+new Date(memory?.due)) || ![0, 1, 2, 3].includes(memory?.state) ||
+        !Number.isInteger(memory?.reps) || memory.reps < 0)
+      throw Error("Invalid card in backup.");
+    for (const key of ["stability", "difficulty", ...(Object.hasOwn(memory, "elapsed_days") ? ["elapsed_days"] : []),
+        "scheduled_days", "learning_steps", "lapses"])
+      if (!Number.isFinite(memory[key]) || memory[key] < 0) throw Error("Invalid scheduling memory in backup.");
+    if (memory.last_review && !Number.isFinite(+new Date(memory.last_review))) throw Error("Invalid last review date.");
+    scheduler().repeat(hydrate(memory), new Date(Math.max(+clock(), +new Date(memory.last_review || 0))));
+  }
+  // Throws unless r is a well-formed review of one of the given cards. validateCard checks
+  // the card as it was before and after the rating.
+  function validateReview(r, cardIds, placeIds, validateCard = card => validateMemory(card.memory)) {
+    if (
+      typeof r?.id !== "string" || !cardIds.has(r.card_id) || !placeIds.has(r.place_id) ||
+      ![1, 2, 3, 4].includes(r.grade) || !Number.isFinite(+new Date(r.at)) ||
+      typeof r.day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(r.day) ||
+      ![0, 1, null].includes(r.correct) || ![0, 1].includes(r.is_new) || ![0, 1].includes(r.undone ?? 0) ||
+      (r.offline_conflict !== undefined && ![0, 1].includes(r.offline_conflict)) ||
+      !Number.isInteger(r.duration_ms) || r.duration_ms < 0
+    )
+      throw Error("Invalid review in backup.");
+    for (const side of [parse(r.before_card), parse(r.after_card)]) {
+      if (side?.id !== r.card_id || side.place_id !== r.place_id) throw Error("Review belongs to another card.");
+      validateCard(side);
+    }
+  }
+  const insertReview = (r, day) => {
+    db.prepare("INSERT INTO reviews VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").run(r.id, r.card_id, r.place_id, r.at, day,
+      r.grade, r.correct, r.is_new, r.before_card, r.after_card, r.duration_ms, r.undone ?? 0);
+    if (r.offline_conflict) db.prepare("INSERT INTO offline_review_conflicts VALUES(?)").run(r.id);
+  };
+  // A phone's progress without the place catalog: settings, the schedule of every card
+  // that has one, ratings, the study log and games. A new install restores it into
+  // whatever catalog it ships, by card ID.
+  function progressBackup() {
+    return {
+      format: "bunny-geo-progress",
+      version: 1,
+      exportedAt: clock().toISOString(),
+      settings: settings(),
+      cards: db.prepare("SELECT id,memory,suspended FROM cards WHERE reps>0 OR state<>0 OR suspended=1 ORDER BY id").all()
+        .map(c => ({id:c.id, memory:parse(c.memory), suspended:!!c.suspended})),
+      reviews: db.prepare("SELECT r.*, x.review_id IS NOT NULL AS offline_conflict FROM reviews r LEFT JOIN offline_review_conflicts x ON r.id=x.review_id ORDER BY r.rowid").all(),
+      studyLog: studyLog.exportData(),
+      continentGame: continents.backup(),
+    };
+  }
+  // Puts a progress backup into this collection, which must have no ratings yet. Cards,
+  // ratings and attempts for entries this catalog lacks are left out and counted.
+  function restoreProgress(data) {
+    if (data?.format !== "bunny-geo-progress" || data.version !== 1 || !Array.isArray(data.cards) ||
+        !Array.isArray(data.reviews) || !Array.isArray(data.studyLog?.attempts) || !Array.isArray(data.studyLog?.checks))
+      throw Error("This is not a supported progress backup.");
+    if (db.prepare("SELECT 1 FROM reviews LIMIT 1").get())
+      throw Error("Progress can only be restored into a collection without ratings.");
+    const restoredSettings = validateSettings(data.settings);
+    const result = tx(() => {
+      db.prepare("UPDATE settings SET data=? WHERE id=1").run(encode(restoredSettings));
+      installMapPacks(restoredSettings);
+      addOptionalCards(restoredSettings.modes);
+      placeCache = catalogCache = undefined;
+      const known = new Map(db.prepare("SELECT id,place_id FROM cards").all().map(c => [c.id, c.place_id]));
+      const cardIds = new Set(known.keys()), placeIds = new Set(places().map(p => p.id));
+      const cards = data.cards.filter(c => known.has(c?.id));
+      const setCard = db.prepare("UPDATE cards SET memory=?,due=?,state=?,reps=?,suspended=? WHERE id=?");
+      for (const c of cards) {
+        validateMemory(c.memory);
+        setCard.run(encode(c.memory), +new Date(c.memory.due), c.memory.state, c.memory.reps, c.suspended ? 1 : 0, c.id);
+      }
+      const reviews = data.reviews.filter(r => known.get(r?.card_id) === r.place_id);
+      const reviewIds = new Map();
+      for (const r of reviews) {
+        validateReview(r, cardIds, placeIds);
+        if (reviewIds.has(r.id)) throw Error("Invalid review in backup.");
+        reviewIds.set(r.id, r);
+        // The saved study day keeps each rating's upload identical to the original.
+        insertReview(r, r.day);
+      }
+      const attempts = data.studyLog.attempts.filter(a =>
+        known.get(a?.card_id) === a.place_id && (a.review_id === null || reviewIds.has(a.review_id)));
+      const attemptIds = new Set(attempts.map(a => a.id));
+      const log = {attempts, checks:data.studyLog.checks.filter(c => attemptIds.has(c?.attempt_id))};
+      validateStudyLog(log, cardIds, placeIds, reviewIds);
+      studyLog.restore(log);
+      continents.restore(data.continentGame ?? [], placeIds);
+      return {cards:cards.length, reviews:reviews.length,
+        leftOut:{cards:data.cards.length - cards.length, reviews:data.reviews.length - reviews.length}};
+    });
+    placeCache = catalogCache = undefined;
+    attempts.clear();
+    return result;
+  }
   function restore(data) {
     if (
       !["bunny-geo", "migs-geo"].includes(data?.format) ||
@@ -1285,33 +1379,11 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
         vocabularyModes.includes(c.mode) !== vocabIds.has(c.place_id) ||
         (Object.hasOwn(optionalModes,c.mode) && !facts[c.place_id]?.[optionalModes[c.mode]]) ||
         c.id !== `${c.place_id}:${c.mode}` ||
-        !Number.isFinite(+new Date(c.memory?.due)) ||
-        ![0, 1, 2, 3].includes(c.memory?.state) ||
-        !Number.isInteger(c.memory?.reps) ||
-        c.memory.reps < 0 ||
         !Number.isInteger(c.version) ||
         c.version < 0
       )
         throw Error("Invalid card in backup.");
-      for (const key of [
-        "stability",
-        "difficulty",
-        ...(Object.hasOwn(c.memory, "elapsed_days") ? ["elapsed_days"] : []),
-        "scheduled_days",
-        "learning_steps",
-        "lapses",
-      ])
-        if (!Number.isFinite(c.memory[key]) || c.memory[key] < 0)
-          throw Error("Invalid scheduling memory in backup.");
-      if (
-        c.memory.last_review &&
-        !Number.isFinite(+new Date(c.memory.last_review))
-      )
-        throw Error("Invalid last review date.");
-      scheduler().repeat(
-        hydrate(c.memory),
-        new Date(Math.max(+clock(), +new Date(c.memory.last_review || 0))),
-      );
+      validateMemory(c.memory);
     }
     const cids = new Set();
     for (const c of data.cards) {
@@ -1321,34 +1393,8 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     }
     const rids = new Set();
     for (const r of data.reviews) {
-      if (
-        typeof r.id !== "string" ||
-        rids.has(r.id) ||
-        !cids.has(r.card_id) ||
-        !ids.has(r.place_id) ||
-        ![1, 2, 3, 4].includes(r.grade) ||
-        !Number.isFinite(+new Date(r.at)) ||
-        typeof r.day !== "string" ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(r.day) ||
-        ![0, 1, null].includes(r.correct) ||
-        ![0, 1].includes(r.is_new) ||
-        ![0, 1].includes(r.undone) ||
-        (r.offline_conflict !== undefined && ![0,1].includes(r.offline_conflict)) ||
-        !Number.isInteger(r.duration_ms) ||
-        r.duration_ms < 0
-      )
-        throw Error("Invalid review in backup.");
-      const before = parse(r.before_card),
-        after = parse(r.after_card);
-      validCard(before);
-      validCard(after);
-      if (
-        before.id !== r.card_id ||
-        after.id !== r.card_id ||
-        before.place_id !== r.place_id ||
-        after.place_id !== r.place_id
-      )
-        throw Error("Review belongs to another card.");
+      if (rids.has(r?.id)) throw Error("Invalid review in backup.");
+      validateReview(r, cids, ids, validCard);
       rids.add(r.id);
     }
     const logData =
@@ -1380,23 +1426,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
           c.suspended ? 1 : 0,
           (c.version ?? 0) + 1,
         );
-      for (const r of data.reviews) {
-        db.prepare("INSERT INTO reviews VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").run(
-          r.id,
-          r.card_id,
-          r.place_id,
-          r.at,
-          studyDay(new Date(r.at)),
-          r.grade,
-          r.correct,
-          r.is_new,
-          r.before_card,
-          r.after_card,
-          r.duration_ms,
-          r.undone ?? 0,
-        );
-        if (r.offline_conflict) db.prepare("INSERT INTO offline_review_conflicts VALUES(?)").run(r.id);
-      }
+      for (const r of data.reviews) insertReview(r, studyDay(new Date(r.at)));
       db.prepare("UPDATE settings SET data=? WHERE id=1").run(
         encode(restoredSettings),
       );
@@ -1522,6 +1552,8 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     studyLog: studyLog.list,
     exportData,
     restore,
+    progressBackup,
+    restoreProgress,
     settings,
     backup: (destination) => {
       if (!existsSync(destination))

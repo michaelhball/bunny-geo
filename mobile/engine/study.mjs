@@ -27,6 +27,8 @@ export function request(path, query, method, input, wrapLists = true) {
   if (path === "device/grade-pin") return JSON.stringify(collection.gradeDownloaded("locate", pinTarget, input));
   if (path === "device/grade") return JSON.stringify(collection.gradeDownloaded(input.mode, input.place, input.answer));
   if (path === "device/reviews") return JSON.stringify(deviceReviewPage(db,input.cursor));
+  if (path === "device/progress") return JSON.stringify(collection.progressBackup());
+  if (path === "device/restore-progress") return JSON.stringify(collection.restoreProgress(input));
   if (path === "device/profile") return JSON.stringify({settings:collection.settings(), games:collection.continents.backup(),
     paused:db.prepare("SELECT id FROM cards WHERE suspended=1").all().map(row => row.id)});
   const searchParams = new Map(Object.entries(query));
