@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {join} from "node:path";
 import {createStore} from "../../server/store.mjs";
 import {sampleCountries} from "../../server/signin-test.mjs";
-import {prepareImport, stageImport} from "../../server/firestore-import.mjs";
+import {prepareImport, stageImportTo} from "../../server/firestore-import.mjs";
 import {memoryFirestore} from "./memory-firestore.mjs";
 
 const docs = memoryFirestore();
@@ -15,8 +15,7 @@ const db = createStore(":memory:", places);
 if (!preview) db.setSettings({modes:["identify"],newPerDay:29});
 const snapshot = prepareImport(db.exportData());
 db.db.close();
-await stageImport({get:async p=>(await docs.get(p))?.fields,
-  create:async (path,fields)=>docs.commit([{path,fields}])},snapshot);
+await stageImportTo(docs, snapshot);
 const base = "projects/test-geo/databases/(default)/documents";
 const strip = name => name.slice(base.length + 1);
 globalThis.fetch = async (target, options) => {

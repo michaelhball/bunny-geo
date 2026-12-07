@@ -4,7 +4,7 @@ import {mkdtempSync, rmSync} from "node:fs";
 import {join} from "node:path";
 import {tmpdir} from "node:os";
 import {accountCollections} from "../server/firestore-state.mjs";
-import {prepareImport, stageImport} from "../server/firestore-import.mjs";
+import {prepareImport, stageImportTo} from "../server/firestore-import.mjs";
 import {createStore} from "../server/store.mjs";
 import {memoryFirestore} from "./fixtures/memory-firestore.mjs";
 
@@ -23,8 +23,7 @@ test("two accounts share catalog updates and persist independent reviews, attemp
   original.continents.answer("europe",{round:"first",countryId:"alpha",text:"Alpha"});
   const imported = prepareImport(original.exportData());
   original.db.close();
-  await stageImport({get:async p=>(await documents.get(p))?.fields,
-    create:async (path,fields)=>documents.commit([{path,fields,condition:{exists:false}}])}, imported);
+  await stageImportTo(documents, imported);
   let accounts = accountCollections(documents,directory);
   t.after(async () => {await accounts.close();rmSync(directory,{recursive:true,force:true});});
   const guestId = "b".repeat(64);

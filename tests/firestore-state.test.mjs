@@ -4,7 +4,7 @@ import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {cloudCollection,firestoreDocuments} from "../server/firestore-state.mjs";
-import {stageImport,prepareImport} from "../server/firestore-import.mjs";
+import {stageImportTo,prepareImport} from "../server/firestore-import.mjs";
 import {createStore} from "../server/store.mjs";
 
 test("batch reads restore manifest order and leave missing blocks detectable", async t => {
@@ -47,9 +47,7 @@ test("hosted study survives restart, competing writers and a lost commit acknowl
   original.setSettings({modes:["identify"]});
   const snapshot=prepareImport(original.exportData());
   original.db.close();
-  await stageImport({get:async p=>docs.get(p)?.fields,create:async(p,fields)=>{
-    await documents.commit([{path:p,fields,condition:{exists:false}}]);return true;
-  }},snapshot);
+  await stageImportTo(documents, snapshot);
   const dir=mkdtempSync(join(tmpdir(),"geo-cloud-test-"));
   const first=cloudCollection(documents,dir), second=cloudCollection(documents,dir);
   try {

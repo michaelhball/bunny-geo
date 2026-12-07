@@ -5,10 +5,10 @@ import {createHash, randomUUID} from "node:crypto";
 import {mkdtempSync, readFileSync, writeFileSync, rmSync} from "node:fs";
 import {join} from "node:path";
 import {gzipSync, gunzipSync} from "node:zlib";
+import {readImport} from "./firestore-import.mjs";
 import {createStore} from "./store.mjs";
 
 const ownerManifest = "bunnyGeoState/live";
-const initial = "bunnyGeoMigrations/initial";
 const blockSize = 128 * 1024;
 const digest = data => createHash("sha256").update(data).digest("hex");
 const unavailable = message => Object.assign(Error(message), {status:503});
@@ -160,14 +160,10 @@ export function cloudCollection(documents, directory, accountKey = "owner", init
       // Its first catalog refresh and request are committed together.
       store = createStore(filename, initialPlaces);
     } else {
-      const source = (await documents.get(initial))?.fields;
-      if (!source) throw unavailable("The cloud collection has not been imported.");
-      const hash = source.sha256.stringValue;
-      const paths=Array.from({length:Number(source.count.integerValue)},(_,i)=>initial+"/chunks/"+hash+"-"+i);
-      const raw=gunzipSync(Buffer.concat(await readChunks(documents,paths)));
-      if (digest(raw)!==hash) throw unavailable("Import checksum mismatch.");
+      const backup = await readImport(documents, readChunks);
+      if (!backup) throw unavailable("The cloud collection has not been imported.");
       store=createStore(filename);
-      store.restore(JSON.parse(raw));
+      store.restore(backup);
       await save();
     }
   }
