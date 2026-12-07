@@ -1,0 +1,214 @@
+// Map answers: pins against outlines, and the outlines of the bundled seas, regions and continents.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { checkAnswer, validateGeometry } from "../server/store.mjs";
+import { atlas, square, openCollection } from "./fixtures/collection.mjs";
+
+test("a locate result reuses an offline outline only while its card version matches", () => {
+  const {store:s} = openCollection(1);
+  try {
+    s.setSettings({modes:["locate"]});
+    const q = s.question({offline:true});
+    const answer = {point:[5,5]};
+    const options = {checkId:"pin", questionGeometryVersion:q.card.version};
+    assert.deepEqual(q.offlinePlace.geometry,square);
+    assert.deepEqual(s.upcoming(q.token,"session",0,true), {prompts:[],pinGeometry:{version:q.card.version,geometry:square}});
+    assert.deepEqual(s.check(q.token,answer,{checkId:"pin"}).place.geometry,square);
+    const cached = s.check(q.token,answer,options);
+    assert.equal(cached.correct,true);
+    assert.equal(cached.reuseQuestionGeometry,true);
+    assert.equal(cached.place.geometry,undefined);
+    const replacement = {type:"Point",coordinates:[5,5]};
+    s.updatePlace("alpha",{geometry:replacement});
+    assert.deepEqual(s.upcoming(q.token,"session",0,true), {prompts:[]});
+    const edited = s.check(q.token,answer,options);
+    assert.equal(edited.reuseQuestionGeometry,undefined);
+    assert.deepEqual(edited.place.geometry,replacement);
+  } finally { s.db.close(); }
+});
+
+test("misplaced pins respect polygon boundaries, holes and edits to disjoint islands", () => {
+  const {store:s} = openCollection(2);
+  try {
+    const square = (x,y,w) => [[x,y],[x+w,y],[x+w,y+w],[x,y+w],[x,y]];
+    s.updatePlace("bravo",{geometry:{type:"MultiPolygon",coordinates:[
+      [square(40,40,8),square(42,42,2)], [square(-170,30,2)],
+    ]}});
+    const q=s.question({practice:true,placeId:"alpha",mode:"locate"});
+    const at = point => s.check(q.token,{point}).message.includes("bravo");
+    assert.ok(at([40,40]));
+    assert.ok(at([-169,31]));
+    assert.equal(at([43,43]),false);
+    assert.equal(at([-160,31]),false);
+    s.updatePlace("bravo",{geometry:{type:"Polygon",coordinates:[square(-160,30,2)]}});
+    assert.equal(at([-169,31]),false);
+    assert.ok(at([-159,31]));
+  } finally { s.db.close(); }
+});
+
+test("batch pin outlines use the exact current versions without starting or checking a card", () => {
+  const {store:s} = openCollection();
+  try {
+    s.setSettings({modes:["locate"]});
+    const q=s.question(), batch=s.upcoming(q.token,"session");
+    const cards=batch.map(({card}) => ({id:card.id,version:card.version}));
+    assert.equal(cards.length,4);
+    const edited = s.getCard(cards[0].id);
+    s.updatePlace(edited.place_id,{geometry:{type:"Point",coordinates:[1,2]}});
+    const outlines = s.pinOutlines(cards);
+    assert.deepEqual(outlines, cards.slice(1).map(card => ({...card,geometry:square})));
+    assert.deepEqual(s.pinOutlines([{id:"missing:locate",version:0}]),[]);
+    assert.throws(() => s.pinOutlines([...cards,cards[0]]), /up to four/);
+    assert.equal(s.studyLog({}).total,1);
+    assert.equal(s.stats().reviews,0);
+  } finally {s.db.close();}
+});
+
+test("all bundled places have usable geometry and unique independent IDs", () => {
+  assert.equal(atlas.length, 321);
+  assert.equal(new Set(atlas.map((p) => p.id)).size, atlas.length);
+  for (const p of atlas) validateGeometry(p.geometry);
+  assert.deepEqual(atlas.filter(p => p.approximate).map(p => p.id), ["bering-strait"]);
+});
+
+test("Celtic Sea grades the sea area, excluding land and adjoining waters", () => {
+  const sea = atlas.find(p => p.id === "celtic-sea");
+  for (const point of [[-7.5,50], [-10.8,50.4], [-7,48.25]])
+    assert.equal(checkAnswer(sea, "locate", {point}).correct, true, String(point));
+  for (const point of [
+    [-8.47,51.90], [-5.07,50.27], [-4.49,48.39], // Cork, Truro, Brest
+    [-5.086,48.464], // Ushant, an island inside the sea
+    [-5,53.35], [-3.6,51.2], [-2.2,49.7], [-5,46], // Irish Sea, Bristol Channel, English Channel, Biscay
+  ]) assert.equal(checkAnswer(sea, "locate", {point}).correct, false, String(point));
+});
+
+test("Oceania covers its land and intervening ocean on both sides of the date line", () => {
+  const p = atlas.find((p) => p.id === "oceania");
+  assert.equal(p.geometry.type, "MultiPolygon");
+  assert.equal(p.approximate, false);
+  for (const [point, expected] of [
+    [[134, -25], true], // Australia
+    [[115.86, -31.95], true], // Perth
+    [[147.33, -42.88], true], // Tasmania
+    [[174.78, -41.29], true], // Wellington
+    [[168.35, -46.41], true], // Southern New Zealand
+    [[162, -32.5], true], // Tasman Sea, east of Australia
+    [[147.18, -9.48], true], // Papua New Guinea
+    [[171.38, 7.09], true], // Marshall Islands
+    [[-157.86, 21.31], true], // Hawaii
+    [[-149.56, -17.55], true], // Tahiti
+    [[-109.35, -27.12], true], // Easter Island
+    [[179.9, -20], true], [[-179.9, -20], true], // Date-line seam
+    [[106.85, -6.2], false], // Jakarta
+    [[120.98, 14.6], false], // Manila
+    [[139.69, 35.68], false], // Tokyo
+    [[-70.67, -33.45], false], // Chile
+    [[0, 0], false], // No accidental polygon across the rest of the world
+    [[125.5, -9], false], [[121.5, -8.6], false], // Timor, Flores
+    [[128, 1], false], [[129.5, -3.1], false], [[131.3, -7.6], false], // Halmahera, Seram, Tanimbar
+    [[-177.37, 28.2], true], [[166.1, -50.7], true], [[158.9, -54.6], true], // Midway, Auckland Islands, Macquarie
+  ]) assert.equal(checkAnswer(p, "locate", { point }).correct, expected, point.join(","));
+});
+
+test("Pacific regions cover their own islands and meet halfway between neighbours", () => {
+  const regions = ["melanesia", "micronesia", "polynesia"].map(id => atlas.find(p => p.id === id));
+  for (const [point, expected] of [
+    [[147.18, -9.48], "melanesia"], [[140.7, -2.5], "melanesia"], [[134.4, -6.2], "melanesia"], // Port Moresby, Jayapura, Aru
+    [[142.22, -10.58], "melanesia"], [[178.44, -18.14], "melanesia"], [[-178.8, -18], "melanesia"], // Torres Strait, Suva, Lau
+    [[177.07, -12.5], "melanesia"], [[166.44, -22.27], "melanesia"], // Rotuma, Nouméa
+    [[134.48, 7.34], "micronesia"], [[144.79, 13.44], "micronesia"], [[173, 1.45], "micronesia"], // Palau, Guam, Tarawa
+    [[166.93, -0.53], "micronesia"], [[166.63, 19.3], "micronesia"], // Nauru, Wake
+    [[-157.86, 21.31], "polynesia"], [[-178.3, 28.4], "polynesia"], [[-149.56, -17.55], "polynesia"], // Honolulu, Kure, Tahiti
+    [[174.78, -41.29], "polynesia"], [[169.15, -52.55], "polynesia"], [[-176.5, -44], "polynesia"], // Wellington, Campbell, Chatham
+    [[179.2, -8.52], "polynesia"], [[-176.2, -13.3], "polynesia"], [[-157.4, 1.87], "polynesia"], // Funafuti, Wallis, Kiritimati
+    [[-109.37, -27.12], "polynesia"], [[-105.36, -26.47], "polynesia"], // Easter Island, Sala y Gómez
+    [[128, 1], null], [[129.5, -3.1], null], [[132.7, -5.6], null], [[125.5, -9], null], // Halmahera, Seram, Kai, Timor
+    [[167.95, -29.03], null], [[151.2, -33.87], null], [[-109.21, 10.3], null], // Norfolk, Sydney, Clipperton
+  ]) {
+    const found = regions.filter(p => checkAnswer(p, "locate", {point}).correct).map(p => p.id);
+    assert.deepEqual(found, expected ? [expected] : [], point.join(","));
+  }
+});
+
+test("continents cover their islands and Central America, and Scandinavia is Denmark, Norway, and Sweden", () => {
+  const places = ["europe", "asia", "africa", "north-america", "south-america", "scandinavia"].map(id => atlas.find(p => p.id === id));
+  for (const [point, expected] of [
+    [[-0.13, 51.51], ["europe"]], [[-7.94, 53.42], ["europe"]], [[-19, 64.7], ["europe"]], // London, Athlone, inland Iceland
+    [[16, 78.6], ["europe"]], [[-25.5, 37.78], ["europe"]], [[55, 73.5], ["europe"]], // Spitsbergen, São Miguel, Novaya Zemlya
+    [[12.08, 55.64], ["europe", "scandinavia"]], [[10.75, 59.91], ["europe", "scandinavia"]], [[17.64, 59.86], ["europe", "scandinavia"]], // Roskilde, Oslo, Uppsala
+    [[25.73, 66.5], ["europe"]], [[23.76, 61.5], ["europe"]], // Rovaniemi and Tampere lie outside Scandinavia
+    [[107.6, -6.9], ["asia"]], [[121, 15.5], ["asia"]], [[80.63, 7.29], ["asia"]], // Bandung, Luzon, Kandy
+    [[142.73, 46.96], ["asia"]], [[125.9, -8.8], ["asia"]], [[33.36, 35.17], ["asia"]], // Sakhalin, Timor-Leste, Nicosia
+    [[47.52, -18.91], ["africa"]], [[-15.6, 27.95], ["africa"]], [[-23.6, 15.05], ["africa"]], // Antananarivo, Gran Canaria, Santiago (Cape Verde)
+    [[-90.51, 14.63], ["north-america"]], [[-80.4, 8.4], ["north-america"]], [[-79, 22], ["north-america"]], // Guatemala City, Panama, Cuba
+    [[-89.62, 20.97], ["north-america"]], [[-92.6, 16.7], ["north-america"]], [[-49.5, -1], ["south-america"]], // Mérida, Chiapas, Marajó
+    [[-77.3, 18.15], ["north-america"]], [[-61.3, 10.45], ["north-america"]], [[-166.6, 53.85], ["north-america"]], // Jamaica, Trinidad, Unalaska
+    [[-58.8, -51.7], ["south-america"]], [[-91.1, -0.8], ["south-america"]], // East Falkland, Isabela (Galápagos)
+    [[147.18, -9.48], []], [[140.7, -2.5], []], [[-157.86, 21.31], []], // Port Moresby, Jayapura, and Honolulu stay in Oceania
+  ]) {
+    const found = places.filter(p => checkAnswer(p, "locate", {point}).correct).map(p => p.id);
+    assert.deepEqual(found, expected, point.join(","));
+  }
+});
+
+test("Denmark Strait covers the water between the IHO limit and Bjargtangar", () => {
+  const strait = atlas.find(p => p.id === "denmark-strait");
+  for (const [point, expected] of [
+    [[-27, 67], true], [[-25.5, 66.6], true], [[-31.5, 67.9], true], // Mid-strait and both sides
+    [[-27, 68.3], false], // Greenland Sea, north of Straumnes to Cape Nansen
+    [[-28, 65.5], false], // Irminger Sea, south of the Bjargtangar line
+    [[-22.5, 66.2], false], [[-30, 69.5], false], // Iceland and Greenland
+  ]) assert.equal(checkAnswer(strait, "locate", {point}).correct, expected, point.join(","));
+});
+
+test("Balkan Peninsula is a regional outline and accepts its common name", () => {
+  const p = atlas.find((p) => p.id === "balkan-peninsula");
+  assert.equal(p.geometry.type, "MultiPolygon");
+  assert.equal(p.approximate, false);
+  assert.equal(p.small, false);
+  assert.equal(checkAnswer(p, "identify", { text: "Balkans" }).correct, true);
+  assert.equal(checkAnswer(p, "identify", { text: "Bulgaria" }).correct, false);
+  for (const [point, expected] of [
+    [[23.32, 42.7], true], // Sofia
+    [[20.46, 44.7], true], // Serbia, south of Belgrade
+    [[19.82, 41.33], true], // Tirana
+    [[23.73, 37.98], true], // Athens
+    [[26.55, 41.67], true], // Edirne, European Turkey
+    [[26.1, 44.43], false], // Bucharest, north of the Danube
+    [[32.85, 39.93], false], // Ankara, outside the peninsula
+    [[12.5, 41.9], false], // Rome
+  ]) assert.equal(checkAnswer(p, "locate", { point }).correct, expected, point.join(","));
+});
+
+test("representative map matches include constituent countries, territories, islands, water, and the date line", () => {
+  const samples = [
+    ["England", [-1, 52], true],
+    ["England", [-4, 57], false],
+    ["United Kingdom", [-4, 57], true],
+    ["Serbia", [19.83, 45.27], true],
+    ["Belgium", [4.35, 50.85], true],
+    ["Bosnia and Herzegovina", [17.19, 44.77], true],
+    ["Bali", [115.2, -8.4], true],
+    ["Java", [110, -7], true],
+    ["Hispaniola", [-72.34, 18.55], true], // Port-au-Prince, Haiti
+    ["Hispaniola", [-69.92, 18.49], true], // Santo Domingo, Dominican Republic
+    ["Hispaniola", [-72.81, 20.06], false], // Tortuga, offshore Haiti
+    ["Hispaniola", [-68.70, 18.15], false], // Saona, offshore Dominican Republic
+    ["French Guiana", [-53, 4], true],
+    ["Mediterranean Sea", [12, 35], true],
+    ["Mediterranean Sea", [12.5, 41.9], false],
+    ["Pacific Ocean", [-150, 0], true],
+    ["Pacific Ocean", [160, 0], true],
+    ["North America", [-100, 40], true],
+  ];
+  for (const [name, point, expected] of samples)
+    assert.equal(
+      checkAnswer(
+        atlas.find((p) => p.name === name),
+        "locate",
+        { point },
+      ).correct,
+      expected,
+      name,
+    );
+});
