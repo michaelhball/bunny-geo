@@ -202,7 +202,7 @@ export function collectionBackups({db, clock, tx, settings, places, cards, sched
     );
     tx(() => {
       studyLog.clear();
-      db.exec("DELETE FROM reviews;DELETE FROM cards;DELETE FROM places;");
+      for (const table of ["reviews", "cards", "places"]) db.exec(`DELETE FROM ${table}`);
       for (const p of data.places)
         db.prepare("INSERT INTO places VALUES(?,?,?)").run(
           p.id,

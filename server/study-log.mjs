@@ -119,7 +119,8 @@ export function createStudyLog(db, clock) {
     },
     exportData,
     clear() {
-      db.exec("DELETE FROM study_checks; DELETE FROM study_attempts;");
+      db.exec("DELETE FROM study_checks");
+      db.exec("DELETE FROM study_attempts");
     },
     restore(data) {
       for (const a of data.attempts)
