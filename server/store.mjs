@@ -5,6 +5,7 @@ import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { createEmptyCard, fsrs } from "ts-fsrs";
 import {deviceProfileKey, deviceEvent} from "./device-reviews.mjs";
+import {errorReply} from "./errors.mjs";
 import { booleanPointInPolygon } from "@turf/boolean-point-in-polygon";
 import { migrate, schemaVersion } from "./migrations.mjs";
 import { createStudyLog, validateStudyLog } from "./study-log.mjs";
@@ -342,6 +343,22 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
       );
     return shuffleRanks.get(id);
   }
+  // Settles one uploaded review inside a batch. A review the server can never accept
+  // comes back "rejected" with the reason, so the phone can set it aside and send the
+  // rest. An unexpected failure still fails the whole batch, which the phone retries.
+  const settle = (key, apply) => {
+    db.exec("SAVEPOINT uploaded_review");
+    try {
+      const receipt = apply();
+      db.exec("RELEASE uploaded_review");
+      return receipt;
+    } catch (error) {
+      db.exec("ROLLBACK TO uploaded_review");
+      db.exec("RELEASE uploaded_review");
+      if (errorReply(error).data.retry) throw error;
+      return {...key, status:"rejected", error:error.message};
+    }
+  };
   const tx = (fn) => {
     db.exec("BEGIN IMMEDIATE");
     try {
@@ -1045,7 +1062,8 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
         !Number.isInteger(limit) || limit < 0 || limit > 8 || typeof shuffle !== "string" || shuffle.length > 128)
       throw Error("Invalid study batch.");
     return tx(() => {
-      const receipts = events.map(event => ({token:event.token, ...applyOfflineReview(event)}));
+      const receipts = events.map(event => settle({token:event?.token},
+        () => ({token:event.token, ...applyOfflineReview(event)})));
       const now = clock(), finishing = [], questions = [], invalid = [];
       const outstanding = db.prepare("SELECT card_id,snapshot,review_id FROM study_attempts WHERE id=?");
       const waiting = [];
@@ -1125,7 +1143,7 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
     if (!Array.isArray(events) || !events.length || events.length > 8) throw Error("Send one to eight device reviews.");
     return tx(() => {
       if (!db.prepare("SELECT 1 FROM meta WHERE key=?").get(key)) throw Error("Link the device profile first.");
-      const receipts = events.map(raw => {
+      const receipts = events.map(raw => settle({id:raw?.id}, () => {
         const e = deviceEvent(raw, clock()), token = "device/" + e.id;
         const prior = db.prepare("SELECT snapshot FROM study_attempts WHERE id=?").get(token);
         if (prior) {
@@ -1152,7 +1170,7 @@ export function openStudyCollection(db, seed, clock, celticSeaReference, timeZon
         }
         writeRating(token,card,e.grade,result,new Date(e.at),Date.parse(e.at)-Date.parse(e.started),conflict,e.id,e.day);
         return {id:e.id,status};
-      });
+      }));
       return {profile, receipts};
     });
   }

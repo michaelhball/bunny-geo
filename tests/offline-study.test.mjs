@@ -158,8 +158,12 @@ test("linked study checks locally and exchanges completed reviews and fresh ques
   restarted.updateCard(d.card.id,{suspended:true});
   assert.ok(restarted.exchangeOffline({held:[d.token],limit:4}).invalid.includes(d.token));
   const pending = completion(c,now()); advance(6000);
-  assert.throws(() => restarted.exchangeOffline({events:[pending,{...events[0],rating:4}]}),{status:409});
-  assert.equal(restarted.stats().today,2);
+  // A review that can never be accepted is set aside, and the rest of the batch still counts.
+  assert.deepEqual(restarted.exchangeOffline({events:[pending,{...events[0],rating:4}]}).receipts, [
+    {token:pending.token,status:"applied"},
+    {token:events[0].token,status:"rejected",error:"This offline question already has a different rating or answer."},
+  ]);
+  assert.equal(restarted.stats().today,3);
 });
 
 test("linked study can check and rate a scheduled text-only card without a map", t => {

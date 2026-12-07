@@ -33,7 +33,10 @@ export function deviceEvent(event, now) {
     return Date.parse(s);
   };
   const end = time(event.at), start = time(event.started);
-  if (end < start || end > +now + 300000 || typeof event.day !== "string" ||
+  // The phone's clock runs ahead. The same review succeeds once that time has passed.
+  if (end > +now + 300000)
+    throw Object.assign(Error("This review is dated in the future. Check the phone's date and time."), {status:409, retry:true});
+  if (end < start || typeof event.day !== "string" ||
       !/^\d{4}-\d\d-\d\d$/.test(event.day) || !Number.isFinite(Date.parse(event.day)) ||
       Math.abs(Date.parse(event.day) - end) > 2 * 86400000) throw Error("Check the date and time of the device review.");
   let previous = start;

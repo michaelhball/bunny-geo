@@ -46,7 +46,8 @@ test("linking adopts untouched settings, imports offline FSRS history once and s
   assert.deepEqual(restored.importDeviceReviews({profile,events}),ack);
   const cursor=deviceReviewPage(phone.db,0).cursor;
   assert.equal(deviceReviewPage(phone.db,cursor).events.length,0);
-  assert.throws(()=>cloud.importDeviceReviews({profile,events:[{...events[0],grade:1}]}),{status:409});
+  assert.deepEqual(cloud.importDeviceReviews({profile,events:[{...events[0],grade:1}]}).receipts,
+    [{id:events[0].id,status:"rejected",error:"This review ID was already used for a different event."}]);
   assert.equal(cloud.history().length,2);
   assert.throws(()=>other.importDeviceReviews({profile,events}),/Link the device/);
 });
@@ -63,17 +64,32 @@ test("independent phones and web keep real reviews, settings and a single schedu
   assert.equal(cloud.stats().history[0].introduced,1);
 });
 
-test("device import is atomic and a checked web prompt can finish after the device wins",t=>{
-  const {phone,cloud,profile,save,link,upload}=setup(t);
+test("a review the server can never accept is set aside while the rest of its batch imports",t=>{
+  const {phone,cloud,profile,save,link}=setup(t);
   link();
   const q=cloud.question();cloud.check(q.token,{reveal:true});
   save(phone,4);
   const {events}=deviceReviewPage(phone.db,0);
-  assert.throws(()=>cloud.importDeviceReviews({profile,events:[...events,{...events[0],id:"invalid"}]}));
-  assert.equal(cloud.stats().reviews,0);
-  upload();
+  const unknown={...events[0],id:randomUUID(),cardId:"atlantis:identify",parent:null};
+  const reply=cloud.importDeviceReviews({profile,events:[{...events[0],id:"invalid"},unknown,...events]});
+  assert.deepEqual(reply.receipts,[
+    {id:"invalid",status:"rejected",error:"Invalid device review."},
+    {id:unknown.id,status:"rejected",error:"Unknown card."},
+    {id:events[0].id,status:"applied"},
+  ]);
+  assert.equal(cloud.stats().reviews,1);
   assert.equal(cloud.review(q.token,3).offlineConflict,true);
   assert.equal(cloud.stats().reviews,2);
+});
+
+test("a review dated in the phone's future fails its batch until that time has passed",t=>{
+  const {phone,cloud,profile,save,link}=setup(t);
+  link();
+  save(phone,4);
+  const {events}=deviceReviewPage(phone.db,0);
+  const ahead={...events[0],at:new Date(Date.parse(events[0].at)+3600000).toISOString()};
+  assert.throws(()=>cloud.importDeviceReviews({profile,events:[ahead]}),{status:409,retry:true});
+  assert.equal(cloud.stats().reviews,0);
 });
 
 test("previously disabled optional decks import from public card templates",t=>{
