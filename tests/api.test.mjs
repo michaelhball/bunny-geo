@@ -1,46 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync, readdirSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readdirSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { request as httpRequest } from "node:http";
 import { localApi } from "../scripts/local-api.mjs";
 import { ownerSocket } from "../server/owner-access.mjs";
 import { schemaVersion } from "../server/migrations.mjs";
+import { startServer } from "./fixtures/server.mjs";
 
 test(
   "HTTP API supports an agent-driven collection, study, and backup workflow",
   { timeout: 30000 },
   async (t) => {
-    const dir = mkdtempSync(path.join(tmpdir(), "bunny-geo-api-"));
-    const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-    const child = spawn(process.execPath, ["server/index.mjs"], {
-      cwd: root,
-      env: { ...process.env, PORT: "0", GEO_DATA_DIR: dir },
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    let stderr = "";
-    child.stderr.on("data", (chunk) => (stderr += chunk));
-    t.after(async () => {
-      if (child.exitCode === null) {
-        child.kill("SIGTERM");
-        await new Promise((resolve) => child.once("exit", resolve));
-      }
-      rmSync(dir, { recursive: true, force: true });
-    });
-    const base = await new Promise((resolve, reject) => {
-      let text = "";
-      child.stdout.on("data", (chunk) => {
-        text += chunk;
-        const match = text.match(/http:\/\/127\.0\.0\.1:\d+/);
-        if (match) resolve(match[0]);
-      });
-      child.once("exit", (code) =>
-        reject(Error(`Server exited ${code}: ${stderr}`)),
-      );
-    });
+    const { base, dir } = await startServer(t);
     const cliEnv = { ...process.env, GEO_URL: base, GEO_DATA_DIR: dir };
     async function call(route, method = "GET", data, extraHeaders = {}) {
       const response = await localApi("/api" + route, {

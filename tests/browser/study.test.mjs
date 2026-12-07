@@ -4,38 +4,26 @@
 // Run after `npm run build` with `npm run test:browser`. Uses the installed Chrome.
 import test, {before, after} from "node:test";
 import assert from "node:assert/strict";
-import {spawn} from "node:child_process";
-import {existsSync, mkdtempSync, rmSync} from "node:fs";
-import {tmpdir} from "node:os";
+import {existsSync} from "node:fs";
 import path from "node:path";
-import {fileURLToPath} from "node:url";
 import {chromium} from "playwright-core";
+import {root, startServer} from "../fixtures/server.mjs";
 
-const root = fileURLToPath(new URL("../../", import.meta.url));
 const sizes = [
   {name:"desktop", viewport:{width:1440, height:900}},
   {name:"phone", viewport:{width:390, height:844}, deviceScaleFactor:3, isMobile:true, hasTouch:true},
   {name:"tablet", viewport:{width:820, height:1180}, deviceScaleFactor:2, isMobile:true, hasTouch:true},
 ];
 
-let server, base, dir, browser;
+// One server and one browser serve every size.
+let server, base, browser;
 before(async () => {
   assert.ok(existsSync(path.join(root, "dist/index.html")), "Build the website first with npm run build.");
-  dir = mkdtempSync(path.join(tmpdir(), "bunny-geo-browser-"));
-  server = spawn(process.execPath, ["server/index.mjs"], {cwd:root, env:{...process.env, PORT:"0", GEO_DATA_DIR:dir},
-    stdio:["ignore", "pipe", "pipe"]});
-  base = await new Promise((resolve, reject) => {
-    let text = "";
-    server.stdout.on("data", chunk => { text += chunk; const match = text.match(/http:\/\/127\.0\.0\.1:\d+/); if (match) resolve(match[0]); });
-    server.once("exit", code => reject(Error("The server exited with code " + code)));
-  });
+  server = await startServer();
+  base = server.base;
   browser = await chromium.launch({channel:"chrome", headless:true});
 });
-after(async () => {
-  await browser?.close();
-  if (server?.exitCode === null) { server.kill("SIGTERM"); await new Promise(resolve => server.once("exit", resolve)); }
-  rmSync(dir, {recursive:true, force:true});
-});
+after(async () => { await browser?.close(); await server?.stop(); });
 
 const stats = async () => (await fetch(base + "/api/stats")).json();
 
