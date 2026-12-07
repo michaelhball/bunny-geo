@@ -195,14 +195,17 @@ test("the population-mode migration preserves rated and open attempts with their
   } finally { original.db.close(); }
 });
 
-test("unedited region outlines upgrade in place and keep study history; edited outlines stay", () => {
+// Each outline migration replaces the outlines it lists and leaves later migrations nothing to change.
+const outlineSteps = migrations.flatMap((sql, step) => sql.includes("outline_updates") ? [step] : []);
+function checkOutlineUpgrade(step, editedId) {
   const dir = mkdtempSync(path.join(tmpdir(), "bunny-geo-outlines-"));
   try {
-    const update = migrations.find(sql => sql.includes("outline_updates"));
+    const update = migrations[step];
     const scratch = new DatabaseSync(":memory:");
     scratch.exec(update.slice(0, update.indexOf("-- New card versions")));
     const previous = scratch.prepare("SELECT id, previous FROM outline_updates").all();
     scratch.close();
+    const replaced = previous.map(row => row.id).filter(id => id !== editedId);
     const atlas = JSON.parse(readFileSync(new URL("../data/places.json", import.meta.url), "utf8"));
     const file = path.join(dir, "geography.sqlite");
     const store = createStore(file, atlas);
@@ -211,39 +214,58 @@ test("unedited region outlines upgrade in place and keep study history; edited o
     store.review(q.token, 3);
     const edited = { type: "Polygon", coordinates: [[[-150, -10], [-140, -10], [-140, 0], [-150, 0], [-150, -10]]] };
     const rewind = store.db.prepare("UPDATE places SET data=json_set(data,'$.geometry',json(?)) WHERE id=?");
-    for (const { id, previous: geometry } of previous) if (id !== "polynesia") rewind.run(geometry, id);
-    rewind.run(JSON.stringify(edited), "polynesia");
-    const versions = () => Object.fromEntries(store.db.prepare(
-      "SELECT place_id, max(version) AS v FROM cards WHERE place_id IN ('melanesia','polynesia') GROUP BY place_id").all()
-      .map(r => [r.place_id, r.v]));
-    const before = versions(), cards = store.db.prepare("SELECT id, memory, due FROM cards ORDER BY id").all();
-    store.db.exec(`PRAGMA user_version=${schemaVersion - 1}`);
+    for (const { id, previous: geometry } of previous) if (id !== editedId) rewind.run(geometry, id);
+    rewind.run(JSON.stringify(edited), editedId);
+    const versions = db => Object.fromEntries(db.prepare(
+      `SELECT place_id, max(version) AS v FROM cards WHERE place_id IN (${previous.map(() => "?").join(",")}) GROUP BY place_id`)
+      .all(...previous.map(row => row.id)).map(r => [r.place_id, r.v]));
+    const before = versions(store.db), cards = store.db.prepare("SELECT id, memory, due FROM cards ORDER BY id").all();
+    store.db.exec(`PRAGMA user_version=${step}`);
     store.db.close();
 
     const upgraded = createStore(file, atlas);
     try {
-      for (const id of ["melanesia", "micronesia", "oceania", "denmark-strait"]) {
+      for (const id of replaced) {
         const place = upgraded.place(id), seed = atlas.find(p => p.id === id);
         assert.deepEqual(place.geometry, seed.geometry, id);
         assert.equal(place.source, seed.source, id);
         assert.equal(place.approximate, false, id);
       }
-      assert.deepEqual(upgraded.place("polynesia").geometry, edited);
+      assert.deepEqual(upgraded.place(editedId).geometry, edited);
       assert.equal(upgraded.stats().reviews, 1);
       assert.deepEqual(upgraded.db.prepare("SELECT id, memory, due FROM cards ORDER BY id").all(), cards);
-      const after = Object.fromEntries(upgraded.db.prepare(
-        "SELECT place_id, max(version) AS v FROM cards WHERE place_id IN ('melanesia','polynesia') GROUP BY place_id").all()
-        .map(r => [r.place_id, r.v]));
-      assert.equal(after.melanesia, before.melanesia + 1);
-      assert.equal(after.polynesia, before.polynesia);
+      const after = versions(upgraded.db);
+      for (const id of replaced) assert.equal(after[id], before[id] + 1, id);
+      assert.equal(after[editedId], before[editedId]);
     } finally { upgraded.db.close(); }
   } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+test("unedited Pacific region outlines upgrade in place and keep study history; edited outlines stay", () => {
+  checkOutlineUpgrade(outlineSteps[0], "polynesia");
+});
+
+const originalMelanesiaFact = "The island of New Guinea runs across a boundary on regional maps. Its eastern part is Papua New Guinea in Melanesia, while the western part belongs to Indonesia in Southeast Asia.";
+test("the Melanesia fact upgrades from its original wording and keeps a changed fact", () => {
+  const step = migrations.findIndex(sql => sql.includes("fact-review/melanesia"));
+  const facts = JSON.parse(readFileSync(new URL("../data/approved-facts.json", import.meta.url), "utf8"));
+  assert.notEqual(facts.melanesia.text, originalMelanesiaFact);
+  const changed = "Melanesia is a subregion of Oceania.";
+  for (const [published, expected] of [[originalMelanesiaFact, facts.melanesia], [changed, {text:changed, source:"https://example.org/"}]]) {
+    const db = new DatabaseSync(":memory:");
+    migrate(db, migrations.slice(0, step));
+    const row = {revision:3, choice:"option", comment:"", hold:false, published:{text:published, source:"https://example.org/"}};
+    db.prepare("INSERT INTO meta(key,value) VALUES(?,?)").run("fact-review/melanesia", JSON.stringify(row));
+    migrate(db);
+    const upgraded = JSON.parse(db.prepare("SELECT value FROM meta WHERE key='fact-review/melanesia'").get().value);
+    assert.deepEqual(upgraded, {...row, published:expected});
+    db.close();
+  }
 });
 
 test("the original Oceania marker upgrades to the region outline", () => {
-  const update = migrations.find(sql => sql.includes("outline_updates"));
+  const update = migrations[outlineSteps[0]];
   const db = new DatabaseSync(":memory:");
-  migrate(db, migrations.slice(0, schemaVersion - 1));
+  migrate(db, migrations.slice(0, outlineSteps[0]));
   const marker = { id: "oceania", name: "Oceania", kind: "region", approximate: true,
     source: "Approximate study location (self-graded)", geometry: { type: "Point", coordinates: [155, -18] }, center: [155, -18] };
   db.prepare("INSERT INTO places VALUES(?,?,0)").run("oceania", JSON.stringify(marker));
