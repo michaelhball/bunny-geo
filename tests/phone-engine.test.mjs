@@ -1,11 +1,21 @@
-import test from "node:test";
+import test, {before, after} from "node:test";
 import assert from "node:assert/strict";
-import {execFileSync} from "node:child_process";
+import {randomUUID} from "node:crypto";
 import {mkdtempSync, readFileSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {DatabaseSync} from "node:sqlite";
 import {migrations} from "../server/migrations.mjs";
+import {createStore} from "../server/store.mjs";
+import {buildPhoneEngine, installCollection, openPhone} from "./fixtures/phone-engine.mjs";
+
+// One build serves every test in this file.
+let out, engine;
+before(() => {
+  out = mkdtempSync(path.join(tmpdir(), "bunny-geo-phone-"));
+  engine = buildPhoneEngine(out);
+});
+after(() => rmSync(out, {recursive:true, force:true}));
 
 const root = new URL("../", import.meta.url);
 const facts = Object.values(JSON.parse(readFileSync(new URL("data/approved-facts.json", root), "utf8"))).map(f => f.text);
@@ -23,10 +33,8 @@ test("fact search finds a fact written with escapes and in the server migrations
 });
 
 test("phone builds carry no place facts or fact code and keep every schema step", () => {
-  const out = mkdtempSync(path.join(tmpdir(), "bunny-geo-phone-"));
-  try {
-    execFileSync(process.execPath, ["scripts/build-android-study.mjs", out], {cwd: root, stdio: "pipe"});
-    const steps = JSON.parse(readFileSync(path.join(out, "migrations.json"), "utf8"));
+  {
+    const steps = engine.migrations;
     assert.equal(steps.length, migrations.length);
     const db = new DatabaseSync(path.join(out, "catalog.db"), {readOnly: true});
     const stored = db.prepare("SELECT group_concat(text, char(10)) AS text FROM (SELECT key || value AS text FROM meta UNION ALL SELECT data FROM places)").get().text;
@@ -37,5 +45,77 @@ test("phone builds carry no place facts or fact code and keep every schema step"
       // "facts" alone names the capital and flag answer data, which phones need.
       assert.doesNotMatch(text, /placeFact|factReview|fact-review|fact review|place facts?|approved-facts|fact-candidates|LegacyFact|vaquita/i, file);
     }
-  } finally { rmSync(out, {recursive: true, force: true}); }
+  }
+});
+
+test("the phone stand-in refuses what a phone refuses", t => {
+  const dir = mkdtempSync(path.join(tmpdir(), "bunny-geo-phone-host-"));
+  const phone = openPhone(engine, installCollection(engine, path.join(dir, "collection.sqlite")));
+  t.after(() => { phone.close(); rmSync(dir, {recursive:true, force:true}); });
+  assert.throws(() => phone.sql("run", "DELETE FROM meta WHERE 0; DELETE FROM meta", []), /one SQL statement/);
+  assert.throws(() => phone.sql("get", "SELECT ?", [true]), /Invalid study database parameter/);
+  assert.equal(phone.evaluate("typeof Intl"), "undefined");
+});
+
+const placeName = (phone, cardId) =>
+  phone.db.prepare("SELECT json_extract(data,'$.name') AS name FROM places WHERE id=?").get(cardId.split(":")[0]).name;
+
+// Studies like the Android study screen: next card, check on the phone, then rate.
+function study(phone, grades) {
+  return grades.map(grade => {
+    const q = phone.call("study/next", "POST", {shuffle:"phone", offline:true});
+    assert.ok(q.card?.id, "a fresh phone has a card to study");
+    const answer = q.card.mode === "identify" ? {text:placeName(phone, q.card.id)} : {reveal:true};
+    const result = phone.call("device/check", "POST", {token:q.token, answer, elapsedMs:1200, displayMap:true});
+    if (q.card.mode === "identify") assert.equal(result.correct, true, q.card.id);
+    assert.equal(Object.hasOwn(result, "placeFact"), false);
+    phone.call("study/rate", "POST", {token:q.token, rating:grade});
+    return q.card.id;
+  });
+}
+
+test("the phone engine studies a fresh install, keeps progress across a restart, and links to an account", t => {
+  const dir = mkdtempSync(path.join(tmpdir(), "bunny-geo-phone-run-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const file = installCollection(engine, path.join(dir, "collection.sqlite"));
+  let phone = openPhone(engine, file);
+  assert.equal(phone.call("settings").newPerDay, 15);
+  phone.call("settings", "PATCH", {newPerDay:20});
+  study(phone, [3, 4, 1, 3]);
+  const stats = phone.call("stats");
+  assert.equal(stats.today, 4);
+  phone.close();
+
+  // Reopening is a new app process on the same file.
+  phone = openPhone(engine, file);
+  t.after(() => phone.close());
+  assert.equal(phone.call("settings").newPerDay, 20);
+  assert.deepEqual(phone.call("stats").history, stats.history);
+  assert.equal(phone.call("study/log").items.length, 4);
+  study(phone, [3]);
+  assert.equal(phone.call("stats").today, 5);
+
+  // Linking uploads the journal; the account's server accepts every review once.
+  const server = createStore(":memory:", JSON.parse(readFileSync(new URL("data/places.json", root), "utf8")));
+  t.after(() => server.db.close());
+  const profile = randomUUID();
+  server.linkDevice({...phone.call("device/profile"), profile});
+  let cursor = 0, receipts = [];
+  for (;;) {
+    const page = phone.call("device/reviews", "GET", {cursor});
+    if (!page.events.length) break;
+    receipts.push(...server.importDeviceReviews({profile, events:page.events}).receipts);
+    cursor = page.cursor;
+  }
+  assert.deepEqual(receipts.map(r => r.status), Array(5).fill("applied"));
+  assert.equal(server.history().length, 5);
+  assert.equal(server.settings().newPerDay, 20);
+
+  // A reinstall restores the progress backup into a fresh copy of the shipped catalog.
+  const reinstalled = openPhone(engine, installCollection(engine, path.join(dir, "reinstalled.sqlite")));
+  t.after(() => reinstalled.close());
+  const result = reinstalled.call("device/restore-progress", "POST", JSON.parse(phone.text("device/progress")));
+  assert.deepEqual(result.leftOut, {cards:0, reviews:0});
+  assert.deepEqual(reinstalled.call("stats").history, phone.call("stats").history);
+  assert.deepEqual(reinstalled.call("device/reviews", "GET", {cursor:0}), phone.call("device/reviews", "GET", {cursor:0}));
 });
