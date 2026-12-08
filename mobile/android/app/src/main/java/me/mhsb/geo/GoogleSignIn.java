@@ -7,6 +7,7 @@ import androidx.credentials.CustomCredential;
 import androidx.credentials.GetCredentialRequest;
 import androidx.credentials.GetCredentialResponse;
 import androidx.credentials.exceptions.GetCredentialException;
+import androidx.credentials.exceptions.NoCredentialException;
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import java.util.concurrent.Executor;
@@ -36,7 +37,10 @@ final class GoogleSignIn {
                     failure.accept("Choose your Google account to sign in.");
                 }
                 public void onError(GetCredentialException error) {
-                    failure.accept("Google sign-in did not complete. Try again when connected.");
+                    // Credential Manager reports a phone without a Google account as no credential.
+                    failure.accept(error instanceof NoCredentialException
+                        ? "Add a Google account to this phone in Settings, then sign in again."
+                        : "Google sign-in did not complete. Try again when connected.");
                 }
             });
     }
