@@ -15,19 +15,16 @@ import { studyDay, scheduleStudyDay } from "./study-day.mjs";
 import { placeSpellingHint } from "./place-names.mjs";
 import { continentGame } from "./continent-game.mjs";
 import { factReview } from "./fact-review.mjs";
-import cityRegions from "./city-regions.json" with {type:"json"};
-import cities from "./cities.json" with {type:"json"};
 import {areaKm2} from "./lake-area.mjs";
 import lakeLocations from "./lake-locations.json" with {type:"json"};
 import lakePlaces from "./lake-places.json" with {type:"json"};
-import physicalPlaces from "./physical-places.json" with {type:"json"};
 import capitalsAndFlags from "./capitals-and-flags.json" with { type: "json" };
-import {populationPlaces, populationFeedback, validatePopulation} from "./population.mjs";
+import {populationPlaces, populationFeedback} from "./population.mjs";
 import {answerWords, deckOf, questionWords} from "./card-modes.mjs";
 import {checkAnswer} from "./answers.mjs";
-import {defaultCardModes, flagChoices, hasCountryOutline, optionalModes, subdivisionBounds, subdivisionKind, subdivisionPacks,
-  textOnly, vocabularyExample, vocabularyModes, vocabularyPlaces} from "./catalog.mjs";
-import {validateGeometry, withPinBounds} from "./geometry.mjs";
+import {defaultCardModes, flagChoices, hasCountryOutline, optionalModes, packPlaces, placeRecord, subdivisionBounds, subdivisionKind,
+  textOnly, vocabularyExample, vocabularyPlaces} from "./catalog.mjs";
+import {withPinBounds} from "./geometry.mjs";
 import {defaults, validateSettings, withCitySelection} from "./settings.mjs";
 import {collectionBackups} from "./backups.mjs";
 import {outlineShape} from "./outline-shape.mjs";
@@ -216,58 +213,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
         suspended: !!c.suspended,
       }));
   function putPlace(input, existing) {
-    const p = {
-      id: existing?.id ?? input.id ?? randomUUID(),
-      name: "",
-      info: "",
-      kind: "territory",
-      region: "World",
-      aliases: [],
-      tags: [],
-      small: false,
-      approximate: false,
-      source: "Personal collection",
-      ...existing,
-      ...input,
-    };
-    if (
-      typeof p.id !== "string" ||
-      !/^[\w-]{1,100}$/.test(p.id) ||
-      typeof p.name !== "string" ||
-      !p.name.trim() ||
-      p.name.length > 160
-    )
-      throw Error("A valid ID and name (1–160 characters) are required.");
-    if (
-      !["country", "territory", "water", "region","river","range","desert","lake","city",...Object.keys(subdivisionPacks),"vocabulary","population"].includes(p.kind) ||
-      !Array.isArray(p.aliases) ||
-      p.aliases.some((a) => typeof a !== "string") ||
-      !Array.isArray(p.tags) ||
-      p.tags.some((a) => typeof a !== "string") ||
-      typeof p.info !== "string" ||
-      typeof p.region !== "string" ||
-      typeof p.source !== "string"
-    )
-      throw Error("Invalid place fields.");
-    if (existing && existing.kind !== p.kind && (textOnly(existing.kind) || textOnly(p.kind))) throw Error("Cannot change the type of a text-only entry.");
-    if (textOnly(p.kind)) {
-      if (p.kind === "population") validatePopulation(p);
-      if (p.kind === "vocabulary" && !p.info.trim()) throw Error("A vocabulary definition is required.");
-      p.geometry = p.center = null;
-      p.approximate = false;
-    } else {
-      validateGeometry(p.geometry);
-      if (!p.center)
-        p.center =
-          p.geometry.type === "Point"
-            ? p.geometry.coordinates
-            : p.geometry.type === "Polygon"
-              ? p.geometry.coordinates[0][0]
-              : p.geometry.coordinates[0][0][0];
-      validateGeometry({ type: "Point", coordinates: p.center });
-      p.approximate = p.kind !== "city" && (!!p.approximate || p.geometry.type === "Point");
-    }
-    p.small = !!p.small;
+    const p = placeRecord(input, existing);
     tx(() => {
       db.prepare(
         "INSERT INTO places VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,archived=excluded.archived",
@@ -716,16 +662,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     scheduler, studyLog, continents, sections, repair, installMapPacks, addOptionalCards, installMissingPlaces, forgetCatalog,
     attempts});
   function installMapPacks(s) {
-    const cityPlaces = s.cityCountries.flatMap(country => cities[country].map(([id,name,lon,lat]) => ({
-      id:"city-"+id, name, countryCode:country, kind:"city", region:cityRegions[country] || "World",
-      aliases:[], tags:[], small:false, approximate:false, archived:false,
-      source:"Natural Earth populated places", info:"",
-      geometry:{type:"Point",coordinates:[lon,lat]}, center:[lon,lat],
-    })));
-    const words = s.modes.some(mode => vocabularyModes.includes(mode)) ? vocabularyPlaces : [];
-    const populations = s.modes.includes("population") ? populationPlaces : [];
-    const states = s.kinds.flatMap(kind => subdivisionPacks[kind] ?? []);
-    installMissingPlaces([...states, ...words, ...populations, ...physicalPlaces.filter(p=>s.kinds.includes(p.kind)), ...(s.kinds.some(k => k === "lake" || k === "smallLake") ? lakePlaces : []), ...cityPlaces]);
+    installMissingPlaces(packPlaces(s));
   }
   function installMissingPlaces(entries) {
     const installed = db.prepare("SELECT id FROM places WHERE id=?");

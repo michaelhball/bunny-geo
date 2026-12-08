@@ -4,7 +4,14 @@ import australiaStates from "./australia-states.json" with {type:"json"};
 import canadaProvinces from "./canada-provinces.json" with {type:"json"};
 import capitalsAndFlags from "./capitals-and-flags.json" with {type:"json"};
 import usStates from "./us-states.json" with {type:"json"};
+import cities from "./cities.json" with {type:"json"};
+import cityRegions from "./city-regions.json" with {type:"json"};
+import lakePlaces from "./lake-places.json" with {type:"json"};
+import physicalPlaces from "./physical-places.json" with {type:"json"};
+import {randomUUID} from "node:crypto";
 import {sha256Hex} from "./digest.mjs";
+import {validateGeometry} from "./geometry.mjs";
+import {populationPlaces, validatePopulation} from "./population.mjs";
 export const subdivisionPacks = {usState:usStates, canadaProvince:canadaProvinces, australiaState:australiaStates};
 export const subdivisionBounds = {
   usState:[-125,24,-66,50], alaska:[-190,50,-129,72], hawaii:[-161.5,18.5,-154.3,22.8],
@@ -43,3 +50,63 @@ export function flagChoices(id, token) {
   return [...others,id].sort((a,b) => rank("order"+a).localeCompare(rank("order"+b)))
     .map(key => ({ id: key, flag: capitalsAndFlags[key].flag }));
 }
+
+export const placeKinds = ["country", "territory", "water", "region", "river", "range", "desert", "lake", "city",
+  ...Object.keys(subdivisionPacks), "vocabulary", "population"];
+// A place as a collection stores it: the input over the place it replaces, with defaults for
+// the fields neither gives. Throws unless the result is a valid place.
+export function placeRecord(input, existing) {
+  const p = {
+    id: existing?.id ?? input.id ?? randomUUID(),
+    name: "", info: "", kind: "territory", region: "World", aliases: [], tags: [],
+    small: false, approximate: false, source: "Personal collection",
+    ...existing,
+    ...input,
+  };
+  if (typeof p.id !== "string" || !/^[\w-]{1,100}$/.test(p.id) || typeof p.name !== "string" ||
+      !p.name.trim() || p.name.length > 160)
+    throw Error("A valid ID and name (1–160 characters) are required.");
+  if (!placeKinds.includes(p.kind) || !Array.isArray(p.aliases) || p.aliases.some(a => typeof a !== "string") ||
+      !Array.isArray(p.tags) || p.tags.some(a => typeof a !== "string") || typeof p.info !== "string" ||
+      typeof p.region !== "string" || typeof p.source !== "string")
+    throw Error("Invalid place fields.");
+  if (existing && existing.kind !== p.kind && (textOnly(existing.kind) || textOnly(p.kind))) throw Error("Cannot change the type of a text-only entry.");
+  if (textOnly(p.kind)) {
+    if (p.kind === "population") validatePopulation(p);
+    if (p.kind === "vocabulary" && !p.info.trim()) throw Error("A vocabulary definition is required.");
+    p.geometry = p.center = null;
+    p.approximate = false;
+  } else {
+    validateGeometry(p.geometry);
+    if (!p.center)
+      p.center = p.geometry.type === "Point" ? p.geometry.coordinates
+        : p.geometry.type === "Polygon" ? p.geometry.coordinates[0][0] : p.geometry.coordinates[0][0][0];
+    validateGeometry({type: "Point", coordinates: p.center});
+    p.approximate = p.kind !== "city" && (!!p.approximate || p.geometry.type === "Point");
+  }
+  p.small = !!p.small;
+  return p;
+}
+// A country's cities, from the Natural Earth populated places.
+const cityPack = country => cities[country].map(([id, name, lon, lat]) => ({
+  id: "city-" + id, name, countryCode: country, kind: "city", region: cityRegions[country] || "World",
+  aliases: [], tags: [], small: false, approximate: false, archived: false,
+  source: "Natural Earth populated places", info: "",
+  geometry: {type: "Point", coordinates: [lon, lat]}, center: [lon, lat],
+}));
+// The places the optional packs add for the given settings, as a collection stores them.
+export function packPlaces(s) {
+  return [
+    ...s.kinds.flatMap(kind => subdivisionPacks[kind] ?? []),
+    ...(s.modes.some(mode => vocabularyModes.includes(mode)) ? vocabularyPlaces : []),
+    ...(s.modes.includes("population") ? populationPlaces : []),
+    ...physicalPlaces.filter(p => s.kinds.includes(p.kind)),
+    ...(s.kinds.some(k => k === "lake" || k === "smallLake") ? lakePlaces : []),
+    ...s.cityCountries.flatMap(cityPack),
+  ];
+}
+// Every place any pack can add.
+export const everyPackPlace = () => packPlaces({
+  kinds: [...Object.keys(subdivisionPacks), "river", "range", "desert", "lake"],
+  modes: [...vocabularyModes, "population"], cityCountries: Object.keys(cities),
+});
