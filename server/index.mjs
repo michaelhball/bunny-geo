@@ -17,6 +17,7 @@ import { defaultDataDir, ownerOperation, ownerSocket } from "./owner-access.mjs"
 import { prepareStorage } from "./private-storage.mjs";
 import {invitedTestAccount, linkedTestAccount, webAccounts} from "./web-accounts.mjs";
 import {accountCollections, firestoreDocuments, runtimeIdentity} from "./firestore-state.mjs";
+import {checkRelease} from "./release-check.mjs";
 import {signInTestCollections} from "./signin-test.mjs";
 import { createStore } from "./store.mjs";
 import { studyDay } from "./study-day.mjs";
@@ -40,9 +41,9 @@ prepareStorage(runtime, !process.env.GEO_DATA_DIR);
 const signInTest = process.env.K_SERVICE === "bunny-geo-signin-test";
 if (signInTest && process.env.GEO_FIRESTORE_PROJECT)
   throw Error("The isolated sign-in service cannot use Firestore.");
-const cloud = process.env.K_SERVICE && process.env.GEO_FIRESTORE_PROJECT
-  ? accountCollections(firestoreDocuments(process.env.GEO_FIRESTORE_PROJECT, runtimeIdentity()), runtime)
-  : null;
+const cloudDocuments = process.env.K_SERVICE && process.env.GEO_FIRESTORE_PROJECT
+  ? firestoreDocuments(process.env.GEO_FIRESTORE_PROJECT, runtimeIdentity()) : null;
+const cloud = cloudDocuments ? accountCollections(cloudDocuments, runtime) : null;
 const linkedSignIn = signInTest && !!process.env.GEO_SIGNIN_TEST_TENANT;
 const testDocuments = linkedSignIn ? firestoreDocuments(process.env.GEO_SIGNIN_TEST_PROJECT,
   runtimeIdentity(), "bunny-geo-signin-test") : null;
@@ -317,6 +318,22 @@ const ownerServer = http.createServer(async (req, res) => {
     json(res, reply.data, reply.status);
   }
 });
+// A new version listens only after it has checked the owner's collection. Cloud Run marks
+// the version ready once it listens, and the deploy moves traffic only to a ready version.
+if (cloud && process.env.K_REVISION) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const read = await checkRelease(cloudDocuments, cloud, process.env.K_REVISION);
+      if (read) console.log(`Release check passed: schema ${read.schemaVersion}, ${read.reviews} ratings, ${read.places} places.`);
+      break;
+    } catch (error) {
+      // Firestore errors that say to retry get two more tries. Any other failure stops this version.
+      if (attempt < 3 && error.status === 503) { await new Promise(r => setTimeout(r, 2000 * attempt)); continue; }
+      console.error("Release check failed. This version will not serve requests.", error);
+      process.exit(1);
+    }
+  }
+}
 server.listen(port, host, () => {
   port = server.address().port;
   const ready = () => console.log(

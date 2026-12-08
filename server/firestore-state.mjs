@@ -290,6 +290,27 @@ export function cloudCollection(documents, directory, accountKey = "owner", init
       tail = pending.catch(()=>{});
       return pending;
     },
+    // Runs action on a copy of the saved collection that this version's migrations have
+    // upgraded, and changes nothing in Firestore. The downloaded file stays for the next
+    // open, which then downloads only the blocks saved after it.
+    inspect(action) {
+      const pending = tail.then(async () => {
+        const head = await documents.get(live);
+        if (!head) throw unavailable("The cloud collection has not been imported.");
+        const saved = await downloadCollection(documents, accountKey, head, previous && readFileSync(previous.filename));
+        forgetPrevious();
+        const kept = mkdtempSync(join(directory,"cloud-")), scratch = mkdtempSync(join(directory,"check-"));
+        previous = {workspace:kept, filename:join(kept,"projection.sqlite")};
+        writeFileSync(previous.filename,saved.bytes,{mode:0o600});
+        try {
+          writeFileSync(join(scratch,"copy.sqlite"),saved.bytes,{mode:0o600});
+          const copy = createStore(join(scratch,"copy.sqlite"));
+          try { return await action(copy); } finally { copy.db.close(); }
+        } finally { rmSync(scratch,{recursive:true,force:true}); }
+      });
+      tail = pending.catch(()=>{});
+      return pending;
+    },
     close:async()=>{await tail;discard();forgetPrevious();},
   };
 }
@@ -339,6 +360,7 @@ export function accountCollections(documents, directory) {
         return action(store);
       }, {...options, preview:false});
     },
+    inspectOwner:action => owner.inspect(action),
     close:() => Promise.all([owner, ...guests.values()].map(collection => collection.close())),
   };
 }
