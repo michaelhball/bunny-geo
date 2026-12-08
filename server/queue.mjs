@@ -9,11 +9,14 @@ import {nextStudyDay, studyDay} from "./study-day.mjs";
 // daily shuffle.
 export function studyQueue({db, clock, settings, placeIndex, selectedKind, getCard, timeZone, shuffleSeed}) {
   let shuffleDay,
-    shuffleRanks = new Map();
+    shuffleRanks = new Map(),
+    sessionShuffle,
+    sessionRanks = new Map();
   function shuffleRank(id, day) {
     if (shuffleDay !== day) {
       shuffleDay = day;
       shuffleRanks.clear();
+      sessionRanks.clear();
     }
     if (!shuffleRanks.has(id))
       shuffleRanks.set(
@@ -23,6 +26,17 @@ export function studyQueue({db, clock, settings, placeIndex, selectedKind, getCa
           .digest("hex"),
       );
     return shuffleRanks.get(id);
+  }
+  // A due card's place in the session's shuffle. Only the latest session's ranks are kept.
+  function sessionRank(id, day, shuffle) {
+    const daily = shuffleRank(id, day);
+    if (sessionShuffle !== shuffle) {
+      sessionShuffle = shuffle;
+      sessionRanks.clear();
+    }
+    if (!sessionRanks.has(id))
+      sessionRanks.set(id, createHash("sha256").update(shuffle + ":" + daily).digest("hex"));
+    return sessionRanks.get(id);
   }
   function queueInputs(now) {
     const s = settings(),
@@ -80,7 +94,7 @@ export function studyQueue({db, clock, settings, placeIndex, selectedKind, getCa
     const due = [...learning, ...(reviewRemaining ? review : [])]
       .map(card => ({
         card,
-        rank: shuffle ? createHash("sha256").update(shuffle + ":" + shuffleRank(card.id, day)).digest("hex") : shuffleRank(card.id, day),
+        rank: shuffle ? sessionRank(card.id, day, shuffle) : shuffleRank(card.id, day),
       }))
       .sort((a, b) => a.rank.localeCompare(b.rank))
       .map(entry => entry.card);
