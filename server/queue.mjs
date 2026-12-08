@@ -4,9 +4,10 @@ import {createHash} from "node:crypto";
 import {deckOf} from "./card-modes.mjs";
 import {nextStudyDay, studyDay} from "./study-day.mjs";
 
-// The collection passes the parts of its state the queue reads. shuffleSeed is the
-// collection's own random seed for the daily shuffle.
-export function studyQueue({db, clock, settings, places, selectedKind, getCard, timeZone, shuffleSeed}) {
+// The collection passes the parts of its state the queue reads. placeIndex lists each place's
+// kind and region without its outline. shuffleSeed is the collection's own random seed for the
+// daily shuffle.
+export function studyQueue({db, clock, settings, placeIndex, selectedKind, getCard, timeZone, shuffleSeed}) {
   let shuffleDay,
     shuffleRanks = new Map();
   function shuffleRank(id, day) {
@@ -32,7 +33,7 @@ export function studyQueue({db, clock, settings, places, selectedKind, getCard, 
           "SELECT r.card_id,r.place_id,r.is_new,c.mode,json_extract(r.before_card,'$.state') AS previous_state, x.review_id AS conflict FROM reviews r LEFT JOIN offline_review_conflicts x ON r.id=x.review_id LEFT JOIN cards c ON c.id=r.card_id WHERE r.day=? AND r.undone=0 ORDER BY r.at,r.rowid",
         )
         .all(day).filter(r => deckOf(r.card_id.split(":").at(-1)) === s.activeDeck);
-    const kinds = new Map(places().map(p => [p.id, selectedKind(p, s)]));
+    const kinds = new Map(placeIndex().map(p => [p.id, selectedKind(p, s)]));
     const modes = s.modes.filter(mode => deckOf(mode) === s.activeDeck);
     const candidates = modes.length ? db.prepare(`SELECT id,place_id,mode,due,state FROM cards
       WHERE suspended=0 AND mode IN (${modes.map(() => "?").join(",")})`).all(...modes)

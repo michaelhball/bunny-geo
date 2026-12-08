@@ -24,7 +24,7 @@ export function studyRoute(store, url, m, input, environment = {storage:"local"}
       ...store.health(),
     };
   if (p === "/api/study/overview" && m === "GET") {
-    const regions = new Set(store.places().filter(p => !p.archived && !["population","vocabulary"].includes(p.kind)).map(p => p.region));
+    const regions = new Set(store.placeIndex().filter(p => !p.archived && !["population","vocabulary"].includes(p.kind)).map(p => p.region));
     return {...environment, stats:store.stats(), settings:store.settings(), regions:[...regions].sort()};
   }
   if (p === "/api/browse" && m === "GET") {

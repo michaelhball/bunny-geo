@@ -15,7 +15,7 @@ import {validateStudyLog} from "./study-log.mjs";
 const parse = JSON.parse, encode = JSON.stringify;
 
 // The collection passes the parts of its state that backups read and replace.
-export function collectionBackups({db, clock, tx, settings, places, cards, scheduler, studyLog, continents, sections, repair,
+export function collectionBackups({db, clock, tx, settings, places, placeIndex, cards, scheduler, studyLog, continents, sections, repair,
     installMapPacks, addOptionalCards, installMissingPlaces, forgetCatalog, attempts}) {
   const exportData = () => ({
     format: "bunny-geo",
@@ -95,7 +95,7 @@ export function collectionBackups({db, clock, tx, settings, places, cards, sched
       addOptionalCards(restoredSettings.modes);
       forgetCatalog();
       const known = new Map(db.prepare("SELECT id,place_id FROM cards").all().map(c => [c.id, c.place_id]));
-      const cardIds = new Set(known.keys()), placeIds = new Set(places().map(p => p.id));
+      const cardIds = new Set(known.keys()), placeIds = new Set(placeIndex().map(p => p.id));
       const cards = data.cards.filter(c => known.has(c?.id));
       const setCard = db.prepare("UPDATE cards SET memory=?,due=?,state=?,reps=?,suspended=? WHERE id=?");
       for (const c of cards) {
@@ -252,7 +252,7 @@ export function collectionBackups({db, clock, tx, settings, places, cards, sched
       const waiting = new Set(db.prepare(`SELECT DISTINCT r.card_id FROM reviews r JOIN study_attempts a ON a.review_id=r.id
         WHERE r.rowid>?`).all(uploadedThrough).map(r => r.card_id));
       const known = new Map(db.prepare("SELECT id,place_id FROM cards").all().map(c => [c.id, c.place_id]));
-      const cardIds = new Set(known.keys()), placeIds = new Set(places().map(p => p.id));
+      const cardIds = new Set(known.keys()), placeIds = new Set(placeIndex().map(p => p.id));
       const present = db.prepare("SELECT 1 FROM reviews WHERE id=?");
       let reviews = 0, cards = 0;
       for (const r of changes.reviews) {

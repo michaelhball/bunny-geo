@@ -135,7 +135,9 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
       learning_steps: ["1m", "10m"],
       relearning_steps: ["10m"],
     });
-  let placeCache, catalogCache;
+  let placeCache, catalogCache, indexCache, lakeAreaCache;
+  const placeRows = new Map();
+  const forgetPlaces = () => { placeCache = catalogCache = indexCache = lakeAreaCache = undefined; placeRows.clear(); };
   const pinAreas = new WeakMap();
   const places = () =>
     (placeCache ??= db
@@ -148,18 +150,30 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
           pinAreas.set(geometry, withPinBounds(geometry));
         return { ...place, archived: !!row.archived };
       }));
+  // The fields the queue, the totals and the overview read from each place. SQLite reads them
+  // without the outlines, which the first study screen after opening the collection never needs.
+  const placeIndex = () =>
+    (indexCache ??= db.prepare(`SELECT id, archived, json_extract(data,'$.kind') AS kind,
+        json_extract(data,'$.region') AS region, json_extract(data,'$.countryCode') AS countryCode,
+        json_extract(data,'$.geometry.type') IN ('Polygon','MultiPolygon') AS polygon FROM places`).all()
+      .map(r => ({id:r.id, archived:!!r.archived, kind:r.kind, region:r.region, countryCode:r.countryCode,
+        outline:hasCountryOutline({kind:r.kind, geometry:{type:r.polygon ? "Polygon" : null}})})));
+  // Each lake's area in square kilometres, read once and only when a lake size setting needs it.
+  const lakeArea = id => (lakeAreaCache ??= new Map(db.prepare(`SELECT id, json_extract(data,'$.geometry') AS geometry
+      FROM places WHERE json_extract(data,'$.kind')='lake'`).all().map(r => [r.id, areaKm2(parse(r.geometry))]))).get(id);
+  // Whether the settings study a place, given its placeIndex entry, and under which place type.
   function selectedKind(p, s) {
     if (p.archived) return null;
     if (p.kind === "population") return s.activeDeck === "populations" ? p.kind : null;
     if (p.kind === "vocabulary") return s.activeDeck === "vocabulary" ? p.kind : null;
     if (s.regions.length && !s.regions.includes(p.region)) return null;
-    if (s.activeDeck === "outlines") return hasCountryOutline(p) ? p.kind : null;
+    if (s.activeDeck === "outlines") return p.outline ? p.kind : null;
     if (s.activeDeck === "flags" || s.activeDeck === "capitals") return p.kind;
     if (p.kind === "city") return s.cityCountries.includes(p.countryCode) ? p.kind : null;
     if (p.kind === "territory" && s.kinds.includes(subdivisionKind(p))) return subdivisionKind(p);
     let kind = p.kind;
-    if (kind === "lake") {
-      const area = areaKm2(p.geometry);
+    if (kind === "lake" && (s.lakeMinimumKm2 > 0 || s.lakeCutoffKm2 > 0)) {
+      const area = lakeArea(p.id);
       if (area < s.lakeMinimumKm2) return null;
       if (area < s.lakeCutoffKm2) kind = "smallLake";
     }
@@ -170,12 +184,18 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     const s = settings();
     const eligible = new Set(cards().filter(c => !c.suspended && s.modes.includes(c.mode) &&
       deckOf(c.mode) === s.activeDeck).map(c => c.place_id));
+    const index = new Map(placeIndex().map(p => [p.id, p]));
     return places().filter(p => !p.archived && !textOnly(p.kind)).map(p => ({
-      id:p.id, name:p.name, studying:eligible.has(p.id) && selectedKind(p,s) !== null,
+      id:p.id, name:p.name, studying:eligible.has(p.id) && selectedKind(index.get(p.id),s) !== null,
     }));
   }
+  // One place: from the parsed places when they are in memory, or else from its own row.
   const place = (id) => {
-    const p = places().find((p) => p.id === id);
+    let p = placeCache?.find((p) => p.id === id) ?? placeRows.get(id);
+    if (!p && !placeCache) {
+      const row = db.prepare("SELECT data, archived FROM places WHERE id=?").get(id);
+      if (row) placeRows.set(id, p = {...parse(row.data), archived:!!row.archived});
+    }
     if (!p) throw Error("Unknown place.");
     return p;
   };
@@ -258,7 +278,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
           p.id,
         );
     });
-    placeCache = catalogCache = undefined;
+    forgetPlaces();
     return { ...p, archived: !!p.archived };
   }
   if (!db.prepare("SELECT value FROM meta WHERE key='seeded'").get()) {
@@ -317,7 +337,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
       for (const card of templates) add.run(card.id, card.place_id, card.mode, initialMemory, +memory.due);
       db.prepare("INSERT OR REPLACE INTO meta VALUES('shared_catalog',?)").run(revision);
     });
-    placeCache = catalogCache = undefined;
+    forgetPlaces();
   }
   const getCard = (id) => {
     const c = db.prepare("SELECT * FROM cards WHERE id=?").get(id);
@@ -338,7 +358,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
         c.version,
         c.id,
       );
-  const {queueInputs, queue} = studyQueue({db, clock, settings, places, selectedKind, getCard, timeZone:() => zone() || timeZone(), shuffleSeed});
+  const {queueInputs, queue} = studyQueue({db, clock, settings, placeIndex, selectedKind, getCard, timeZone:() => zone() || timeZone(), shuffleSeed});
   const attempts = new Map();
   const studyLog = createStudyLog(db, clock);
   function openingParent(startKey) {
@@ -668,7 +688,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
         .all(),
       today = history.find((d) => d.day === studyDay(clock(), zone()));
     return {
-      places: places().filter(p => !p.archived).length,
+      places: placeIndex().filter(p => !p.archived).length,
       ...totals,
       reviews: history.reduce((n, d) => n + d.count, 0),
       today: today?.count ?? 0,
@@ -684,8 +704,8 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
   const {offlinePack, applyOfflineReview, exchangeOffline, linkDevice, importDeviceReviews, deviceChanges} = collectionSync({db, clock, tx, settle, settings, place,
     places, getCard, queueInputs, queue, question, ratingIntervals, writeRating, stats, studyLog, continents, installMapPacks,
     addOptionalCards});
-  const forgetCatalog = () => { placeCache = catalogCache = undefined; };
-  const {exportData, progressBackup, restoreProgress, restore, applyAccountChanges} = collectionBackups({db, clock, tx, settings, places, cards,
+  const forgetCatalog = forgetPlaces;
+  const {exportData, progressBackup, restoreProgress, restore, applyAccountChanges} = collectionBackups({db, clock, tx, settings, places, placeIndex, cards,
     scheduler, studyLog, continents, sections, repair, installMapPacks, addOptionalCards, installMissingPlaces, forgetCatalog,
     attempts});
   function installMapPacks(s) {
@@ -710,7 +730,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
         db.prepare("INSERT INTO cards(id,place_id,mode,memory,due,state) VALUES(?,?,?,?,?,0)")
           .run(p.id+":"+mode,p.id,mode,encode(memory),+memory.due);
       }
-      placeCache = catalogCache = undefined;
+      forgetPlaces();
     }
   }
   tx(() => installMapPacks(settings()));
@@ -758,6 +778,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     db,
     place,
     places,
+    placeIndex,
     cards,
     getCard,
     queue,
