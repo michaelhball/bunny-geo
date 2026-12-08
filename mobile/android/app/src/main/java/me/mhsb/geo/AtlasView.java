@@ -45,6 +45,8 @@ final class AtlasView extends View {
         /** Land polygons name their country or territory and keep x, y pairs for tap tests. */
         String name;
         float[][] rings;
+        /** The outline, when it differs from the filled path: a place cut at 180° leaves the cut edges out. */
+        Path outline;
         Shape(int style, int minZoom) {
             this.style = style;
             this.minZoom = minZoom;
@@ -52,6 +54,9 @@ final class AtlasView extends View {
         }
         void finish() {
             path.computeBounds(bounds, true);
+        }
+        Path stroke() {
+            return outline != null ? outline : path;
         }
         boolean contains(float x, float y) {
             if (rings == null || !bounds.contains(x, y)) return false;
@@ -125,7 +130,13 @@ final class AtlasView extends View {
             int next = 0;
             for (int features = in.readInt(); features > 0; features--) {
                 String name = in.readUTF();
-                for (int polygons = in.readInt(); polygons > 0; polygons--) shapes.get(next++).name = name;
+                List<Shape> pieces = new ArrayList<>();
+                for (int polygons = in.readInt(); polygons > 0; polygons--) {
+                    Shape piece = shapes.get(next++);
+                    piece.name = name;
+                    pieces.add(piece);
+                }
+                DateLine.hideCuts(pieces);
             }
         }
         return shapes;
@@ -488,10 +499,10 @@ final class AtlasView extends View {
                     center = coords;
                     break;
                 case "Polygon":
-                    addPolygon(coords);
+                    target.addAll(areas(new JSONArray().put(coords)));
                     break;
                 case "MultiPolygon":
-                    for (int i = 0; i < coords.length(); i++) addPolygon(coords.getJSONArray(i));
+                    target.addAll(areas(coords));
                     break;
                 case "MultiLineString":
                     for (int i = 0; i < coords.length(); i++) {
@@ -507,12 +518,29 @@ final class AtlasView extends View {
         }
         invalidate();
     }
-    private void addPolygon(JSONArray rings) throws JSONException {
-        target.add(polygon(rings));
+    /** Builds one shape for each polygon of a place, and leaves cuts at 180° out of their outlines. */
+    static List<Shape> areas(JSONArray polygons) throws JSONException {
+        List<Shape> areas = new ArrayList<>();
+        for (int i = 0; i < polygons.length(); i++) areas.add(polygon(polygons.getJSONArray(i)));
+        DateLine.hideCuts(areas);
+        return areas;
     }
     private static Shape polygon(JSONArray rings) throws JSONException {
         Shape area = new Shape(0, 0);
-        for (int i = 0; i < rings.length(); i++) ring(area, rings.getJSONArray(i), true);
+        area.rings = new float[rings.length()][];
+        for (int r = 0; r < rings.length(); r++) {
+            JSONArray coords = rings.getJSONArray(r);
+            float[] ring = new float[2 * coords.length()];
+            for (int i = 0; i < coords.length(); i++) {
+                JSONArray pt = coords.getJSONArray(i);
+                ring[2 * i] = (float) pt.getDouble(0);
+                ring[2 * i + 1] = -(float) pt.getDouble(1);
+                if (i == 0) area.path.moveTo(ring[0], ring[1]);
+                else area.path.lineTo(ring[2 * i], ring[2 * i + 1]);
+            }
+            area.path.close();
+            area.rings[r] = ring;
+        }
         area.finish();
         return area;
     }
@@ -551,8 +579,9 @@ final class AtlasView extends View {
             country.id = place.getString("id");
             JSONArray coordinates = geo.getJSONArray("coordinates");
             JSONArray polygons = geo.getString("type").equals("Polygon") ? new JSONArray().put(coordinates) : coordinates;
-            for(int j=0;j<polygons.length();j++) {
-                Shape shape = polygon(polygons.getJSONArray(j));
+            List<Shape> pieces = areas(polygons);
+            for(int j=0;j<pieces.size();j++) {
+                Shape shape = pieces.get(j);
                 country.shapes.add(shape);
                 float span = Math.max(shape.bounds.width(),shape.bounds.height());
                 if (span > country.span) {
@@ -634,7 +663,7 @@ final class AtlasView extends View {
         paint.setColor(color);
         paint.setStyle(fill ? Paint.Style.FILL : Paint.Style.STROKE);
         paint.setStrokeWidth(width * dp / scale());
-        c.drawPath(item.path, paint);
+        c.drawPath(fill ? item.path : item.stroke(), paint);
     }
     private void dot(Canvas c, JSONArray pt, int color, float radius) {
         if (pt == null)

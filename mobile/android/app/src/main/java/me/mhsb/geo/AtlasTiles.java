@@ -64,7 +64,7 @@ final class AtlasTiles {
                 ink.setStyle(Paint.Style.STROKE);
                 ink.setColor(style == 3 ? 0xffbbc4bd : EDGE);
                 ink.setStrokeWidth((style == 3 ? .5f : .7f) * density / scale);
-                canvas.drawPath(shape.path, ink);
+                canvas.drawPath(shape.stroke(), ink);
             }
         }
         image.prepareToDraw();
