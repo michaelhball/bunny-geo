@@ -35,13 +35,24 @@ export function continentGame(db, tx, places, checkAnswer) {
       .sort((a,b) => a.name.localeCompare(b.name,"en"));
     return {round:state.round, solved, total:countries.length, complete: countries.length > 0 && solved.length === countries.length};
   }
+  // Keeps the rounds whose region, round and solved countries this catalog knows.
+  function validRounds(entries) {
+    if (!Array.isArray(entries) || entries.length > regions.size) throw Error("Invalid game rounds.");
+    return entries.filter(entry => {
+      if (!regions.has(entry?.region) || typeof entry.round !== "string" || !entry.round || entry.round.length > 64 ||
+          (entry.previous !== undefined && typeof entry.previous !== "string") || !Array.isArray(entry.solved)) return false;
+      const countries = new Set(roster(entry.region).map(p => p.id));
+      return entry.solved.every(id => countries.has(id));
+    });
+  }
   function change(region, input, restart) {
     return tx(() => {
       const countries = roster(region);
       const state = read(region);
       if (input?.round !== state.round) throw Error("This round has changed. Reload the game.");
       if (restart) {
-        const next = {round:randomUUID(), solved:[]};
+        // A phone keeps the round its account last confirmed until the account takes the restart.
+        const next = {round:randomUUID(), solved:[], previous:state.previous ?? state.round};
         put.run(key(region), JSON.stringify(next));
         return progress(countries,next);
       }
@@ -84,6 +95,30 @@ export function continentGame(db, tx, places, checkAnswer) {
         // Nothing new leaves the collection unchanged, so a sync that only reads saves nothing.
         if (solved.length === state.solved.length) continue;
         put.run(key(entry.region),JSON.stringify({...state, solved}));
+      }
+    },
+    // A linked phone's rounds join the account's: solved countries of the same round are
+    // combined, and a round the phone started over from the account's current round replaces it.
+    mergeDevice(entries) {
+      for (const entry of validRounds(entries)) {
+        const state = read(entry.region);
+        if (entry.round === state.round) {
+          const solved = [...new Set([...state.solved, ...entry.solved])];
+          if (solved.length > state.solved.length) put.run(key(entry.region), JSON.stringify({...state, solved}));
+        } else if (entry.previous === state.round) {
+          put.run(key(entry.region), JSON.stringify({round:entry.round, solved:[...new Set(entry.solved)]}));
+        }
+      }
+    },
+    // The phone takes the account's rounds after its own have joined them. A round the phone
+    // started over from the account's round stays until the account takes it.
+    takeAccount(entries) {
+      for (const entry of validRounds(entries)) {
+        const state = read(entry.region);
+        let next;
+        if (entry.round === state.round) next = {round:entry.round, solved:[...new Set([...state.solved, ...entry.solved])]};
+        else if (state.previous !== entry.round) next = {round:entry.round, solved:[...new Set(entry.solved)]};
+        if (next && JSON.stringify(next) !== JSON.stringify(state)) put.run(key(entry.region), JSON.stringify(next));
       }
     },
     restore(entries, placeIds) {

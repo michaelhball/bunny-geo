@@ -287,9 +287,7 @@ export function collectionBackups({db, clock, tx, settings, places, cards, sched
             db.prepare("UPDATE cards SET suspended=?,version=version+1 WHERE id=?").run(paused.has(c.id) ? 1 : 0, c.id);
       }
       // A round of a region this catalog lacks, or with countries it lacks, stays on the server.
-      for (const round of changes.games) {
-        try { continents.mergeSolved([{region:round.region, solved:round.solved}]); } catch { /* left out */ }
-      }
+      continents.takeAccount(changes.games);
       return {reviews, cards};
     });
     forgetCatalog();

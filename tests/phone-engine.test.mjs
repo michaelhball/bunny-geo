@@ -6,6 +6,7 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {DatabaseSync} from "node:sqlite";
 import {migrations} from "../server/migrations.mjs";
+import {studyRoute} from "../server/study-route.mjs";
 import {createStore} from "../server/store.mjs";
 import {buildPhoneEngine, installCollection, openPhone} from "./fixtures/phone-engine.mjs";
 import {catalogDifferences, catalogOf} from "../scripts/compare-catalogs.mjs";
@@ -228,6 +229,37 @@ test("a signed-in phone uploads its ratings and takes the account's other rating
   sync.pull();
   assert.equal(phone.call("settings").newPerDay, 7);
   assert.equal(phone.db.prepare("SELECT suspended FROM cards WHERE id=?").get(web[0]).suspended, 1);
+});
+
+test("a signed-in phone and the account keep each other's game rounds and restarts", t => {
+  const dir = mkdtempSync(path.join(tmpdir(), "bunny-geo-phone-games-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const sync = signedInPhone(t, dir), {server, phone} = sync;
+  const solve = (store, country) => {
+    const round = store("continent-game/europe").round;
+    assert.equal(store("continent-game/europe/answer", "POST", {round, countryId:country, text:country}).correct, true);
+  };
+  const web = (route, method, body) => studyRoute(server, new URL("http://local/api/" + route), method ?? "GET", body ?? {});
+  const names = store => store("continent-game/europe").solved.map(c => c.id).sort();
+  solve(phone.call, "france");
+  solve(web, "spain");
+  sync.pull();
+  assert.deepEqual(names(phone.call), ["france", "spain"]);
+  assert.deepEqual(names(web), ["france", "spain"]);
+
+  // A restart on the phone replaces the account's round, with what the phone solved since.
+  phone.call("continent-game/europe/restart", "POST", {round:phone.call("continent-game/europe").round});
+  solve(phone.call, "italy");
+  sync.pull();
+  assert.deepEqual(names(web), ["italy"]);
+  assert.equal(web("continent-game/europe").round, phone.call("continent-game/europe").round);
+
+  // A restart on the website replaces the phone's round, and the phone's old round stays out.
+  solve(phone.call, "portugal");
+  web("continent-game/europe/restart", "POST", {round:web("continent-game/europe").round});
+  sync.pull();
+  assert.deepEqual(names(phone.call), []);
+  assert.deepEqual(names(web), []);
 });
 
 test("the phone engine upgrades a collection in one step, keeps a backup, and leaves it as it was when a step fails", t => {

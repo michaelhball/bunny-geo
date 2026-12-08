@@ -193,7 +193,7 @@ export function collectionSync({db, clock, tx, settle, settings, place, places, 
     if (!Number.isSafeInteger(since) || since < 0) throw Error("Invalid change cursor.");
     return tx(() => {
       if (!db.prepare("SELECT 1 FROM meta WHERE key=?").get(key)) throw Error("Link the device profile first.");
-      continents.mergeSolved(games);
+      continents.mergeDevice(games);
       const rows = db.prepare(`SELECT r.rowid AS sequence, r.*, x.review_id IS NOT NULL AS offline_conflict
         FROM reviews r LEFT JOIN offline_review_conflicts x ON r.id=x.review_id
         WHERE r.rowid>? ORDER BY r.rowid LIMIT ?`).all(since, changePage);
