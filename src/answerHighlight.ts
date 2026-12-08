@@ -1,5 +1,6 @@
 import L from "leaflet";
 import { answerParts, answerRings } from "./answerRings";
+import { crossesDateLine, outlineWithoutCuts } from "./dateLine";
 import type { CountryBoundary } from "./mapBoundaries";
 import { shiftCoordinates, worldOffsets } from "./worldCopies";
 
@@ -15,20 +16,6 @@ type Answer = {
   boundaryOf?: ((polygons: number[][][][]) => CountryBoundary | undefined) | null;
 };
 
-// A shape that crosses the date line is stored as pieces cut along a meridian
-// next to 180°. Natural Earth places some cuts slightly short of it, such as
-// 179.99989° or -179.9751°. A cut edge keeps one longitude, the piece's extreme.
-function seamEdges(ring: number[][]) {
-  const lons = ring.map(point => point[0]);
-  const east = Math.max(...lons), west = Math.min(...lons);
-  const edges = new Set<number>();
-  for (let i = 1; i < ring.length; i++) {
-    const lon = ring[i][0];
-    if (lon === ring[i - 1][0] && 180 - Math.abs(lon) < 0.1 && lon === (lon > 0 ? east : west)) edges.add(i);
-  }
-  return edges;
-}
-
 // Draws a highlighted place into group on map m: its shape, the same shape in the world copies
 // to the east and west once the view reaches them, rings around parts too small to see and,
 // once the answer is revealed, a name label. Returns a function that stops following the map's moves.
@@ -36,9 +23,7 @@ export function drawAnswer(m: L.Map, group: L.LayerGroup, {geometry, name, small
   const polygons: number[][][][] = geometry.type === "MultiPolygon"
     ? geometry.coordinates : [];
   const boundary = boundaryOf?.(polygons);
-  const split = [-1, 1].every(side => polygons.some(poly =>
-    [...seamEdges(poly[0])].some(i => Math.sign(poly[0][i][0]) === side)
-  ));
+  const split = crossesDateLine(polygons);
   const drawCopy = (offset: number) => {
     const shift = shiftCoordinates(offset);
     const shape = L.geoJSON(geometry, {
@@ -58,13 +43,8 @@ export function drawAnswer(m: L.Map, group: L.LayerGroup, {geometry, name, small
         pane: "answers", interactive: false, color, weight: 2,
       }).addTo(group);
     } else if (split) {
-      for (const polygon of polygons) for (const ring of polygon) {
-        const lines: L.LatLng[][] = [[]];
-        const seams = seamEdges(ring);
-        for (let i = 0; i < ring.length; i++) {
-          if (seams.has(i)) lines.push([]);
-          lines[lines.length - 1].push(shift(ring[i]));
-        }
+      for (const polygon of polygons) {
+        const lines = outlineWithoutCuts(polygon).map(line => line.map(shift));
         L.polyline(lines, { pane: "answers", interactive: false, color, weight: 2 }).addTo(group);
       }
     }

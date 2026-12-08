@@ -6,6 +6,7 @@ import type {Geometry} from "geojson";
 import {trackpadZoom} from "./trackpadZoom";
 import contextUrl from "./assets/game-context.svg?url";
 import {answerParts} from "./answerRings";
+import {crossesDateLine, outlineWithoutCuts} from "./dateLine";
 
 export type GameCountry = {id:string; center:[number,number]; geometry:Extract<Geometry, {type:"Polygon" | "MultiPolygon"}>};
 // A region's frame from the server: west, south, east and north, in degrees.
@@ -18,7 +19,8 @@ const hoverFill = new Map([[neutral, "#c8e8eb"], [solvedStyle, "#c9d6bd"]]);
 
 const text = (name:string) => Object.assign(document.createElement("span"),{textContent:name});
 
-type CountryLayer = {id:string; shape:L.GeoJSON; dots:L.LayerGroup; parts:ReturnType<typeof answerParts>};
+// cut marks a country stored as pieces cut at 180°, whose outline is lines that leave the cuts out.
+type CountryLayer = {id:string; shape:L.GeoJSON; dots:L.LayerGroup; parts:ReturnType<typeof answerParts>; cut:boolean};
 // With names, every country in the round can be selected, and hovering shows its name.
 export function ContinentMap({bounds,countries,selected,solved,names,onSelect,hint}: {
   hint:{id:string; name:string} | null; names:Map<string,string> | null;
@@ -54,15 +56,18 @@ export function ContinentMap({bounds,countries,selected,solved,names,onSelect,hi
       const polygons = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
       const parts = answerParts(polygons.map(p => p[0]));
       const shape = L.geoJSON();
+      const cut = crossesDateLine(polygons);
       for (const polygon of polygons) {
         const firstLon = polygon[0][0][0];
         const offset = wrap(firstLon) - firstLon;
+        const place = (point:number[]) => L.latLng(point[1],point[0] + offset);
         L.geoJSON({type:"Polygon",coordinates:polygon} as Geometry, {
-          style:style(country.id), coordsToLatLng:([lon,lat]) => L.latLng(lat,lon + offset),
+          style:{...style(country.id), stroke:!cut}, coordsToLatLng:place,
         }).eachLayer(layer => shape.addLayer(layer));
+        if (cut) shape.addLayer(L.polyline(outlineWithoutCuts(polygon).map(line => line.map(place)), style(country.id)));
       }
       shape.on("click", (event:L.LeafletMouseEvent) => pickAt(country.id,event));
-      const entry = {id:country.id, geometry:g, shape, parts, dots:L.layerGroup()};
+      const entry = {id:country.id, geometry:g, shape, parts, dots:L.layerGroup(), cut};
       shape.on("mouseover", (event:L.LeafletMouseEvent) => showName(entry,shape,event));
       shape.on("mouseout", () => hideName(entry,shape));
       return entry;
@@ -148,6 +153,7 @@ export function ContinentMap({bounds,countries,selected,solved,names,onSelect,hi
     const entry = layers.current.find(e=>e.id===selected);
     if (!map.current || !entry) return;
     const outline = L.geoJSON(entry.shape.toGeoJSON(), {
+      filter:feature => !entry.cut || feature.geometry.type !== "Polygon",
       interactive:false, style:{color:selectedStyle.color, weight:2.5, fill:false},
     }).addTo(map.current);
     return () => {outline.remove();};

@@ -9,6 +9,7 @@ import "./map.css";
 import { trackpadZoom } from "./trackpadZoom";
 import { countryFrame } from "./countryFrame";
 import { indexCountryBoundaries, type CountryBoundary } from "./mapBoundaries";
+import { crossesDateLine, outlineWithoutCuts } from "./dateLine";
 import { worldDetail } from "./worldDetail";
 import { Plus, Minus, Maximize, LocateFixed } from "lucide-react";
 
@@ -254,6 +255,9 @@ export function Atlas(props: Props) {
       const groups: CountryBoundary[] = world.boundaries;
       const subdivisionBorders = Object.values<number[][][]>(world.subdivisionBorders).flat();
       const grouped = new Set(groups.flatMap(group => group.members.map(i => world.features[i])));
+      // Countries cut at 180° get their outline from lines that leave the cuts out.
+      const cut = new Set<any>(world.features.filter((feature: any) =>
+        !grouped.has(feature) && crossesDateLine(feature.geometry.coordinates)));
       const details: (() => void)[] = [];
       // Update detail before the renderer projects the next settled view.
       const updateDetail = () => details.forEach(update => update());
@@ -271,7 +275,7 @@ export function Atlas(props: Props) {
         L.geoJSON(world, {
           coordsToLatLng: shiftCoordinates(offset),
           style: feature => ({
-            stroke: !grouped.has(feature),
+            stroke: !grouped.has(feature) && !cut.has(feature),
             color: "#8d9a93",
             weight: 0.65,
             fillColor: "#faf9f2",
@@ -297,6 +301,12 @@ export function Atlas(props: Props) {
             });
           },
         }).addTo(base);
+        for (const feature of cut) {
+          const lines = feature.geometry.coordinates.flatMap(outlineWithoutCuts);
+          L.polyline(lines.map((line: number[][]) => line.map(shiftCoordinates(offset))), {
+            interactive: false, color: "#8d9a93", weight: 0.65,
+          }).addTo(base);
+        }
         for (const band of world.lakes) {
           let lakeLayer: L.GeoJSON | undefined;
           const updateLakes = () => {
