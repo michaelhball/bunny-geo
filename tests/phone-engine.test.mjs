@@ -9,6 +9,7 @@ import {migrations} from "../server/migrations.mjs";
 import {createStore} from "../server/store.mjs";
 import {buildPhoneEngine, installCollection, openPhone} from "./fixtures/phone-engine.mjs";
 import {catalogDifferences, catalogOf} from "../scripts/compare-catalogs.mjs";
+import {oneStatement} from "../mobile/engine/one-statement.mjs";
 
 // One build serves every test in this file.
 let out, engine;
@@ -73,6 +74,14 @@ test("the phone stand-in refuses what a phone refuses", t => {
   assert.throws(() => phone.sql("run", "DELETE FROM meta WHERE 0; DELETE FROM meta", []), /one SQL statement/);
   assert.throws(() => phone.sql("get", "SELECT ?", [true]), /Invalid study database parameter/);
   assert.equal(phone.evaluate("typeof Intl"), "undefined");
+});
+
+test("the engine refuses SQL with a second statement before a phone would drop it", () => {
+  assert.equal(oneStatement("DELETE FROM meta WHERE key='a;b';"), "DELETE FROM meta WHERE key='a;b';");
+  assert.equal(oneStatement("SELECT 1 -- one; two\n"), "SELECT 1 -- one; two\n");
+  assert.equal(oneStatement('SELECT "x;y" /* a; b */ FROM meta'), 'SELECT "x;y" /* a; b */ FROM meta');
+  assert.throws(() => oneStatement("DELETE FROM reviews; DELETE FROM cards"), /one SQL statement/);
+  assert.throws(() => oneStatement("DELETE FROM meta WHERE key='it''s'; VACUUM"), /one SQL statement/);
 });
 
 const placeName = (phone, cardId) =>

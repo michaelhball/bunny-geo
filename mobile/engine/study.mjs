@@ -1,11 +1,13 @@
 import {openStudyCollection} from "../../server/store.mjs";
 import {deviceReviewPage} from "../../server/device-reviews.mjs";
 import {studyRoute} from "../../server/study-route.mjs";
+import {oneStatement} from "./one-statement.mjs";
 export {migrate} from "./migrate.mjs";
 
 const db = {
-  exec(sql) { deviceSql("run", sql, []); },
+  exec(sql) { deviceSql("run", oneStatement(sql), []); },
   prepare(sql) {
+    oneStatement(sql);
     return {
       get(...args) { return JSON.parse(deviceSql("get", sql, args)) ?? undefined; },
       all(...args) { return JSON.parse(deviceSql("all", sql, args)); },
