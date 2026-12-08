@@ -53,9 +53,11 @@ final class DeckVisuals {
         try { svg = SVG.getFromString(svgText.toString()); } catch (SVGParseException e) { return frame; }
         if (!focused.isEmpty()) viewBox(svg, focused);
         View drawing = new View(app) {
+            private final RectF area = new RectF();
             @Override protected void onDraw(Canvas c) {
                 float w = getWidth(), h = getHeight();
-                svg.renderToCanvas(c, new RectF(w*.05f, h*.05f, w*.95f, h*.95f));
+                area.set(w*.05f, h*.05f, w*.95f, h*.95f);
+                svg.renderToCanvas(c, area);
             }
         };
         frame.addView(drawing, new FrameLayout.LayoutParams(-1, -1));
