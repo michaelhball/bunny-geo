@@ -1,0 +1,27 @@
+.country-outline {
+  position: relative;
+  min-width: 0;
+  background: #f7f3ee;
+  color: #6b6050;
+}
+.country-outline svg {
+  position: absolute;
+  inset: 5%;
+  width: 90%;
+  height: 90%;
+}
+.country-outline[data-correct="true"] { color: #397451; }
+.country-outline[data-correct="false"] { color: #ae5345; }
+@media (max-width: 720px) {
+  .country-outline { height: 46svh; }
+}
+.outline-framing {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: white;
+  font-size: 0.8rem;
+}

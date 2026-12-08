@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { outlineShape } from "../server/outline-shape.mjs";
+import "./country-outline.css";
 
 // The SVG view boxes and paths the server sends with an outline card.
 type Outline = ReturnType<typeof outlineShape>;
