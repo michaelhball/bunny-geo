@@ -1,7 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {spawn} from "node:child_process";
-import {once} from "node:events";
 import {get} from "node:http";
 import {mkdtempSync,writeFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -10,6 +8,7 @@ import {generateKeyPair,exportJWK,SignJWT} from "jose";
 import {linkedTestAccount, webAccounts} from "../server/web-accounts.mjs";
 import {signInTestCollections} from "../server/signin-test.mjs";
 import {memoryFirestore} from "./fixtures/memory-firestore.mjs";
+import {startServer} from "./fixtures/server.mjs";
 
 const audience = "/projects/123/locations/europe-west1/services/web";
 const owner = {subject:"101",email:"owner@example.com"};
@@ -20,6 +19,11 @@ const token = (account, claims = {}) => new SignJWT({
   sub:account.subject,email:account.email,iss:issuer,aud:audience,
   iat:Math.floor(Date.now()/1000),exp:Math.floor(Date.now()/1000)+300,...claims,
 }).setProtectedHeader({alg:"ES256",kid:"test-only"}).sign(privateKey);
+// A server started with these arguments signs people in with the in-memory hosted fixtures, and
+// writeKeys gives it the public key that checks this file's tokens.
+const hostedApi = ["--import", "./tests/fixtures/hosted-api.mjs"];
+const writeKeys = async dir => writeFileSync(join(dir,"keys.json"),
+  JSON.stringify({keys:[{...await exportJWK(publicKey),kid:"test-only",alg:"ES256"}]}));
 
 test("only the configured owner can use the live policy", async () => {
   const identify = webAccounts({audience,owner,keys:publicKey});
@@ -95,24 +99,11 @@ test("the invited Google and password identities reopen one durable test schedul
 });
 
 test("hosted API routes select study data from authenticated identity through a review", {timeout:30000}, async t => {
-  const dir = mkdtempSync(join(tmpdir(),"bunny-account-api-"));
-  writeFileSync(join(dir,"keys.json"),JSON.stringify({keys:[{...await exportJWK(publicKey),kid:"test-only",alg:"ES256"}]}));
-  const child = spawn(process.execPath,["--import","./tests/fixtures/hosted-api.mjs","server/index.mjs"],{
-    env:{...process.env,K_SERVICE:"test-web",GEO_HOST:"127.0.0.1",PORT:"0",GEO_DATA_DIR:dir,
-      GEO_ORIGIN:"https://service.example",GEO_CUSTOM_ORIGINS:"https://geo.example https://second.example",
-      GEO_FIRESTORE_PROJECT:"test-geo",GEO_OWNER_SUB:owner.subject,GEO_OWNER_EMAIL:owner.email,
-      GEO_IDENTITY_PROJECT:identityPlatform.project,GEO_IDENTITY_TENANT:identityPlatform.tenant,GEO_OWNER_UID:"owner-uid",
-      GEO_IAP_AUDIENCE:audience,GEO_IAP_GUESTS:JSON.stringify([{...guest,uid:"guest-uid"}])},stdio:["ignore","pipe","pipe"],
-  });
-  const exited = once(child,"exit");
-  t.after(async()=>{child.kill();await exited;rmSync(dir,{recursive:true,force:true});});
-  let stderr = "";
-  child.stderr.on("data",chunk=>stderr+=chunk);
-  const base = await Promise.race([
-    new Promise(resolve=>{let output="";child.stdout.on("data",chunk=>{
-      output+=chunk;const match=output.match(/http:\/\/127\.0\.0\.1:\d+/);if(match)resolve(match[0]);
-    });}),exited.then(()=>{throw Error(stderr || "Test service exited");}),
-  ]);
+  const {base} = await startServer(t, {K_SERVICE:"test-web",GEO_HOST:"127.0.0.1",
+    GEO_ORIGIN:"https://service.example",GEO_CUSTOM_ORIGINS:"https://geo.example https://second.example",
+    GEO_FIRESTORE_PROJECT:"test-geo",GEO_OWNER_SUB:owner.subject,GEO_OWNER_EMAIL:owner.email,
+    GEO_IDENTITY_PROJECT:identityPlatform.project,GEO_IDENTITY_TENANT:identityPlatform.tenant,GEO_OWNER_UID:"owner-uid",
+    GEO_IAP_AUDIENCE:audience,GEO_IAP_GUESTS:JSON.stringify([{...guest,uid:"guest-uid"}])}, {args:hostedApi, prepare:writeKeys});
   const ownerJWT = await linkedToken({...owner,uid:"owner-uid"},"google.com");
   const guestJWT = await linkedToken({...guest,uid:"guest-uid"},"password");
   async function call(jwt,route,method="GET",input,headers={}) {
@@ -173,31 +164,11 @@ test("hosted API routes select study data from authenticated identity through a 
 });
 
 test("the isolated sign-in service admits its invited Google account to disposable study only", {timeout:30000}, async t => {
-  const dir = mkdtempSync(join(tmpdir(),"bunny-signin-test-"));
-  writeFileSync(join(dir,"keys.json"),JSON.stringify({keys:[{...await exportJWK(publicKey),kid:"test-only",alg:"ES256"}]}));
   const service = "bunny-geo-signin-test";
   const testAudience = "/projects/123/locations/europe-west1/services/" + service;
-  const env = {
-    ...process.env, K_SERVICE:service, GEO_DATA_DIR:dir, GEO_HOST:"127.0.0.1", PORT:"0",
-    GEO_IAP_AUDIENCE:testAudience, GEO_SIGNIN_TEST_EMAIL:guest.email, GEO_FIRESTORE_PROJECT:"",
-  };
-  const child = spawn(process.execPath,["--import","./tests/fixtures/hosted-api.mjs","server/index.mjs"],
-    {env, stdio:["ignore","pipe","pipe"]});
-  const done = once(child,"exit");
-  t.after(async()=>{child.kill();await done;rmSync(dir,{recursive:true,force:true});});
-  let error = "";
-  child.stderr.setEncoding("utf8").on("data", chunk=>{ error += chunk; });
-  const base = await Promise.race([
-    new Promise(resolve => {
-      let text = "";
-      child.stdout.on("data", chunk => {
-        text += chunk;
-        const match = text.match(/http:\/\/127\.0\.0\.1:\d+/);
-        if (match) resolve(match[0]);
-      });
-    }),
-    done.then(()=>{throw Error(error || "Test service stopped before listening.");}),
-  ]);
+  const {base} = await startServer(t, {K_SERVICE:service, GEO_HOST:"127.0.0.1",
+    GEO_IAP_AUDIENCE:testAudience, GEO_SIGNIN_TEST_EMAIL:guest.email, GEO_FIRESTORE_PROJECT:""},
+  {args:hostedApi, prepare:writeKeys});
   const get = (path, jwt) => fetch(base+path,{headers:jwt ? {"X-Goog-IAP-JWT-Assertion":jwt} : {}});
   const invited = await token(guest,{aud:testAudience});
   assert.equal((await get("/api/stats")).status,403);

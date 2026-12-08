@@ -1,16 +1,13 @@
 // Disposable two-account preview. Neither process uses real credentials or reaches Google.
-import {spawn} from "node:child_process";
 import {randomUUID} from "node:crypto";
 import {once} from "node:events";
-import {mkdtemp, rm, writeFile} from "node:fs/promises";
+import {writeFile} from "node:fs/promises";
 import http from "node:http";
-import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {fileURLToPath} from "node:url";
 import {exportJWK, generateKeyPair, SignJWT} from "jose";
+import {startServer} from "../tests/fixtures/server.mjs";
 
 if (process.env.K_SERVICE) throw Error("Run the account preview on your computer.");
-const root = fileURLToPath(new URL("../", import.meta.url));
 const port = Number(process.env.BUNNY_PREVIEW_PORT ?? 4392);
 if (!Number.isInteger(port) || port < 0 || port > 65535) throw Error("Invalid preview port.");
 const guestEmail = process.argv[2] || "guest@example.test";
@@ -23,8 +20,7 @@ const accounts = {
 const audience = "/projects/123/locations/test/services/account-preview";
 const sessions = new Map();
 const {publicKey, privateKey} = await generateKeyPair("ES256");
-const directory = await mkdtemp(join(tmpdir(),"bunny-account-preview-"));
-let origin, cookieName, backend, child;
+let origin, cookieName, backend, backendServer;
 const server = http.createServer((req,res) => {
   handle(req,res).catch(() => {
     if (res.headersSent) res.destroy();
@@ -97,40 +93,30 @@ async function stop() {
     server.close();
     server.closeAllConnections();
   }
-  if (child && child.exitCode === null && child.signalCode === null) {
-    const ended = once(child,"exit");
-    child.kill();
-    await ended;
-  }
-  await rm(directory,{force:true,recursive:true});
+  await backendServer?.stop();
 }
 process.once("SIGINT",stop);
 process.once("SIGTERM",stop);
 try {
-  await writeFile(join(directory,"keys.json"),JSON.stringify({keys:[{...await exportJWK(publicKey),kid:"preview",alg:"ES256"}]}),{mode:0o600});
   server.listen(port,"127.0.0.1");
   await once(server,"listening");
   origin = "http://127.0.0.1:"+server.address().port;
   cookieName = "bunnyGeoPreview"+server.address().port;
-  child = spawn(process.execPath,["--import","./tests/fixtures/hosted-api.mjs","server/index.mjs"],{
-    cwd:root,env:{
-      K_SERVICE:"local-account-preview",BUNNY_ACCOUNT_PREVIEW:"1",
-      GEO_HOST:"127.0.0.1",PORT:"0",GEO_DATA_DIR:directory,GEO_ORIGIN:origin,GEO_FIRESTORE_PROJECT:"test-geo",
-      GEO_OWNER_SUB:accounts.owner.subject,GEO_OWNER_EMAIL:accounts.owner.email,GEO_IAP_AUDIENCE:audience,
-      GEO_IAP_GUESTS:JSON.stringify([accounts.guest]), ...(process.env.TZ && {TZ:process.env.TZ}),
-    },stdio:["ignore","pipe","inherit"],
+  backendServer = await startServer(undefined, {
+    K_SERVICE:"local-account-preview",BUNNY_ACCOUNT_PREVIEW:"1",
+    GEO_HOST:"127.0.0.1",GEO_ORIGIN:origin,GEO_FIRESTORE_PROJECT:"test-geo",
+    GEO_OWNER_SUB:accounts.owner.subject,GEO_OWNER_EMAIL:accounts.owner.email,GEO_IAP_AUDIENCE:audience,
+    GEO_IAP_GUESTS:JSON.stringify([accounts.guest]), ...(process.env.TZ && {TZ:process.env.TZ}),
+  }, {
+    args:["--import","./tests/fixtures/hosted-api.mjs"], ownEnv:true, stderr:"inherit",
+    prepare:async dir => writeFile(join(dir,"keys.json"),
+      JSON.stringify({keys:[{...await exportJWK(publicKey),kid:"preview",alg:"ES256"}]}),{mode:0o600}),
   });
-  child.once("exit",()=>{if (!stopping) {process.exitCode=1;void stop();}});
-  child.stdout.setEncoding("utf8");
-  let output = "";
-  for await (const chunk of child.stdout) {
-    if (backend) continue;
-    output += chunk;
-    const match = /bunnygeo is running at http:\/\/127\.0\.0\.1:(\d+)/.exec(output);
-    if (match) {
-      backend = Number(match[1]);
-      console.log("Local account preview ready at "+origin+"/preview/accounts");
-    }
+  if (!stopping) {
+    backend = Number(new URL(backendServer.base).port);
+    console.log("Local account preview ready at "+origin+"/preview/accounts");
+    await once(backendServer.child,"exit");
+    if (!stopping) process.exitCode = 1;
   }
 } finally {
   await stop();
