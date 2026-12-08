@@ -1,6 +1,14 @@
 import XCTest
 
 final class AtlasUITests: XCTestCase {
+    // Launches the app with a new, empty study profile, so each test starts from a fresh install.
+    private func launchFreshProfile() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["BUNNYGEO_TEST_PROFILE"] = UUID().uuidString
+        app.launch()
+        return app
+    }
+
     private func capture(_ name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
@@ -43,9 +51,7 @@ final class AtlasUITests: XCTestCase {
     }
 
     func testStudyAndNavigation() throws {
-        let app = XCUIApplication()
-        app.launchEnvironment["BUNNYGEO_TEST_PROFILE"] = UUID().uuidString
-        app.launch()
+        let app = launchFreshProfile()
         let start = app.buttons["Start studying"]
         XCTAssertTrue(start.waitForExistence(timeout: 40), app.debugDescription)
         start.tap()
@@ -75,9 +81,7 @@ final class AtlasUITests: XCTestCase {
 
     private func landscapeStudy(disabling direction: String) throws -> XCUIApplication {
         XCUIDevice.shared.orientation = .landscapeLeft
-        let app = XCUIApplication()
-        app.launchEnvironment["BUNNYGEO_TEST_PROFILE"] = UUID().uuidString
-        app.launch()
+        let app = launchFreshProfile()
         XCTAssertTrue(app.buttons["Start studying"].waitForExistence(timeout: 40))
         let moveToSide = app.buttons["Move controls to the side"]
         if moveToSide.exists { moveToSide.tap() }
@@ -94,9 +98,7 @@ final class AtlasUITests: XCTestCase {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
         defer { XCUIDevice.shared.orientation = .portrait }
         XCUIDevice.shared.orientation = .portrait
-        let app = XCUIApplication()
-        app.launchEnvironment["BUNNYGEO_TEST_PROFILE"] = UUID().uuidString
-        app.launch()
+        let app = launchFreshProfile()
         let games = app.buttons["games"]
         XCTAssertTrue(games.waitForExistence(timeout: 40))
         games.tap()
@@ -171,9 +173,7 @@ final class AtlasUITests: XCTestCase {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
         defer { XCUIDevice.shared.orientation = .portrait }
         XCUIDevice.shared.orientation = .portrait
-        let app = XCUIApplication()
-        app.launchEnvironment["BUNNYGEO_TEST_PROFILE"] = UUID().uuidString
-        app.launch()
+        let app = launchFreshProfile()
         let start = app.buttons["Start studying"]
         XCTAssertTrue(start.waitForExistence(timeout: 40))
         let startFrame = start.frame
