@@ -37,8 +37,8 @@ final class BrowseScreen {
         if (app.db.onDevice() || downloadingPlaces) return;
         downloadingPlaces = true;
         StudySignIn identity = app.db.signIn;
-        String day = app.stats.optString("studyDay");
-        int count = app.stats.optInt("places", -1);
+        String day = app.study.stats.optString("studyDay");
+        int count = app.study.stats.optInt("places", -1);
         catalogIO.execute(() -> {
             try (PhoneStore store = new PhoneStore(app.getApplicationContext())) {
                 store.signIn = identity;

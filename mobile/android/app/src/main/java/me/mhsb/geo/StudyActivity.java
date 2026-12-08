@@ -1,16 +1,11 @@
 package me.mhsb.geo;
 
-import android.app.AlertDialog;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.drawable.RippleDrawable;
-import android.graphics.drawable.StateListDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.view.ViewGroup;
-import android.text.SpannableString;
-import android.text.Spanned;
-import android.text.style.ForegroundColorSpan;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -22,14 +17,12 @@ import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
 import java.util.List;
-import java.util.UUID;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 public final class StudyActivity extends WidgetActivity {
     static final Background io = new Background("study");
-    private final String shuffle = UUID.randomUUID().toString();
     PhoneStore db;
     private LinearLayout page, header, identity, tabs, body, side;
     private FrameLayout mapPane;
@@ -45,34 +38,22 @@ public final class StudyActivity extends WidgetActivity {
     SettingsScreen settingsScreen;
     private StatsScreen statsScreen;
     private ContinentScreen games;
-    private BrowseScreen browseScreen;
+    BrowseScreen browseScreen;
+    StudyScreen study;
     private AtlasView map;
     private TextView notice;
-    private EditText entry;
-    private Button check;
     AccountScreen account;
-    private boolean restartingAccount;
-    private JSONObject session = new JSONObject();
-    JSONObject stats = new JSONObject();
-    private OfflineStudy.Snapshot savedCards = OfflineStudy.Snapshot.empty();
-    private android.net.ConnectivityManager connectivity;
+    boolean restartingAccount;
+    android.net.ConnectivityManager connectivity;
     private android.net.ConnectivityManager.NetworkCallback networkCallback;
-    private JSONObject preview, queuedCheck, preparedNext;
-    private String preparedFor;
-    private long previewShownAt;
-    private JSONArray pins = new JSONArray();
-    private String tab = "study", draft = "";
+    private String tab = "study";
     private String requestedTab;
-    private JSONObject answerShown;
-    // About the website's closest zoom for a place shown with its surroundings.
-    private static final float IDENTIFY_ZOOM = 20;
     boolean busy;
-    private boolean ready, started, syncRequested;
-    private static final Background atlasIO = new Background("map");
-    private final android.os.Handler syncTimer = new android.os.Handler(android.os.Looper.getMainLooper());
-    private boolean continueStudy;
-    private final Runnable flushReviews = () -> { syncRequested = true; syncWhenReady(); };
-    private boolean offlineSyncing;
+    private boolean ready;
+    boolean started, syncRequested;
+    static final Background atlasIO = new Background("map");
+    final android.os.Handler syncTimer = new android.os.Handler(android.os.Looper.getMainLooper());
+    final Runnable flushReviews = () -> { syncRequested = true; syncWhenReady(); };
     private ScrollView scroll;
     private final class SidePanel extends LinearLayout {
         SidePanel() { super(StudyActivity.this); setOrientation(VERTICAL); }
@@ -96,13 +77,8 @@ public final class StudyActivity extends WidgetActivity {
         super.onCreate(saved);
         db = new PhoneStore(getApplicationContext());
         if (saved != null) {
-            draft = saved.getString("draft", "");
             tab = saved.getString("tab", "study");
             sidebarHidden = saved.getBoolean("sidebarHidden");
-            try {
-                pins = new JSONArray(saved.getString("pins", "[]"));
-            } catch (JSONException ignored) {
-            }
         }
         page = column();
         page.setBackgroundColor(Color.WHITE);
@@ -153,6 +129,14 @@ public final class StudyActivity extends WidgetActivity {
         games = new ContinentScreen(this,map);
         browseScreen = new BrowseScreen(this,map);
         if (saved != null) browseScreen.query = saved.getString("query", "");
+        study = new StudyScreen(this,map);
+        if (saved != null) {
+            study.draft = saved.getString("draft", "");
+            try {
+                study.pins = new JSONArray(saved.getString("pins", "[]"));
+            } catch (JSONException ignored) {
+            }
+        }
         body = row();
         page.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
         mapPane = new FrameLayout(this);
@@ -189,30 +173,22 @@ public final class StudyActivity extends WidgetActivity {
                 if (db.onDevice() && stored.has("card")) db.api("device/warm-grading",null);
                 var savedPack = db.offline.read(db.scope(),System.currentTimeMillis());
                 ui(() -> {
-                    if (PhoneStore.hosted()
+                    boolean dropDraft = PhoneStore.hosted()
                         && (saved == null || db.scope() == null
-                            || !db.scope().equals(saved.getString("studyScope")))) {
-                        draft = "";
-                        pins = new JSONArray();
-                    }
-                    session = stored;
-                    savedCards = savedPack;
-                    stats = totals;
-                    JSONObject current = visibleQuestion();
-                    if (current.has("pins"))
-                        pins = current.optJSONArray("pins");
+                            || !db.scope().equals(saved.getString("studyScope")));
+                    study.load(dropDraft, stored, savedPack, totals);
                 });
             },
             () -> {
                 ready = true;
-                if (!db.onDevice() && db.scope() != null) preloadSavedCards(db.scope(),savedCards);
+                if (!db.onDevice() && db.scope() != null) study.preloadSavedCards(db.scope(),study.savedCards);
                 updateAccount();
                 if (signedOut()) {
                     resumeDeviceStudy();
                     return;
                 }
                 if (tab.equals("study"))
-                    renderStudy(true);
+                    study.renderStudy(true);
                 else if (tab.equals("browse"))
                     openTab();
                 else
@@ -265,7 +241,7 @@ public final class StudyActivity extends WidgetActivity {
         scroll.setLayoutParams(studyMapPanel ? new LinearLayout.LayoutParams(-1, 0, 1)
             : new LinearLayout.LayoutParams(-1, tab.equals("browse") ? -2 : -1));
     }
-    private void setMapVisible(boolean visible) {
+    void setMapVisible(boolean visible) {
         mapPane.setVisibility(visible ? View.VISIBLE : View.GONE);
         adaptLayout();
     }
@@ -335,9 +311,9 @@ public final class StudyActivity extends WidgetActivity {
         LinearLayout actions = row();
         // A pin or trace question sets the label before the button shows.
         mapCheck = immediateButton(actions, "", () -> {
-            if (check == null || !check.isEnabled() || (busy && preview == null) || queuedCheck != null) return;
+            if (!study.canCheck()) return;
             toggleSidebar();
-            check(false);
+            study.check(false);
         });
         primary(mapCheck);
         FrameLayout.LayoutParams actionPos = new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.END);
@@ -347,9 +323,15 @@ public final class StudyActivity extends WidgetActivity {
     private int openSidebarWidth() {
         return dp(Math.max(168, Math.min(216, getResources().getConfiguration().screenWidthDp * .24f)));
     }
-    private void updateMapCheck() {
+    void updateMapCheck() {
         mapCheck.setVisibility(wide && sidebarHidden && pinQuestion && tab.equals("study") ? View.VISIBLE : View.GONE);
-        mapCheck.setEnabled(check != null && check.isEnabled() && queuedCheck == null);
+        mapCheck.setEnabled(study.checkEnabled());
+    }
+    /** Marks the question as a pin or trace question, so the map shows its check button while the sidebar is hidden. */
+    void showMapCheck(String label) {
+        pinQuestion = true;
+        mapCheck.setText(label);
+        updateMapCheck();
     }
     private void toggleSidebar() {
         map.preserveDetailOnResize();
@@ -372,7 +354,7 @@ public final class StudyActivity extends WidgetActivity {
         networkCallback = new android.net.ConnectivityManager.NetworkCallback() {
             @Override public void onAvailable(android.net.Network network) {
                 ui(() -> {
-                    if (started && ready && !offlineSyncing && !db.onDevice() && db.scope() != null) {
+                    if (started && ready && !study.offlineSyncing && !db.onDevice() && db.scope() != null) {
                         syncRequested = true;
                         syncWhenReady();
                     }
@@ -394,16 +376,16 @@ public final class StudyActivity extends WidgetActivity {
         connectivity.unregisterNetworkCallback(networkCallback);
         super.onStop();
     }
-    private void syncWhenReady() {
+    void syncWhenReady() {
         if (restartingAccount)
             return;
         openRequestedTab();
         if (!ready || !started || busy) return;
-        if (continueStudy && tab.equals("study") && !visibleQuestion().has("card") && savedCards.available() > 0) {
-            startSaved();
+        if (study.continueStudy && tab.equals("study") && !study.visibleQuestion().has("card") && study.savedCards.available() > 0) {
+            study.startSaved();
             return;
         }
-        if (offlineSyncing || !syncRequested) return;
+        if (study.offlineSyncing || !syncRequested) return;
         syncRequested = false;
         if (signedOut()) {
             resumeDeviceStudy();
@@ -411,24 +393,24 @@ public final class StudyActivity extends WidgetActivity {
         }
         // A restored local question is already current. Its controls can accept input
         // immediately. An interrupted Check or rating still needs to finish below.
-        if (db.onDevice() && tab.equals("study") && session.has("card") &&
-            !session.has("pendingCheck") && !session.has("rating")) return;
+        if (db.onDevice() && tab.equals("study") && study.session.has("card") &&
+            !study.session.has("pendingCheck") && !study.session.has("rating")) return;
         if (!db.onDevice() && PhoneStore.hosted() && connectivity.getActiveNetwork() == null) return;
-        if (!db.onDevice() && !session.has("card")) {
-            syncSavedInBackground();
+        if (!db.onDevice() && !study.session.has("card")) {
+            study.syncSavedInBackground();
             return;
         }
-        syncStudy();
+        study.syncStudy();
     }
     @Override
     protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
-        rememberDraft();
+        study.rememberDraft();
         state.putString("studyScope", db.scope());
-        state.putString("draft", draft);
+        state.putString("draft", study.draft);
         state.putString("tab", tab);
         state.putBoolean("sidebarHidden", sidebarHidden);
-        state.putString("pins", pins.toString());
+        state.putString("pins", study.pins.toString());
         state.putString("query", browseScreen.query);
     }
     @Override
@@ -442,14 +424,6 @@ public final class StudyActivity extends WidgetActivity {
         super.onDestroy();
         map.release();
         io.execute(() -> db.close());
-    }
-    private void countLabel(LinearLayout row, String text, int color) {
-        SpannableString value = new SpannableString("●  " + text);
-        value.setSpan(new ForegroundColorSpan(color), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        TextView label = label("",13,false);
-        label.setText(value);
-        label.setPadding(0,dp(6),dp(14),dp(8));
-        row.addView(label);
     }
     LinearLayout group(String title) {
         TextView heading = label(title,18,true);
@@ -491,16 +465,11 @@ public final class StudyActivity extends WidgetActivity {
                 ui(() -> {
                     busy = false;
                     updateAccount();
-                    if (preview != null) {
-                        preview = queuedCheck = null;
-                        pins = session.optJSONArray("pins");
-                        if (pins == null) pins = new JSONArray();
-                        draft = "";
-                    } else if (tab.equals("study")) rememberDraft();
+                    study.keepAfterFailure();
                     if (signedOut()) {
                         resumeDeviceStudy();
                     } else if (tab.equals("study")) {
-                        renderStudy(false);
+                        study.renderStudy(false);
                     }
                     message(e instanceof java.net.ConnectException
                                 || e instanceof java.net.SocketTimeoutException
@@ -519,10 +488,6 @@ public final class StudyActivity extends WidgetActivity {
             throw new IllegalArgumentException(e);
         }
         return o;
-    }
-    private void rememberDraft() {
-        if (entry != null)
-            draft = entry.getText().toString();
     }
     boolean showing(String name) { return tab.equals(name); }
     /** Scrolls the side panel to centre a view that it hides, and leaves a visible one in place. */
@@ -554,7 +519,7 @@ public final class StudyActivity extends WidgetActivity {
     }
     private void requestTab(String dest) {
         requestedTab = dest;
-        queuedCheck = null;
+        study.queuedCheck = null;
         if (busy && !tab.equals(dest)) message("Opening " + dest + "…");
         openRequestedTab();
     }
@@ -569,15 +534,15 @@ public final class StudyActivity extends WidgetActivity {
         requestedTab = null;
         if (tab.equals(dest) && (dest.equals("study") || dest.equals("browse"))) return;
         if (!tab.equals(dest)) sidebarHidden = false;
-        rememberDraft();
+        study.rememberDraft();
         keyboardOff();
-        queuedCheck = null;
+        study.queuedCheck = null;
         tab = dest;
-        if (!dest.equals("study")) continueStudy = false;
+        if (!dest.equals("study")) study.continueStudy = false;
         message("");
         openTab();
     }
-    private void openTab() {
+    void openTab() {
         resetPanel();
         setMapVisible(!tab.equals("settings") && !tab.equals("stats"));
         map.clearGame();
@@ -589,15 +554,13 @@ public final class StudyActivity extends WidgetActivity {
         else if (tab.equals("stats")) statsScreen.open();
         else if (tab.equals("browse"))
             browseScreen.open();
-        else if (visibleQuestion().has("card"))
-            renderStudy(true);
         else
-            refresh();
+            study.open();
     }
     void resetPanel() {
         resetPanel(false);
     }
-    private void resetPanel(boolean mapCard) {
+    void resetPanel(boolean mapCard) {
         pinQuestion = false;
         updateMapCheck();
         if (studyMapPanel != mapCard) {
@@ -612,8 +575,7 @@ public final class StudyActivity extends WidgetActivity {
             browseList = null;
         }
         panel.removeAllViews();
-        entry = null;
-        check = null;
+        study.clearControls();
         map.onTap = null;
         map.onMovePin = null;
         scroll.scrollTo(0, 0);
@@ -640,137 +602,23 @@ public final class StudyActivity extends WidgetActivity {
             message("Could not draw this shape.");
         }
     }
-    private boolean signedOut() {
+    boolean signedOut() {
         return PhoneStore.hosted() && db.scope() == null;
     }
     private void updateAccount() {
         tabs.setVisibility(signedOut() ? View.GONE : View.VISIBLE);
     }
-    private void resumeDeviceStudy() {
+    void resumeDeviceStudy() {
         // Expired cloud credentials leave pending work under its original account.
         if (!restartingAccount && db.signIn != null && !db.signIn.active()) restartAccount();
     }
     void restartAccount() {
         restartingAccount = true;
-        resetStudyAccount();
+        study.reset();
         tab = "study";
         requestedTab = null;
         panel.removeAllViews();
         recreate();
-    }
-    private void resetStudyAccount() {
-        session = new JSONObject(); stats = new JSONObject(); savedCards = OfflineStudy.Snapshot.empty();
-        preview = queuedCheck = null;
-        draft = "";
-        pins = new JSONArray();
-    }
-    private JSONObject visibleQuestion() {
-        if (savedCards.active().has("card")) return savedCards.active();
-        return preview == null ? session : preview;
-    }
-    private void updateSavedCards(String scope) throws Exception {
-        var state = db.offline.read(scope,System.currentTimeMillis());
-        preloadSavedCards(scope,state);
-        ui(() -> { if (java.util.Objects.equals(scope,db.scope())) savedCards = state; });
-    }
-    private void preloadSavedCards(String scope, OfflineStudy.Snapshot state) {
-        atlasIO.execute(() -> {
-            try (PhoneStore reader = new PhoneStore(getApplicationContext())) {
-                db.warmGrading();
-                boolean answering = state.active().has("card") && !state.active().has("result");
-                if (answering) db.preparePin(state.active());
-                if (state.available() == 0) return;
-                reader.offline.prompts = db.offline.prompts;
-                JSONObject next = reader.offline.warmNext(scope,System.currentTimeMillis());
-                if (!answering && next != null) db.preparePin(next);
-            } catch (Exception e) { android.util.Log.w("bunnygeo","Could not preload study card",e); }
-        });
-    }
-    private void reportOverlaps(int count) {
-        if (count > 0) message("Offline reviews synced. A newer schedule was kept for " + count + (count==1 ? " card." : " cards."));
-    }
-    private void syncSavedInBackground() {
-        // Keep a slow upload off the executor that persists answers and paints the next card.
-        String scope = db.scope();
-        StudySignIn identity = db.signIn;
-        offlineSyncing = true;
-        ReviewUploadJob.worker.execute(() -> {
-            Exception failure = null;
-            int conflicts = 0;
-            try (PhoneStore uploader = new PhoneStore(getApplicationContext())) {
-                uploader.signIn = identity;
-                uploader.offline.prompts = db.offline.prompts;
-                conflicts = uploader.uploads.exchange(scope,shuffle,true);
-            } catch (Exception e) { failure = e; }
-            int overlaps = conflicts;
-            Exception error = failure;
-            ui(() -> io.execute(() -> {
-                try {
-                    var pack = db.offline.read(scope,System.currentTimeMillis());
-                    preloadSavedCards(scope,pack);
-                    JSONObject totals = db.state("stats");
-                    ui(() -> {
-                        offlineSyncing = false;
-                        if (signedOut()) { resumeDeviceStudy(); return; }
-                        if (!scope.equals(db.scope())) return;
-                        savedCards = pack; stats = totals;
-                        if (!busy && tab.equals("study") && !visibleQuestion().has("card")) {
-                            if (continueStudy && pack.available() > 0) startSaved();
-                            else {
-                                continueStudy = false;
-                                renderStudy(false);
-                            }
-                        }
-                        if (error == null) {
-                            reportOverlaps(overlaps);
-                            browseScreen.downloadPlaces(false);
-                        } else {
-                            if (tab.equals("study") && !visibleQuestion().has("card"))
-                                message("Cloud sync will retry. " + error.getMessage());
-                            syncTimer.removeCallbacks(flushReviews);
-                            if (started) syncTimer.postDelayed(flushReviews, 60_000);
-                        }
-                        syncWhenReady();
-                    });
-                } catch (Exception e) { ui(() -> { offlineSyncing = false; message(e.getMessage()); }); }
-            }));
-        });
-    }
-    private void syncStudy() {
-        message(db.onDevice() ? "" : "Syncing…");
-        boolean pending = session.has("pendingCheck") || session.has("rating");
-        String visibleToken = visibleQuestion().optString("token");
-        int[] conflicts = {0};
-        String scope = db.scope();
-        work(() -> {
-            // Always reload after authorization: newly selected accounts have their own drafts.
-            JSONObject stored = db.state("session");
-            if (stored.has("card") && !session.has("card")) {
-                ui(() -> {session = stored; syncRequested = true;});
-                return;
-            }
-            if (!db.onDevice() && scope != null) {
-                try {
-                    conflicts[0] = db.uploads.syncOffline(scope);
-                } finally {
-                    updateSavedCards(scope);
-                }
-            }
-            if (session.has("rating")) uploadRating();
-            else {
-                if (session.has("pendingCheck")) uploadAnswer();
-                downloadStats();
-            }
-        }, () -> {
-            if (tab.equals("study")) {
-                boolean changed = !visibleToken.equals(visibleQuestion().optString("token"));
-                if (changed || !visibleQuestion().has("card") || pending || syncRequested) renderStudy(changed || pending || syncRequested);
-            } else if (!tab.equals("browse")) {
-                openTab();
-            }
-            reportOverlaps(conflicts[0]);
-            if (!db.onDevice()) browseScreen.downloadPlaces(false);
-        });
     }
     void request(String route, String method, JSONObject body, java.util.function.Consumer<JSONObject> done) {
         JSONObject[] response = new JSONObject[1];
@@ -781,7 +629,7 @@ public final class StudyActivity extends WidgetActivity {
                     String scope = db.scope();
                     ReviewUploadJob.worker.execute(() -> {
                         try (PhoneStore cache = new PhoneStore(getApplicationContext())) { cache.offline.discardReady(scope); }
-                        ui(() -> { savedCards = new OfflineStudy.Snapshot(savedCards.active(),0,savedCards.pending()); flushReviews.run(); });
+                        ui(() -> { study.savedCards = new OfflineStudy.Snapshot(study.savedCards.active(),0,study.savedCards.pending()); flushReviews.run(); });
                     });
                 }
             }
@@ -793,529 +641,5 @@ public final class StudyActivity extends WidgetActivity {
         resetPanel();
         panel.addView(label(title, 22, true));
         button(panel, "Reload", reload);
-    }
-
-    private void refresh() {
-        renderStudy(true);
-        if (!db.onDevice() && !session.has("card")) { flushReviews.run(); return; }
-        message(db.onDevice() ? "" : "Syncing…");
-        work(this::downloadStats, () -> renderStudy(false));
-    }
-    private void downloadStats() throws Exception {
-        JSONObject response = db.api("stats", null);
-        db.save("stats", response);
-        ui(() -> stats = response);
-    }
-    private void next() {
-        keyboardOff();
-        if (!db.onDevice()) {
-            continueStudy = true;
-            if (savedCards.available() > 0) startSaved();
-            else if (PhoneStore.hosted() && connectivity.getActiveNetwork() == null)
-                message("Connect to download more study cards.");
-            else { message("Preparing study cards…"); if (!offlineSyncing) flushReviews.run(); }
-            return;
-        }
-        message("Loading card…");
-        work(
-            ()
-                -> {
-                JSONObject q = db.api("study/next", obj("shuffle", shuffle, "offline", true));
-                if (q.optJSONObject("card") == null) {
-                    db.clearSession();
-                    q = new JSONObject();
-                } else
-                    db.save("session", q.put("receivedAt", System.currentTimeMillis()));
-                JSONObject loaded = q;
-                ui(() -> {
-                    session = loaded;
-                    draft = "";
-                    pins = new JSONArray();
-                });
-            },
-            () -> {
-                if (session.has("card"))
-                    renderStudy(true);
-                else
-                    refresh();
-            });
-    }
-    private void renderStudy(boolean frame) {
-        JSONObject visible = visibleQuestion();
-        JSONObject card = visible.optJSONObject("card"), result = visible.optJSONObject("result");
-        String mode = card == null ? "" : card.optString("mode");
-        boolean locating = mode.equals("locate"), identify = mode.equals("identify");
-        resetPanel(locating || identify);
-        if (card == null) {
-            setMapVisible(true);
-            geometry(null, null, AtlasView.GREEN);
-            map.setPins(new JSONArray());
-            if (frame)
-                map.frame(null, null);
-            LinearLayout heading = row();
-            heading.setGravity(Gravity.CENTER_VERTICAL);
-            panel.addView(heading);
-            heading.addView(label("study", 23, true), weight());
-            JSONObject counts = stats.optJSONObject("counts");
-            if (counts != null) {
-                heading.addView(label(stats.optInt("today") + " reviewed today", 13, false));
-                LinearLayout counters = row();
-                panel.addView(counters);
-                countLabel(counters, counts.optInt("new") + " new", 0xff6084a0);
-                countLabel(counters, counts.optInt("learning") + " learning", 0xffb67d45);
-                countLabel(counters, counts.optInt("review") + " due", 0xff648a71);
-            }
-            if (savedCards.available() > 0) {
-                primary(button(panel,"Start studying",this::startSaved));
-            } else if (counts == null
-                || counts.optInt("new") + counts.optInt("learning") + counts.optInt("review") > 0)
-                primary(button(panel, "Start studying", this::next));
-            else
-                panel.addView(label("All caught up", 19, true));
-            if (savedCards.pending() > 0) {
-                panel.addView(label(savedCards.pending() + " offline " + (savedCards.pending()==1 ? "review" : "reviews") + " waiting to sync",14,false));
-            }
-            if (!db.onDevice())
-                button(panel, "Sync", () -> { syncRequested = true; syncWhenReady(); });
-            return;
-        }
-        boolean trace = card.optBoolean("trace");
-        setMapVisible(locating || identify);
-        JSONObject place = result == null ? card : result.optJSONObject("place");
-        JSONObject shape = place.optJSONObject("geometry");
-        if (result != null && result.optBoolean("reuseQuestionGeometry"))
-            shape = questionGeometry(visible);
-        geometry(shape, place.optJSONArray("center"),
-            result == null || result.optBoolean("selfGrade") || result.optBoolean("correct") ? AtlasView.GREEN : AtlasView.RED);
-        JSONArray bounds = card.optJSONArray("mapBounds");
-        if (frame && identify && bounds == null) map.fitPlace(card.optJSONArray("center"), IDENTIFY_ZOOM);
-        else if (frame) map.frame(card.optJSONArray("center"), bounds);
-        map.setPins(pins);
-        if (result == null) answerShown = null;
-        else if (result != answerShown) {
-            // The answer keeps the player's view unless the answer or the pin is cut off.
-            answerShown = result;
-            map.showAnswer();
-        }
-        if (visible.has("rating")) {
-            panel.addView(label("Rating saved on this phone", 20, true));
-            button(panel, "Sync rating", this::sendRating);
-            button(panel, "Discard unsynced rating",
-                ()
-                    -> new AlertDialog.Builder(this)
-                        .setMessage("Discard this rating from this phone?")
-                        .setNegativeButton("Keep rating", null)
-                        .setPositiveButton("Discard", (dialog, which) -> end())
-                        .show());
-            return;
-        }
-        if (visible.has("pendingCheck") && result == null) {
-            panel.addView(label("Answer saved on this phone", 20, true));
-            button(panel, "Sync answer", this::syncAnswer);
-            if (visible.has("offlinePlace"))
-                button(panel, "Show saved solution", this::showOfflineSolution);
-            button(panel, "End session", () -> new AlertDialog.Builder(this)
-                .setMessage("Discard this unsynced answer?").setNegativeButton("Keep answer", null)
-                .setPositiveButton("Discard", (d,w) -> end()).show());
-            return;
-        }
-        if (result != null) {
-            JSONObject population = result.optJSONObject("population");
-            // An answer without a title (a saved solution shown before sync, or a question an older
-            // version of the app downloaded) shows the place's name.
-            panel.addView(label(result.isNull("title") ? place.optString("name") : result.optString("title"), 23, true));
-            String note = text(result, "note"), flag = text(result, "flag");
-            if (!note.isEmpty()) panel.addView(label(note, 16, false));
-            if (mode.equals("outline")) panel.addView(DeckVisuals.outline(this,card.optJSONObject("outline")), -1, dp(200));
-            if (!flag.isEmpty()) panel.addView(DeckVisuals.flag(this,flag,"Correct flag"),-1,dp(120));
-            if (mode.equals("define") || mode.equals("term")) panel.addView(label(place.optString("info"),16,false));
-            if (!result.optString("example").isEmpty()) panel.addView(label(result.optString("example"),16,false));
-            if (population != null) panel.addView(label(population.optString("cue"),16,false));
-            panel.addView(label(result.optString("message"), 16, false));
-            Labels labels = Labels.of(this);
-            panel.addView(label(labels.ratingQuestion, 13, false));
-            LinearLayout ratings = null;
-            int[] fills = {0xfffbf7f3,0xfffbfaf4,0xfff3f7f0,0xfff2f7f7};
-            int[] inks = {0xff915e45,0xff79633a,0xff426c4b,0xff456e74};
-            JSONArray intervals = result.optJSONArray("intervals");
-            for (int i = 0; i < 4; i++) {
-                if (i % 2 == 0) { ratings = row(); panel.addView(ratings); }
-                int grade = i + 1;
-                JSONObject interval = intervals == null ? null : intervals.optJSONObject(i);
-                String name = labels.rating(grade);
-                Button b = button(ratings, interval == null ? name : name + "\n" + formatInterval(interval), () -> rate(grade));
-                styleButton(b, fills[i], LINE, inks[i]);
-                b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-                LinearLayout.LayoutParams cell = weight();
-                cell.setMargins(i%2==0?0:dp(4),dp(4),i%2==0?dp(4):0,0);
-                b.setLayoutParams(cell);
-            }
-            if (db.onDevice() && !result.has("prepared")) prepareNext(visible.optString("token"));
-            return;
-        }
-        // The question's subject sits above its heading: an outline, a flag, a name or a definition.
-        switch (mode) {
-            case "outline": panel.addView(DeckVisuals.outline(this,card.optJSONObject("outline")),-1,dp(260)); break;
-            case "fromFlag": panel.addView(DeckVisuals.flag(this,card.optString("flag"),"Flag to identify"),-1,dp(180)); break;
-            case "capital", "define": panel.addView(label(card.optString("name"),28,true)); break;
-            case "fromCapital": panel.addView(label(card.optString("capital"),28,true)); break;
-            case "term": panel.addView(label(card.optString("definition"),20,true)); break;
-            case "population":
-                panel.addView(label(card.optString("name") + ", " + card.optString("country"),28,true));
-                panel.addView(label(card.optString("area") + " · " + card.optInt("year"),14,false));
-                break;
-            default: break;
-        }
-        LinearLayout heading = row();
-        heading.setGravity(Gravity.CENTER_VERTICAL);
-        panel.addView(heading);
-        // A question an older version of the app downloaded has no heading, so the heading stays empty.
-        heading.addView(label(text(card, "prompt"), 20, true), weight());
-        addQuestionMenu(heading, trace);
-        // Pin and trace questions keep their short map guidance beside the check button instead.
-        String instructions = text(card, "instructions");
-        if (!locating && !instructions.isEmpty()) panel.addView(label(instructions,15,false));
-        if (!card.optString("hint").isEmpty()) panel.addView(label(card.optString("hint"),16,false));
-        if (!card.optString("example").isEmpty()) panel.addView(label(card.optString("example"),16,false));
-        boolean choice = mode.equals("flag") || mode.equals("define");
-        LinearLayout answerRow = row();
-        answerRow.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
-        String checkLabel = card.optString("check", "Check");
-        check = immediateButton(answerRow, checkLabel, () -> check(false));
-        check.setContentDescription(checkLabel);
-        check.setMinimumHeight(dp(48));
-        StateListDrawable checkSurface = new StateListDrawable();
-        checkSurface.addState(new int[]{-android.R.attr.state_enabled}, surface(0xfff1f2f0,LINE,8));
-        checkSurface.addState(new int[]{}, surface(ACCENT,ACCENT,8));
-        check.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33ffffff),checkSurface,null));
-        check.setTextColor(new ColorStateList(new int[][]{{-android.R.attr.state_enabled},{}},new int[]{MUTED,PAPER}));
-        LinearLayout.LayoutParams checkLayout = new LinearLayout.LayoutParams(-2,-2);
-        checkLayout.setMarginStart(dp(8));
-        check.setLayoutParams(checkLayout);
-        check.setEnabled(locating ? pins.length() >= (trace ? 2 : 1) : !draft.trim().isEmpty());
-        if (locating) {
-            pinQuestion = true;
-            mapCheck.setText(checkLabel);
-            updateMapCheck();
-        }
-        if (choice) {
-            JSONArray options = card.optJSONArray(mode.equals("flag") ? "choices" : "definitions");
-            RadioGroup group = new RadioGroup(this);
-            panel.addView(group);
-            for (int i=0;i<options.length();i++) {
-                RadioButton option = new RadioButton(this);
-                String value;
-                if (mode.equals("flag")) {
-                    JSONObject flag = options.optJSONObject(i);
-                    value = flag.optString("id");
-                    ImageView image = DeckVisuals.flag(this,flag.optString("flag"),"Flag " + (i+1));
-                    group.addView(image,-1,dp(64));
-                    image.setOnClickListener(v->option.setChecked(true));
-                    option.setText("Flag " + (i+1));
-                } else {
-                    value = options.optString(i);
-                    option.setText(value);
-                }
-                group.addView(option);
-                option.setChecked(value.equals(draft));
-                option.setOnCheckedChangeListener((b,on)->{ if (on) { draft=value; check.setEnabled(true); } });
-            }
-        } else if (locating) {
-            String instruction = trace ? "Tap points along the feature" : "Tap the map to place a pin";
-            String placedHint = trace && pins.length() == 1 ? "Tap another point" : "Drag to adjust";
-            TextView guidance = label(pins.length() == 0 ? instruction : placedHint,15,false);
-            answerRow.addView(guidance, 0, weight());
-            map.onTap = (x, y) -> {
-                if ((busy && preview == null) || queuedCheck != null) return;
-                if (!trace)
-                    pins = new JSONArray();
-                pins.put(new JSONArray(java.util.Arrays.asList(x, y)));
-                map.setPins(pins);
-                guidance.setText(trace && pins.length() < 2 ? "Tap another point" : "Drag to adjust");
-                check.setEnabled(pins.length() >= (trace ? 2 : 1));
-                updateMapCheck();
-            };
-            map.onMovePin = (index, x, y) -> {
-                if ((busy && preview == null) || queuedCheck != null || index >= pins.length()) return;
-                try {
-                    pins.put(index, new JSONArray(java.util.Arrays.asList(x, y)));
-                } catch (JSONException e) {
-                    throw new IllegalStateException(e);
-                }
-                map.postInvalidateOnAnimation();
-            };
-        } else {
-            entry = answerField(text(card, "placeholder"));
-            entry.setText(draft);
-            answerRow.addView(entry, 0, weight());
-            Button submit = check;
-            entry.addTextChangedListener(new android.text.TextWatcher() {
-                public void beforeTextChanged(CharSequence s,int start,int count,int after) {}
-                public void onTextChanged(CharSequence s,int start,int before,int count) {
-                    submit.setEnabled(queuedCheck == null && !s.toString().trim().isEmpty());
-                }
-                public void afterTextChanged(android.text.Editable s) {}
-            });
-            entry.setOnEditorActionListener((v, action, e) -> {
-                if (submit.isEnabled()) check(false);
-                return true;
-            });
-        }
-        panel.addView(answerRow);
-    }
-    /** A reply's text, or an empty text when the reply leaves it out or sends null. */
-    private static String text(JSONObject reply, String key) {
-        return reply.isNull(key) ? "" : reply.optString(key);
-    }
-    private void addQuestionMenu(LinearLayout heading, boolean trace) {
-        Button more = actionButton(heading, "⋮", anchor -> {
-            PopupMenu menu = new PopupMenu(this, anchor);
-            menu.getMenu().add("Show answer").setOnMenuItemClickListener(item -> { check(true); return true; });
-            if (trace && pins.length() > 0) menu.getMenu().add("Clear trace").setOnMenuItemClickListener(item -> {
-                if ((!busy || preview != null) && queuedCheck == null) {
-                    pins = new JSONArray();
-                    renderStudy(false);
-                }
-                return true;
-            });
-            menu.getMenu().add("End session").setOnMenuItemClickListener(item -> {
-                if (!busy && queuedCheck == null) new AlertDialog.Builder(this).setMessage("End this session?")
-                    .setNegativeButton("Keep studying", null).setPositiveButton("End session", (d,w) -> end()).show();
-                return true;
-            });
-            menu.show();
-        });
-        more.setContentDescription("Study options");
-        more.setTextSize(22);
-        more.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));
-        more.setBackground(new RippleDrawable(ColorStateList.valueOf(0x200b4f6c), null, null));
-    }
-    private String formatInterval(JSONObject i) {
-        if (!i.isNull("days"))
-            return i.optInt("days") + " d";
-        int seconds = i.optInt("seconds");
-        return seconds < 60 ? seconds + " s" : Math.round(seconds / 60f) + " min";
-    }
-    private void startSaved() {
-        continueStudy = true;
-        String scope = db.scope();
-        if (scope == null) return;
-        work(() -> {
-            db.offline.start(scope,System.currentTimeMillis());
-            updateSavedCards(scope);
-        }, () -> {
-            draft = ""; pins = new JSONArray();
-            renderStudy(true);
-            if (!savedCards.active().has("card")) message("The saved cards have expired. Download a fresh set.");
-        });
-    }
-    private void end() {
-        continueStudy = false;
-        if (!db.onDevice()) syncRequested = true;
-        if (savedCards.active().has("card")) {
-            String scope = db.scope();
-            work(() -> {
-                db.offline.pause(scope,savedCards.active());
-                updateSavedCards(scope);
-            }, () -> {pins=new JSONArray(); draft=""; renderStudy(true);});
-            return;
-        }
-        work(() -> db.clearSession(), () -> {
-            session = new JSONObject();
-            pins = new JSONArray();
-            draft = "";
-            refresh();
-        });
-    }
-    private void check(boolean reveal) {
-        if ((busy && preview == null) || queuedCheck != null) return;
-        JSONObject visible = visibleQuestion();
-        rememberDraft();
-        keyboardOff();
-        JSONObject card = visible.optJSONObject("card");
-        JSONObject answer;
-        if (reveal)
-            answer = obj("reveal", true);
-        else if (card.optString("mode").equals("locate"))
-            answer = card.optBoolean("trace") ? obj("path", pins) : obj("point", pins.optJSONArray(0));
-        else {
-            if (draft.trim().isEmpty()) {
-                message("Enter a name or show the answer.");
-                return;
-            }
-            answer = obj("text", draft);
-        }
-        long now = System.currentTimeMillis();
-        long received = preview == null ? visible.optLong("receivedAt", now) : previewShownAt;
-        JSONObject request = obj("token", visible.optString("token"), "answer", answer,
-            "elapsedMs", Math.max(0L, now-received), "checkId", UUID.randomUUID().toString(),
-            "previewShuffle", db.onDevice() ? null : shuffle);
-        if (preview != null) {
-            queuedCheck = request;
-            if (entry != null) entry.setEnabled(false);
-            if (check != null) check.setEnabled(false);
-            updateMapCheck();
-            message("Answer queued…");
-        } else if (savedCards.active().has("card")) {
-            String scope = db.scope();
-            work(() -> {
-                db.offline.check(scope,visible,request,pins);
-                updateSavedCards(scope);
-            }, () -> renderStudy(false));
-        } else saveCheck(request);
-    }
-    private static JSONObject questionGeometry(JSONObject question) {
-        JSONObject card = question.optJSONObject("card");
-        JSONObject shape = card == null ? null : card.optJSONObject("geometry");
-        JSONObject solution = question.optJSONObject("offlinePlace");
-        return shape != null || solution == null ? shape : solution.optJSONObject("geometry");
-    }
-    private void prepareNext(String token) {
-        if (token.equals(preparedFor)) return;
-        preparedFor = token;
-        preparedNext = null;
-        panel.postOnAnimationDelayed(() -> {
-            if (isDestroyed() || restartingAccount || busy || !tab.equals("study") ||
-                !token.equals(session.optString("token")) || !db.onDevice()) return;
-            io.execute(() -> {
-                try {
-                    JSONObject next = db.api("device/next-preview",obj("token",token,"shuffle",shuffle));
-                    ui(() -> { if (token.equals(preparedFor) && next.has("card")) preparedNext = next; });
-                } catch (Exception e) { android.util.Log.d("bunnygeo","Next card will be selected on rating",e); }
-            });
-        },50);
-    }
-    private void saveCheck(JSONObject request) {
-        boolean local = db.onDevice();
-        work(() -> {
-            JSONObject pending = copyFields(session).put("pendingCheck", request).put("pins", pins);
-            db.saveStudyProgress(pending);
-            ui(() -> session = pending);
-            if (local) completeCheck(pending);
-        }, () -> { if (local) renderStudy(false); else syncAnswer(); });
-    }
-    // Session transitions replace top-level fields. The map geometry is immutable.
-    private static JSONObject copyFields(JSONObject source) throws JSONException {
-        JSONObject copy = new JSONObject();
-        for (var keys = source.keys(); keys.hasNext();) {
-            String key = keys.next();
-            copy.put(key, source.get(key));
-        }
-        return copy;
-    }
-    private void showOfflineSolution() {
-        work(() -> {
-            JSONObject answer = session.getJSONObject("pendingCheck").getJSONObject("answer");
-            String feedback = answer.has("text") ? "Your answer was " + answer.getString("text") + ". " : "";
-            JSONObject result = obj("selfGrade", true, "place", session.getJSONObject("offlinePlace"),
-                "message", feedback + "Rate your recall. Your answer will be checked when you sync.");
-            JSONObject revealed = copyFields(session).put("result", result);
-            db.save("session", revealed);
-            ui(() -> session = revealed);
-        }, () -> renderStudy(false));
-    }
-    private void uploadAnswer() throws Exception {
-        completeCheck(session);
-    }
-    private void completeCheck(JSONObject pending) throws Exception {
-        JSONObject request = pending.getJSONObject("pendingCheck");
-        boolean local = db.onDevice();
-        if (local) {
-            // Recover an older pending check with its original receipt ID.
-            request = copyFields(request);
-            request.remove("previewShuffle");
-            JSONObject card = pending.getJSONObject("card");
-            String mode = card.getString("mode");
-            request.put("displayMap",mode.equals("identify") || mode.equals("locate") || mode.equals("outline"));
-            if (!card.isNull("version") && questionGeometry(pending) != null)
-                request.put("questionGeometryVersion",card.getInt("version"));
-        }
-        JSONObject result = db.api(local ? "device/check" : "study/check", request);
-        JSONObject checked = copyFields(pending).put("result",result);
-        checked.remove("pendingCheck");
-        db.saveStudyProgress(checked);
-        ui(() -> session = checked);
-    }
-    private void syncAnswer() {
-        message("Checking…");
-        work(this::uploadAnswer, () -> renderStudy(false));
-    }
-    private void rate(int grade) {
-        if (savedCards.active().has("card")) {
-            String scope = db.scope();
-            work(() -> {
-                db.offline.rate(scope,savedCards.active(),grade,System.currentTimeMillis());
-                ReviewUploadJob.schedule(getApplicationContext());
-                updateSavedCards(scope);
-            }, () -> {
-                pins = new JSONArray(); draft = "";
-                renderStudy(true);
-                continueStudy = true;
-                if (savedCards.pending() >= 4 || !savedCards.active().has("card") ||
-                    (savedCards.available() <= 2 && savedCards.pending() >= 2)) {
-                    syncTimer.removeCallbacks(flushReviews);
-                    syncRequested = true;
-                } else if (savedCards.pending() == 1) {
-                    syncTimer.removeCallbacks(flushReviews);
-                    syncTimer.postDelayed(flushReviews,30_000);
-                }
-            });
-            return;
-        }
-        work(() -> {
-            JSONObject pending = copyFields(session).put("rating", grade).put("nextShuffle", shuffle);
-            db.saveStudyProgress(pending);
-            ui(() -> session = pending);
-        }, this::sendRating);
-    }
-    private void sendRating() {
-        if (busy) return;
-        JSONObject result = session.optJSONObject("result");
-        preview = !db.onDevice() || result == null || !tab.equals("study") ? null : result.optJSONObject("prepared");
-        if (preview == null && db.onDevice() && tab.equals("study") && session.optString("token").equals(preparedFor)) preview = preparedNext;
-        if (preview != null) {
-            draft = "";
-            pins = new JSONArray();
-            previewShownAt = System.currentTimeMillis();
-            renderStudy(true);
-        }
-        message(db.onDevice() ? "Saving rating…" : "Syncing rating…");
-        work(this::uploadRating, () -> {
-            boolean matched = preview != null && preview.optString("token").equals(session.optString("token"));
-            JSONObject early = queuedCheck;
-            preview = queuedCheck = null;
-            if (!tab.equals("study")) return;
-            if (!matched) renderStudy(true);
-            else if (early != null) saveCheck(early);
-        });
-    }
-    private void uploadRating() throws Exception {
-        JSONObject rated = session;
-        if (rated.has("pendingCheck")) uploadAnswer();
-        // An upgraded phone may still have one old server-issued question. Finish it once,
-        // then switch to buffered study. A lost response can retry the same legacy token.
-        if (!db.onDevice()) {
-            db.api("study/rate",obj("token",rated.getString("token"),"rating",rated.getInt("rating")));
-            db.clearSession();
-            ui(() -> {
-                session = new JSONObject(); pins = new JSONArray(); draft = "";
-                continueStudy = tab.equals("study"); syncRequested = true;
-            });
-            return;
-        }
-        JSONObject saved = db.api("study/rate", obj("token", rated.getString("token"),
-            "rating", rated.getInt("rating"), "nextShuffle", rated.optString("nextShuffle", shuffle), "offline", true));
-        JSONObject next = saved.getJSONObject("next"), totals = saved.getJSONObject("stats");
-        boolean matched = preview != null && preview.optString("token").equals(next.optString("token"));
-        if (next.optJSONObject("card") != null) next.put("receivedAt", matched ? previewShownAt : System.currentTimeMillis());
-        db.saveAdvance(next, totals);
-        ui(() -> {
-            session = next;
-            stats = totals;
-            if (!matched) {
-                pins = new JSONArray();
-                draft = "";
-            }
-        });
     }
 }
