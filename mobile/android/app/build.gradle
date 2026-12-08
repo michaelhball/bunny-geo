@@ -18,6 +18,9 @@ android {
     // CI keeps no lint report, so it prints this text report in the build log.
     lint {
         textReport true
+        // The app's text is English, written in code and in the labels it shares with the
+        // website. It has no translations, so text needs no Android string resources.
+        disable 'SetTextI18n'
     }
     testOptions.unitTests.all {
         systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
