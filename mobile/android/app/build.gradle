@@ -17,6 +17,8 @@ android {
     ndkVersion '27.3.13750724'
     testOptions.unitTests.all {
         systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+        // JdkPatch reads the JDK's list of HTTP methods, so the tests can send PATCH as Android does.
+        jvmArgs '--add-opens=java.base/java.net=ALL-UNNAMED'
         // CI keeps no test report, so a failing test prints its whole exception in the log.
         testLogging {
             events 'failed'

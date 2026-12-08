@@ -41,6 +41,7 @@ public class AccountSyncTest {
 
     @Before
     public void open() throws Exception {
+        JdkPatch.allow();
         context = RuntimeEnvironment.getApplication();
         context.deleteDatabase("bunny-geo.db");
         zone = TimeZone.getDefault();
@@ -131,6 +132,10 @@ public class AccountSyncTest {
         ReflectionHelpers.setField(phone, "journal", collection);
         return collection;
     }
+    // Marks a profile as linked to the signed-in account, as ReviewUploads does after the link request.
+    private void linked(String profile) throws Exception {
+        phone.writeState("linked/" + profile, new JSONObject().put("account", phone.account()));
+    }
     private void acknowledgeRatings() {
         replies.put("study/device/reviews", body -> {
             try {
@@ -148,7 +153,7 @@ public class AccountSyncTest {
     public void aPhoneWithNothingWaitingSendsNoRequest() throws Exception {
         login(A, "first");
         openAccount(PROFILE);
-        phone.writeState("linked/" + PROFILE, new JSONObject());
+        linked(PROFILE);
         assertFalse(phone.uploads.waiting());
         assertEquals(0, phone.uploads.sync(false));
         assertEquals(0, server.getRequestCount());
@@ -191,7 +196,7 @@ public class AccountSyncTest {
         login(A, "first");
         Collection collection = openAccount(PROFILE);
         acknowledgeRatings();
-        phone.writeState("linked/" + PROFILE, new JSONObject());
+        linked(PROFILE);
         phone.request("settings", "PATCH", new JSONObject().put("newPerDay", 5));
         phone.request("settings", "PATCH", new JSONObject().put("reviewsPerDay", 90));
         assertEquals(2, collection.settings.size());
@@ -216,7 +221,7 @@ public class AccountSyncTest {
         login(A, "first");
         openAccount(PROFILE);
         acknowledgeRatings();
-        phone.writeState("linked/" + PROFILE, new JSONObject());
+        linked(PROFILE);
         phone.uploads.sync(true);
         assertEquals(List.of("POST study/device/changes", "PATCH settings"), paths());
         assertEquals("America/New_York", calls.get(1).body().getString("timeZone"));
@@ -251,7 +256,7 @@ public class AccountSyncTest {
             ? Samples.reply("offline-review-refused", A) : json(A, "status", "applied"));
         login(A, "first");
         openAccount(PROFILE);
-        phone.writeState("linked/" + PROFILE, new JSONObject());
+        linked(PROFILE);
         assertTrue(phone.uploads.waiting());
         assertEquals(0, phone.uploads.sync(false));
         assertEquals(List.of("POST study/offline/review", "POST study/offline/review", "POST study/check", "POST study/rate"), paths());
