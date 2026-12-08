@@ -7,7 +7,7 @@ import {mkdtempSync, rmSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {DatabaseSync} from "node:sqlite";
-import {cloudCollection, downloadCollection} from "../server/firestore-state.mjs";
+import {cloudCollection, collectionSnapshots, downloadCollection, restoreSnapshot} from "../server/firestore-state.mjs";
 import {schemaVersion} from "../server/migrations.mjs";
 import {memoryFirestore} from "./fixtures/memory-firestore.mjs";
 import {atlas} from "./fixtures/collection.mjs";
@@ -44,8 +44,13 @@ async function filler(documents, dir) {
   } finally { await reader.close(); }
 }
 
+// Sorts the stored blocks into those the head or a kept snapshot uses, and the rest.
 async function blockDocuments(documents) {
-  const referenced = new Set(JSON.parse((await documents.get(head)).fields.layout.stringValue).map(b => head + "/blocks/" + b.id));
+  const saved = (await documents.get(head)).fields;
+  const layouts = [saved.layout.stringValue];
+  for (const {name} of JSON.parse(saved.snapshots?.stringValue ?? "[]"))
+    layouts.push((await documents.get(head + "/snapshots/" + name)).fields.layout.stringValue);
+  const referenced = new Set(layouts.flatMap(layout => JSON.parse(layout).map(b => head + "/blocks/" + b.id)));
   const stored = documents.paths().filter(p => p.startsWith(head + "/blocks/"));
   return {referenced, unreferenced:stored.filter(p => !referenced.has(p))};
 }
@@ -72,7 +77,7 @@ test("a save too large for one commit stages its blocks in small commits, then c
     assert.ok(staged.length >= 2, `the blocks go ahead in ${staged.length} commits`);
     for (const paths of staged) assert.ok(paths.length <= 24 && paths.every(p => p.startsWith(head + "/blocks/")));
     assert.deepEqual(await filler(documents, dir), written);
-    // Blocks the new head no longer uses are deleted.
+    // Blocks that neither the new head nor a kept snapshot uses are deleted.
     assert.deepEqual((await blockDocuments(documents)).unreferenced, []);
   }
 });
@@ -123,6 +128,42 @@ test("a copy that finds a newer save downloads only the blocks that changed, als
   assert.equal((await writer.run(s => s.db.prepare("SELECT length(data) AS n FROM filler").get())).n, 2_000_000);
 });
 
+test("each day's first save keeps the collection it replaces for 14 days, and a restore brings one back", async t => {
+  const documents = recordedFirestore(), dir = workspace(t);
+  let now = new Date("2026-12-01T09:00:00Z");
+  const writer = cloudCollection(documents, dir, account, atlas.slice(0, 5), () => now);
+  const reader = cloudCollection(documents, dir, account);
+  t.after(() => Promise.all([writer.close(), reader.close()]));
+  const setDaily = n => writer.run(s => s.setSettings({newPerDay:n}));
+  const daily = () => reader.run(s => s.settings().newPerDay);
+  const names = async () => (await collectionSnapshots(documents, account)).map(s => s.name);
+
+  await setDaily(11);
+  assert.deepEqual(await names(), [], "a new collection has nothing to keep");
+  await setDaily(12);
+  await setDaily(13);
+  assert.deepEqual(await names(), ["daily-2026-12-01"], "one snapshot a day");
+  now = new Date("2026-12-02T09:00:00Z");
+  await setDaily(14);
+  assert.deepEqual(await names(), ["daily-2026-12-01", "daily-2026-12-02"]);
+  assert.deepEqual((await blockDocuments(documents)).unreferenced, []);
+
+  const undo = await restoreSnapshot(documents, account, "daily-2026-12-01", now);
+  assert.equal(await daily(), 11, "the collection as the day's first save found it");
+  assert.equal(await writer.run(s => s.settings().newPerDay), 11, "an open copy reloads the restored state");
+  await assert.rejects(restoreSnapshot(documents, account, undo, now), /already/);
+  await restoreSnapshot(documents, account, undo, new Date(+now + 60_000));
+  assert.equal(await daily(), 14, "a restore can itself be undone");
+  await assert.rejects(restoreSnapshot(documents, account, "daily-2026-11-30"), /no snapshot named daily-2026-11-30/);
+
+  now = new Date("2026-12-16T10:00:00Z");
+  await setDaily(15);
+  assert.deepEqual(await names(), ["daily-2026-12-16"], "snapshots older than 14 days are dropped");
+  assert.deepEqual((await blockDocuments(documents)).unreferenced, [], "with the blocks only they used");
+  assert.deepEqual(documents.paths().filter(p => p.startsWith(head + "/snapshots/")), [head + "/snapshots/daily-2026-12-16"]);
+  assert.equal(await daily(), 15);
+});
+
 test("the first open after a release with new migrations saves the migrated collection before it answers", async t => {
   const documents = recordedFirestore(), dir = workspace(t);
   const celtic = atlas.find(p => p.id === "celtic-sea"), marker = {type:"Point", coordinates:[-7.5, 50]};
@@ -137,9 +178,10 @@ test("the first open after a release with new migrations saves the migrated coll
     s.db.exec("PRAGMA user_version=14");
   });
   await older.close();
-  const schemaOf = async () => {
+  // Reads the schema version and the Celtic Sea's outline type of the head, or of a snapshot.
+  const schemaOf = async snapshot => {
     const file = path.join(dir, "head.sqlite");
-    writeFileSync(file, (await downloadCollection(documents, account)).bytes);
+    writeFileSync(file, (await downloadCollection(documents, account, snapshot)).bytes);
     const db = new DatabaseSync(file, {readOnly:true});
     try {
       return {schema:db.prepare("PRAGMA user_version").get().user_version,
@@ -155,6 +197,10 @@ test("the first open after a release with new migrations saves the migrated coll
   assert.equal(seen.commits, 1, "the migrated collection is saved before the request runs");
   assert.deepEqual(seen.cityCountries, ["FR"]);
   assert.deepEqual(await schemaOf(), {schema:schemaVersion, celtic:celtic.geometry.type});
+  const kept = (await collectionSnapshots(documents, account)).map(s => s.name);
+  assert.ok(kept.includes("before-schema-v" + schemaVersion), kept.join());
+  assert.deepEqual(await schemaOf(await documents.get(head + "/snapshots/before-schema-v" + schemaVersion)),
+    {schema:14, celtic:"Point"}, "the collection as it was before the upgrade is kept");
 
   // Another instance opens the migrated head without saving again.
   const after = documents.commits.length;

@@ -43,6 +43,8 @@ Android and iOS build their starting SQLite database from the same public seed. 
 
 `npm test` checks that the phone catalogue matches a new website collection, and that collections created by 0.0.21 and 0.0.23 upgrade to exactly that catalogue with their progress intact. To compare the live website's collection with the phone catalogue, run `node scripts/compare-catalogs.mjs --account <your gcloud account>`. It reads the website's collection from Firestore without changing it, and lists the places, cards and fields that differ.
 
+The website keeps snapshots of each account's collection for 14 days: the collection as each day's first save found it, and as it was before each schema upgrade. `node scripts/cloud-snapshots.mjs --account <your gcloud account>` lists the owner's snapshots, and `--restore <name>` makes one of them the collection's saved state again. A restore keeps the state it replaces as another snapshot.
+
 ## Optional sync and the website
 
 If you have an invitation, open **settings → Cloud → Link an invited account** on Android. Use Google or your invited email and password. Sign in with the same account on the website to study across devices. The catalog is shared, and each account has its own progress, stats, settings and games. [Open bunnygeo on the web](https://geo.agiantbunny.com)

@@ -7,10 +7,13 @@ import {join} from "node:path";
 import {gzipSync, gunzipSync} from "node:zlib";
 import {sha256Hex} from "./digest.mjs";
 import {readImport} from "./firestore-import.mjs";
+import {schemaVersion} from "./migrations.mjs";
 import {createStore} from "./store.mjs";
 
 const ownerManifest = "bunnyGeoState/live";
 const blockSize = 128 * 1024;
+// How long a collection keeps each daily and pre-upgrade snapshot.
+const keepSnapshots = 14 * 86_400_000;
 const unavailable = message => Object.assign(Error(message), {status:503});
 
 export function firestoreDocuments(project, token, database = "(default)") {
@@ -106,9 +109,28 @@ function manifestPath(accountKey) {
   return accountKey === "owner" ? ownerManifest : "bunnyGeoAccounts/" + accountKey;
 }
 
-export function cloudCollection(documents, directory, accountKey = "owner", initialPlaces = []) {
+// A collection's head lists its blocks and its kept snapshots. A snapshot is the block list
+// of an earlier save, in a document of its own: the first save of each day keeps the
+// collection it replaces, and so does the save that follows a schema upgrade. A save
+// deletes a replaced block only when no kept snapshot uses it, and drops snapshots after
+// 14 days together with the blocks only they used.
+export function cloudCollection(documents, directory, accountKey = "owner", initialPlaces = [], clock = () => new Date()) {
   const live = manifestPath(accountKey);
   let store, workspace, filename, version, blocks = [], tail = Promise.resolve();
+  // The head's snapshot list, and the name of the snapshot that the save after an upgrade takes.
+  let snapshots = [], upgrade;
+  // The block IDs of each snapshot this instance has read or written. A snapshot never changes.
+  const snapshotBlocks = new Map();
+  async function readSnapshots(names) {
+    const unread = names.filter(name => !snapshotBlocks.has(name));
+    for (let start=0;start<unread.length;start+=32) {
+      const part = unread.slice(start,start+32);
+      const docs = await documents.getMany(part.map(name => live+"/snapshots/"+name), ["layout"]);
+      // A snapshot whose document is missing keeps no blocks. The next save drops it from the head.
+      part.forEach((name,i) => snapshotBlocks.set(name, docs[i]?.fields.layout?.stringValue
+        ? JSON.parse(docs[i].fields.layout.stringValue).map(b => b.id) : null));
+    }
+  }
   // The file of the copy this instance closed last. The next open reads it, so that it
   // downloads only the blocks that changed since.
   let previous;
@@ -126,12 +148,14 @@ export function cloudCollection(documents, directory, accountKey = "owner", init
     workspace = undefined;
     version = undefined;
     blocks = [];
+    snapshots = [];
+    upgrade = undefined;
   }
   async function save() {
     const checkpoint = store.db.prepare("PRAGMA wal_checkpoint(TRUNCATE)").get();
     if (checkpoint.busy) throw unavailable("Could not checkpoint the active review.");
     const bytes = readFileSync(filename);
-    const next = [], changed = [], retired = [];
+    const next = [], changed = [];
     const generation = randomUUID();
     for (let offset=0;offset<bytes.length;offset+=blockSize) {
       const index = next.length;
@@ -142,9 +166,24 @@ export function cloudCollection(documents, directory, accountKey = "owner", init
       next.push({id,hash});
       changed.push({path:live+"/blocks/"+id, fields:{payload:{bytesValue:gzipSync(part).toString("base64")}}});
     }
-    for (const [i,old] of blocks.entries()) if (next[i]?.id!==old.id) retired.push({path:live+"/blocks/"+old.id});
-    if (changed.length===0 && !retired.length) return false;
-    const manifest = {path:live,fields:{layout:{stringValue:JSON.stringify(next)}},
+    const replaced = blocks.filter((old,i) => next[i]?.id!==old.id);
+    if (changed.length===0 && !replaced.length) return false;
+    const now = clock(), at = now.toISOString();
+    const taking = blocks.length ? [upgrade, "daily-"+at.slice(0,10)]
+      .filter(name => name && !snapshots.some(s => s.name===name)) : [];
+    await readSnapshots(snapshots.map(s => s.name));
+    const kept = snapshots.filter(s => snapshotBlocks.get(s.name) && +now-Date.parse(s.at) < keepSnapshots);
+    const dropped = snapshots.filter(s => !kept.includes(s));
+    const index = [...kept, ...taking.map(name => ({name, at}))];
+    const held = new Set([...next, ...(taking.length ? blocks : [])].map(b => b.id)
+      .concat(kept.flatMap(s => snapshotBlocks.get(s.name))));
+    const unused = new Set([...replaced.map(b => b.id), ...dropped.flatMap(s => snapshotBlocks.get(s.name) ?? [])]
+      .filter(id => !held.has(id)));
+    const retired = [...unused].map(id => ({path:live+"/blocks/"+id}))
+      .concat(dropped.map(s => ({path:live+"/snapshots/"+s.name})));
+    const taken = taking.map(name => ({path:live+"/snapshots/"+name,
+      fields:{layout:{stringValue:JSON.stringify(blocks)}, at:{stringValue:at}}}));
+    const manifest = {path:live,fields:{layout:{stringValue:JSON.stringify(next)}, snapshots:{stringValue:JSON.stringify(index)}},
       condition:version ? {updateTime:version} : {exists:false}};
     // Stage unusually large revisions under unique IDs before the compare-and-swap.
     // Interruption can leave unreferenced blocks but cannot replace a verified head.
@@ -152,10 +191,14 @@ export function cloudCollection(documents, directory, accountKey = "owner", init
       for (let i=0;i<changed.length;i+=24) await documents.commit(changed.slice(i,i+24));
       changed.length=0;
     }
-    const atomicDeletes = retired.length+changed.length<450 ? retired.splice(0) : [];
-    const result = await documents.commit([...changed,...atomicDeletes,manifest]);
+    const atomicDeletes = retired.length+changed.length+taken.length<450 ? retired.splice(0) : [];
+    const result = await documents.commit([...changed,...taken,...atomicDeletes,manifest]);
     version = result.at(-1).updateTime;
+    for (const name of taking) snapshotBlocks.set(name, blocks.map(b => b.id));
+    for (const s of dropped) snapshotBlocks.delete(s.name);
     blocks = next;
+    snapshots = index;
+    upgrade = undefined;
     for (let i=0;i<retired.length;i+=200) await documents.commit(retired.slice(i,i+200));
     return true;
   }
@@ -170,6 +213,9 @@ export function cloudCollection(documents, directory, accountKey = "owner", init
         previous && readFileSync(previous.filename));
       forgetPrevious();
       blocks = saved.blocks;
+      snapshots = JSON.parse(head.fields.snapshots?.stringValue ?? "[]");
+      // The SQLite header holds the schema version at byte 60.
+      if (saved.bytes.length >= 64 && saved.bytes.readUInt32BE(60) < schemaVersion) upgrade = "before-schema-v"+schemaVersion;
       writeFileSync(filename,saved.bytes,{mode:0o600});
       version=saved.version;
       store=createStore(filename);
@@ -246,6 +292,34 @@ export function cloudCollection(documents, directory, accountKey = "owner", init
     },
     close:async()=>{await tail;discard();forgetPrevious();},
   };
+}
+
+// Lists a collection's kept snapshots, oldest first, each with its name and the time it was taken.
+export async function collectionSnapshots(documents, accountKey = "owner") {
+  const head = await documents.get(manifestPath(accountKey));
+  return JSON.parse(head?.fields.snapshots?.stringValue ?? "[]");
+}
+
+// Makes a kept snapshot the collection's saved state again. The state it replaces is kept
+// first as a snapshot named before-restore-<time>, which a later restore can bring back.
+// Every block of the snapshot is downloaded and checked before the head changes, and the
+// head changes only if nothing was saved in between. Returns the new snapshot's name.
+export async function restoreSnapshot(documents, accountKey, name, now = new Date()) {
+  const live = manifestPath(accountKey);
+  const head = await documents.get(live);
+  const index = JSON.parse(head?.fields.snapshots?.stringValue ?? "[]");
+  const snapshot = index.some(s => s.name === name) && await documents.get(live+"/snapshots/"+name);
+  if (!snapshot) throw Error("The collection keeps no snapshot named " + name + ".");
+  try { await downloadCollection(documents, accountKey, snapshot); }
+  catch (error) { throw Error("Snapshot " + name + " is incomplete: " + error.message); }
+  const at = now.toISOString(), kept = "before-restore-" + at.replace(/[:.]/g, "-");
+  if (index.some(s => s.name === kept)) throw Error("A restore was made at this moment already. Retry.");
+  await documents.commit([
+    {path:live+"/snapshots/"+kept, fields:{layout:head.fields.layout, at:{stringValue:at}}},
+    {path:live, fields:{layout:snapshot.fields.layout, snapshots:{stringValue:JSON.stringify([...index, {name:kept, at}])}},
+      condition:{updateTime:head.updateTime}},
+  ]);
+  return kept;
 }
 
 export function accountCollections(documents, directory) {
