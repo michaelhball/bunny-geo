@@ -1,6 +1,6 @@
 // Runs the built phone engine (study.js) in Node the way Android's DeviceStudy runs it in
 // QuickJS: through bunnyStudy.migrate and bunnyStudy.request, against a copy of the shipped
-// catalog, with the same host functions. The host keeps the phone's limits, so a test fails where a phone would:
+// new collection with the shipped place catalog attached, with the same host functions. The host keeps the phone's limits, so a test fails where a phone would:
 // one SQL statement per call, only text, number and null parameters, and no Intl.
 import {execFileSync} from "node:child_process";
 import {copyFileSync, existsSync, readFileSync, renameSync} from "node:fs";
@@ -8,28 +8,42 @@ import {createHash, randomUUID} from "node:crypto";
 import path from "node:path";
 import vm from "node:vm";
 import {DatabaseSync} from "node:sqlite";
+import {placeViews} from "../../server/catalog.mjs";
 
 const root = new URL("../../", import.meta.url);
 
-/** Builds study.js, migrations.json and catalog.db into out. */
+/** Builds study.js, migrations.json, collection.db and places.db into out. */
 export function buildPhoneEngine(out) {
   execFileSync(process.execPath, ["scripts/build-android-study.mjs", out], {cwd:root, stdio:"pipe"});
   return loadPhoneEngine(out);
 }
 
-/** Reads a phone engine that was built into out. */
+/**
+ * Reads a phone engine that was built into out. Releases before the place catalog shipped
+ * one file, catalog.db, which held the places in the new collection itself.
+ */
 export function loadPhoneEngine(out) {
+  const places = path.join(out, "places.db");
   return {
     study:readFileSync(path.join(out, "study.js"), "utf8"),
     migrations:readFileSync(path.join(out, "migrations.json"), "utf8"),
-    catalog:path.join(out, "catalog.db"),
+    collection:path.join(out, existsSync(places) ? "collection.db" : "catalog.db"),
+    places:existsSync(places) ? places : null,
   };
 }
 
-/** Installs the shipped catalog as a new collection file, as a fresh install does. */
+/** Installs the shipped new collection as a collection file, as a fresh install does. */
 export function installCollection(engine, file) {
-  copyFileSync(engine.catalog, file);
+  copyFileSync(engine.collection, file);
   return file;
+}
+
+/** Opens the shipped new collection read-only, with its catalog attached, as the engine reads it. */
+export function openShipped(engine) {
+  const db = new DatabaseSync(engine.collection, {readOnly:true});
+  db.prepare("ATTACH DATABASE ? AS catalog").run(engine.places);
+  for (const sql of placeViews) db.exec(sql);
+  return db;
 }
 
 /** Copies the collection aside before an upgrade, once per schema version, as DeviceStudy does. */
@@ -60,6 +74,8 @@ function phoneValue(value) {
 export function openPhone(engine, file, {zone = "Europe/Berlin", migrations = engine.migrations} = {}) {
   const db = new DatabaseSync(file);
   db.exec("PRAGMA foreign_keys=ON");
+  // DeviceStudy attaches the catalog it ships before the engine migrates the collection.
+  if (engine.places) db.prepare("ATTACH DATABASE ? AS catalog").run(engine.places);
   let input = "";
   const context = vm.createContext({
     Intl:undefined,

@@ -8,9 +8,10 @@ import {DatabaseSync} from "node:sqlite";
 import {migrations} from "../server/migrations.mjs";
 import {studyRoute} from "../server/study-route.mjs";
 import {createStore} from "../server/store.mjs";
-import {buildPhoneEngine, installCollection, openPhone} from "./fixtures/phone-engine.mjs";
+import {buildPhoneEngine, installCollection, openPhone, openShipped} from "./fixtures/phone-engine.mjs";
 import {catalogDifferences, catalogOf} from "../scripts/compare-catalogs.mjs";
 import {oneStatement} from "../mobile/engine/one-statement.mjs";
+import {withoutCatalog} from "./fixtures/collection.mjs";
 
 // One build serves every test in this file.
 let out, engine;
@@ -39,11 +40,12 @@ test("phone builds carry no place facts or fact code and keep every schema step"
   {
     const steps = JSON.parse(engine.migrations);
     assert.equal(steps.length, migrations.length);
-    const db = new DatabaseSync(path.join(out, "catalog.db"), {readOnly: true});
-    const stored = db.prepare("SELECT group_concat(text, char(10)) AS text FROM (SELECT key || value AS text FROM meta UNION ALL SELECT data FROM places)").get().text;
+    const db = openShipped(engine);
+    const stored = db.prepare(`SELECT group_concat(text, char(10)) AS text FROM (SELECT key || value AS text FROM main.meta
+      UNION ALL SELECT key || value FROM catalog.meta UNION ALL SELECT data FROM catalog.places)`).get().text;
     db.close();
     for (const [file, text] of [["study.js", readFileSync(path.join(out, "study.js"), "utf8")],
-      ["migrations.json", steps.flat().join("\n")], ["catalog.db", stored]]) {
+      ["migrations.json", steps.flat().join("\n")], ["collection.db and places.db", stored]]) {
       assert.deepEqual(factsIn(text), [], file);
       // "facts" alone names the capital and flag answer data, which phones need.
       assert.doesNotMatch(text, /placeFact|factReview|fact-review|fact review|place facts?|approved-facts|fact-candidates|LegacyFact|vaquita/i, file);
@@ -53,7 +55,7 @@ test("phone builds carry no place facts or fact code and keep every schema step"
 
 test("the phone ships exactly the catalog a new website collection starts with", t => {
   const server = createStore(":memory:", JSON.parse(readFileSync(new URL("data/places.json", root), "utf8")));
-  const phone = new DatabaseSync(engine.catalog, {readOnly:true});
+  const phone = openShipped(engine);
   t.after(() => { server.db.close(); phone.close(); });
   const differences = catalogDifferences(catalogOf(server.db), catalogOf(phone));
   assert.deepEqual(differences, {placesOnlyInFirst:[], placesOnlyInSecond:[], changedPlaces:[], cardsOnlyInFirst:[], cardsOnlyInSecond:[]});
@@ -267,9 +269,12 @@ test("the phone engine upgrades a collection in one step, keeps a backup, and le
   t.after(() => rmSync(dir, {recursive:true, force:true}));
   const file = installCollection(engine, path.join(dir, "collection.sqlite"));
   const version = migrations.length;
+  // The newest step moved the places to the catalog, so the collection goes back to that layout.
   const earlier = () => {
     const db = new DatabaseSync(file);
-    db.exec(`INSERT OR REPLACE INTO meta(key, value) VALUES ('upgrade-test', 'kept'); PRAGMA user_version=${version - 1}`);
+    db.prepare("ATTACH DATABASE ? AS catalog").run(engine.places);
+    withoutCatalog(db);
+    db.exec("INSERT OR REPLACE INTO meta(key, value) VALUES ('upgrade-test', 'kept')");
     db.close();
   };
   earlier();

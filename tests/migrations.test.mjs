@@ -6,6 +6,10 @@ import path from "node:path";
 import { tmpdir } from "node:os";
 import { createStore } from "../server/store.mjs";
 import { migrate, migrations, schemaVersion } from "../server/migrations.mjs";
+import { migrateOpen, withoutCatalog } from "./fixtures/collection.mjs";
+
+// The steps up to the one that moved places to the catalog, which later steps never touch.
+const beforeCatalog = migrations.slice(0, migrations.findIndex(sql => sql.includes("CREATE TABLE account_places")));
 
 test("fresh SQLite databases are initialized and migration reruns preserve data", () => {
   const s = createStore(":memory:");
@@ -150,6 +154,7 @@ test("adopting an existing on-disk database keeps a pre-migration snapshot", () 
     const file = path.join(dir, "geography.sqlite");
     let s = createStore(file);
     s.setSettings({ newPerDay: 31 });
+    withoutCatalog(s.db);
     s.db.exec("PRAGMA user_version=0");
     s.db.close();
     s = createStore(file);
@@ -185,9 +190,10 @@ test("the population-mode migration preserves rated and open attempts with their
     original.check(open.token,{reveal:true});
     const before = original.exportData();
     // Rebuild the log under the actual previous mode constraint, retaining its rows.
+    withoutCatalog(original.db);
     original.db.exec(migrations[6]);
     original.db.exec("PRAGMA user_version=7");
-    migrate(original.db);
+    migrateOpen(original.db);
     const after = original.exportData();
     for (const field of ["studyLog","reviews","cards","settings"])
       assert.deepEqual(after[field], before[field]);
@@ -213,6 +219,7 @@ function checkOutlineUpgrade(step, editedId) {
     store.check(q.token, { reveal: true });
     store.review(q.token, 3);
     const edited = { type: "Polygon", coordinates: [[[-150, -10], [-140, -10], [-140, 0], [-150, 0], [-150, -10]]] };
+    withoutCatalog(store.db);
     const rewind = store.db.prepare("UPDATE places SET data=json_set(data,'$.geometry',json(?)) WHERE id=?");
     for (const { id, previous: geometry } of previous) if (id !== editedId) rewind.run(geometry, id);
     rewind.run(JSON.stringify(edited), editedId);
@@ -278,7 +285,7 @@ test("the original Oceania marker upgrades to the region outline", () => {
   const marker = { id: "oceania", name: "Oceania", kind: "region", approximate: true,
     source: "Approximate study location (self-graded)", geometry: { type: "Point", coordinates: [155, -18] }, center: [155, -18] };
   db.prepare("INSERT INTO places VALUES(?,?,0)").run("oceania", JSON.stringify(marker));
-  migrate(db);
+  migrate(db, beforeCatalog);
   const place = JSON.parse(db.prepare("SELECT data FROM places WHERE id='oceania'").get().data);
   assert.equal(place.approximate, false);
   assert.equal(place.geometry.type, "MultiPolygon");
@@ -296,9 +303,10 @@ test("the study log accepts a card mode added after the last schema change, and 
     original.check(open.token,{reveal:true});
     const before = original.exportData();
     // Rebuild the log under the last fixed list of modes, keeping its rows.
+    withoutCatalog(original.db);
     original.db.exec(migrations[8]);
     original.db.exec("PRAGMA user_version=15");
-    migrate(original.db);
+    migrateOpen(original.db);
     for (const field of ["studyLog","reviews","cards","settings"])
       assert.deepEqual(original.exportData()[field], before[field]);
     assert.deepEqual(original.db.prepare("PRAGMA foreign_key_check").all(),[]);
@@ -341,8 +349,9 @@ test("each day's rating totals follow ratings, undos, restores, and the upgrade 
     // A collection at schema 16 with ratings gains its totals on upgrade.
     for (const name of ["review_days_insert", "review_days_delete", "review_days_update"]) s.db.exec(`DROP TRIGGER ${name}`);
     s.db.exec("DROP TABLE review_days");
+    withoutCatalog(s.db);
     s.db.exec("PRAGMA user_version=16");
-    migrate(s.db);
+    migrateOpen(s.db);
     matches(s);
     assert.equal(rows(s, "SELECT * FROM review_days").length, 2);
   } finally { s.db.close(); }

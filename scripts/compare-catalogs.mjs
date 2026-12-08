@@ -79,8 +79,8 @@ async function main() {
     execFileSync(process.execPath, ["scripts/build-android-study.mjs", path.join(work, "phone")], {cwd:root, stdio:"pipe"});
     for (const file of [liveFile, phoneFile, everyPackFile]) mkdirSync(path.dirname(file));
     writeFileSync(liveFile, saved.bytes, {mode:0o600});
-    copyFileSync(path.join(work, "phone/catalog.db"), phoneFile);
-    copyFileSync(path.join(work, "phone/catalog.db"), everyPackFile);
+    copyFileSync(path.join(work, "phone/collection.db"), phoneFile);
+    copyFileSync(path.join(work, "phone/collection.db"), everyPackFile);
     const savedSchema = new DatabaseSync(liveFile, {readOnly:true});
     const schema = savedSchema.prepare("PRAGMA user_version").get().user_version;
     savedSchema.close();
@@ -93,6 +93,8 @@ async function main() {
       const a = catalogOf(live.db), b = catalogOf(phone.db);
       console.log(`Website collection: saved ${saved.version} at schema ${schema}${schema < a.schema ? `, compared after migrations ${schema + 1} to ${a.schema}` : ""}.`);
       console.log(`Website: ${a.places.size} places, ${a.cards.size} cards. Phone catalog with the website's settings: ${b.places.size} places, ${b.cards.size} cards.`);
+      const own = live.db.prepare("SELECT count(*) AS n FROM main.account_places WHERE data IS NOT NULL").get().n;
+      console.log(`The website keeps its own copy of ${own} places, which differ from the catalog. It reads the rest from the catalog.`);
       console.log(report(catalogDifferences(a, b), "the website", "the phone catalog", installable));
     } finally { live.db.close(); phone.db.close(); everyPack.db.close(); }
   } finally { rmSync(work, {recursive:true, force:true}); }

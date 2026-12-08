@@ -19,7 +19,7 @@ final class StudyDatabase {
         if !files.fileExists(atPath: file.path) {
             let temporary = directory.appendingPathComponent(UUID().uuidString)
             defer { try? files.removeItem(at: temporary) }
-            try files.copyItem(at: resources.appendingPathComponent("catalog.db"), to: temporary)
+            try files.copyItem(at: resources.appendingPathComponent("collection.db"), to: temporary)
             try files.moveItem(at: temporary, to: file)
         }
         var database: OpaquePointer?
@@ -30,6 +30,8 @@ final class StudyDatabase {
         handle = database
         self.file = file
         try execute("PRAGMA foreign_keys=ON")
+        // The place catalog the app ships, which the collection reads its places from.
+        try execute("ATTACH DATABASE ? AS catalog", [resources.appendingPathComponent("places.db").path])
     }
 
     deinit { sqlite3_close(handle) }

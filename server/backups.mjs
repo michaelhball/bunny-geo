@@ -16,7 +16,7 @@ const parse = JSON.parse, encode = JSON.stringify;
 
 // The collection passes the parts of its state that backups read and replace.
 export function collectionBackups({db, clock, tx, settings, places, placeIndex, cards, scheduler, studyLog, continents, sections, repair,
-    installMapPacks, addOptionalCards, installMissingPlaces, forgetCatalog, attempts}) {
+    installMapPacks, addOptionalCards, installMissingPlaces, forgetCatalog, stagePlaces, settlePlaces, attempts}) {
   const exportData = () => ({
     format: "bunny-geo",
     schemaVersion,
@@ -202,13 +202,8 @@ export function collectionBackups({db, clock, tx, settings, places, placeIndex, 
     );
     tx(() => {
       studyLog.clear();
-      for (const table of ["reviews", "cards", "places"]) db.exec(`DELETE FROM ${table}`);
-      for (const p of data.places)
-        db.prepare("INSERT INTO places VALUES(?,?,?)").run(
-          p.id,
-          encode(p),
-          p.archived ? 1 : 0,
-        );
+      for (const table of ["reviews", "cards"]) db.exec(`DELETE FROM ${table}`);
+      stagePlaces(data.places);
       for (const c of data.cards)
         db.prepare("INSERT INTO cards VALUES(?,?,?,?,?,?,?,?,?)").run(
           c.id,
@@ -231,6 +226,7 @@ export function collectionBackups({db, clock, tx, settings, places, placeIndex, 
       db.prepare("DELETE FROM meta WHERE key LIKE 'device-link/%'").run();
       for (const id of data.linkedDevices ?? []) db.prepare("INSERT INTO meta VALUES(?,?)").run(deviceProfileKey(id),"1");
       repair(data.schemaVersion ?? 0);
+      settlePlaces();
       if (restoredSettings.modes.some(mode => vocabularyModes.includes(mode))) installMissingPlaces(vocabularyPlaces);
     });
     forgetCatalog();

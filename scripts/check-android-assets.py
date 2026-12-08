@@ -14,12 +14,22 @@ with ZipFile(apk) as package:
     assert json.loads(package.read("assets/terrain.json"))["tiles"]["nz"]["minZoom"] == 5
     steps = json.loads(package.read("assets/migrations.json"))
     with tempfile.TemporaryDirectory() as work:
-        db_file = Path(work) / "catalog.db"
-        db_file.write_bytes(package.read("assets/catalog.db"))
+        db_file = Path(work) / "collection.db"
+        db_file.write_bytes(package.read("assets/collection.db"))
+        places_file = Path(work) / "places.db"
+        places_file.write_bytes(package.read("assets/places.db"))
         db = sqlite3.connect(db_file)
         try:
+            db.execute("ATTACH DATABASE ? AS catalog", (str(places_file),))
             assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+            assert db.execute("PRAGMA catalog.integrity_check").fetchone() == ("ok",)
             assert db.execute("PRAGMA user_version").fetchone() == (len(steps),)
+            revision = package.read("assets/places.revision").decode()
+            assert db.execute("SELECT value FROM catalog.meta WHERE key='revision'").fetchone() == (revision,)
+            # A new collection reads every default place from the catalog.
+            assert db.execute("SELECT count(*) FROM account_places WHERE data IS NOT NULL").fetchone() == (0,)
+            assert db.execute("SELECT count(*) FROM account_places").fetchone() == db.execute(
+                "SELECT count(*) FROM catalog.places WHERE seed=1").fetchone()
             for table in ("reviews", "study_attempts", "study_checks"):
                 assert db.execute(f"SELECT count(*) FROM {table}").fetchone() == (0,)
             assert db.execute("SELECT count(*) FROM cards WHERE version<>0 OR reps<>0 OR suspended<>0").fetchone() == (0,)

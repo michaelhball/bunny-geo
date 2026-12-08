@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { DatabaseSync } from "node:sqlite";
+import { openWithoutCatalog } from "./fixtures/collection.mjs";
 import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -96,7 +96,7 @@ test("old backups and databases regroup reviews without changing timestamps or m
   try {
     const file = path.join(dir, "geography.sqlite");
     restored.backup(file);
-    const old = new DatabaseSync(file);
+    const old = openWithoutCatalog(file);
     old.exec("UPDATE reviews SET day='2026-11-09'; PRAGMA user_version=3");
     old.close();
     let updated = createStore(file);

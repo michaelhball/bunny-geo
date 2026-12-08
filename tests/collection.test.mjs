@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { createStore } from "../server/store.mjs";
 import { checkAnswer } from "../server/answers.mjs";
-import { atlas, testPlaces, openCollection, answer } from "./fixtures/collection.mjs";
+import { atlas, testPlaces, openCollection, answer, withoutCatalog } from "./fixtures/collection.mjs";
 
 test("practice and checks leave progress unchanged; duplicate ratings are idempotent", () => {
   const { store: s } = openCollection();
@@ -226,6 +226,7 @@ test("an upgrade and a restored older backup get the same repairs, and edited en
     let s = createStore(file, [...Object.values(old), edited]);
     const card = s.db.prepare("SELECT version FROM cards WHERE place_id='celtic-sea' LIMIT 1").get().version;
     // Write the entries and settings as an older version stored them, at schema 14.
+    withoutCatalog(s.db);
     for (const p of Object.values(old)) s.db.prepare("UPDATE places SET data=? WHERE id=?").run(JSON.stringify(p), p.id);
     const settings = JSON.parse(s.db.prepare("SELECT data FROM settings").get().data);
     delete settings.cityCountries;

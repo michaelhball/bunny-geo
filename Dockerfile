@@ -25,6 +25,8 @@ COPY server ./server
 COPY scripts/geo.mjs scripts/local-api.mjs ./scripts/
 COPY data/places.json data/approved-facts.json data/vocabulary.json ./data/
 COPY public/api.json ./public/api.json
+# The place catalog every collection reads its places from, built once from the place data above.
+RUN node --input-type=module -e "import {catalogFile} from './server/catalog-file.mjs'; catalogFile();"
 RUN mkdir -p /data/backups && chown -R node:node /data
 USER node
 EXPOSE 4387

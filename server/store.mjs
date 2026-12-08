@@ -22,8 +22,9 @@ import capitalsAndFlags from "./capitals-and-flags.json" with { type: "json" };
 import {populationPlaces, populationFeedback} from "./population.mjs";
 import {answerWords, deckOf, questionWords} from "./card-modes.mjs";
 import {checkAnswer} from "./answers.mjs";
-import {defaultCardModes, flagChoices, hasCountryOutline, optionalModes, packPlaces, placeRecord, subdivisionBounds, subdivisionKind,
-  textOnly, vocabularyExample, vocabularyPlaces} from "./catalog.mjs";
+import {defaultCardModes, flagChoices, hasCountryOutline, optionalModes, packPlaces, placeRecord, placeViews, subdivisionBounds,
+  subdivisionKind, textOnly, vocabularyExample, vocabularyPlaces} from "./catalog.mjs";
+import {attachCatalog} from "./catalog-file.mjs";
 import {withPinBounds} from "./geometry.mjs";
 import {defaults, validateSettings, withCitySelection} from "./settings.mjs";
 import {collectionBackups} from "./backups.mjs";
@@ -35,6 +36,9 @@ import {hydrate} from "./card-memory.mjs";
 const parse = JSON.parse,
   encode = JSON.stringify;
 const withQuestionWords = card => ({...card, ...questionWords(card)});
+// Whether two stored places are the same place. The archived column overrides a place's own archived field.
+const withoutArchived = text => { const {archived, ...place} = parse(text); return place; };
+const samePlace = (a, b) => a === b || isDeepStrictEqual(withoutArchived(a), withoutArchived(b));
 export function createStore(filename, seed = [], clock = () => new Date()) {
   if (filename !== ":memory:")
     mkdirSync(path.dirname(filename), { recursive: true });
@@ -42,6 +46,7 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
   db.exec(
     "PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;",
   );
+  attachCatalog(db);
   const oldVersion = db.prepare("PRAGMA user_version").get().user_version;
   if (
     filename !== ":memory:" &&
@@ -84,6 +89,10 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
 // repair with the backup's schema version, to bring older data up to date.
 export function openStudyCollection(db, seed, clock, {sections = {}, repair = () => {},
     timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone} = {}) {
+  for (const sql of placeViews) db.exec(sql);
+  const missing = db.prepare(`SELECT count(*) AS n FROM main.account_places a WHERE a.data IS NULL
+    AND NOT EXISTS (SELECT 1 FROM catalog.places c WHERE c.id = a.id)`).get().n;
+  if (missing) throw Error(`The place catalog lacks ${missing} places this collection studies. Use a newer app version.`);
   db.prepare("INSERT OR IGNORE INTO settings VALUES(1,?)").run(
     encode(defaults),
   );
@@ -153,9 +162,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
   // The fields the queue, the totals and the overview read from each place. SQLite reads them
   // without the outlines, which the first study screen after opening the collection never needs.
   const placeIndex = () =>
-    (indexCache ??= db.prepare(`SELECT id, archived, json_extract(data,'$.kind') AS kind,
-        json_extract(data,'$.region') AS region, json_extract(data,'$.countryCode') AS countryCode,
-        json_extract(data,'$.geometry.type') IN ('Polygon','MultiPolygon') AS polygon FROM places`).all()
+    (indexCache ??= db.prepare("SELECT id, archived, kind, region, countryCode, polygon FROM place_index").all()
       .map(r => ({id:r.id, archived:!!r.archived, kind:r.kind, region:r.region, countryCode:r.countryCode,
         outline:hasCountryOutline({kind:r.kind, geometry:{type:r.polygon ? "Polygon" : null}})})));
   // Every place without its outline, for reports. SQLite drops the outlines before parsing.
@@ -212,12 +219,32 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
         memory: parse(c.memory),
         suspended: !!c.suspended,
       }));
+  // Stores a place as a reference to the catalog when the catalog holds it unchanged, and
+  // otherwise as the collection's own copy.
+  function storePlace(p, archived) {
+    const c = db.prepare("SELECT data, archived, shape FROM catalog.places WHERE id=?").get(p.id);
+    const own = !c || c.archived !== archived || !samePlace(encode(p), c.data);
+    db.prepare(`INSERT INTO account_places(id,data,archived,shape) VALUES(?,?,?,?) ON CONFLICT(id)
+      DO UPDATE SET data=excluded.data, archived=excluded.archived, shape=excluded.shape`)
+      .run(p.id, own ? encode(p) : null, own ? archived : null, own ? null : c.shape);
+  }
+  // Drops the collection's copies of places that the catalog holds unchanged. SQLite compares
+  // the texts first, so only copies whose text differs are parsed.
+  function adoptCatalogPlaces() {
+    db.exec(`UPDATE account_places SET data=NULL, archived=NULL,
+        shape=(SELECT c.shape FROM catalog.places c WHERE c.id=account_places.id)
+      WHERE data IS NOT NULL AND EXISTS (SELECT 1 FROM catalog.places c WHERE c.id=account_places.id
+        AND c.archived=account_places.archived
+        AND json_remove(c.data,'$.archived')=json_remove(account_places.data,'$.archived'))`);
+    const rest = db.prepare(`SELECT a.id, a.data, a.archived, c.data AS catalog, c.archived AS catalogArchived, c.shape
+      FROM main.account_places a JOIN catalog.places c ON c.id=a.id WHERE a.data IS NOT NULL`).all();
+    const adopt = db.prepare("UPDATE account_places SET data=NULL, archived=NULL, shape=? WHERE id=?");
+    for (const r of rest) if (r.archived === r.catalogArchived && samePlace(r.data, r.catalog)) adopt.run(r.shape, r.id);
+  }
   function putPlace(input, existing) {
     const p = placeRecord(input, existing);
     tx(() => {
-      db.prepare(
-        "INSERT INTO places VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,archived=excluded.archived",
-      ).run(p.id, encode(p), p.archived ? 1 : 0);
+      storePlace(p, p.archived ? 1 : 0);
       const placeModes = [...defaultCardModes(p.kind)];
       if (hasCountryOutline(p) && settings().modes.includes("outline")) placeModes.push("outline");
       for (const mode of placeModes) {
@@ -234,6 +261,24 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     forgetPlaces();
     return { ...p, archived: !!p.archived };
   }
+  if (db.prepare("SELECT 1 FROM meta WHERE key='catalog_pending'").get()) {
+    tx(() => {
+      adoptCatalogPlaces();
+      db.exec("DELETE FROM meta WHERE key='catalog_pending'");
+    });
+    // SQLite keeps the space the places took until the file is rebuilt.
+    db.exec("VACUUM");
+  }
+  // A catalog place whose map changed gives its cards a new version, so that clients
+  // fetch the new outline instead of a cached one.
+  const reshaped = db.prepare(`SELECT a.id, c.shape FROM main.account_places a JOIN catalog.places c ON c.id=a.id
+    WHERE a.data IS NULL AND a.shape IS NOT c.shape`).all();
+  if (reshaped.length) tx(() => {
+    for (const {id, shape} of reshaped) {
+      db.prepare("UPDATE cards SET version=version+1 WHERE place_id=?").run(id);
+      db.prepare("UPDATE account_places SET shape=? WHERE id=?").run(shape, id);
+    }
+  });
   if (!db.prepare("SELECT value FROM meta WHERE key='seeded'").get()) {
     for (const p of seed)
       if (!db.prepare("SELECT id FROM places WHERE id=?").get(p.id))
@@ -279,11 +324,11 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
   function applyStudyCatalog({entries, templates, revision}) {
     if (db.prepare("SELECT value FROM meta WHERE key='shared_catalog'").get()?.value === revision) return;
     tx(() => {
-      const setPlace = db.prepare(
-        "INSERT INTO places VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,archived=excluded.archived " +
-        "WHERE places.data<>excluded.data OR places.archived<>excluded.archived"
-      );
-      for (const entry of entries) setPlace.run(entry.id, entry.data, entry.archived);
+      const current = db.prepare("SELECT data, archived FROM places WHERE id=?");
+      for (const entry of entries) {
+        const row = current.get(entry.id);
+        if (!row || row.data !== entry.data || row.archived !== entry.archived) storePlace(parse(entry.data), entry.archived);
+      }
       const add = db.prepare("INSERT OR IGNORE INTO cards(id,place_id,mode,memory,due,state) VALUES(?,?,?,?,?,0)");
       const memory = createEmptyCard(clock());
       const initialMemory = encode(memory);
@@ -658,17 +703,40 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     places, getCard, queueInputs, queue, question, ratingIntervals, writeRating, stats, studyLog, continents, installMapPacks,
     addOptionalCards});
   const forgetCatalog = forgetPlaces;
+  // A restore stages the backup's places in a temporary places table, where the repairs for
+  // older backups expect them, and keeps them as the collection's own copies meanwhile.
+  function stagePlaces(entries) {
+    db.exec("DELETE FROM main.account_places");
+    db.exec("DROP VIEW temp.places");
+    db.exec("CREATE TEMP TABLE places (id TEXT PRIMARY KEY, data TEXT NOT NULL, archived INTEGER NOT NULL DEFAULT 0)");
+    const stage = db.prepare("INSERT INTO temp.places VALUES(?,?,?)");
+    const own = db.prepare("INSERT INTO main.account_places(id,data,archived) VALUES(?,?,?)");
+    for (const p of entries) {
+      stage.run(p.id, encode(p), p.archived ? 1 : 0);
+      own.run(p.id, encode(p), p.archived ? 1 : 0);
+    }
+  }
+  // Takes the repaired places back from the temporary table, and keeps a copy only of places
+  // that differ from the catalog.
+  function settlePlaces() {
+    db.exec(`UPDATE main.account_places SET data=(SELECT t.data FROM temp.places t WHERE t.id=account_places.id),
+      archived=(SELECT t.archived FROM temp.places t WHERE t.id=account_places.id)`);
+    db.exec("DROP TABLE temp.places");
+    db.exec(placeViews[0]);
+    adoptCatalogPlaces();
+    forgetPlaces();
+  }
   const {exportData, progressBackup, restoreProgress, restore, applyAccountChanges} = collectionBackups({db, clock, tx, settings, places, placeIndex, cards,
     scheduler, studyLog, continents, sections, repair, installMapPacks, addOptionalCards, installMissingPlaces, forgetCatalog,
-    attempts});
+    stagePlaces, settlePlaces, attempts});
   function installMapPacks(s) {
     installMissingPlaces(packPlaces(s));
   }
   function installMissingPlaces(entries) {
-    const installed = db.prepare("SELECT id FROM places WHERE id=?");
+    const installed = db.prepare("SELECT id FROM main.account_places WHERE id=?");
     for (const p of entries) {
       if (installed.get(p.id)) continue;
-      db.prepare("INSERT INTO places VALUES(?,?,0)").run(p.id, encode(p));
+      storePlace(p, 0);
       for (const mode of defaultCardModes(p.kind)) {
         const memory = createEmptyCard(clock());
         db.prepare("INSERT INTO cards(id,place_id,mode,memory,due,state) VALUES(?,?,?,?,?,0)")

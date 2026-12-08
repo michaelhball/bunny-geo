@@ -1,0 +1,130 @@
+// A collection keeps which places it studies and reads each one from the place catalog the
+// server and the apps ship, unless it keeps its own copy of the place.
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdtempSync, rmSync, statSync} from "node:fs";
+import {tmpdir} from "node:os";
+import path from "node:path";
+import {DatabaseSync} from "node:sqlite";
+import {catalogFile} from "../server/catalog-file.mjs";
+import {everyPackPlace} from "../server/catalog.mjs";
+import {schemaVersion} from "../server/migrations.mjs";
+import {studyRoute} from "../server/study-route.mjs";
+import {createStore} from "../server/store.mjs";
+import {atlas} from "./fixtures/collection.mjs";
+import {serverAt} from "./fixtures/server-at.mjs";
+
+// The last commit before the place catalog.
+const beforeCatalog = "389d0fc2443295558a969b5d2e2cba1eb4155e88";
+
+function workspace(t) {
+  const dir = mkdtempSync(path.join(tmpdir(), "bunny-geo-catalog-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  return dir;
+}
+
+const ownCopies = db => db.prepare("SELECT id FROM main.account_places WHERE data IS NOT NULL ORDER BY id").all().map(r => r.id);
+
+// Every read route the website and the apps call, as each runs on the server.
+const reads = [
+  "/api/study/overview", "/api/browse", "/api/stats", "/api/analytics", "/api/analytics?cardId=france:locate",
+  "/api/settings", "/api/continent-game", "/api/continent-game?region=europe", "/api/populations", "/api/vocabulary",
+  "/api/lake-review", "/api/places", "/api/places?archived=true&geometry=true", "/api/places/france",
+  "/api/places/my-island", "/api/cards", "/api/cards?placeId=chad", "/api/queue", "/api/study/log", "/api/reviews",
+];
+function replies(store, route) {
+  const answers = {};
+  for (const read of reads) {
+    const url = new URL("http://local" + read);
+    answers[read] = route(store, {pathname:url.pathname, searchParams:url.searchParams}, "GET");
+  }
+  answers.opening = store.previewOpening({startKey:"0".repeat(32), shuffle:"compare"});
+  const {exportedAt, schemaVersion: version, ...backup} = store.exportData();
+  answers.backup = backup;
+  return answers;
+}
+
+test("a collection from before the catalog answers every read the same after the upgrade, and keeps only its edited places", async t => {
+  const dir = workspace(t), old = await serverAt(beforeCatalog);
+  let now = Date.parse("2026-12-08T09:00:00Z");
+  const clock = () => new Date(now);
+  // The owner's website collection was restored from an export, so each of its places
+  // carries its archived flag in its data as well.
+  const exported = old.createStore(":memory:", atlas, clock);
+  exported.setSettings({kinds:["country", "territory", "water", "region", "lake", "river"], cityCountries:["FR"],
+    modes:["locate", "identify", "capital", "outline"]});
+  for (const grade of [3, 1, 4, 3, 2]) {
+    const q = exported.question({shuffle:"compare"});
+    now += 4000; exported.check(q.token, {reveal:true});
+    now += 2000; exported.review(q.token, grade);
+  }
+  exported.updatePlace("france", {info:"My own note."});
+  exported.updatePlace("chad", {archived:true});
+  exported.createPlace({id:"my-island", name:"My Island", kind:"territory", geometry:{type:"Point", coordinates:[1, 2]}});
+  const file = path.join(dir, "owner.sqlite");
+  const owner = old.createStore(file, [], clock);
+  owner.restore(exported.exportData());
+  exported.db.close();
+  const before = replies(owner, old.studyRoute);
+  assert.equal(owner.health().schemaVersion, schemaVersion - 1);
+  owner.db.close();
+  const oldSize = statSync(file).size;
+
+  const upgraded = createStore(file, [], clock);
+  t.after(() => upgraded.db.close());
+  assert.equal(upgraded.health().schemaVersion, schemaVersion);
+  assert.deepEqual(replies(upgraded, studyRoute), before);
+  assert.deepEqual(ownCopies(upgraded.db), ["chad", "france", "my-island"]);
+  // The cloud save reads the file after this checkpoint.
+  upgraded.db.prepare("PRAGMA wal_checkpoint(TRUNCATE)").get();
+  assert.ok(oldSize > 12_000_000 && statSync(file).size < 1_000_000, `${oldSize} bytes became ${statSync(file).size}`);
+});
+
+test("a new collection reads every place from the catalog and is small", t => {
+  const dir = workspace(t), file = path.join(dir, "new.sqlite");
+  const s = createStore(file, atlas);
+  t.after(() => s.db.close());
+  s.setSettings({kinds:["country", "usState", "lake", "river", "range", "desert"], cityCountries:["FR", "JP"],
+    modes:["locate", "identify", "population"]});
+  assert.deepEqual(ownCopies(s.db), []);
+  assert.ok(s.places().length > 1000);
+  s.db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+  assert.ok(statSync(file).size < 1_500_000, `${statSync(file).size} bytes`);
+});
+
+test("an edited place keeps its own copy, and a catalog outline change gives a catalog place's cards a new version", t => {
+  const dir = workspace(t), file = path.join(dir, "edits.sqlite");
+  let s = createStore(file, atlas);
+  s.updatePlace("france", {info:"My own note."});
+  const version = id => s.db.prepare("SELECT max(version) AS v FROM cards WHERE place_id=?").get(id).v;
+  const spain = version("spain"), france = version("france");
+  // Spain's cards follow the outline an earlier catalog had.
+  s.db.prepare("UPDATE account_places SET shape='earlier' WHERE id='spain'").run();
+  s.db.close();
+  s = createStore(file);
+  t.after(() => s.db.close());
+  assert.equal(version("spain"), spain + 1);
+  assert.equal(version("france"), france);
+  assert.equal(s.place("france").info, "My own note.");
+  assert.deepEqual(ownCopies(s.db), ["france"]);
+  // Editing a place back to the catalog's version drops the copy.
+  s.updatePlace("france", {info:atlas.find(p => p.id === "france").info});
+  assert.deepEqual(ownCopies(s.db), []);
+});
+
+test("a collection that studies a place the catalog lacks does not open", t => {
+  const dir = workspace(t), file = path.join(dir, "missing.sqlite");
+  const s = createStore(file, atlas.slice(0, 3));
+  s.db.prepare("INSERT INTO account_places(id) VALUES('no-such-place')").run();
+  s.db.close();
+  assert.throws(() => createStore(file), /The place catalog lacks 1 places this collection studies/);
+});
+
+test("the catalog holds every default place and every place a pack adds", () => {
+  const db = new DatabaseSync(catalogFile(), {readOnly:true});
+  try {
+    const ids = new Set(db.prepare("SELECT id FROM places").all().map(r => r.id));
+    for (const p of [...atlas, ...everyPackPlace()]) assert.ok(ids.has(p.id), p.id);
+    assert.equal(db.prepare("SELECT count(*) AS n FROM places WHERE seed=1").get().n, new Set(atlas.map(p => p.id)).size);
+  } finally { db.close(); }
+});

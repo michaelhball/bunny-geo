@@ -24,19 +24,14 @@ internal class DeviceStudy(context: Context, profile: String) : Journal {
     init {
         val dir = File(context.noBackupFilesDir, "study")
         dir.mkdirs()
+        val catalog = installCatalog(context, dir)
         val file = File(dir, UUID.fromString(profile).toString() + ".sqlite")
-        if (!file.exists()) {
-            val partial = File.createTempFile("catalog-", ".tmp", dir)
-            try {
-                context.assets.open("catalog.db").use { src ->
-                    partial.outputStream().use { out -> src.copyTo(out); out.fd.sync() }
-                }
-                check(partial.renameTo(file)) { "Could not install the study collection." }
-            } finally { partial.delete() }
-        }
+        if (!file.exists()) install(context, "collection.db", dir, file)
         db = BundledSQLiteDriver().open(file.path)
         try {
             db.prepare("PRAGMA foreign_keys=ON").use { it.step() }
+            // The place catalog this build ships, which the collection reads its places from.
+            db.prepare("ATTACH DATABASE ? AS catalog").use { it.bindText(1, catalog.path); it.step() }
             // The upload job reads the same collection on its own connection while the app saves ratings.
             db.prepare("PRAGMA busy_timeout=5000").use { it.step() }
             val digest = MessageDigest.getInstance("SHA-256")
@@ -64,6 +59,28 @@ internal class DeviceStudy(context: Context, profile: String) : Journal {
             close()
             throw e
         }
+    }
+
+    /** Copies an asset to file, so that file appears complete or not at all. */
+    private fun install(context: Context, asset: String, dir: File, file: File) {
+        val partial = File.createTempFile("install-", ".tmp", dir)
+        try {
+            context.assets.open(asset).use { src ->
+                partial.outputStream().use { out -> src.copyTo(out); out.fd.sync() }
+            }
+            check(partial.renameTo(file)) { "Could not install $asset." }
+        } finally { partial.delete() }
+    }
+
+    /** The place catalog of this build, copied out of the app once. Catalogs of earlier builds are removed. */
+    private fun installCatalog(context: Context, dir: File): File {
+        val revision = context.assets.open("places.revision").bufferedReader().use { it.readText().trim() }
+        val file = File(dir, "places-$revision.db")
+        if (!file.exists()) {
+            install(context, "places.db", dir, file)
+            dir.listFiles { f -> f.name.startsWith("places-") && f.name.endsWith(".db") && f != file }?.forEach { it.delete() }
+        }
+        return file
     }
 
     /** Copies the collection aside before the engine upgrades it, once for each schema version. */

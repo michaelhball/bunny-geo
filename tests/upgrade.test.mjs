@@ -10,7 +10,7 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {createStore} from "../server/store.mjs";
-import {buildPhoneEngine, installCollection, loadPhoneEngine, openPhone} from "./fixtures/phone-engine.mjs";
+import {buildPhoneEngine, installCollection, loadPhoneEngine, openPhone, openShipped} from "./fixtures/phone-engine.mjs";
 import {catalogDifferences, catalogOf} from "../scripts/compare-catalogs.mjs";
 import {DatabaseSync} from "node:sqlite";
 
@@ -87,7 +87,7 @@ for (const release of releases) {
     phone.call("study/rate", "POST", {token:q.token, rating:3});
     assert.equal(phone.call("stats").reviews, before.reviews.length + 1);
     // An upgraded collection ends with exactly the catalog a fresh install ships.
-    const shipped = new DatabaseSync(current.catalog, {readOnly:true});
+    const shipped = openShipped(current);
     t.after(() => shipped.close());
     assert.deepEqual(catalogDifferences(catalogOf(phone.db), catalogOf(shipped)), sameCatalog);
 

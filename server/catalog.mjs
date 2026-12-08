@@ -110,3 +110,23 @@ export const everyPackPlace = () => packPlaces({
   kinds: [...Object.keys(subdivisionPacks), "river", "range", "desert", "lake"],
   modes: [...vocabularyModes, "population"], cityCountries: Object.keys(cities),
 });
+// What a card's map shows of a place. A catalog change to it gives the place's cards a new version.
+export const placeShape = p => sha256Hex(JSON.stringify([p.geometry ?? null, p.center ?? null]));
+// A collection reads its places through these views, which take each place from the catalog
+// unless the collection keeps its own copy. One statement each: the phones run one per call.
+export const placeViews = [
+  `CREATE TEMP VIEW IF NOT EXISTS places AS
+    SELECT a.id AS id, coalesce(a.data, c.data) AS data, coalesce(a.archived, c.archived) AS archived
+    FROM main.account_places a LEFT JOIN catalog.places c ON c.id = a.id
+    WHERE a.data IS NOT NULL OR c.id IS NOT NULL`,
+  // The fields the study queue and the totals read, without parsing a catalog place.
+  `CREATE TEMP VIEW IF NOT EXISTS place_index AS
+    SELECT a.id AS id, coalesce(a.archived, c.archived) AS archived,
+      CASE WHEN a.data IS NULL THEN c.kind ELSE json_extract(a.data,'$.kind') END AS kind,
+      CASE WHEN a.data IS NULL THEN c.region ELSE json_extract(a.data,'$.region') END AS region,
+      CASE WHEN a.data IS NULL THEN c.country_code ELSE json_extract(a.data,'$.countryCode') END AS countryCode,
+      CASE WHEN a.data IS NULL THEN c.polygon
+        ELSE json_extract(a.data,'$.geometry.type') IN ('Polygon','MultiPolygon') END AS polygon
+    FROM main.account_places a LEFT JOIN catalog.places c ON c.id = a.id
+    WHERE a.data IS NOT NULL OR c.id IS NOT NULL`,
+];

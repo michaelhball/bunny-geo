@@ -10,7 +10,8 @@ import {DatabaseSync} from "node:sqlite";
 import {cloudCollection, collectionSnapshots, downloadCollection, restoreSnapshot} from "../server/firestore-state.mjs";
 import {schemaVersion} from "../server/migrations.mjs";
 import {memoryFirestore} from "./fixtures/memory-firestore.mjs";
-import {atlas} from "./fixtures/collection.mjs";
+import {atlas, storedPlace, withoutCatalog} from "./fixtures/collection.mjs";
+import {attachCatalog} from "../server/catalog-file.mjs";
 
 const account = "a".repeat(64), head = "bunnyGeoAccounts/" + account;
 
@@ -170,6 +171,7 @@ test("the first open after a release with new migrations saves the migrated coll
   // An older release saved the Celtic Sea as a marker and the city country as one value, at schema 14.
   const older = cloudCollection(documents, dir, account, [celtic]);
   await older.run(s => {
+    withoutCatalog(s.db);
     s.db.prepare("UPDATE places SET data=? WHERE id='celtic-sea'")
       .run(JSON.stringify({...celtic, geometry:marker, approximate:true, source:"Approximate study location (self-graded)"}));
     const settings = JSON.parse(s.db.prepare("SELECT data FROM settings").get().data);
@@ -183,9 +185,9 @@ test("the first open after a release with new migrations saves the migrated coll
     const file = path.join(dir, "head.sqlite");
     writeFileSync(file, (await downloadCollection(documents, account, snapshot)).bytes);
     const db = new DatabaseSync(file, {readOnly:true});
+    attachCatalog(db);
     try {
-      return {schema:db.prepare("PRAGMA user_version").get().user_version,
-        celtic:JSON.parse(db.prepare("SELECT data FROM places WHERE id='celtic-sea'").get().data).geometry.type};
+      return {schema:db.prepare("PRAGMA user_version").get().user_version, celtic:storedPlace(db, "celtic-sea").geometry.type};
     } finally { db.close(); }
   };
   assert.deepEqual(await schemaOf(), {schema:14, celtic:"Point"});

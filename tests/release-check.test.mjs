@@ -9,7 +9,7 @@ import {prepareImport, stageImportTo} from "../server/firestore-import.mjs";
 import {schemaVersion} from "../server/migrations.mjs";
 import {checkRelease} from "../server/release-check.mjs";
 import {createStore} from "../server/store.mjs";
-import {atlas} from "./fixtures/collection.mjs";
+import {atlas, withoutCatalog} from "./fixtures/collection.mjs";
 import {memoryFirestore} from "./fixtures/memory-firestore.mjs";
 
 const head = "bunnyGeoState/live";
@@ -17,6 +17,7 @@ const head = "bunnyGeoState/live";
 // Sets the schema version of an open collection. A setting row is rewritten as well,
 // because a save follows only changes to rows.
 function setSchema(store, version) {
+  if (version <= schemaVersion) withoutCatalog(store.db);
   store.db.exec(`PRAGMA user_version=${version}`);
   store.db.prepare("UPDATE settings SET data=data").run();
 }

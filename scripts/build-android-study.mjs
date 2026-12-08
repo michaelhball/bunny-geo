@@ -4,6 +4,7 @@ import {mkdirSync, mkdtempSync, readFileSync, rmSync, copyFileSync, writeFileSyn
 import {tmpdir} from "node:os";
 import {build} from "vite";
 import {createStore} from "../server/store.mjs";
+import {catalogFile} from "../server/catalog-file.mjs";
 import {DatabaseSync} from "node:sqlite";
 import {migrations, schemaVersion} from "../server/migrations.mjs";
 import {labels} from "../server/card-modes.mjs";
@@ -11,15 +12,25 @@ import {labels} from "../server/card-modes.mjs";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const outDir = path.resolve(process.argv[2]);
 mkdirSync(outDir, {recursive:true});
-// Only checked-in seed data can enter an APK. Construct the template in a fresh directory.
+// Only checked-in seed data can enter an APK. The place catalog (places.db) is built from it,
+// and a new collection (collection.db) starts with the default places of that catalog.
+// places.revision names the catalog, so Android copies it out of the app once per catalog.
+copyFileSync(catalogFile(), path.join(outDir,"places.db"));
+{
+  const catalog = new DatabaseSync(path.join(outDir,"places.db"), {readOnly:true});
+  writeFileSync(path.join(outDir,"places.revision"), catalog.prepare("SELECT value FROM meta WHERE key='revision'").get().value);
+  catalog.close();
+}
+// Builds before the catalog shipped the new collection as catalog.db.
+rmSync(path.join(outDir,"catalog.db"), {force:true});
 const scratch = mkdtempSync(path.join(tmpdir(), "bunny-geo-seed-"));
 try {
-  const file = path.join(scratch,"catalog.db");
+  const file = path.join(scratch,"collection.db");
   const places = JSON.parse(readFileSync(path.join(root,"data/places.json"),"utf8"));
   const study = createStore(file, places);
   study.db.exec("DELETE FROM meta WHERE key='study_shuffle_seed'; PRAGMA wal_checkpoint(TRUNCATE);");
   study.db.close();
-  copyFileSync(file, path.join(outDir,"catalog.db"));
+  copyFileSync(file, path.join(outDir,"collection.db"));
 } finally { rmSync(scratch, {recursive:true, force:true}); }
 
 // Ask SQLite itself to delimit each migration statement (including triggers and quoted semicolons).
@@ -57,6 +68,8 @@ const adapters = {
   // Place facts belong to the website's createStore, which phones never call. This keeps
   // the fact module, its texts and its file reads out of the phone build.
   "fact-review.mjs": "export const factReview=undefined;",
+  // The host attaches the catalog file it ships (places.db) before the engine runs.
+  "catalog-file.mjs": "export const attachCatalog=undefined;",
 };
 // The server and engine modules whose imports the phone build replaces.
 const adapted = /\/(server|mobile\/engine)\/[^/]+\.mjs$/;

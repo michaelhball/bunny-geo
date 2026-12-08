@@ -86,7 +86,9 @@ final class StudyEngineTests: XCTestCase {
         // The same engine with a last step that fails halfway.
         let upgraded = directory.appendingPathComponent("upgraded")
         try FileManager.default.createDirectory(at: upgraded, withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: resources.appendingPathComponent("study.js"), to: upgraded.appendingPathComponent("study.js"))
+        for name in ["study.js", "places.db"] {
+            try FileManager.default.copyItem(at: resources.appendingPathComponent(name), to: upgraded.appendingPathComponent(name))
+        }
         let migrations = upgraded.appendingPathComponent("migrations.json")
         steps[steps.count - 1] = ["DELETE FROM meta WHERE key='upgrade-test'", "INVALID STATEMENT"]
         try JSONEncoder().encode(steps).write(to: migrations)

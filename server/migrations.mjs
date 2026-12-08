@@ -30,6 +30,7 @@ export const migrations = [
   readFileSync(new URL("./migrations/015-repairs.sql", import.meta.url), "utf8"),
   readFileSync(new URL("./migrations/016-any-card-mode.sql", import.meta.url), "utf8"),
   readFileSync(new URL("./migrations/017-review-days.sql", import.meta.url), "utf8"),
+  readFileSync(new URL("./migrations/018-place-catalog.sql", import.meta.url), "utf8"),
 ];
 export const schemaVersion = migrations.length;
 // Steps that repair places, settings or facts in place. Each changes only entries that
