@@ -83,6 +83,11 @@ public class AccountSyncTest {
     private static MockResponse json(String account, JSONObject body) {
         return new MockResponse().setHeader("X-Bunny-Geo-Account", account).setBody(body.toString());
     }
+    // A reply with one field, for a route's lambda, which cannot throw JSONException.
+    private static MockResponse json(String account, String key, Object value) {
+        try { return json(account, new JSONObject().put(key, value)); }
+        catch (JSONException e) { throw new AssertionError(e); }
+    }
     private List<String> paths() {
         List<String> paths = new ArrayList<>();
         for (Call call : calls) paths.add(call.method() + " " + call.path());
@@ -135,7 +140,7 @@ public class AccountSyncTest {
                 return json(A, new JSONObject().put("profile", body.getString("profile")).put("receipts", receipts));
             } catch (JSONException e) { throw new AssertionError(e); }
         });
-        replies.put("study/device/link", body -> json(A, new JSONObject().put("profile", body.optString("profile"))));
+        replies.put("study/device/link", body -> json(A, "profile", body.optString("profile")));
         replies.put("study/device/changes", body -> Samples.reply("device-changes", A));
     }
 
@@ -243,7 +248,7 @@ public class AccountSyncTest {
             .put("pendingCheck", new JSONObject().put("token", "issued").put("answer", new JSONObject().put("reveal", true))));
         phone.writeState(owner + "/stats", new JSONObject().put("today", 3));
         replies.put("study/offline/review", body -> body.optString("token").equals("refused")
-            ? Samples.reply("offline-review-refused", A) : json(A, new JSONObject().put("status", "applied")));
+            ? Samples.reply("offline-review-refused", A) : json(A, "status", "applied"));
         login(A, "first");
         openAccount(PROFILE);
         phone.writeState("linked/" + PROFILE, new JSONObject());
