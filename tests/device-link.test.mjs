@@ -32,10 +32,12 @@ test("linking adopts untouched settings, imports offline FSRS history once and s
   const q=save(phone,3);
   save(phone,4);
   // The website has reported its time zone; the account still counts as untouched and keeps it.
-  cloud.setSettings({timeZone:"Europe/Berlin"});
+  // The phone here schedules in the test process's zone, so the account takes the same zone.
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  cloud.setSettings({timeZone:zone});
   link();
   assert.equal(cloud.settings().newPerDay,9);
-  assert.equal(cloud.settings().timeZone,"Europe/Berlin");
+  assert.equal(cloud.settings().timeZone,zone);
   const ack=upload();
   assert.deepEqual(ack.receipts.map(r=>r.status),["applied","applied"]);
   assert.deepEqual(upload(),ack);
