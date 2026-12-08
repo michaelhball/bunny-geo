@@ -10,13 +10,20 @@ import org.json.*;
 final class SettingsScreen {
     private final StudyActivity app;
     private JSONObject settings;
+    // The parts of the world the collection's places come from.
+    private String[] regions = new String[0];
     private android.widget.LinearLayout group;
     SettingsScreen(StudyActivity app) { this.app = app; }
 
     void open() {
         app.retry("Settings", this::open);
         app.account.addSettingsLinks();
-        app.request("settings", "GET", null, this::render);
+        app.request("study/overview", "GET", null, overview -> {
+            JSONArray names = overview.optJSONArray("regions");
+            regions = new String[names == null ? 0 : names.length()];
+            for (int i = 0; i < regions.length; i++) regions[i] = names.optString(i);
+            render(overview.optJSONObject("settings"));
+        });
     }
 
     private void save(String key, Object value) {
@@ -51,7 +58,6 @@ final class SettingsScreen {
         reverse.setOnClickListener(v -> { reverse.setChecked(bury); save("burySiblings",!bury); });
         group.addView(reverse);
         group = app.group("Places");
-        String[] regions = {"Africa","Asia","Europe","North America","Oceania","South America","World","Antarctica"};
         multi("Parts of the world","regions",regions,regions);
         Labels labels = Labels.of(app);
         String[] kinds = labels.selectableKinds.toArray(new String[0]);
