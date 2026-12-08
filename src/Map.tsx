@@ -16,6 +16,7 @@ import type { TerrainView } from "./Terrain";
 import { atlasRequested, loadAtlas, overviewUrl, worldUrl } from "./atlasFiles";
 import { drawAnswer } from "./answerHighlight";
 import { shiftCoordinates, worldOffsets } from "./worldCopies";
+import terrainTable from "../data/terrain.json";
 const Terrain = lazy(() => import("./Terrain"));
 
 type Props = {
@@ -116,15 +117,18 @@ export function Atlas(props: Props) {
       pane: "relief", tileSize: 256, maxZoom: 12, keepBuffer: 3,
       updateWhenIdle: false, updateWhenZooming: false,
     };
-    const layers = [
-      L.tileLayer("/data/terrain/world/{z}/{x}/{y}.webp", {
-        ...options, maxNativeZoom: 4,
-      }).addTo(m),
-      L.tileLayer("/data/terrain/nz/{z}/{x}/{y}.webp", {
-        ...options, minZoom: 5, minNativeZoom: 5, maxNativeZoom: 6,
-        bounds: [[-48,165],[-33,179]],
-      }).addTo(m),
-    ];
+    // One layer per tile set in data/terrain.json, drawn in the table's order. A layer shows from
+    // its set's lowest zoom and scales its most detailed tiles up beyond its highest zoom. A
+    // regional set loads tiles only inside its extent; the world set has no bounds, so it also
+    // fills the copies of the world to the east and west.
+    const layers = Object.entries(terrainTable.tiles).map(([name, set]) => {
+      const [west, south, east, north] = set.extent;
+      const regional = west > -180 || east < 180;
+      return L.tileLayer(`/data/terrain/${name}/{z}/{x}/{y}.webp`, {
+        ...options, minZoom: set.minZoom, minNativeZoom: set.minZoom, maxNativeZoom: set.maxZoom,
+        ...(regional && {bounds: [[south, west], [north, east]] as L.LatLngBoundsLiteral}),
+      }).addTo(m);
+    });
     return () => { layers.forEach(layer => layer.remove()); };
   }, [ready, relief]);
   const focus = () => framePlace();
