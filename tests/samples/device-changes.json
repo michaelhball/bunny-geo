@@ -1,0 +1,96 @@
+{
+  "reply": {
+    "status": 200,
+    "body": {
+      "cursor": 2,
+      "more": false,
+      "reviews": [
+        {
+          "id": "00000000-0000-4000-8000-0000000000a1",
+          "card_id": "alpha:identify",
+          "place_id": "alpha",
+          "at": "2026-07-14T09:00:02.000Z",
+          "day": "2026-07-14",
+          "grade": 3,
+          "correct": 1,
+          "is_new": 1,
+          "before_card": "{\"id\":\"alpha:identify\",\"place_id\":\"alpha\",\"mode\":\"identify\",\"memory\":{\"due\":\"2026-07-14T10:00:00.000Z\",\"stability\":0,\"difficulty\":0,\"scheduled_days\":0,\"reps\":0,\"lapses\":0,\"learning_steps\":0,\"state\":0},\"due\":1784023200000,\"state\":0,\"reps\":0,\"suspended\":false,\"version\":0}",
+          "after_card": "{\"id\":\"alpha:identify\",\"place_id\":\"alpha\",\"mode\":\"identify\",\"memory\":{\"due\":\"2026-07-14T09:10:02.000Z\",\"stability\":2.3065,\"difficulty\":2.11810397,\"scheduled_days\":0,\"reps\":1,\"lapses\":0,\"learning_steps\":1,\"state\":1,\"last_review\":\"2026-07-14T09:00:02.000Z\"},\"due\":1784020202000,\"state\":1,\"reps\":1,\"suspended\":false,\"version\":1}",
+          "duration_ms": 2000,
+          "undone": 0,
+          "offline_conflict": 0
+        },
+        {
+          "id": "00000000-0000-4000-8000-0000000000a2",
+          "card_id": "bravo:identify",
+          "place_id": "bravo",
+          "at": "2026-07-14T09:01:02.000Z",
+          "day": "2026-07-14",
+          "grade": 4,
+          "correct": 1,
+          "is_new": 1,
+          "before_card": "{\"id\":\"bravo:identify\",\"place_id\":\"bravo\",\"mode\":\"identify\",\"memory\":{\"due\":\"2026-07-14T10:00:00.000Z\",\"stability\":0,\"difficulty\":0,\"scheduled_days\":0,\"reps\":0,\"lapses\":0,\"learning_steps\":0,\"state\":0},\"due\":1784023200000,\"state\":0,\"reps\":0,\"suspended\":false,\"version\":0}",
+          "after_card": "{\"id\":\"bravo:identify\",\"place_id\":\"bravo\",\"mode\":\"identify\",\"memory\":{\"due\":\"2026-07-22T02:00:00.000Z\",\"stability\":8.2956,\"difficulty\":1,\"scheduled_days\":8,\"reps\":1,\"lapses\":0,\"learning_steps\":0,\"state\":2,\"last_review\":\"2026-07-14T09:01:02.000Z\"},\"due\":1784685600000,\"state\":2,\"reps\":1,\"suspended\":false,\"version\":1}",
+          "duration_ms": 2000,
+          "undone": 0,
+          "offline_conflict": 0
+        }
+      ],
+      "cards": [
+        {
+          "id": "alpha:identify",
+          "memory": {
+            "due": "2026-07-14T09:10:02.000Z",
+            "stability": 2.3065,
+            "difficulty": 2.11810397,
+            "scheduled_days": 0,
+            "reps": 1,
+            "lapses": 0,
+            "learning_steps": 1,
+            "state": 1,
+            "last_review": "2026-07-14T09:00:02.000Z"
+          },
+          "suspended": false,
+          "version": 1
+        },
+        {
+          "id": "bravo:identify",
+          "memory": {
+            "due": "2026-07-22T02:00:00.000Z",
+            "stability": 8.2956,
+            "difficulty": 1,
+            "scheduled_days": 8,
+            "reps": 1,
+            "lapses": 0,
+            "learning_steps": 0,
+            "state": 2,
+            "last_review": "2026-07-14T09:01:02.000Z"
+          },
+          "suspended": false,
+          "version": 1
+        }
+      ],
+      "paused": [],
+      "settings": {
+        "lakeCutoffKm2": 0,
+        "lakeMinimumKm2": 0,
+        "cityCountry": "",
+        "cityCountries": [],
+        "activeDeck": "geography",
+        "newPerDay": 15,
+        "reviewsPerDay": 150,
+        "retention": 0.9,
+        "kinds": [
+          "country"
+        ],
+        "regions": [],
+        "modes": [
+          "identify"
+        ],
+        "burySiblings": true,
+        "timeZone": "Europe/Berlin"
+      },
+      "games": []
+    }
+  }
+}

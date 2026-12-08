@@ -11,14 +11,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.Closeable
 import java.io.File
 import java.security.MessageDigest
 import java.util.TimeZone
 import java.util.UUID
 
 /** An app-private SQLite collection. QuickJS runs the same study rules as the website. */
-internal class DeviceStudy(context: Context, profile: String) : Closeable {
+internal class DeviceStudy(context: Context, profile: String) : Journal {
     private val db: SQLiteConnection
     private val js = QuickJs.create(Dispatchers.Unconfined)
     private var input = ""
@@ -38,6 +37,8 @@ internal class DeviceStudy(context: Context, profile: String) : Closeable {
         db = BundledSQLiteDriver().open(file.path)
         try {
             db.prepare("PRAGMA foreign_keys=ON").use { it.step() }
+            // The upload job reads the same collection on its own connection while the app saves ratings.
+            db.prepare("PRAGMA busy_timeout=5000").use { it.step() }
             val digest = MessageDigest.getInstance("SHA-256")
             js.function("deviceUuid") { _: Array<Any?> -> UUID.randomUUID().toString() }
             js.function("deviceZone") { _: Array<Any?> -> TimeZone.getDefault().id }
@@ -107,7 +108,7 @@ internal class DeviceStudy(context: Context, profile: String) : Closeable {
         }
     }
 
-    fun request(route: String, method: String, body: JSONObject?): JSONObject = JSONObject(text(route, method, body))
+    override fun request(route: String, method: String, body: JSONObject?): JSONObject = JSONObject(text(route, method, body))
 
     /** The engine's reply as JSON text, for a caller that stores it without reading it. */
     @Synchronized fun text(route: String, method: String, body: JSONObject?): String {
@@ -120,13 +121,13 @@ internal class DeviceStudy(context: Context, profile: String) : Closeable {
         } finally { input = "" }
     }
 
-    fun names(): List<PlaceCache.PlaceName> {
-        val rows = mutableListOf<PlaceCache.PlaceName>()
+    fun names(): List<PlaceName> {
+        val rows = mutableListOf<PlaceName>()
         db.prepare("""SELECT id,json_extract(data,'$.name'),json_extract(data,'$.kind') FROM places
             WHERE archived=0 AND json_extract(data,'$.geometry') IS NOT NULL ORDER BY 2 COLLATE NOCASE""").use {
             while (it.step()) {
                 val name = it.getText(1)
-                rows.add(PlaceCache.PlaceName(it.getText(0),name,it.getText(2),name.lowercase(java.util.Locale.ROOT)))
+                rows.add(PlaceName(it.getText(0),name,it.getText(2),name.lowercase(java.util.Locale.ROOT)))
             }
         }
         return rows

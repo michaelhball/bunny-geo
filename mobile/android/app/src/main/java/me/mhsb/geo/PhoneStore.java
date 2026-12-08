@@ -18,14 +18,20 @@ import java.util.zip.GZIPOutputStream;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+/**
+ * The app's own database (bunny-geo.db) and the study collection that is open on this phone.
+ * Signed out, the phone studies an unlinked collection. Signed in, it studies the account's
+ * collection on this phone, which ReviewUploads keeps in step with the server.
+ */
 final class PhoneStore extends SQLiteOpenHelper {
     final Context appContext;
     private String deviceId;
+    // The open collection studies the signed-in account and syncs with it.
+    private boolean accountProfile;
     // A study request changed the signed-out collection since the last progress backup.
     private volatile boolean progressChanged;
-    private DeviceStudy device, gradingCatalog;
-    private JSONObject preparedPinPlace;
-    private boolean closed;
+    private DeviceStudy device;
+    private Journal journal;
     private final String apiUrl;
     final boolean requireAccount;
     final ServerClient server;
@@ -33,14 +39,13 @@ final class PhoneStore extends SQLiteOpenHelper {
     final SavedSignIn credentials;
     final OfflineStudy offline = new OfflineStudy(this);
     final ReviewUploads uploads = new ReviewUploads(this);
-    final PlaceCache places = new PlaceCache(this);
     static boolean hosted() { return BuildConfig.API_URL.startsWith("https://"); }
 
     PhoneStore(Context context) {
         this(context, BuildConfig.API_URL, hosted());
     }
     PhoneStore(Context context, String apiUrl, boolean requireAccount) {
-        super(context, "bunny-geo.db", null, 4);
+        super(context, "bunny-geo.db", null, 5);
         appContext = context.getApplicationContext();
         this.apiUrl = apiUrl;
         this.requireAccount = requireAccount;
@@ -62,12 +67,25 @@ final class PhoneStore extends SQLiteOpenHelper {
         if (oldVersion < 2) OfflineStudy.create(db);
         if (oldVersion < 3) createProfiles(db);
         if (oldVersion >= 2 && oldVersion < 4) db.execSQL("ALTER TABLE offline_cards ADD COLUMN progress BLOB");
+        if (oldVersion >= 3 && oldVersion < 5) db.execSQL("ALTER TABLE device_profiles ADD COLUMN pulled INTEGER");
+        // The browse tab reads places from the open collection, so the downloaded copy goes.
+        if (oldVersion < 5) appContext.deleteDatabase("atlas-cache.db");
     }
+    // A profile's cursor is the last rating uploaded from it. "pulled" is set on the account's
+    // own collection only: the last of the account's ratings it has taken from the server.
     private static void createProfiles(SQLiteDatabase db) {
-        db.execSQL("CREATE TABLE device_profiles(id TEXT PRIMARY KEY, account TEXT, cursor INTEGER NOT NULL DEFAULT 0, finished INTEGER NOT NULL DEFAULT 0)");
+        db.execSQL("CREATE TABLE device_profiles(id TEXT PRIMARY KEY, account TEXT, cursor INTEGER NOT NULL DEFAULT 0, "
+            + "finished INTEGER NOT NULL DEFAULT 0, pulled INTEGER)");
         db.execSQL("CREATE UNIQUE INDEX unlinked_device ON device_profiles((1)) WHERE account IS NULL");
     }
     boolean onDevice() { return deviceId != null; }
+    /** Whether the open collection is the signed-in account's. */
+    boolean studiesAccount() { return accountProfile; }
+    /** The account's collection is open, but its sign-in has ended. */
+    boolean signInEnded() { return accountProfile && account() == null; }
+    /** The open collection's profile, when it is the signed-in account's. */
+    String accountProfile() { return accountProfile ? deviceId : null; }
+    Journal journal() { return journal; }
     void openDevice() {
         SQLiteDatabase db = getWritableDatabase();
         boolean created = false;
@@ -83,12 +101,39 @@ final class PhoneStore extends SQLiteOpenHelper {
             }
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
-        device = new DeviceStudy(appContext, deviceId);
+        journal = device = new DeviceStudy(appContext, deviceId);
+        accountProfile = false;
         if (created) ProgressBackup.restore(appContext, device);
+    }
+    /**
+     * Opens the signed-in account's collection on this phone. The first time, the collection
+     * linked at this sign-in becomes the account's, or a fresh one when none was linked.
+     */
+    void openAccount() {
+        String owner = account();
+        if (owner == null) throw new IllegalStateException("Sign in before opening the account's collection.");
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransactionNonExclusive();
+        try {
+            deviceId = null;
+            try (Cursor row = db.rawQuery("SELECT id FROM device_profiles WHERE account=? ORDER BY pulled IS NULL, rowid DESC LIMIT 1",
+                    new String[]{owner})) {
+                if (row.moveToFirst()) deviceId = row.getString(0);
+            }
+            if (deviceId == null) {
+                deviceId = java.util.UUID.randomUUID().toString();
+                db.execSQL("INSERT INTO device_profiles(id,account) VALUES(?,?)", new Object[]{deviceId, owner});
+            }
+            // The account's collection keeps uploading its new ratings.
+            db.execSQL("UPDATE device_profiles SET pulled=coalesce(pulled,0), finished=0 WHERE id=?", new Object[]{deviceId});
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+        journal = device = new DeviceStudy(appContext, deviceId);
+        accountProfile = true;
     }
     /** Saves the signed-out collection's progress for Android's backup service, if it changed. */
     synchronized void saveProgressBackup() throws IOException {
-        if (!onDevice() || !progressChanged) return;
+        if (!onDevice() || accountProfile || !progressChanged) return;
         progressChanged = false;
         try {
             ProgressBackup.save(appContext, device);
@@ -98,44 +143,9 @@ final class PhoneStore extends SQLiteOpenHelper {
         }
     }
     @Override public synchronized void close() {
-        closed = true;
         if (device != null) { device.close(); device = null; }
-        if (gradingCatalog != null) { gradingCatalog.close(); gradingCatalog = null; }
-        places.close();
+        journal = null;
         super.close();
-    }
-    synchronized void warmGrading() throws JSONException {
-        if (closed || gradingCatalog != null) return;
-        // Kept separate from personal collections. Read-only reference data helps identify misplaced pins.
-        gradingCatalog = new DeviceStudy(appContext,"00000000-0000-4000-8000-000000000000");
-        gradingCatalog.request("device/warm-grading","GET",null);
-    }
-
-    synchronized void preparePin(JSONObject question) throws JSONException {
-        JSONObject card = question.optJSONObject("card");
-        if (closed || card == null || !question.has("feedback") || !"locate".equals(card.optString("mode"))) return;
-        preparePinPlace(question.getJSONObject("offlinePlace"));
-    }
-
-    private void preparePinPlace(JSONObject place) throws JSONException {
-        // The downloaded snapshot can contain account-specific edits. Reuse only this exact place.
-        if (preparedPinPlace == place) return;
-        warmGrading();
-        gradingCatalog.request("device/prepare-pin","POST",place);
-        preparedPinPlace = place;
-    }
-
-    synchronized JSONObject gradeDownloaded(JSONObject question, JSONObject answer) throws JSONException {
-        warmGrading();
-        String mode = question.getJSONObject("card").getString("mode");
-        if (mode.equals("locate") && !answer.optBoolean("reveal")) {
-            preparePinPlace(question.getJSONObject("offlinePlace"));
-            return gradingCatalog.request("device/grade-pin","POST",answer);
-        }
-        JSONObject place = new JSONObject(question.getJSONObject("offlinePlace"),
-            new String[]{"id","name","kind","aliases","info","population","region"});
-        return gradingCatalog.request("device/grade","POST",new JSONObject()
-            .put("mode",mode).put("place",place).put("answer",answer));
     }
     static byte[] pack(String text) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -157,10 +167,13 @@ final class PhoneStore extends SQLiteOpenHelper {
     static String unpack(byte[] bytes) throws IOException {
         return read(new GZIPInputStream(new ByteArrayInputStream(bytes)));
     }
+    /** The open collection, as the key its saved question and totals are kept under. */
     String scope() {
-        if (onDevice()) return "device/" + deviceId;
-        if (!requireAccount)
-            return apiUrl + "#local";
+        return onDevice() ? "device/" + deviceId : null;
+    }
+    /** The signed-in account as the server's address and the account's key, or null when signed out. */
+    String account() {
+        if (!requireAccount) return apiUrl + "#local";
         StudySignIn login = signIn;
         return login != null && login.active() ? apiUrl + "#" + login.account : null;
     }
@@ -182,7 +195,7 @@ final class PhoneStore extends SQLiteOpenHelper {
                 throw new IOException("Could not open your study account. Please try again.");
             String account = c.getHeaderField("X-Bunny-Geo-Account");
             StudySignIn login = new StudySignIn(config, tokens, account, credentials);
-            if (onDevice()) {
+            if (onDevice() && !accountProfile) {
                 JSONObject draft = state("session");
                 if (draft.has("rating")) {
                     if (draft.has("pendingCheck"))
@@ -197,11 +210,18 @@ final class PhoneStore extends SQLiteOpenHelper {
                 ProgressBackup.file(appContext).delete();
             }
             login.activate();
-            if (device != null) { device.close(); device = null; deviceId = null; }
+            if (device != null) { device.close(); device = null; journal = null; deviceId = null; }
+            accountProfile = false;
             signIn = login;
         } finally {
             c.disconnect();
         }
+        // Send this phone's reviews and take the account's progress before the study screen opens.
+        // A failure leaves the rest to the study screen, which tries again.
+        try {
+            openAccount();
+            uploads.sync(true);
+        } catch (Exception e) { android.util.Log.w("bunnygeo", "Could not sync the account after signing in", e); }
     }
 
     JSONObject state(String id) throws IOException, JSONException {
@@ -219,7 +239,7 @@ final class PhoneStore extends SQLiteOpenHelper {
         }
         return base;
     }
-    private JSONObject readState(String key) throws IOException, JSONException {
+    JSONObject readState(String key) throws IOException, JSONException {
         try (Cursor c = getReadableDatabase().rawQuery(
                  "SELECT value FROM state WHERE id=?", new String[] {key})) {
             return c.moveToFirst() ? new JSONObject(unpack(c.getBlob(0))) : new JSONObject();
@@ -271,27 +291,84 @@ final class PhoneStore extends SQLiteOpenHelper {
             db.endTransaction();
         }
     }
+    void deleteState(String... keys) {
+        SQLiteDatabase db = getWritableDatabase();
+        for (String key : keys) db.delete("state", "id=?", new String[]{key});
+    }
+    /** The pull cursor of the account's collection on this phone. */
+    long pulled(String profile) {
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT pulled FROM device_profiles WHERE id=?", new String[]{profile})) {
+            return c.moveToFirst() ? c.getLong(0) : 0;
+        }
+    }
+    void savePulled(String profile, long cursor) {
+        getWritableDatabase().execSQL("UPDATE device_profiles SET pulled=max(pulled,?) WHERE id=?", new Object[]{cursor, profile});
+    }
+    /** The last rating of a profile that the server has. */
+    long uploaded(String profile) {
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT cursor FROM device_profiles WHERE id=?", new String[]{profile})) {
+            return c.moveToFirst() ? c.getLong(0) : 0;
+        }
+    }
+    void savePullTime(String profile) throws IOException, JSONException {
+        writeState("pulled/" + profile, new JSONObject().put("at", System.currentTimeMillis()));
+    }
+    /** The account's collection has not taken the account's progress yet, so it shows none of it. */
+    boolean firstPullPending() {
+        if (!accountProfile) return false;
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT 1 FROM state WHERE id=?", new String[]{"pulled/" + deviceId})) {
+            return !c.moveToFirst();
+        }
+    }
+
+    // Settings and card changes made on the account's collection wait here, one entry per
+    // route with its fields merged, until the server has them.
+    private void queueChange(String route, JSONObject body) throws IOException, JSONException {
+        String key = "outbox/" + route;
+        JSONObject change = readState(key);
+        for (var keys = body.keys(); keys.hasNext();) {
+            String field = keys.next();
+            change.put(field, body.get(field));
+        }
+        writeState(key, change);
+    }
+    boolean hasOutbox() {
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT 1 FROM state WHERE id LIKE 'outbox/%' LIMIT 1", null)) {
+            return c.moveToFirst();
+        }
+    }
+    record Change(String route, byte[] saved) {}
+    java.util.List<Change> outbox() {
+        var changes = new java.util.ArrayList<Change>();
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT id,value FROM state WHERE id LIKE 'outbox/%' ORDER BY id", null)) {
+            while (c.moveToNext()) changes.add(new Change(c.getString(0).substring(7), c.getBlob(1)));
+        }
+        return changes;
+    }
+    /** Removes a sent change, unless the phone changed the same route again since it was read. */
+    void sent(Change change) {
+        getWritableDatabase().execSQL("DELETE FROM state WHERE id=? AND value=?", new Object[]{"outbox/" + change.route(), change.saved()});
+    }
+
     JSONObject api(String route, JSONObject body) throws IOException, JSONException {
         return request(route, body == null ? "GET" : "POST", body);
     }
+    /** Answers a request from the open study collection. */
     JSONObject request(String route, String method, JSONObject body) throws IOException, JSONException {
-        return request(route,method,body,null);
-    }
-    JSONObject request(String route, String method, JSONObject body, String expectedAccount) throws IOException, JSONException {
-        if (onDevice()) {
-            if (expectedAccount != null) throw new IOException("Link an invited account to sync.");
-            JSONObject reply = device.request(route, method, body);
-            if (!"GET".equals(method)) progressChanged = true;
-            return reply;
+        Journal open = journal;
+        if (open == null) throw new IOException("Open a study collection first.");
+        JSONObject reply = open.request(route, method, body);
+        if (!"GET".equals(method)) {
+            if (!accountProfile) progressChanged = true;
+            else if ("PATCH".equals(method) && (route.equals("settings") || route.startsWith("cards/"))) queueChange(route, body);
         }
-        return server.request(route, method, body, expectedAccount);
+        return reply;
     }
-    java.util.List<PlaceCache.PlaceName> placeNames() {
-        if (onDevice()) return device.names();
-        return places.names();
+    java.util.List<PlaceName> placeNames() {
+        DeviceStudy open = device;
+        return open == null ? java.util.List.of() : open.names();
     }
     JSONObject place(String id) throws JSONException, IOException {
-        if (onDevice()) return device.request("places/"+id, "GET", null);
-        return places.place(id);
+        return request("places/" + id, "GET", null);
     }
 }

@@ -24,15 +24,15 @@ When you study signed out, the app saves your progress to one compressed file wh
 
 ## Optional cloud sync
 
-Open **settings → Cloud → Link an invited account** to combine local reviews with that account’s web history. Review IDs make interrupted uploads safe to retry. When two devices studied the same version of a card, both reviews count in history and the existing cloud schedule takes precedence. An established account keeps its study preferences. Signing out returns to on-device study. Pending account uploads stay associated with their original owner.
+Open **settings → Cloud → Link an invited account** to combine local reviews with that account’s web history. Review IDs make interrupted uploads safe to retry. When two devices studied the same version of a card, both reviews count in history and the existing cloud schedule takes precedence. An established account keeps its study preferences. Signing out returns to a signed-out collection on the phone. Pending account uploads stay associated with their original owner.
 
-## Offline packs for linked accounts
+## Studying a signed-in account
 
-Open **study** while connected and tap **Start studying**. Android keeps up to eight scheduled questions from your selected deck on the phone and replenishes them as you study. Checking an answer uses the saved solution. Rating it saves the review and advances to the next buffered card in one SQLite transaction. When offline, you can finish the downloaded cards, including after closing and reopening the app. A new question must start before the end of the study day. Once the buffer runs out, reconnect to load more cards.
+A signed-in phone studies the account on its own collection, so study works the same with or without a network. Signing in sends the phone's signed-out reviews to the account and takes the account's progress: every rating, the schedule of each rated card, settings, paused cards and continent games. The study screen waits for that first download, because the catalog the app ships would show the account's cards as new.
 
-While studying, the app normally uploads after four ratings, when the buffer runs low, or after about 30 seconds. Android can also upload pending reviews in the background when a network is available. **Sync** requests an immediate exchange. Each review keeps its original time and identity. Retrying after a lost response counts it once. When another device has already changed the schedule, both attempts remain in the account's history.
+After a rating, or a change to settings or a card, Android sends it to the account in the background once the phone has a network, about 30 seconds later and with retries. The phone sends nothing while nothing waits. When the app opens, and on a return to it ten minutes or more after the last sync, the phone takes other devices' changes behind the open screen. **Sync** on the study screen does this at once. Each review keeps its original time and identity, and retrying after a lost response counts it once. When another device changed a card's schedule first, both attempts stay in the account's history and the phone takes the schedule the account kept. Ratings that versions up to 0.0.23 saved from downloaded questions reach the account in the first sync, and the questions they did not rate are dropped.
 
-The native app includes the continent game, settings, statistics and all scheduled study decks. Under settings, enable the directions you want and choose the active study deck. Linked accounts load their games and settings from the server. Stats includes period filters, per-card history and a JSON export.
+The native app includes the continent game, settings, statistics and all scheduled study decks. Under settings, enable the directions you want and choose the active study deck. A signed-in phone keeps its games and settings in step with the account. Stats includes period filters, per-card history and a JSON export.
 
 ## Emulator test
 
@@ -49,7 +49,7 @@ The test uninstalls `bunnygeo test` first, and leaves Android's backup settings 
 
 The hosted preview and release use the same invited accounts as [the website](https://geo.agiantbunny.com). Choose **Continue with Google** or enter the email and password used on the website. **Create a password** and **Forgot password?** send an email link. After choosing a password, return to the app to sign in.
 
-The app retrieves its production tenant configuration from the hosted sign-in page and authenticates directly with Google Identity Platform. It encrypts the renewable session using Android Keystore. The study API identifies the account before the phone opens its saved drafts, offline cards or pending reviews. To switch accounts, choose **Sign out** under **settings → Cloud**. Pending reviews stay on the phone and resume syncing when their owner signs back in. The USB debug build uses its own package and local database.
+The app retrieves its production tenant configuration from the hosted sign-in page and authenticates directly with Google Identity Platform. It encrypts the renewable session using Android Keystore. The study API identifies the account before the phone opens the account's collection. To switch accounts, choose **Sign out** under **settings → Cloud**. Pending reviews stay on the phone and resume syncing when their owner signs back in. The USB debug build uses its own package and local database.
 
 Google sign-in uses Android Credential Manager. Its web client ID must match the Google provider configured in the website’s Identity Platform tenant. The Android OAuth registration must match the installed package (`me.mhsb.geo.preview` for the preview) and its signing certificate.
 

@@ -38,6 +38,18 @@ test("device-reviews: one review applies, one conflicts with a review from anoth
   matchesSample("device-reviews", {status:200, body:cloud.importDeviceReviews(request)});
 });
 
+test("device-changes: a page of the account's ratings, which another phone uploaded, for a phone that pulls from the start", t => {
+  const {request} = sample("device-reviews");
+  const cloud = createStore(":memory:", [place("alpha"), place("bravo")], () => new Date("2026-07-14T10:00:00Z"));
+  t.after(() => cloud.db.close());
+  cloud.setSettings({modes:["identify"], timeZone:"Europe/Berlin"});
+  cloud.linkDevice({profile:request.profile, settings:cloud.settings()});
+  cloud.importDeviceReviews(request);
+  const phone = "33333333-3333-4333-8333-333333333333";
+  cloud.linkDevice({profile:phone, settings:cloud.settings()});
+  matchesSample("device-changes", {status:200, body:cloud.deviceChanges({profile:phone, since:0, games:[]})});
+});
+
 test("offline-review-refused: a downloaded question uploaded again with a different answer", t => {
   let now = new Date(2026, 9, 24, 12, 0);
   const s = createStore(":memory:", [place("alpha")], () => now);

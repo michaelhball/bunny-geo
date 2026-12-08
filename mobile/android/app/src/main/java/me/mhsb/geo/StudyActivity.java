@@ -44,16 +44,17 @@ public final class StudyActivity extends WidgetActivity {
     private TextView notice;
     AccountScreen account;
     boolean restartingAccount;
-    android.net.ConnectivityManager connectivity;
-    private android.net.ConnectivityManager.NetworkCallback networkCallback;
     private String tab = "study";
     private String requestedTab;
     boolean busy;
     private boolean ready;
     boolean started, syncRequested;
     static final Background atlasIO = new Background("map");
-    final android.os.Handler syncTimer = new android.os.Handler(android.os.Looper.getMainLooper());
-    final Runnable flushReviews = () -> { syncRequested = true; syncWhenReady(); };
+    // The account's changes from other devices are taken when the app opens, and on a return
+    // to it at most this often.
+    private static final long PULL_INTERVAL = 10 * 60_000;
+    private static long lastPull;
+    private boolean pulling;
     private ScrollView scroll;
     private final class SidePanel extends LinearLayout {
         SidePanel() { super(StudyActivity.this); setOrientation(VERTICAL); }
@@ -168,20 +169,18 @@ public final class StudyActivity extends WidgetActivity {
                 -> {
                 if (PhoneStore.hosted())
                     db.signIn = StudySignIn.restore(db.credentials);
-                if (PhoneStore.hosted() && db.signIn == null) db.openDevice();
+                if (db.account() != null) db.openAccount(); else db.openDevice();
                 JSONObject stored = db.state("session"), totals = db.state("stats");
-                if (db.onDevice() && stored.has("card")) db.api("device/warm-grading",null);
-                var savedPack = db.offline.read(db.scope(),System.currentTimeMillis());
+                if (stored.has("card")) db.api("device/warm-grading",null);
                 ui(() -> {
                     boolean dropDraft = PhoneStore.hosted()
                         && (saved == null || db.scope() == null
                             || !db.scope().equals(saved.getString("studyScope")));
-                    study.load(dropDraft, stored, savedPack, totals);
+                    study.load(dropDraft, stored, totals);
                 });
             },
             () -> {
                 ready = true;
-                if (!db.onDevice() && db.scope() != null) study.preloadSavedCards(db.scope(),study.savedCards);
                 updateAccount();
                 if (signedOut()) {
                     resumeDeviceStudy();
@@ -350,18 +349,6 @@ public final class StudyActivity extends WidgetActivity {
     protected void onStart() {
         super.onStart();
         started = true;
-        connectivity = getSystemService(android.net.ConnectivityManager.class);
-        networkCallback = new android.net.ConnectivityManager.NetworkCallback() {
-            @Override public void onAvailable(android.net.Network network) {
-                ui(() -> {
-                    if (started && ready && !study.offlineSyncing && !db.onDevice() && db.scope() != null) {
-                        syncRequested = true;
-                        syncWhenReady();
-                    }
-                });
-            }
-        };
-        connectivity.registerDefaultNetworkCallback(networkCallback);
         if (!account.signingIn) syncRequested = true;
         syncWhenReady();
     }
@@ -369,38 +356,63 @@ public final class StudyActivity extends WidgetActivity {
     protected void onStop() {
         started = false;
         io.execute(() -> {
-            try { db.saveProgressBackup(); }
-            catch (Exception e) { android.util.Log.w("bunnygeo", "Could not save the progress backup", e); }
+            try {
+                db.saveProgressBackup();
+                // The upload job sends what is left once the phone has a network.
+                if (db.uploads.waiting()) ReviewUploadJob.schedule(getApplicationContext());
+            } catch (Exception e) { android.util.Log.w("bunnygeo", "Could not save progress on leaving", e); }
         });
-        syncTimer.removeCallbacks(flushReviews);
-        connectivity.unregisterNetworkCallback(networkCallback);
         super.onStop();
     }
     void syncWhenReady() {
         if (restartingAccount)
             return;
         openRequestedTab();
-        if (!ready || !started || busy) return;
-        if (study.continueStudy && tab.equals("study") && !study.visibleQuestion().has("card") && study.savedCards.available() > 0) {
-            study.startSaved();
-            return;
-        }
-        if (study.offlineSyncing || !syncRequested) return;
+        if (!ready || !started || busy || !syncRequested) return;
         syncRequested = false;
         if (signedOut()) {
             resumeDeviceStudy();
             return;
         }
-        // A restored local question is already current. Its controls can accept input
+        syncAccount(false);
+        // A restored question is already current. Its controls can accept input
         // immediately. An interrupted Check or rating still needs to finish below.
-        if (db.onDevice() && tab.equals("study") && study.session.has("card") &&
+        if (tab.equals("study") && study.session.has("card") &&
             !study.session.has("pendingCheck") && !study.session.has("rating")) return;
-        if (!db.onDevice() && PhoneStore.hosted() && connectivity.getActiveNetwork() == null) return;
-        if (!db.onDevice() && !study.session.has("card")) {
-            study.syncSavedInBackground();
-            return;
-        }
         study.syncStudy();
+    }
+    /**
+     * Sends what waits on this phone to the signed-in account and takes the account's changes
+     * from other devices, behind the open screen. Unless forced, it runs at most every few minutes.
+     */
+    void syncAccount(boolean force) {
+        if (pulling || !db.studiesAccount() || (!force && !db.firstPullPending()
+                && System.currentTimeMillis() - lastPull < PULL_INTERVAL)) return;
+        pulling = true;
+        PhoneStore store = db;
+        if (force) message("Syncing…");
+        ReviewUploadJob.worker.execute(() -> {
+            int conflicts = 0;
+            Exception failure = null;
+            try { conflicts = store.uploads.sync(true); }
+            catch (Exception e) { failure = e; }
+            if (failure == null) lastPull = System.currentTimeMillis();
+            int overlaps = conflicts;
+            Exception error = failure;
+            ui(() -> {
+                pulling = false;
+                if (store != db || restartingAccount) return;
+                if (signedOut()) { resumeDeviceStudy(); return; }
+                if (error != null) {
+                    android.util.Log.w("bunnygeo", "Could not sync the account", error);
+                    if (force || store.firstPullPending()) message("Could not sync. " + error.getMessage());
+                } else {
+                    message("");
+                    study.reportOverlaps(overlaps);
+                }
+                study.afterAccountSync();
+            });
+        });
     }
     @Override
     protected void onSaveInstanceState(Bundle state) {
@@ -538,7 +550,6 @@ public final class StudyActivity extends WidgetActivity {
         keyboardOff();
         study.queuedCheck = null;
         tab = dest;
-        if (!dest.equals("study")) study.continueStudy = false;
         message("");
         openTab();
     }
@@ -602,8 +613,9 @@ public final class StudyActivity extends WidgetActivity {
             message("Could not draw this shape.");
         }
     }
+    /** The account's sign-in ended while its collection was open. */
     boolean signedOut() {
-        return PhoneStore.hosted() && db.scope() == null;
+        return db.signInEnded();
     }
     private void updateAccount() {
         tabs.setVisibility(signedOut() ? View.GONE : View.VISIBLE);
@@ -624,14 +636,8 @@ public final class StudyActivity extends WidgetActivity {
         JSONObject[] response = new JSONObject[1];
         work(() -> response[0] = db.request(route, method, body), () -> {
             if (method.equals("PATCH") && (route.equals("settings") || route.startsWith("cards/"))) {
-                if (db.onDevice()) browseScreen.placeNames = null;
-                else {
-                    String scope = db.scope();
-                    ReviewUploadJob.worker.execute(() -> {
-                        try (PhoneStore cache = new PhoneStore(getApplicationContext())) { cache.offline.discardReady(scope); }
-                        ui(() -> { study.savedCards = new OfflineStudy.Snapshot(study.savedCards.active(),0,study.savedCards.pending()); flushReviews.run(); });
-                    });
-                }
+                browseScreen.placeNames = null;
+                if (db.studiesAccount()) ReviewUploadJob.schedule(getApplicationContext());
             }
             done.accept(response[0]);
         });

@@ -1,14 +1,21 @@
 package me.mhsb.geo;
 
 import android.content.Context;
+import android.database.Cursor;
 import okhttp3.mockwebserver.Dispatcher;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
 import okhttp3.mockwebserver.RecordedRequest;
 import java.io.IOException;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TimeZone;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 import org.junit.*;
 import org.junit.runner.RunWith;
@@ -21,32 +28,40 @@ import static org.junit.Assert.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 35, manifest = Config.NONE)
 public class AccountSyncTest {
-    private static final String A = "owner", B = "b".repeat(64);
+    private static final String A = "owner", B = "b".repeat(64), PROFILE = "11111111-1111-4111-8111-111111111111";
     private Context context;
     private MockWebServer server;
     private PhoneStore phone;
     private String api;
-    private final AtomicBoolean wrongReceipt = new AtomicBoolean();
-    private final AtomicInteger ownerPosts = new AtomicInteger(), guestPosts = new AtomicInteger();
+    private TimeZone zone;
+    record Call(String method, String path, String account, JSONObject body) {}
+    private final List<Call> calls = new CopyOnWriteArrayList<>();
+    // Replies by route. A route without one acknowledges the request as applied.
+    private final Map<String, Function<JSONObject, MockResponse>> replies = new ConcurrentHashMap<>();
 
     @Before
     public void open() throws Exception {
         context = RuntimeEnvironment.getApplication();
         context.deleteDatabase("bunny-geo.db");
+        zone = TimeZone.getDefault();
+        // The account's zone in the device-changes sample, so a pull reports no other zone.
+        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Berlin"));
         server = new MockWebServer();
         server.setDispatcher(new Dispatcher() {
             @Override
             public MockResponse dispatch(RecordedRequest request) {
                 String bearer = request.getHeader("Authorization");
                 String actual = "Bearer first".equals(bearer) ? A : "Bearer second".equals(bearer) ? B : "";
-                boolean matches =
-                    actual.equals(request.getHeader("X-Bunny-Geo-Account")) && !actual.isEmpty();
-                if (matches)
-                    (actual.equals(A) ? ownerPosts : guestPosts).incrementAndGet();
-                return new MockResponse()
-                    .setResponseCode(matches ? 200 : 409)
-                    .setHeader("X-Bunny-Geo-Account", wrongReceipt.get() ? B : actual)
-                    .setBody("{\"status\":\"applied\"}");
+                String path = request.getPath().substring("/api/".length()), text = request.getBody().readUtf8();
+                JSONObject body;
+                try { body = text.isEmpty() ? new JSONObject() : new JSONObject(text); }
+                catch (JSONException e) { throw new AssertionError(e); }
+                calls.add(new Call(request.getMethod(), path, request.getHeader("X-Bunny-Geo-Account"), body));
+                if (actual.isEmpty() || !actual.equals(request.getHeader("X-Bunny-Geo-Account")))
+                    return new MockResponse().setResponseCode(409).setHeader("X-Bunny-Geo-Account", actual);
+                var reply = replies.get(path);
+                return reply != null ? reply.apply(body)
+                    : new MockResponse().setHeader("X-Bunny-Geo-Account", actual).setBody("{\"status\":\"applied\"}");
             }
         });
         server.start();
@@ -58,28 +73,195 @@ public class AccountSyncTest {
         phone.close();
         server.shutdown();
         context.deleteDatabase("bunny-geo.db");
+        TimeZone.setDefault(zone);
     }
     private void login(String account, String token) throws Exception {
         phone.signIn = new StudySignIn(new StudySignIn.Configuration("test", "tenant"),
             new StudySignIn.Tokens("uid-" + token, token, "refresh", Long.MAX_VALUE), account,
             phone.credentials);
     }
-    private void saveOffline(String scope, String account, String token) throws Exception {
-        long now = System.currentTimeMillis();
-        JSONObject pack = new JSONObject()
-                              .put("nextDayAt", OfflineStudy.time(now + 60000))
-                              .put("questions",
-                                  new JSONArray().put(new JSONObject()
-                                          .put("token", token)
-                                          .put("card", new JSONObject())
-                                          .put("offlinePlace", new JSONObject())));
-        phone.offline.download(scope, account, pack, now);
-        phone.offline.start(scope, now);
-        JSONObject question = phone.offline.read(scope, now).active();
-        phone.offline.check(scope, question,
-            new JSONObject().put("elapsedMs", 200).put("answer", new JSONObject().put("text", "Paris")),
-            new JSONArray());
-        phone.offline.rate(scope, phone.offline.read(scope, now).active(), 3, now + 200);
+    private static MockResponse json(String account, JSONObject body) {
+        return new MockResponse().setHeader("X-Bunny-Geo-Account", account).setBody(body.toString());
+    }
+    private List<String> paths() {
+        List<String> paths = new ArrayList<>();
+        for (Call call : calls) paths.add(call.method() + " " + call.path());
+        return paths;
+    }
+
+    /** Answers the engine routes the sync uses, as the account's collection on the phone would. */
+    private static final class Collection implements Journal {
+        final List<JSONObject> ratings = new ArrayList<>();
+        final List<JSONObject> applied = new ArrayList<>();
+        final List<JSONObject> settings = new ArrayList<>();
+        @Override public JSONObject request(String route, String method, JSONObject body) throws JSONException {
+            switch (route) {
+                case "device/profile":
+                    return new JSONObject().put("settings", new JSONObject()).put("paused", new JSONArray()).put("games", new JSONArray());
+                case "device/reviews", "device/pending": {
+                    int cursor = body.getInt("cursor");
+                    JSONArray events = new JSONArray();
+                    for (int i = cursor; i < ratings.size() && events.length() < 8; i++) events.put(ratings.get(i));
+                    return route.equals("device/pending") ? new JSONObject().put("count", ratings.size() - cursor)
+                        : new JSONObject().put("events", events).put("cursor", cursor + events.length());
+                }
+                case "device/apply-changes": applied.add(body); return new JSONObject().put("reviews", 0).put("cards", 0);
+                case "settings": settings.add(body); return new JSONObject();
+                default: throw new IllegalArgumentException(route);
+            }
+        }
+        @Override public void close() {}
+        void rate(String id) throws JSONException {
+            ratings.add(new JSONObject().put("id", id).put("cardId", "alpha:identify").put("grade", 3));
+        }
+    }
+    // The account's collection open on the phone, as PhoneStore.openAccount leaves it, with a
+    // stand-in for the study engine, which needs the phone's native libraries.
+    private Collection openAccount(String profile) {
+        phone.getWritableDatabase().execSQL("INSERT OR IGNORE INTO device_profiles(id,account,pulled) VALUES(?,?,0)",
+            new Object[]{profile, phone.account()});
+        Collection collection = new Collection();
+        ReflectionHelpers.setField(phone, "deviceId", profile);
+        ReflectionHelpers.setField(phone, "accountProfile", true);
+        ReflectionHelpers.setField(phone, "journal", collection);
+        return collection;
+    }
+    private void acknowledgeRatings() {
+        replies.put("study/device/reviews", body -> {
+            try {
+                JSONArray receipts = new JSONArray(), events = body.getJSONArray("events");
+                for (int i = 0; i < events.length(); i++)
+                    receipts.put(new JSONObject().put("id", events.getJSONObject(i).getString("id")).put("status", "applied"));
+                return json(A, new JSONObject().put("profile", body.getString("profile")).put("receipts", receipts));
+            } catch (JSONException e) { throw new AssertionError(e); }
+        });
+        replies.put("study/device/link", body -> json(A, new JSONObject().put("profile", body.optString("profile"))));
+        replies.put("study/device/changes", body -> Samples.reply("device-changes", A));
+    }
+
+    @Test
+    public void aPhoneWithNothingWaitingSendsNoRequest() throws Exception {
+        login(A, "first");
+        openAccount(PROFILE);
+        phone.writeState("linked/" + PROFILE, new JSONObject());
+        assertFalse(phone.uploads.waiting());
+        assertEquals(0, phone.uploads.sync(false));
+        assertEquals(0, server.getRequestCount());
+    }
+
+    @Test
+    public void ratingsUploadOnceAndThePullTakesTheAccountsChangesAfterThem() throws Exception {
+        login(A, "first");
+        Collection collection = openAccount(PROFILE);
+        acknowledgeRatings();
+        assertTrue(phone.firstPullPending());
+        for (int i = 0; i < 10; i++) collection.rate("00000000-0000-4000-8000-00000000000" + i);
+        assertTrue(phone.uploads.waiting());
+        phone.uploads.sync(true);
+        assertEquals(List.of("POST study/device/link", "POST study/device/reviews", "POST study/device/reviews",
+            "POST study/device/changes"), paths());
+        assertEquals(PROFILE, calls.get(0).body().getString("profile"));
+        assertEquals(8, calls.get(1).body().getJSONArray("events").length());
+        assertEquals(2, calls.get(2).body().getJSONArray("events").length());
+        assertEquals(0, calls.get(3).body().getLong("since"));
+        // The phone applies the server's page as sent, after all of its own ratings uploaded.
+        JSONObject applied = collection.applied.get(0), page = Samples.read("device-changes").getJSONObject("reply").getJSONObject("body");
+        assertEquals(10, applied.getLong("uploadedThrough"));
+        assertFalse(applied.getBoolean("profileChanges"));
+        assertEquals(page.getJSONArray("reviews").toString(), applied.getJSONObject("changes").getJSONArray("reviews").toString());
+        assertEquals(page.getLong("cursor"), phone.pulled(PROFILE));
+        assertFalse(phone.firstPullPending());
+
+        // Nothing new waits, so nothing goes to the server until the next pull, which starts at the cursor.
+        assertFalse(phone.uploads.waiting());
+        phone.uploads.sync(false);
+        assertEquals(4, server.getRequestCount());
+        phone.uploads.sync(true);
+        assertEquals(List.of("POST study/device/changes"), paths().subList(4, paths().size()));
+        assertEquals(page.getLong("cursor"), calls.get(4).body().getLong("since"));
+    }
+
+    @Test
+    public void thePhonesSettingsReachTheAccountBeforeThePullAndWaitWhileTheServerIsAway() throws Exception {
+        login(A, "first");
+        Collection collection = openAccount(PROFILE);
+        acknowledgeRatings();
+        phone.writeState("linked/" + PROFILE, new JSONObject());
+        phone.request("settings", "PATCH", new JSONObject().put("newPerDay", 5));
+        phone.request("settings", "PATCH", new JSONObject().put("reviewsPerDay", 90));
+        assertEquals(2, collection.settings.size());
+        assertTrue(phone.uploads.waiting());
+        replies.put("settings", body -> new MockResponse().setResponseCode(503).setHeader("X-Bunny-Geo-Account", A));
+        assertThrows(ServerClient.ServerError.class, () -> phone.uploads.sync(true));
+        assertTrue(phone.hasOutbox());
+        assertEquals(List.of("PATCH settings"), paths());
+        replies.remove("settings");
+        phone.uploads.sync(true);
+        assertEquals(List.of("PATCH settings", "PATCH settings", "POST study/device/changes"), paths());
+        JSONObject sent = calls.get(1).body();
+        assertEquals(5, sent.getInt("newPerDay"));
+        assertEquals(90, sent.getInt("reviewsPerDay"));
+        assertFalse(phone.hasOutbox());
+        assertFalse(collection.applied.get(0).getBoolean("profileChanges"));
+    }
+
+    @Test
+    public void aPhoneInAnotherZoneReportsItToTheAccountAfterThePull() throws Exception {
+        TimeZone.setDefault(TimeZone.getTimeZone("America/New_York"));
+        login(A, "first");
+        openAccount(PROFILE);
+        acknowledgeRatings();
+        phone.writeState("linked/" + PROFILE, new JSONObject());
+        phone.uploads.sync(true);
+        assertEquals(List.of("POST study/device/changes", "PATCH settings"), paths());
+        assertEquals("America/New_York", calls.get(1).body().getString("timeZone"));
+    }
+
+    // Versions up to 0.0.23 kept these rows in offline_cards and this question in state.
+    private void savedBy0023(String scope, String account, String token, String phase) throws Exception {
+        JSONObject event = new JSONObject().put("token", token).put("rating", 3).put("answer", new JSONObject().put("text", "Paris"))
+            .put("elapsedMs", 200).put("startedAt", "2026-12-01T10:00:00.000Z").put("reviewedAt", "2026-12-01T10:00:01.000Z");
+        phone.getWritableDatabase().execSQL("INSERT INTO offline_cards(scope,token,account,expires,phase,data) VALUES(?,?,?,?,?,?)",
+            new Object[]{scope, token, account, Long.MAX_VALUE, phase, PhoneStore.pack(event.toString())});
+    }
+    private int offlineCards(String phase) {
+        try (Cursor c = phone.getReadableDatabase().rawQuery("SELECT count(*) FROM offline_cards WHERE phase=?", new String[]{phase})) {
+            c.moveToFirst();
+            return c.getInt(0);
+        }
+    }
+
+    @Test
+    public void ratingsSavedBy0023ReachTheirOwnAccountOnceAndUnratedCardsAreDropped() throws Exception {
+        String owner = api + "#" + A, guest = api + "#" + B;
+        savedBy0023(owner, A, "refused", "queued");
+        savedBy0023(owner, A, "accepted", "queued");
+        savedBy0023(owner, A, "checked", "active");
+        savedBy0023(owner, A, "unstarted", "ready");
+        savedBy0023(guest, B, "other-account", "queued");
+        phone.writeState(owner + "/session", new JSONObject().put("token", "issued").put("rating", 4)
+            .put("pendingCheck", new JSONObject().put("token", "issued").put("answer", new JSONObject().put("reveal", true))));
+        phone.writeState(owner + "/stats", new JSONObject().put("today", 3));
+        replies.put("study/offline/review", body -> body.optString("token").equals("refused")
+            ? Samples.reply("offline-review-refused", A) : json(A, new JSONObject().put("status", "applied")));
+        login(A, "first");
+        openAccount(PROFILE);
+        phone.writeState("linked/" + PROFILE, new JSONObject());
+        assertTrue(phone.uploads.waiting());
+        assertEquals(0, phone.uploads.sync(false));
+        assertEquals(List.of("POST study/offline/review", "POST study/offline/review", "POST study/check", "POST study/rate"), paths());
+        assertEquals("refused", calls.get(0).body().getString("token"));
+        assertEquals(4, calls.get(3).body().getInt("rating"));
+        for (Call call : calls) assertEquals(A, call.account());
+        assertEquals(1, offlineCards("set-aside"));
+        assertEquals(0, offlineCards("active") + offlineCards("ready"));
+        assertEquals(0, phone.readState(owner + "/session").length());
+        assertEquals(0, phone.readState(owner + "/stats").length());
+        // The other account's rating waits for that account.
+        assertEquals(1, offlineCards("queued"));
+        assertFalse(phone.uploads.waiting());
+        phone.uploads.sync(false);
+        assertEquals(4, server.getRequestCount());
     }
 
     @Test
@@ -123,128 +305,6 @@ public class AccountSyncTest {
     }
 
     @Test
-    public void switchingAccountsAndRetryingNeverUploadsAnotherUsersOfflineRating() throws Exception {
-        login(A, "first");
-        String owner = phone.scope();
-        phone.save("session", new JSONObject().put("rating", 3));
-        saveOffline(owner, A, "shared-token");
-        phone.close();
-        phone = new PhoneStore(context, api, true);
-        assertNull(phone.scope());
-        assertEquals(0, phone.state("session").length());
-        login(B, "second");
-        String guest = phone.scope();
-        assertEquals(0, phone.state("session").length());
-        assertEquals(0, phone.offline.read(guest, System.currentTimeMillis()).pending());
-        assertThrows(IOException.class, () -> phone.uploads.syncOffline(owner));
-        assertThrows(
-            IOException.class, () -> phone.request("study/offline/review", "POST", new JSONObject(), A));
-        assertEquals(0, guestPosts.get());
-        saveOffline(guest, B, "shared-token");
-        phone.uploads.syncOffline(guest);
-        assertEquals(1, guestPosts.get());
-        assertNotNull(phone.offline.firstPending(owner));
-
-        login(A, "first");
-        assertEquals(3, phone.state("session").getInt("rating"));
-        wrongReceipt.set(true);
-        assertThrows(IOException.class, () -> phone.uploads.syncOffline(owner));
-        assertNotNull(phone.offline.firstPending(owner));
-        wrongReceipt.set(false);
-        phone.uploads.syncOffline(owner);
-        assertEquals(2, ownerPosts.get());
-        assertNull(phone.offline.firstPending(owner));
-        assertEquals(0, phone.uploads.syncOffline(owner));
-        assertEquals(2, ownerPosts.get());
-    }
-
-    @Test
-    public void aSlowBatchNeverBlocksLocalRatingsAndOnlyRetiresAcknowledgedEvents() throws Exception {
-        login(A, "first");
-        String scope = phone.scope();
-        long now = System.currentTimeMillis();
-        JSONArray questions = new JSONArray();
-        for (String id : new String[]{"one","two","three"}) {
-            questions.put(new JSONObject().put("token",id).put("card",new JSONObject()).put("offlinePlace",new JSONObject()));
-        }
-        phone.offline.download(scope,A,new JSONObject().put("nextDayAt",OfflineStudy.time(now+60000))
-            .put("questions",questions),now);
-        phone.offline.start(scope,now);
-        JSONObject check = new JSONObject().put("answer",new JSONObject().put("reveal",true)).put("elapsedMs",0);
-        phone.offline.check(scope,phone.offline.read(scope,now).active(),check,new JSONArray());
-        phone.offline.rate(scope,phone.offline.read(scope,now).active(),3,now+1);
-        var received = new java.util.concurrent.CountDownLatch(1);
-        var release = new java.util.concurrent.CountDownLatch(1);
-        server.setDispatcher(new Dispatcher() {
-            @Override public MockResponse dispatch(RecordedRequest request) throws InterruptedException {
-                try {
-                    assertEquals("/api/study/offline/exchange",request.getPath());
-                    assertEquals(A,request.getHeader("X-Bunny-Geo-Account"));
-                    JSONObject body = new JSONObject(request.getBody().readUtf8());
-                    JSONArray events = body.getJSONArray("events");
-                    assertEquals(1,events.length());
-                    assertEquals("one",events.getJSONObject(0).getString("token"));
-                    assertEquals(2,body.getJSONArray("held").length());
-                    received.countDown();
-                    if (!release.await(10,java.util.concurrent.TimeUnit.SECONDS)) return new MockResponse().setResponseCode(500);
-                    return new MockResponse().setHeader("X-Bunny-Geo-Account",A).setBody(new JSONObject()
-                        .put("receipts",new JSONArray().put(new JSONObject().put("token","one").put("status","applied")))
-                        .put("questions",new JSONArray()).put("invalid",new JSONArray())
-                        .put("nextDayAt",OfflineStudy.time(now+60000)).put("stats",new JSONObject()).toString());
-                } catch (org.json.JSONException e) { throw new AssertionError(e); }
-            }
-        });
-        var executor = java.util.concurrent.Executors.newSingleThreadExecutor();
-        try (PhoneStore uploader = new PhoneStore(context,api,true)) {
-            uploader.signIn = phone.signIn;
-            var upload = executor.submit(() -> uploader.uploads.exchange(scope,"",true));
-            try {
-                assertTrue(received.await(5,java.util.concurrent.TimeUnit.SECONDS));
-                phone.offline.check(scope,phone.offline.read(scope,now).active(),check,new JSONArray());
-                phone.offline.rate(scope,phone.offline.read(scope,now).active(),4,now+2);
-                assertEquals("three",phone.offline.read(scope,now).active().getString("token"));
-                assertEquals(2,phone.offline.read(scope,now).pending());
-                assertFalse(upload.isDone());
-            } finally { release.countDown(); }
-            assertEquals(0,upload.get(5,java.util.concurrent.TimeUnit.SECONDS).intValue());
-            assertEquals("two",phone.offline.firstPending(scope).token());
-            assertEquals(1,server.getRequestCount());
-        } finally { executor.shutdownNow(); }
-    }
-
-    @Test
-    public void eightSavedRatingsAndTheirRefillUseOneRequest() throws Exception {
-        login(A, "first");
-        String scope = phone.scope();
-        long now = System.currentTimeMillis();
-        JSONArray questions = new JSONArray(), receipts = new JSONArray();
-        for (int i = 0; i < 8; i++) {
-            String token = "card-" + i;
-            questions.put(new JSONObject().put("token",token).put("card",new JSONObject()).put("offlinePlace",new JSONObject()));
-            receipts.put(new JSONObject().put("token",token).put("status","applied"));
-        }
-        String expires = OfflineStudy.time(now + 60000);
-        phone.offline.download(scope,A,new JSONObject().put("nextDayAt",expires).put("questions",questions),now);
-        phone.offline.start(scope,now);
-        JSONObject check = new JSONObject().put("answer",new JSONObject().put("reveal",true)).put("elapsedMs",0);
-        for (int i = 0; i < 8; i++) {
-            phone.offline.check(scope,phone.offline.read(scope,now).active(),check,new JSONArray());
-            phone.offline.rate(scope,phone.offline.read(scope,now).active(),3,now+i);
-        }
-        String reply = new JSONObject().put("nextDayAt",expires).put("questions",new JSONArray())
-            .put("receipts",receipts).put("invalid",new JSONArray()).put("stats",new JSONObject()).toString();
-        server.setDispatcher(new Dispatcher() {
-            @Override public MockResponse dispatch(RecordedRequest request) {
-                return new MockResponse().setHeader("X-Bunny-Geo-Account",A).setBody(reply);
-            }
-        });
-        assertEquals(0,phone.uploads.exchange(scope,"",true));
-        assertEquals(1,server.getRequestCount());
-        assertEquals(8,new JSONObject(server.takeRequest().getBody().readUtf8()).getJSONArray("events").length());
-        assertNull(phone.offline.firstPending(scope));
-    }
-
-    @Test
     public void anExpiredRequestCannotSignOutTheNextAccount() throws Exception {
         login(B, "second");
         StudySignIn next = phone.signIn;
@@ -257,7 +317,7 @@ public class AccountSyncTest {
                 return new MockResponse().setResponseCode(401).setHeader("X-Goog-IAP-Generated-Response", "true");
             }
         });
-        assertThrows(IOException.class, () -> phone.request("stats", "GET", null));
+        assertThrows(IOException.class, () -> phone.server.request("stats", "GET", null, null));
         assertFalse(original.active());
         assertTrue(next.active());
     }
@@ -272,7 +332,7 @@ public class AccountSyncTest {
                 return Samples.reply("unrecognized-host", A);
             }
         });
-        ServerClient.ServerError kept = assertThrows(ServerClient.ServerError.class, () -> phone.request("stats", "GET", null));
+        ServerClient.ServerError kept = assertThrows(ServerClient.ServerError.class, () -> phone.server.request("stats", "GET", null, null));
         assertTrue(kept.retry);
         assertTrue(current.active());
         server.setDispatcher(new Dispatcher() {
@@ -281,7 +341,7 @@ public class AccountSyncTest {
                 return Samples.reply("request-fault", A);
             }
         });
-        assertFalse(assertThrows(ServerClient.ServerError.class, () -> phone.request("stats", "GET", null)).retry);
+        assertFalse(assertThrows(ServerClient.ServerError.class, () -> phone.server.request("stats", "GET", null, null)).retry);
         assertTrue(current.active());
         server.setDispatcher(new Dispatcher() {
             @Override
@@ -289,48 +349,8 @@ public class AccountSyncTest {
                 return Samples.reply("sign-in-rejected", A);
             }
         });
-        assertThrows(IOException.class, () -> phone.request("stats", "GET", null));
+        assertThrows(IOException.class, () -> phone.server.request("stats", "GET", null, null));
         assertFalse(current.active());
-    }
-
-    @Test
-    public void aReviewTheServerCanNeverAcceptIsSetAsideAndTheNextOneUploads() throws Exception {
-        login(A, "first");
-        String scope = phone.scope();
-        long now = System.currentTimeMillis();
-        JSONArray questions = new JSONArray();
-        for (String token : new String[]{"refused", "accepted"})
-            questions.put(new JSONObject().put("token", token).put("card", new JSONObject()).put("offlinePlace", new JSONObject()));
-        phone.offline.download(scope, A, new JSONObject().put("nextDayAt", OfflineStudy.time(now + 60000)).put("questions", questions), now);
-        for (int i = 0; i < 2; i++) {
-            phone.offline.start(scope, now);
-            phone.offline.check(scope, phone.offline.read(scope, now).active(),
-                new JSONObject().put("elapsedMs", 200).put("answer", new JSONObject().put("text", "Paris")), new JSONArray());
-            phone.offline.rate(scope, phone.offline.read(scope, now).active(), 3, now + 200 + i);
-        }
-        java.util.List<String> sent = new java.util.concurrent.CopyOnWriteArrayList<>();
-        server.setDispatcher(new Dispatcher() {
-            @Override
-            public MockResponse dispatch(RecordedRequest request) {
-                String token;
-                try { token = new JSONObject(request.getBody().readUtf8()).getString("token"); }
-                catch (Exception e) { return new MockResponse().setResponseCode(500); }
-                sent.add(token);
-                return token.equals("refused") ? Samples.reply("offline-review-refused", A)
-                    : new MockResponse().setHeader("X-Bunny-Geo-Account", A).setBody("{\"status\":\"applied\"}");
-            }
-        });
-        assertEquals(0, phone.uploads.syncOffline(scope));
-        assertEquals(java.util.List.of("refused", "accepted"), sent);
-        assertNull(phone.offline.firstPending(scope));
-        assertEquals(0, phone.offline.read(scope, System.currentTimeMillis()).pending());
-        try (var kept = phone.getReadableDatabase().rawQuery(
-                "SELECT token FROM offline_cards WHERE scope=? AND phase='set-aside'", new String[]{scope})) {
-            assertTrue(kept.moveToFirst());
-            assertEquals("refused", kept.getString(0));
-        }
-        phone.uploads.syncOffline(scope);
-        assertEquals(2, sent.size());
     }
 
     @Test

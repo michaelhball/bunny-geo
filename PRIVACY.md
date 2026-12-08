@@ -14,7 +14,7 @@ Android’s **Settings → Apps → bunnygeo → Storage → Clear storage**, or
 
 ## Optional cloud sync
 
-When you link an invited account, the app sends study records to the bunnygeo service over HTTPS. These records can include the cards you studied, answers you typed, points you marked on the map, ratings, timestamps, response times, settings and game progress. They let the service schedule reviews, show statistics and retrieve your progress on another device. Random study-profile and review identifiers help the service recognise reviews it has already imported.
+When you link an invited account, the app sends study records to the bunnygeo service over HTTPS. These records can include the cards you studied, answers you typed, points you marked on the map, ratings, timestamps, response times, settings and game progress. They let the service schedule reviews, show statistics and retrieve your progress on another device. Random study-profile and review identifiers help the service recognise reviews it has already imported. While you are signed in, the Android app also keeps a copy of the account's study records, including those from your other devices, in its private storage.
 
 Google Identity Platform handles sign-in. It processes your email address and account identifiers. With Google sign-in it can also receive profile information from Google, such as a display name or profile picture. If you use an email and password, the app sends the password over an encrypted connection to Google’s authentication service. The bunnygeo study database does not store it. The Android app encrypts saved sign-in credentials with a key held by Android Keystore.
 

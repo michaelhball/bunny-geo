@@ -52,7 +52,7 @@ final class AccountScreen {
     void cloudSettings() {
         app.resetPanel();
         app.panel.addView(app.label("Cloud", 23, true));
-        if (app.db.onDevice()) {
+        if (!app.db.studiesAccount()) {
             app.panel.addView(app.label("Your study history is saved on this device. Link an invited account to add these reviews to your cloud history.", 15, false));
             app.button(app.panel, "Link an invited account", signInScreen::open);
         } else {

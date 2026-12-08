@@ -17,49 +17,20 @@ import org.json.JSONObject;
 
 /** The browse tab: searches the places, shows one on the map, and opens its details and cards. */
 final class BrowseScreen {
-    private static final Background catalogIO = new Background("places");
     private final StudyActivity app;
     private final AtlasView map;
     String query = "";
     private String browseKind = "", selectedPlace = "";
-    List<PlaceCache.PlaceName> placeNames;
-    private ArrayAdapter<PlaceCache.PlaceName> placeResults;
+    List<PlaceName> placeNames;
+    private ArrayAdapter<PlaceName> placeResults;
     private JSONObject browsePlace;
     boolean relief;
-    private boolean downloadingPlaces;
 
     BrowseScreen(StudyActivity app, AtlasView map) {
         this.app = app;
         this.map = map;
     }
 
-    void downloadPlaces(boolean force) {
-        if (app.db.onDevice() || downloadingPlaces) return;
-        downloadingPlaces = true;
-        StudySignIn identity = app.db.signIn;
-        String day = app.study.stats.optString("studyDay");
-        int count = app.study.stats.optInt("places", -1);
-        catalogIO.execute(() -> {
-            try (PhoneStore store = new PhoneStore(app.getApplicationContext())) {
-                store.signIn = identity;
-                JSONObject previous = store.state("catalogSync");
-                if (!force && day.equals(previous.optString("day")) && count == previous.optInt("places", -2)) return;
-                store.places.sync();
-                store.save("catalogSync", StudyActivity.obj("day", day, "places", count));
-                app.ui(() -> {
-                    placeNames = null;
-                    if (app.showing("browse")) {
-                        loadPlaceNames();
-                        app.message("Places saved on this phone");
-                    }
-                });
-            } catch (Exception e) {
-                app.ui(() -> { if (app.showing("browse")) app.message("Could not download places. Tap Sync places to retry."); });
-            } finally {
-                app.ui(() -> downloadingPlaces = false);
-            }
-        });
-    }
     private void regionalTerrain() {
         double[] view=map.viewport();
         if(view[2]>150) {app.message("Select a place or zoom in to see regional terrain.");return;}
@@ -119,11 +90,6 @@ final class BrowseScreen {
         search.setSingleLine(true);
         search.setText(query);
         tools.addView(search, app.weight());
-        if (!app.db.onDevice()) app.button(tools, "Sync places", () -> {
-            app.keyboardOff();
-            app.message("Downloading places…");
-            downloadPlaces(true);
-        });
         LinearLayout filters=app.row();
         app.panel.addView(filters);
         Labels labels=Labels.of(app);
@@ -160,7 +126,7 @@ final class BrowseScreen {
         list.setAdapter(placeResults);
         list.setOnItemClickListener((parent, v, pos, id) -> {
             if (app.isWorking()) return;
-            PlaceCache.PlaceName item = placeResults.getItem(pos);
+            PlaceName item = placeResults.getItem(pos);
             app.keyboardOff();
             map.clearLabel();
             app.work(() -> {

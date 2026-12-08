@@ -9,7 +9,10 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 
-/** Network-constrained fallback for reviews saved just before leaving the app. */
+/**
+ * Sends the signed-in account the ratings and changes saved on this phone, once the phone has a
+ * network. The app schedules it after a rating or a change, so it runs only while one waits.
+ */
 public final class ReviewUploadJob extends JobService {
     static final Background worker = new Background("uploads");
     private static final int ID = 12864;
@@ -36,9 +39,10 @@ public final class ReviewUploadJob extends JobService {
             boolean retry = false;
             try (PhoneStore store = new PhoneStore(getApplicationContext())) {
                 if (PhoneStore.hosted()) store.signIn = StudySignIn.restore(store.credentials);
-                String scope = store.scope();
-                if (scope != null && store.offline.firstPending(scope) != null)
-                    store.uploads.exchange(scope,"",false);
+                if (store.account() != null) {
+                    store.openAccount();
+                    store.uploads.sync(false);
+                }
             } catch (Throwable e) { retry = true; }
             boolean failed = retry;
             new Handler(Looper.getMainLooper()).post(() -> {
