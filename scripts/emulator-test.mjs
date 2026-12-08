@@ -111,6 +111,8 @@ async function studyOneCard() {
 
 async function totalReviews() {
   await tap(/^stats$/);
+  // The stats screen fills in once the collection answers.
+  await find(/^Total reviews$/, 30000);
   const views = await screen(), label = views.findIndex(v => v.text === "Total reviews");
   if (label < 0) throw Error("The stats screen shows no total reviews.");
   const total = Number(views[label + 1]?.text);
