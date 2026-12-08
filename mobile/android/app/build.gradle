@@ -15,10 +15,9 @@ android {
     namespace 'me.mhsb.geo'
     compileSdk 36
     ndkVersion '27.3.13750724'
-    // CI keeps no lint report, so lint also prints its findings in the build log.
+    // CI keeps no lint report, so it prints this text report in the build log.
     lint {
         textReport true
-        textOutput file('stdout')
     }
     testOptions.unitTests.all {
         systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'

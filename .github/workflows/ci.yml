@@ -136,6 +136,9 @@ jobs:
       - name: Build and lint the Android client
         working-directory: mobile/android
         run: JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew --no-daemon :app:assembleDebug :app:assembleHosted :app:bundleRelease :app:testDebugUnitTest :app:lintDebug
+      - name: Show the lint findings
+        if: always()
+        run: cat mobile/android/app/build/reports/lint-results-debug.txt 2>/dev/null || true
       - name: Verify packaged Android study assets
         run: python3 scripts/check-android-assets.py
       - name: Collect the tested Play bundle
