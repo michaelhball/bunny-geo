@@ -249,3 +249,10 @@
     gap: 14px;
   }
 }
+
+@media (min-width: 721px) {
+  .analytics-page .page-content > * {
+    max-width: 1460px;
+    margin-inline: auto;
+  }
+}
