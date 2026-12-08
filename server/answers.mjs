@@ -10,6 +10,11 @@ function lakeName(value) {
   return normalize(name.replace(/^lake\s+|\s+lake$/gi, ""));
 }
 
+// Keeps the one field that carries a submitted answer: a reveal, typed text, a traced path or a pin.
+export const submittedAnswer = answer => answer.reveal === true ? {reveal:true}
+  : typeof answer.text === "string" ? {text:answer.text}
+  : Array.isArray(answer.path) ? {path:answer.path} : {point:answer.point};
+
 export function matchesPlaceName(place, text) {
   const normalizeName = place.kind === "vocabulary" ? normalizeTerm : normalize;
   const guess = normalizeName(text);

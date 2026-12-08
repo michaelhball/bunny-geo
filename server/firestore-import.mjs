@@ -1,12 +1,11 @@
 // The owner's first cloud collection: a full export, compressed and split into chunks under
 // bunnyGeoMigrations/initial, with a manifest that names the export's checksum and chunk count.
 // The staging script writes it once; the server reads it when the owner has no live collection.
-import {createHash} from "node:crypto";
 import {gzipSync, gunzipSync} from "node:zlib";
+import {sha256Hex as hash} from "./digest.mjs";
 
 const chunkSize = 384 * 1024;
 const manifestPath = "bunnyGeoMigrations/initial";
-const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 
 export function prepareImport(backup) {
   if (backup.version !== 2 || !["bunny-geo", "migs-geo"].includes(backup.format) ||

@@ -1,4 +1,5 @@
-import {createHash} from "node:crypto";
+import {submittedAnswer} from "./answers.mjs";
+import {sha256Hex} from "./digest.mjs";
 
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 
@@ -23,16 +24,18 @@ export function deviceReviewPage(db, cursor) {
   }))};
 }
 
+// A device review's time in milliseconds: an ISO timestamp in UTC, ending in "Z".
+function utcTime(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT.*Z$/.test(value) || !Number.isFinite(Date.parse(value)))
+    throw Error("Invalid device review time.");
+  return Date.parse(value);
+}
+
 export function deviceEvent(event, now) {
   if (!event || !uuid.test(event.id) || typeof event.cardId !== "string" || !/^[\w-]{1,100}:[A-Za-z]+$/.test(event.cardId) ||
       !(event.parent === null || uuid.test(event.parent)) || ![1,2,3,4].includes(event.grade) ||
       !Array.isArray(event.checks) || !event.checks.length) throw Error("Invalid device review.");
-  const time = s => {
-    if (typeof s !== "string" || !/^\d{4}-\d\d-\d\dT.*Z$/.test(s) || !Number.isFinite(Date.parse(s)))
-      throw Error("Invalid device review time.");
-    return Date.parse(s);
-  };
-  const end = time(event.at), start = time(event.started);
+  const end = utcTime(event.at), start = utcTime(event.started);
   // The phone's clock runs ahead. The same review succeeds once that time has passed.
   if (end > +now + 300000)
     throw Object.assign(Error("This review is dated in the future. Check the phone's date and time."), {status:409, retry:true});
@@ -41,15 +44,13 @@ export function deviceEvent(event, now) {
       Math.abs(Date.parse(event.day) - end) > 2 * 86400000) throw Error("Check the date and time of the device review.");
   let previous = start;
   const checks = event.checks.map(c => {
-    const at = time(c.at), a = c.answer;
+    const at = utcTime(c.at), a = c.answer;
     if (at < previous || at > end || !Number.isSafeInteger(c.elapsed) || c.elapsed < 0 || !a || typeof a !== "object")
       throw Error("Invalid device answer check.");
     previous = at;
-    const answer = a.reveal === true ? {reveal:true} : typeof a.text === "string" ? {text:a.text}
-      : Array.isArray(a.path) ? {path:a.path} : {point:a.point};
-    return {at:new Date(at).toISOString(), elapsed:c.elapsed, answer};
+    return {at:new Date(at).toISOString(), elapsed:c.elapsed, answer:submittedAnswer(a)};
   });
   const clean = {id:event.id,cardId:event.cardId,parent:event.parent,grade:event.grade,
     started:new Date(start).toISOString(),at:new Date(end).toISOString(),day:event.day,checks};
-  return {...clean, receipt:createHash("sha256").update(JSON.stringify(clean)).digest("hex")};
+  return {...clean, receipt:sha256Hex(JSON.stringify(clean))};
 }

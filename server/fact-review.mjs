@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "./digest.mjs";
 import {readFileSync, statSync} from "node:fs";
 import approved from "../data/approved-facts.json" with { type:"json" };
 
@@ -9,7 +9,7 @@ function refreshCatalog() {
   if (mtime === modified) return;
   const next = JSON.parse(readFileSync(catalogFile, "utf8"));
   const indexed = new Map(next.map(p => [p.id, p.options.map(o => ({
-    ...o, id: createHash("sha256").update(JSON.stringify([o.text,o.source])).digest("hex").slice(0,24),
+    ...o, id: sha256Hex(JSON.stringify([o.text,o.source])).slice(0,24),
   }))]));
   catalog = next;
   options = indexed;

@@ -1,10 +1,10 @@
 // The cards each kind of place can have, and the places the optional packs add.
-import {createHash} from "node:crypto";
 import vocabulary from "../data/vocabulary.json" with {type:"json"};
 import australiaStates from "./australia-states.json" with {type:"json"};
 import canadaProvinces from "./canada-provinces.json" with {type:"json"};
 import capitalsAndFlags from "./capitals-and-flags.json" with {type:"json"};
 import usStates from "./us-states.json" with {type:"json"};
+import {sha256Hex} from "./digest.mjs";
 export const subdivisionPacks = {usState:usStates, canadaProvince:canadaProvinces, australiaState:australiaStates};
 export const subdivisionBounds = {
   usState:[-125,24,-66,50], alaska:[-190,50,-129,72], hawaii:[-161.5,18.5,-154.3,22.8],
@@ -37,7 +37,7 @@ export function hasCountryOutline(place) {
   return place.kind === "country" && ["Polygon", "MultiPolygon"].includes(place.geometry?.type);
 }
 export function flagChoices(id, token) {
-  const rank = key => createHash("sha256").update(token + key).digest("hex");
+  const rank = key => sha256Hex(token + key);
   const candidates = Object.keys(capitalsAndFlags).filter(key => key !== id && capitalsAndFlags[key].flag && capitalsAndFlags[key].flag !== capitalsAndFlags[id].flag);
   const others = candidates.sort((a,b) => rank(a).localeCompare(rank(b))).slice(0,3);
   return [...others,id].sort((a,b) => rank("order"+a).localeCompare(rank("order"+b)))

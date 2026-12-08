@@ -1,16 +1,16 @@
 // The live manifest points to a consistent SQLite image. A revision acknowledges a
 // write only after Firestore atomically advances that manifest. Most study requests
 // change a few blocks. The immutable migration export remains available separately.
-import {createHash, randomUUID} from "node:crypto";
+import {randomUUID} from "node:crypto";
 import {mkdtempSync, readFileSync, writeFileSync, rmSync} from "node:fs";
 import {join} from "node:path";
 import {gzipSync, gunzipSync} from "node:zlib";
+import {sha256Hex} from "./digest.mjs";
 import {readImport} from "./firestore-import.mjs";
 import {createStore} from "./store.mjs";
 
 const ownerManifest = "bunnyGeoState/live";
 const blockSize = 128 * 1024;
-const digest = data => createHash("sha256").update(data).digest("hex");
 const unavailable = message => Object.assign(Error(message), {status:503});
 
 export function firestoreDocuments(project, token, database = "(default)") {
@@ -87,7 +87,7 @@ export async function downloadCollection(documents, accountKey = "owner", head) 
   const chunks = await readChunks(documents, blocks.map(b => manifestPath(accountKey) + "/blocks/" + b.id));
   const bytes = Buffer.concat(chunks.map((chunk, i) => {
     const clear = gunzipSync(chunk);
-    if (digest(clear) !== blocks[i].hash) throw unavailable("Cloud block checksum mismatch.");
+    if (sha256Hex(clear) !== blocks[i].hash) throw unavailable("Cloud block checksum mismatch.");
     return clear;
   }));
   return {bytes, blocks, version:head.updateTime};
@@ -118,7 +118,7 @@ export function cloudCollection(documents, directory, accountKey = "owner", init
     for (let offset=0;offset<bytes.length;offset+=blockSize) {
       const index = next.length;
       const part = bytes.subarray(offset,offset+blockSize);
-      const hash = digest(part);
+      const hash = sha256Hex(part);
       if (blocks[index]?.hash === hash) {next.push(blocks[index]);continue;}
       const id = generation+"-"+index;
       next.push({id,hash});
