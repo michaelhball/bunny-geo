@@ -13,9 +13,9 @@
 !data/
 data/**
 !data/places.json
-
 !data/approved-facts.json
 !data/vocabulary.json
+!data/terrain.json
 
 !scripts/
 !scripts/geo.mjs
