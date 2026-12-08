@@ -39,6 +39,8 @@ const withQuestionWords = card => ({...card, ...questionWords(card)});
 // Whether two stored places are the same place. The archived column overrides a place's own archived field.
 const withoutArchived = text => { const {archived, ...place} = parse(text); return place; };
 const samePlace = (a, b) => a === b || isDeepStrictEqual(withoutArchived(a), withoutArchived(b));
+// A new collection starts with the places in seed, or with the catalog's default places when
+// seed is "catalog".
 export function createStore(filename, seed = [], clock = () => new Date()) {
   if (filename !== ":memory:")
     mkdirSync(path.dirname(filename), { recursive: true });
@@ -141,10 +143,10 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
       learning_steps: ["1m", "10m"],
       relearning_steps: ["10m"],
     });
-  let placeCache, catalogCache, indexCache, summaryCache, lakeAreaCache;
+  let placeCache, indexCache, summaryCache, lakeAreaCache;
   const placeRows = new Map();
   const forgetPlaces = () => {
-    placeCache = catalogCache = indexCache = summaryCache = lakeAreaCache = undefined;
+    placeCache = indexCache = summaryCache = lakeAreaCache = undefined;
     placeRows.clear();
   };
   const pinAreas = new WeakMap();
@@ -280,13 +282,14 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     }
   });
   if (!db.prepare("SELECT value FROM meta WHERE key='seeded'").get()) {
+    if (seed === "catalog")
+      seed = db.prepare("SELECT data FROM catalog.places WHERE seed=1 ORDER BY rowid").all().map(r => parse(r.data));
     for (const p of seed)
       if (!db.prepare("SELECT id FROM places WHERE id=?").get(p.id))
         putPlace(p);
     db.prepare("INSERT INTO meta VALUES('seeded','1')").run();
   }
   function addOptionalCards(enabled) {
-    catalogCache = undefined;
     const insert = db.prepare("INSERT OR IGNORE INTO cards(id,place_id,mode,memory,due,state) VALUES(?,?,?,?,?,0)");
     for (const mode of enabled.filter(m => m === "outline" || Object.hasOwn(optionalModes, m))) {
       for (const p of places()) {
@@ -309,33 +312,6 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     const others = entries.filter(term => term.region !== p.region);
     const alternatives = new Set([...shuffle(sameGroup), ...shuffle(others)].map(term => term.info));
     return shuffle([p.info, ...[...alternatives].slice(0,3)]);
-  }
-  // Only catalog fields cross the account boundary. An account's card state,
-  // settings, attempts, game rounds and editorial notes stay in its own store.
-  function studyCatalog() {
-    if (!catalogCache) {
-      const entries = db.prepare("SELECT id,data,archived FROM places ORDER BY id").all();
-      const templates = db.prepare("SELECT id,place_id,mode FROM cards ORDER BY id").all();
-      const revision = createHash("sha256").update(encode([entries, templates])).digest("hex");
-      catalogCache = {entries, templates, revision};
-    }
-    return catalogCache;
-  }
-  function applyStudyCatalog({entries, templates, revision}) {
-    if (db.prepare("SELECT value FROM meta WHERE key='shared_catalog'").get()?.value === revision) return;
-    tx(() => {
-      const current = db.prepare("SELECT data, archived FROM places WHERE id=?");
-      for (const entry of entries) {
-        const row = current.get(entry.id);
-        if (!row || row.data !== entry.data || row.archived !== entry.archived) storePlace(parse(entry.data), entry.archived);
-      }
-      const add = db.prepare("INSERT OR IGNORE INTO cards(id,place_id,mode,memory,due,state) VALUES(?,?,?,?,?,0)");
-      const memory = createEmptyCard(clock());
-      const initialMemory = encode(memory);
-      for (const card of templates) add.run(card.id, card.place_id, card.mode, initialMemory, +memory.due);
-      db.prepare("INSERT OR REPLACE INTO meta VALUES('shared_catalog',?)").run(revision);
-    });
-    forgetPlaces();
   }
   const getCard = (id) => {
     const c = db.prepare("SELECT * FROM cards WHERE id=?").get(id);
@@ -750,8 +726,6 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     continents,
     transaction: tx,
     placeStudyStatus,
-    studyCatalog,
-    applyStudyCatalog,
     populations: () => {
       const entries = new Map(populationPlaces.map(p => [p.id, p]));
       for (const p of places()) {

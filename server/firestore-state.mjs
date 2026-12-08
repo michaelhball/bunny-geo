@@ -222,8 +222,8 @@ export function cloudCollection(documents, directory, accountKey = "owner", init
       // Persist any startup migrations before acknowledging reads.
       await save();
     } else if (accountKey !== "owner") {
-      // A new account starts with default settings and an empty journal.
-      // Its first catalog refresh and request are committed together.
+      // A new account starts with its first places, default settings and an empty journal.
+      // Its first request saves it.
       store = createStore(filename, initialPlaces);
     } else {
       const backup = await readImport(documents, readChunks);
@@ -351,14 +351,11 @@ export function accountCollections(documents, directory) {
       if (accountKey === "owner") return owner.run(action, options);
       let guest = guests.get(accountKey);
       if (!guest) {
-        guest = cloudCollection(documents, directory, accountKey);
+        // A new guest starts with the catalog's default places.
+        guest = cloudCollection(documents, directory, accountKey, "catalog");
         guests.set(accountKey, guest);
       }
-      const catalog = await owner.run(store => store.studyCatalog());
-      return guest.run(store => {
-        store.applyStudyCatalog(catalog);
-        return action(store);
-      }, {...options, preview:false});
+      return guest.run(action, options);
     },
     inspectOwner:action => owner.inspect(action),
     close:() => Promise.all([owner, ...guests.values()].map(collection => collection.close())),

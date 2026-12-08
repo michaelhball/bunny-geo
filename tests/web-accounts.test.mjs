@@ -114,11 +114,14 @@ test("hosted API routes select study data from authenticated identity through a 
   const a = await call(ownerJWT,"study/overview"), b = await call(guestJWT,"study/overview");
   assert.equal(a.status,200);assert.equal(b.status,200);
   assert.notEqual(a.key,b.key);assert.equal(a.data.settings.newPerDay,29);assert.equal(b.data.settings.newPerDay,15);
-  assert.deepEqual((await call(ownerJWT,"browse")).data.places,(await call(guestJWT,"browse")).data.places);
+  // The guest starts from the catalog's default places, not from the owner's collection.
+  const browsed = async jwt => (await call(jwt,"browse")).data.places.map(p => p.id);
+  assert.deepEqual(await browsed(ownerJWT),["alpha"]);
+  assert.ok((await browsed(guestJWT)).includes("france") && !(await browsed(guestJWT)).includes("alpha"));
   assert.equal((await call(guestJWT,"settings","PATCH",{newPerDay:8},{"X-Bunny-Geo-Account":a.key})).status,409);
   assert.equal((await call(guestJWT,"settings","PATCH",{newPerDay:8,modes:["identify"]})).status,200);
   const q = (await call(guestJWT,"study/next","POST",{})).data;
-  assert.equal((await call(guestJWT,"study/check","POST",{token:q.token,answer:{text:"Alpha"}})).status,200);
+  assert.equal((await call(guestJWT,"study/check","POST",{token:q.token,answer:{reveal:true}})).status,200);
   assert.equal((await call(guestJWT,"study/rate","POST",{token:q.token,rating:3})).status,200);
   assert.equal((await call(guestJWT,"stats")).data.reviews,1);
   assert.deepEqual((await call(ownerJWT,"reviews")).data,[]);

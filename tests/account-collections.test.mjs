@@ -8,19 +8,16 @@ import {prepareImport, stageImportTo} from "../server/firestore-import.mjs";
 import {createStore} from "../server/store.mjs";
 import {memoryFirestore} from "./fixtures/memory-firestore.mjs";
 
-test("two accounts share catalog updates and persist independent reviews, attempts, settings and games", async t => {
+test("each account starts from the catalog, never reads another account's collection, and keeps its own progress", async t => {
   const directory = mkdtempSync(join(tmpdir(),"bunny-account-test-"));
   const documents = memoryFirestore();
-  const original = createStore(":memory:", [{
-    id:"alpha",name:"Alpha",kind:"country",region:"Europe",info:"A shared fact.",
-    geometry:{type:"Polygon",coordinates:[[[0,0],[1,0],[0,1],[0,0]]]},
-  }]);
+  const original = createStore(":memory:", "catalog");
   original.setSettings({modes:["identify"],newPerDay:29});
   const old = original.question();
-  original.check(old.token,{text:"Alpha"});
+  original.check(old.token,{reveal:true});
   original.review(old.token,3);
-  original.updateCard("alpha:locate",{suspended:true});
-  original.continents.answer("europe",{round:"first",countryId:"alpha",text:"Alpha"});
+  original.updateCard("france:locate",{suspended:true});
+  original.continents.answer("europe",{round:"first",countryId:"france",text:"France"});
   const imported = prepareImport(original.exportData());
   original.db.close();
   await stageImportTo(documents, imported);
@@ -31,9 +28,18 @@ test("two accounts share catalog updates and persist independent reviews, attemp
   const guest = fn => accounts.run(guestId,fn);
   const baseline = await owner(s=>s.exportData());
   const head = await documents.get("bunnyGeoState/live");
+  // Every document a guest request reads.
+  const reads = [];
+  for (const name of ["get", "getMany"]) {
+    const read = documents[name];
+    documents[name] = async paths => { reads.push(...[paths].flat()); return read(paths); };
+  }
   const fresh = await guest(s=>s.exportData());
-  assert.deepEqual(fresh.places,baseline.places);
-  assert.deepEqual(fresh.cards.map(c=>c.id).sort(),baseline.cards.map(c=>c.id).sort());
+  const catalog = createStore(":memory:", "catalog");
+  const defaults = catalog.exportData();
+  catalog.db.close();
+  assert.deepEqual(fresh.places,defaults.places);
+  assert.deepEqual(fresh.cards.map(c=>c.id).sort(),defaults.cards.map(c=>c.id).sort());
   assert.equal(fresh.settings.newPerDay,15);
   assert.deepEqual(fresh.reviews,[]);
   assert.deepEqual(fresh.studyLog,{attempts:[],checks:[]});
@@ -42,9 +48,10 @@ test("two accounts share catalog updates and persist independent reviews, attemp
   await assert.rejects(guest(s=>s.review(old.token,1)));
   await guest(s=>s.setSettings({newPerDay:7,modes:["identify"]}));
   const q = await guest(s=>s.question());
-  await guest(s=>s.check(q.token,{text:"Alpha"}));
+  await guest(s=>s.check(q.token,{reveal:true}));
   await guest(s=>s.review(q.token,4));
   const game = await guest(s=>s.continents.restart("europe",{round:"first"}));
+  assert.deepEqual(reads.filter(path => path.startsWith("bunnyGeoState/")), [], "guest requests never read the owner's collection");
   await assert.rejects(owner(s=>s.review(q.token,4)));
   await accounts.close();
   accounts = accountCollections(documents,directory);
@@ -56,7 +63,9 @@ test("two accounts share catalog updates and persist independent reviews, attemp
   const after = await owner(s=>s.exportData());
   assert.deepEqual({...after,exportedAt:baseline.exportedAt},baseline);
   assert.deepEqual(await documents.get("bunnyGeoState/live"),head);
-  await owner(s=>s.updatePlace("alpha",{info:"Edited shared fact."}));
-  assert.equal((await guest(s=>s.place("alpha"))).info,"Edited shared fact.");
+  // A place the owner edits in their own collection stays as the catalog has it for a guest.
+  await owner(s=>s.updatePlace("france",{info:"The owner's note."}));
+  assert.equal((await owner(s=>s.place("france"))).info,"The owner's note.");
+  assert.equal((await guest(s=>s.place("france"))).info,defaults.places.find(p=>p.id==="france").info);
   assert.equal((await guest(s=>s.history()))[0].grade,4);
 });

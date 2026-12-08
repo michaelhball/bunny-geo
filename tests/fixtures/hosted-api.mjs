@@ -2,14 +2,14 @@
 import {readFileSync} from "node:fs";
 import {join} from "node:path";
 import {createStore} from "../../server/store.mjs";
-import {sampleCountries} from "../../server/signin-test.mjs";
 import {prepareImport, stageImportTo} from "../../server/firestore-import.mjs";
 import {memoryFirestore} from "./memory-firestore.mjs";
 
 const docs = memoryFirestore();
 const preview = process.env.BUNNY_ACCOUNT_PREVIEW === "1";
+// The preview's owner starts from the catalog's default places, as each guest does.
 const places = preview
-  ? sampleCountries()
+  ? "catalog"
   : [{id:"alpha",name:"Alpha",kind:"country",region:"Europe",geometry:{type:"Point",coordinates:[1,1]}}];
 const db = createStore(":memory:", places);
 if (!preview) db.setSettings({modes:["identify"],newPerDay:29});

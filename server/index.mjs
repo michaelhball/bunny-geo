@@ -62,10 +62,7 @@ const identify = linkedSignIn ? linkedTestAccount({
   identityPlatform,
   guests:JSON.parse(process.env.GEO_IAP_GUESTS || "[]"),
 }) : null;
-const localStore = accounts ? null : createStore(
-  path.join(runtime, "geography.sqlite"),
-  JSON.parse(readFileSync(path.join(root, "data/places.json"), "utf8")),
-);
+const localStore = accounts ? null : createStore(path.join(runtime, "geography.sqlite"), "catalog");
 localStore?.backup(path.join(runtime, "backups", `${studyDay()}-startup.sqlite`));
 const vite = process.argv.includes("--dev")
   ? await (
