@@ -15,7 +15,7 @@ import { worldDetail } from "./worldDetail";
 import { Plus, Minus, Maximize, LocateFixed } from "lucide-react";
 
 import type { TerrainView } from "./Terrain";
-import { gatedFetch } from "./signInGate";
+import { atlasRequested, loadAtlas, overviewUrl, worldUrl } from "./atlasFiles";
 const Terrain = lazy(() => import("./Terrain"));
 
 type Props = {
@@ -50,20 +50,6 @@ const worldOffsets = [-360, 0, 360];
 const shiftCoordinates = (offset: number) => (c: number[]) =>
   L.latLng(c[1], c[0] + offset);
 
-declare const __WORLD_URL__: string;
-declare const __OVERVIEW_URL__: string;
-const atlasFiles = new Map<string, Promise<any>>();
-function loadAtlas(url: string) {
-  let pending = atlasFiles.get(url);
-  if (!pending) {
-    pending = gatedFetch(url).then(r => {
-      if (!r.ok) throw Error("Could not load the map. Reload to try again.");
-      return r.json();
-    }).catch(error => { atlasFiles.delete(url); throw error; });
-    atlasFiles.set(url, pending);
-  }
-  return pending;
-}
 export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
   const element = useRef<HTMLDivElement>(null),
     map = useRef<L.Map | null>(null),
@@ -354,16 +340,16 @@ export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
     const loadDetail = () => {
       if (!removeBase || full || upgrading || m.getZoom() <= 3) return;
       upgrading = true;
-      loadAtlas(__WORLD_URL__).then(world => {
+      loadAtlas(worldUrl).then(world => {
         if (mounted) { showWorld(world, true); full = true; setError(""); }
       }).catch(() => {
         // Keep the overview interactive. A subsequent zoom retries the download.
       }).finally(() => { upgrading = false; });
     };
-    const first = atlasFiles.has(__WORLD_URL__) ? __WORLD_URL__ : __OVERVIEW_URL__;
+    const first = atlasRequested(worldUrl) ? worldUrl : overviewUrl;
     loadAtlas(first).then(world => {
       if (!mounted) return;
-      full = first === __WORLD_URL__;
+      full = first === worldUrl;
       showWorld(world, full);
       loadDetail();
     }).catch(e => mounted && setError(e.message));
