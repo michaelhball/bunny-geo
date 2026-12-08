@@ -15,6 +15,11 @@ android {
     namespace 'me.mhsb.geo'
     compileSdk 36
     ndkVersion '27.3.13750724'
+    // CI keeps no lint report, so lint also prints its findings in the build log.
+    lint {
+        textReport true
+        textOutput file('stdout')
+    }
     testOptions.unitTests.all {
         systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
         // JdkPatch reads the JDK's list of HTTP methods, so the tests can send PATCH as Android does.
