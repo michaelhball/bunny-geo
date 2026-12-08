@@ -396,7 +396,7 @@ function App() {
                 : activeSubject && ["populations", "outlines"].includes(activeSubject.id) && !question?.card ? (
                   <div className="fact-display"><strong>{activeSubject.name}</strong></div>
                 ) : question?.card?.mode === "outline" ? (
-                  <CountryOutline key={question.token} geometry={question.card.geometry} correct={result?.correct} />
+                  <CountryOutline key={question.token} outline={question.card.outline} correct={result?.correct} />
                 ) : question?.card && !["locate","identify"].includes(question.card.mode) ? (
                   <div className="fact-display">
                     {populationQuestion ? <>
