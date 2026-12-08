@@ -1,6 +1,7 @@
 package me.mhsb.geo;
 
 import android.content.Context;
+import android.util.Log;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -10,6 +11,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
+import org.json.JSONObject;
 
 /**
  * The signed-out collection's progress as one compressed file. Android's backup service
@@ -47,6 +49,26 @@ final class ProgressBackup {
             byte[] buffer = new byte[65536];
             for (int n; (n = in.read(buffer)) > 0;) text.write(buffer, 0, n);
             return text.toString(StandardCharsets.UTF_8.name());
+        }
+    }
+
+    /** Writes the signed-out collection's progress to the file. */
+    static void save(Context context, DeviceStudy collection) throws IOException {
+        write(file(context), collection.text("device/progress", "GET", null));
+    }
+
+    /**
+     * Starts a new signed-out collection from the saved progress, on a phone that Android
+     * restored from a backup. A failed restore leaves the new collection empty.
+     */
+    static void restore(Context context, DeviceStudy collection) {
+        File file = file(context);
+        if (!file.exists()) return;
+        try {
+            JSONObject result = collection.request("device/restore-progress", "POST", new JSONObject(read(file)));
+            Log.i("bunnygeo", "Restored progress: " + result);
+        } catch (Exception e) {
+            Log.w("bunnygeo", "Could not restore the progress backup", e);
         }
     }
 }

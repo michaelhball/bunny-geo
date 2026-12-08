@@ -84,26 +84,14 @@ final class PhoneStore extends SQLiteOpenHelper {
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
         device = new DeviceStudy(appContext, deviceId);
-        if (created) restoreProgress();
-    }
-    // A new collection on a phone that Android restored from a backup starts from the
-    // saved progress. A failed restore leaves the new collection empty.
-    private void restoreProgress() {
-        java.io.File file = ProgressBackup.file(appContext);
-        if (!file.exists()) return;
-        try {
-            JSONObject result = device.request("device/restore-progress", "POST", new JSONObject(ProgressBackup.read(file)));
-            android.util.Log.i("bunnygeo", "Restored progress: " + result);
-        } catch (Exception e) {
-            android.util.Log.w("bunnygeo", "Could not restore the progress backup", e);
-        }
+        if (created) ProgressBackup.restore(appContext, device);
     }
     /** Saves the signed-out collection's progress for Android's backup service, if it changed. */
     synchronized void saveProgressBackup() throws IOException {
         if (!onDevice() || !progressChanged) return;
         progressChanged = false;
         try {
-            ProgressBackup.write(ProgressBackup.file(appContext), device.text("device/progress", "GET", null));
+            ProgressBackup.save(appContext, device);
         } catch (IOException | RuntimeException e) {
             progressChanged = true;
             throw e;
