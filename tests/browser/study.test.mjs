@@ -91,3 +91,20 @@ test("every deck shows the question and answer wording the study engine sends", 
     await page.close();
   }
 });
+
+test("the website reports its time zone to the account once, for 4am study days", {timeout:60000}, async t => {
+  // A server of its own, so the zone change does not move the other tests' study day.
+  const own = await startServer(t);
+  const context = await browser.newContext({timezoneId:"Pacific/Auckland"});
+  t.after(() => context.close());
+  const page = await context.newPage();
+  const patches = [];
+  page.on("request", request => { if (request.method() === "PATCH") patches.push(request.url()); });
+  await page.goto(own.base + "/");
+  await page.getByRole("button", {name:/Start studying/}).waitFor();
+  await page.waitForFunction(async url => (await (await fetch(url)).json()).timeZone === "Pacific/Auckland", own.base + "/api/settings");
+  assert.equal(patches.length, 1);
+  await page.reload();
+  await page.getByRole("button", {name:/Start studying/}).waitFor();
+  assert.equal(patches.length, 1);
+});

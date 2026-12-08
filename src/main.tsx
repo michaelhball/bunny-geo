@@ -23,6 +23,11 @@ import { mapDeck, mapModes, studyDecks } from "./decks";
 import { BrowsePage } from "./BrowsePage";
 import { SettingsPage } from "./SettingsPage";
 import "./style.css";
+
+// This browser's IANA time zone, such as "Europe/Berlin", or "" when the browser names none.
+const browserZone = (() => {
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; }
+})();
 const reviewShuffle = Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
 
 function App() {
@@ -59,7 +64,15 @@ function App() {
     [selected, setSelected] = useState<any>(null);
   const lock = useRef(false);
   async function refresh() {
-    const overview = await api("/study/overview");
+    let overview = await api("/study/overview");
+    // Each study day starts at 4am in the time zone of the device last used. The page reports
+    // this browser's zone only when it differs from the account's, so most visits send nothing.
+    if (browserZone && overview.settings.timeZone !== browserZone) {
+      try {
+        await api("/settings", "PATCH", {timeZone:browserZone});
+        overview = await api("/study/overview");
+      } catch { /* The account keeps its zone, and the next visit reports this one again. */ }
+    }
     setStorage(overview.storage);
     setLinkedSignIn(overview.linkedSignIn === true);
     setStats(overview.stats);
