@@ -25,3 +25,17 @@ export async function localApi(route, options = {}, env = process.env) {
     req.end(options.body);
   });
 }
+
+/**
+ * Sends a JSON request to the local server and returns the reply's status and parsed body.
+ * A string body goes as it is; any other body is sent as JSON. `options` adds fetch options
+ * such as a signal, and `env` names the server as localApi reads it.
+ */
+export async function localJson(route, method = "GET", body, env = process.env, options = {}) {
+  const response = await localApi(route, {
+    ...options, method,
+    headers: { "Content-Type": "application/json", ...options.headers },
+    ...(body !== undefined && { body: typeof body === "string" ? body : JSON.stringify(body) }),
+  }, env);
+  return { ok: response.ok, status: response.status, data: await response.json() };
+}

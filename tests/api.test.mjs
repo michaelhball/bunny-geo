@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { request as httpRequest } from "node:http";
-import { localApi } from "../scripts/local-api.mjs";
+import { localApi, localJson } from "../scripts/local-api.mjs";
 import { ownerSocket } from "../server/owner-access.mjs";
 import { schemaVersion } from "../server/migrations.mjs";
 import { startServer } from "./fixtures/server.mjs";
@@ -15,12 +15,8 @@ test(
     const { base, dir } = await startServer(t);
     const cliEnv = { ...process.env, GEO_URL: base, GEO_DATA_DIR: dir };
     async function call(route, method = "GET", data, extraHeaders = {}) {
-      const response = await localApi("/api" + route, {
-        method,
-        headers: { "Content-Type": "application/json", ...extraHeaders },
-        ...(data === undefined ? {} : { body: JSON.stringify(data) }),
-      }, cliEnv);
-      return { status: response.status, body: await response.json() };
+      const reply = await localJson("/api" + route, method, data, cliEnv, { headers: extraHeaders });
+      return { status: reply.status, body: reply.data };
     }
     for (const [method, route] of [
       ["POST", "/places"], ["PATCH", "/places/france"], ["DELETE", "/places/france"],

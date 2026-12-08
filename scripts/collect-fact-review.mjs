@@ -3,7 +3,7 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { localApi } from "./local-api.mjs";
+import { localJson } from "./local-api.mjs";
 
 const base = new URL(process.env.GEO_URL || "http://127.0.0.1:4387");
 if (base.protocol !== "http:" || !["127.0.0.1", "[::1]", "localhost"].includes(base.hostname)) {
@@ -11,21 +11,14 @@ if (base.protocol !== "http:" || !["127.0.0.1", "[::1]", "localhost"].includes(b
 }
 const directory = resolve(process.env.GEO_DATA_DIR || fileURLToPath(new URL("../data/local/", import.meta.url)));
 
-async function api(route, options) {
-  const res = await localApi(route, {
-    redirect: "error",
-    signal: AbortSignal.timeout(15000),
-    ...options,
-  });
-  if (!res.ok) throw new Error(`Request to ${route} failed (HTTP ${res.status}).`);
-  return res.json();
+async function api(route, method, body) {
+  const { ok, status, data } = await localJson(route, method, body, process.env,
+    { redirect: "error", signal: AbortSignal.timeout(15000) });
+  if (!ok) throw new Error(`Request to ${route} failed (HTTP ${status}).`);
+  return data;
 }
 
-const { applied } = await api("/api/fact-review/publish", {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: "{}",
-});
+const { applied } = await api("/api/fact-review/publish", "POST", {});
 const places = await api("/api/fact-review");
 const entries = places.filter(p => p.awaitingSuggestions || p.hold || p.comment.trim()).map(p => ({
   id: p.id,

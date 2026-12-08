@@ -29,11 +29,10 @@ const apiHelpers = `
   import seed from './data/places.json' with { type: 'json' };
   import { readdirSync } from 'node:fs';
   import { schemaVersion } from './server/migrations.mjs';
-  import {localApi} from './scripts/local-api.mjs';
+  import {localJson} from './scripts/local-api.mjs';
   const base='http://127.0.0.1:4387';
   async function api(route,method='GET',body){
-    const r=await localApi('/api'+route,{method,headers:{'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
-    const data=await r.json();assert.equal(r.ok,true,JSON.stringify(data));return data;
+    const {ok,data}=await localJson('/api'+route,method,body);assert.equal(ok,true,JSON.stringify(data));return data;
   }
   assert.notEqual(process.getuid(),0,'The production container should not run as root.');
   const health=await api('/health');assert.equal(health.database,'ok');assert.equal(health.schemaVersion,schemaVersion);

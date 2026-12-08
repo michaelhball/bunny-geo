@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { defaultDataDir } from "../server/owner-access.mjs";
-import { localApi } from "./local-api.mjs";
+import { localJson } from "./local-api.mjs";
 
 const packs = [
   ["canada-provinces", "Canada"],
@@ -15,9 +15,9 @@ for (const [file, country] of packs) {
   for (const { id } of places) countries.set(id, country);
 }
 
-const response = await localApi("/api/fact-review");
-if (!response.ok) throw Error("Could not read the private local fact review.");
-const catalog = (await response.json()).filter(place => countries.has(place.id));
+const review = await localJson("/api/fact-review");
+if (!review.ok) throw Error("Could not read the private local fact review.");
+const catalog = review.data.filter(place => countries.has(place.id));
 const [operation, file] = process.argv.slice(2);
 
 if (operation === "import" && file) {
@@ -43,11 +43,7 @@ if (operation === "import" && file) {
     updates.push({ id, name: place.name, body: { revision, choice, comment, hold, requestNewOptions: hold } });
   }
   for (const { id, name, body } of updates) {
-    const saved = await localApi(`/api/fact-review/${id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    const saved = await localJson(`/api/fact-review/${id}`, "PUT", body);
     if (!saved.ok) throw Error(`Could not import ${name} (HTTP ${saved.status}). You can safely retry saved choices.`);
   }
   console.log(`Updated ${updates.length} local editorial decisions.`);

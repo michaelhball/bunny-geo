@@ -1,7 +1,7 @@
 import {execFileSync} from "node:child_process";
 import {parseArgs} from "node:util";
 import {createStore} from "../server/store.mjs";
-import {localApi} from "./local-api.mjs";
+import {localJson} from "./local-api.mjs";
 import {prepareImport, stageImportTo} from "../server/firestore-import.mjs";
 import {firestoreDocuments} from "../server/firestore-state.mjs";
 
@@ -17,9 +17,9 @@ let token;
 const gcloudToken = async () => token ??=
   execFileSync("gcloud", ["--configuration="+configuration,"auth","print-access-token"], {encoding:"utf8"}).trim();
 const documents = upload ? firestoreDocuments(project, gcloudToken, database) : null;
-const res = await localApi("/api/backup");
+const res = await localJson("/api/backup");
 if (!res.ok) throw Error("Could not read the local owner export: HTTP " + res.status);
-const backup = await res.json();
+const backup = res.data;
 const copy = prepareImport(backup);
 const rehearsal = createStore(":memory:");
 try {
