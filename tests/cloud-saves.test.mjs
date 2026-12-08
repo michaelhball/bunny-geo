@@ -98,6 +98,31 @@ test("a large save cut off halfway leaves the previous collection in place", asy
   assert.notDeepEqual(await filler(documents, dir), saved);
 });
 
+test("a copy that finds a newer save downloads only the blocks that changed, also after its own save is refused", async t => {
+  const documents = recordedFirestore(), dir = workspace(t), reads = [];
+  const getMany = documents.getMany;
+  documents.getMany = async paths => { reads.push(...paths); return getMany(paths); };
+  const writer = cloudCollection(documents, dir, account, atlas.slice(0, 5));
+  const reader = cloudCollection(documents, dir, account);
+  t.after(() => Promise.all([writer.close(), reader.close()]));
+  await writer.run(s => { s.db.exec("CREATE TABLE filler(data BLOB)"); s.db.prepare("INSERT INTO filler VALUES(randomblob(?))").run(2_000_000); });
+  const saved = JSON.parse((await documents.get(head)).fields.layout.stringValue).length;
+  await reader.run(s => s.stats());
+  assert.equal(reads.length, saved, "the first open downloads every block");
+
+  reads.length = 0;
+  await writer.run(s => s.setSettings({newPerDay:21}));
+  assert.equal(await reader.run(s => s.settings().newPerDay), 21);
+  assert.ok(reads.length >= 1 && reads.length <= 3, `the reopen downloads ${reads.length} of ${saved} blocks`);
+
+  reads.length = 0;
+  await writer.run(s => s.setSettings({newPerDay:22}));
+  await reader.run(s => s.setSettings({newPerDay:23}), {conditionalWrite:true});
+  assert.equal(await writer.run(s => s.settings().newPerDay), 23, "the refused save runs again on the newer save");
+  assert.ok(reads.length >= 1 && reads.length <= 6, `the two reopens download ${reads.length} of ${saved} blocks`);
+  assert.equal((await writer.run(s => s.db.prepare("SELECT length(data) AS n FROM filler").get())).n, 2_000_000);
+});
+
 test("the first open after a release with new migrations saves the migrated collection before it answers", async t => {
   const documents = recordedFirestore(), dir = workspace(t);
   const celtic = atlas.find(p => p.id === "celtic-sea"), marker = {type:"Point", coordinates:[-7.5, 50]};

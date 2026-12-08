@@ -2,7 +2,7 @@
 // write only after Firestore atomically advances that manifest. Most study requests
 // change a few blocks. The immutable migration export remains available separately.
 import {randomUUID} from "node:crypto";
-import {mkdtempSync, readFileSync, writeFileSync, rmSync} from "node:fs";
+import {existsSync, mkdtempSync, readFileSync, writeFileSync, rmSync} from "node:fs";
 import {join} from "node:path";
 import {gzipSync, gunzipSync} from "node:zlib";
 import {sha256Hex} from "./digest.mjs";
@@ -33,10 +33,10 @@ export function firestoreDocuments(project, token, database = "(default)") {
   }
   return {
     get: path => request("/"+path),
-    async getMany(paths) {
+    async getMany(paths, fields = ["payload"]) {
       const names = paths.map(path => root+"/"+path);
       const rows = await request(":batchGet", {method:"POST",
-        body:JSON.stringify({documents:names, mask:{fieldPaths:["payload"]}})});
+        body:JSON.stringify({documents:names, mask:{fieldPaths:fields}})});
       const byName = new Map(rows.filter(row => row.found).map(row => [row.found.name, row.found]));
       return names.map(name => byName.get(name));
     },
@@ -79,18 +79,26 @@ async function readChunks(documents, paths) {
 }
 
 // Reads a collection's current SQLite image without changing anything in Firestore.
-// Returns null when the collection has no saved revision yet.
-export async function downloadCollection(documents, accountKey = "owner", head) {
+// Returns null when the collection has no saved revision yet. Every block of `local`, an
+// earlier copy of the collection, that has the checksum of a saved block is used instead
+// of downloading that block; `downloaded` counts the blocks that were downloaded.
+export async function downloadCollection(documents, accountKey = "owner", head, local) {
   head ??= await documents.get(manifestPath(accountKey));
   if (!head) return null;
   const blocks = JSON.parse(head.fields.layout.stringValue);
-  const chunks = await readChunks(documents, blocks.map(b => manifestPath(accountKey) + "/blocks/" + b.id));
-  const bytes = Buffer.concat(chunks.map((chunk, i) => {
-    const clear = gunzipSync(chunk);
-    if (sha256Hex(clear) !== blocks[i].hash) throw unavailable("Cloud block checksum mismatch.");
-    return clear;
-  }));
-  return {bytes, blocks, version:head.updateTime};
+  const known = new Map();
+  for (let offset = 0; local && offset < local.length; offset += blockSize) {
+    const part = local.subarray(offset, offset + blockSize);
+    known.set(sha256Hex(part), part);
+  }
+  const missing = blocks.filter(b => !known.has(b.hash));
+  const chunks = await readChunks(documents, missing.map(b => manifestPath(accountKey) + "/blocks/" + b.id));
+  missing.forEach((b, i) => {
+    const clear = gunzipSync(chunks[i]);
+    if (sha256Hex(clear) !== b.hash) throw unavailable("Cloud block checksum mismatch.");
+    known.set(b.hash, clear);
+  });
+  return {bytes:Buffer.concat(blocks.map(b => known.get(b.hash))), blocks, version:head.updateTime, downloaded:missing.length};
 }
 
 function manifestPath(accountKey) {
@@ -101,10 +109,20 @@ function manifestPath(accountKey) {
 export function cloudCollection(documents, directory, accountKey = "owner", initialPlaces = []) {
   const live = manifestPath(accountKey);
   let store, workspace, filename, version, blocks = [], tail = Promise.resolve();
+  // The file of the copy this instance closed last. The next open reads it, so that it
+  // downloads only the blocks that changed since.
+  let previous;
+  function forgetPrevious() {
+    if (previous) rmSync(previous.workspace,{recursive:true,force:true});
+    previous = undefined;
+  }
   function discard() {
     store?.db.close();
     store = undefined;
-    if (workspace) rmSync(workspace,{recursive:true,force:true});
+    if (workspace && existsSync(filename)) {
+      forgetPrevious();
+      previous = {workspace, filename};
+    } else if (workspace) rmSync(workspace,{recursive:true,force:true});
     workspace = undefined;
     version = undefined;
     blocks = [];
@@ -148,7 +166,9 @@ export function cloudCollection(documents, directory, accountKey = "owner", init
     workspace = mkdtempSync(join(directory,"cloud-"));
     filename = join(workspace,"projection.sqlite");
     if (head) {
-      const saved = await downloadCollection(documents, accountKey, head);
+      const saved = await downloadCollection(documents, accountKey, head,
+        previous && readFileSync(previous.filename));
+      forgetPrevious();
       blocks = saved.blocks;
       writeFileSync(filename,saved.bytes,{mode:0o600});
       version=saved.version;
@@ -224,7 +244,7 @@ export function cloudCollection(documents, directory, accountKey = "owner", init
       tail = pending.catch(()=>{});
       return pending;
     },
-    close:async()=>{await tail;discard();},
+    close:async()=>{await tail;discard();forgetPrevious();},
   };
 }
 
