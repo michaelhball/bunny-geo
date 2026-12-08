@@ -939,6 +939,11 @@
                       },
                       "burySiblings": {
                         "type": "boolean"
+                      },
+                      "timeZone": {
+                        "type": "string",
+                        "default": "",
+                        "description": "IANA time zone in which each study day starts at 04:00, or empty for the server's zone."
                       }
                     }
                   },
@@ -1309,6 +1314,11 @@
           },
           "burySiblings": {
             "type": "boolean"
+          },
+          "timeZone": {
+            "type": "string",
+            "default": "",
+            "description": "IANA time zone in which each study day starts at 04:00, or empty for the server's zone. Clients report the device's zone when it differs."
           }
         }
       },

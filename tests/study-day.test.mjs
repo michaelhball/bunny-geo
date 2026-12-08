@@ -140,3 +140,31 @@ test("4am rollover and one-day scheduling use local calendar days across DST", (
   });
   assert.equal(result.status, 0, result.stderr);
 });
+
+test("an account's study day starts at 4am in its own time zone, whatever the server's zone", () => {
+  assert.equal(studyDay(new Date("2026-11-09T02:59:59Z"), "Europe/Berlin"), "2026-11-08");
+  assert.equal(studyDay(new Date("2026-11-09T03:00:00Z"), "Europe/Berlin"), "2026-11-09");
+  assert.equal(studyDay(new Date("2026-11-09T11:59:59Z"), "America/Los_Angeles"), "2026-11-08");
+  assert.equal(studyDay(new Date("2026-11-09T12:00:00Z"), "America/Los_Angeles"), "2026-11-09");
+  // Summer time starts in Berlin at 02:00 on 2026-03-29, so that day starts at 04:00 CEST.
+  assert.equal(nextStudyDay(new Date("2026-03-28T12:00:00Z"), "Europe/Berlin").toISOString(), "2026-03-29T02:00:00.000Z");
+  // Summer time ends in Auckland at 03:00 on 2026-04-05, so that day starts at 04:00 NZST.
+  assert.equal(nextStudyDay(new Date("2026-04-04T12:00:00Z"), "Pacific/Auckland").toISOString(), "2026-04-04T16:00:00.000Z");
+
+  let now = new Date("2026-11-09T14:30:00Z");
+  const s = createStore(":memory:", seed, () => new Date(now));
+  s.setSettings({ newPerDay: 1, timeZone: "Pacific/Auckland" });
+  assert.throws(() => s.setSettings({ timeZone: "Mars/Olympus_Mons" }), /known time zone/);
+  // 14:30 UTC is 03:30 the next morning in Auckland, still the study day of 2026-11-09.
+  const q = s.question();
+  assert.equal(s.queue().studyDay, "2026-11-09");
+  assert.equal(s.queue().nextDayAt, "2026-11-09T15:00:00.000Z");
+  assert.equal(s.queue().timeZone, "Pacific/Auckland");
+  s.check(q.token, { reveal: true });
+  const saved = s.review(q.token, 4);
+  assert.equal(s.history()[0].day, "2026-11-09");
+  assert.equal(new Date(saved.card.due).toISOString().slice(11), "15:00:00.000Z");
+  now = new Date("2026-11-09T15:00:00Z");
+  assert.equal(s.queue().studyDay, "2026-11-10");
+  s.db.close();
+});

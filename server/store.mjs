@@ -125,6 +125,8 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
   };
   const settings = () =>
     ({ ...defaults, reviewsPerDay:200, kinds:["country","territory","water","region"], ...parse(db.prepare("SELECT data FROM settings WHERE id=1").get().data) });
+  // The account's time zone, in which each study day starts at 4am, or "" for the server's own.
+  const zone = () => settings().timeZone;
   const scheduler = () =>
     fsrs({
       request_retention: settings().retention,
@@ -336,7 +338,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
         c.version,
         c.id,
       );
-  const {queueInputs, queue} = studyQueue({db, clock, settings, places, selectedKind, getCard, timeZone, shuffleSeed});
+  const {queueInputs, queue} = studyQueue({db, clock, settings, places, selectedKind, getCard, timeZone:() => zone() || timeZone(), shuffleSeed});
   const attempts = new Map();
   const studyLog = createStudyLog(db, clock);
   function openingParent(startKey) {
@@ -560,7 +562,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
   function ratingIntervals(card, now) {
     const next = scheduler().repeat(hydrate(card.memory), now);
     return [1, 2, 3, 4].map((r) => {
-      const card = scheduleStudyDay(next[r].card, now);
+      const card = scheduleStudyDay(next[r].card, now, zone());
       return {
         rating: r,
         due: card.due,
@@ -604,7 +606,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     const dailyReviewCount = () => db.prepare(`
       SELECT DISTINCT card_id FROM reviews WHERE day=? AND undone=0 AND json_extract(before_card,'$.state')=2
       AND id NOT IN (SELECT review_id FROM offline_review_conflicts)
-    `).all(studyDay(clock())).filter(r => deckOf(r.card_id.split(":").at(-1)) === config.activeDeck).length;
+    `).all(studyDay(clock(), config.timeZone)).filter(r => deckOf(r.card_id.split(":").at(-1)) === config.activeDeck).length;
     if (current.state === 2 && dailyReviewCount() >= config.reviewsPerDay)
       throw Error("Daily review limit reached. Raise it in Settings or continue after 4am.");
     const now = clock();
@@ -613,10 +615,10 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     return a.saved;
   }
   // Called in the same transaction as the first check/receipt for offline ratings.
-  function writeRating(token, current, grade, result, at, duration, conflict, reviewId = randomUUID(), day = studyDay(at)) {
+  function writeRating(token, current, grade, result, at, duration, conflict, reviewId = randomUUID(), day = studyDay(at, zone())) {
     let after = current;
     if (!conflict) {
-      const scheduled = scheduleStudyDay(scheduler().next(hydrate(current.memory), at, grade).card, at);
+      const scheduled = scheduleStudyDay(scheduler().next(hydrate(current.memory), at, grade).card, at, zone());
       after = {...current, memory:scheduled, due:+scheduled.due, state:scheduled.state,
         reps:scheduled.reps, version:current.version + 1};
       saveCard(after);
@@ -664,7 +666,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
           "SELECT day,count(*) AS count,sum(grade>1) AS recalled,sum(is_new) AS introduced FROM reviews WHERE undone=0 GROUP BY day ORDER BY day DESC",
         )
         .all(),
-      today = history.find((d) => d.day === studyDay(clock()));
+      today = history.find((d) => d.day === studyDay(clock(), zone()));
     return {
       places: places().filter(p => !p.archived).length,
       ...totals,
@@ -783,7 +785,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
       // that came due since the check takes the slot after it. When nothing was
       // due at the check, the live queue chooses.
       const checkedAt = loadAttempt(token)?.checkedAt;
-      const lined = checkedAt < +clock() && studyDay(new Date(checkedAt)) === queued.studyDay
+      const lined = checkedAt < +clock() && studyDay(new Date(checkedAt), zone()) === queued.studyDay
         ? queue(shuffle, [], {now:new Date(checkedAt)}).next : undefined;
       const waiting = lined && [1, 3].includes(lined.state) && lined.due > checkedAt;
       const next = lined && !waiting ? {...queued, next:lined} : queued;
@@ -792,7 +794,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     undo,
     stats,
     analytics: (filters) =>
-      analytics(db, places(), cards(), filters, studyDay(clock())),
+      analytics(db, places(), cards(), filters, studyDay(clock(), zone())),
     studyLog: studyLog.list,
     exportData,
     restore,

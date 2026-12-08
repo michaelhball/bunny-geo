@@ -25,8 +25,8 @@ export function studyQueue({db, clock, settings, places, selectedKind, getCard, 
   }
   function queueInputs(now) {
     const s = settings(),
-      day = studyDay(now),
-      end = nextStudyDay(now);
+      day = studyDay(now, s.timeZone),
+      end = nextStudyDay(now, s.timeZone);
     const activity = db
         .prepare(
           "SELECT r.card_id,r.place_id,r.is_new,c.mode,json_extract(r.before_card,'$.state') AS previous_state, x.review_id AS conflict FROM reviews r LEFT JOIN offline_review_conflicts x ON r.id=x.review_id LEFT JOIN cards c ON c.id=r.card_id WHERE r.day=? AND r.undone=0 ORDER BY r.at,r.rowid",

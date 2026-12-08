@@ -1,6 +1,7 @@
 // A collection's study settings: their defaults and the checks a change must pass.
 import {deckOf, decks, modes, selectableKinds} from "./card-modes.mjs";
 import cities from "./cities.json" with {type:"json"};
+import {validTimeZone} from "./study-day.mjs";
 export const defaults = {
   lakeCutoffKm2: 0,
   lakeMinimumKm2: 0,
@@ -14,6 +15,9 @@ export const defaults = {
   regions: [],
   modes: ["locate", "identify"],
   burySiblings: true,
+  // The IANA time zone of the device last used, where each study day starts at 4am. Empty
+  // until a device reports one; the server's own zone applies until then.
+  timeZone: "",
 };
 export function withCitySelection(input) {
   if (!Object.hasOwn(input, "cityCountries") && !Object.hasOwn(input, "cityCountry")) return input;
@@ -26,7 +30,8 @@ export function withCitySelection(input) {
   return {...input, cityCountries, cityCountry:cityCountries[0] ?? ""};
 }
 export function validateSettings(s) {
-  s = { lakeMinimumKm2:0, lakeCutoffKm2:0, cityCountry:"", cityCountries:[], activeDeck: "geography", reviewsPerDay: 200, ...withCitySelection(s) };
+  s = { lakeMinimumKm2:0, lakeCutoffKm2:0, cityCountry:"", cityCountries:[], activeDeck: "geography", reviewsPerDay: 200, timeZone:"", ...withCitySelection(s) };
+  if (!validTimeZone(s.timeZone)) throw Error("Choose a known time zone.");
   if (!Number.isFinite(s.lakeCutoffKm2) || s.lakeCutoffKm2 < 0) throw Error("Lake cutoff must be a nonnegative area in km².");
   if (!Number.isFinite(s.lakeMinimumKm2) || s.lakeMinimumKm2 < 0 || s.lakeMinimumKm2 > s.lakeCutoffKm2) throw Error("Small lake minimum must be between zero and the inland lake cutoff.");
   if (!decks.some(deck => deck.id === s.activeDeck)) throw Error("Invalid deck.");

@@ -221,7 +221,7 @@ export function collectionBackups({db, clock, tx, settings, places, cards, sched
           c.suspended ? 1 : 0,
           (c.version ?? 0) + 1,
         );
-      for (const r of data.reviews) insertReview(r, studyDay(new Date(r.at)));
+      for (const r of data.reviews) insertReview(r, studyDay(new Date(r.at), restoredSettings.timeZone));
       db.prepare("UPDATE settings SET data=? WHERE id=1").run(
         encode(restoredSettings),
       );

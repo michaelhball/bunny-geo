@@ -1,8 +1,9 @@
 import {studyDay} from "./study-day.mjs";
 
-const cardResponse = (card) => ({
+// A card with the study day its review falls on, in the account's time zone.
+const cardResponse = (card, zone) => ({
   ...card,
-  dueDay: card.state === 2 ? studyDay(new Date(card.due)) : null,
+  dueDay: card.state === 2 ? studyDay(new Date(card.due), zone) : null,
 });
 
 function confirmPrompt(prompt, preparedToken) {
@@ -12,6 +13,7 @@ function confirmPrompt(prompt, preparedToken) {
 }
 
 export function studyRoute(store, url, m, input, environment = {storage:"local"}) {
+  const zone = () => store.settings().timeZone;
   const p = url.pathname;
   if (p === "/api/lake-review" && m === "GET") return store.lakeReview();
   if (p === "/api/health" && m === "GET")
@@ -29,7 +31,7 @@ export function studyRoute(store, url, m, input, environment = {storage:"local"}
     const places = store.places().filter(p => !p.archived && !["population","vocabulary"].includes(p.kind))
       .map(({id,name,kind,region,aliases}) => ({id,name,kind,region,aliases}));
     const cards = store.db.prepare("SELECT id,place_id,mode,suspended,state,due FROM cards").all()
-      .map(card => cardResponse({...card, suspended:!!card.suspended}));
+      .map(card => cardResponse({...card, suspended:!!card.suspended}, zone()));
     return {places,cards};
   }
   if (p === "/api/stats" && m === "GET") return store.stats();
@@ -80,12 +82,12 @@ export function studyRoute(store, url, m, input, environment = {storage:"local"}
           !url.searchParams.get("placeId") ||
           c.place_id === url.searchParams.get("placeId"),
       )
-      .map(cardResponse);
+      .map(card => cardResponse(card, zone()));
   const cm = p.match(/^\/api\/cards\/([^/]+)$/);
   if (cm) {
     const id = decodeURIComponent(cm[1]);
-    if (m === "GET") return cardResponse(store.getCard(id));
-    if (m === "PATCH") return cardResponse(store.updateCard(id, input));
+    if (m === "GET") return cardResponse(store.getCard(id), zone());
+    if (m === "PATCH") return cardResponse(store.updateCard(id, input), zone());
   }
   if (p === "/api/queue" && m === "GET") {
     const q = store.queue();
@@ -111,7 +113,7 @@ export function studyRoute(store, url, m, input, environment = {storage:"local"}
       ? store.review(input.token, input.rating)
       : store.advance(input.token, input.rating, input.nextShuffle, input.offline);
     if (saved.next) saved.next = confirmPrompt(saved.next, input.preparedToken);
-    return saved.card ? { ...saved, card: cardResponse(saved.card) } : saved;
+    return saved.card ? { ...saved, card: cardResponse(saved.card, zone()) } : saved;
   }
   if (p === "/api/study/log" && m === "GET")
     return store.studyLog({
