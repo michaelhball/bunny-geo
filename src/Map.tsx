@@ -2,8 +2,6 @@ import {
   lazy, Suspense, useEffect,
   useRef,
   useState,
-  forwardRef,
-  useImperativeHandle,
 } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -21,7 +19,6 @@ const Terrain = lazy(() => import("./Terrain"));
 
 type Props = {
   geometry?: any;
-  center?: number[];
   trace?: number[][];
   point?: number[] | null;
   onSelect?: (point: number[]) => void;
@@ -35,7 +32,6 @@ type Props = {
   revealed?: boolean;
   correct?: boolean | null;
 };
-export type MapHandle = { home: () => void; focus: () => void };
 const highlightStyles = {
   correct: { color: "#307058", fillColor: "#76a489", legend: "legend-answer" },
   incorrect: {
@@ -48,7 +44,7 @@ const highlightStyles = {
 const worldView = L.latLngBounds([-60, -180], [84, 180]);
 const worldPadding = L.point(16, 16);
 
-export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
+export function Atlas(props: Props) {
   const element = useRef<HTMLDivElement>(null),
     map = useRef<L.Map | null>(null),
     countryBoundary = useRef<ReturnType<typeof indexCountryBoundaries> | null>(null),
@@ -163,7 +159,6 @@ export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
     const dy = min.y < inner.min!.y ? min.y - inner.min!.y : max.y > inner.max!.y ? max.y - inner.max!.y : 0;
     if (dx || dy) m.panBy([dx, dy], { animate: false });
   };
-  useImperativeHandle(ref, () => ({ home, focus }));
   useEffect(() => {
     if (!element.current) return;
     const m = L.map(element.current, {
@@ -527,4 +522,4 @@ export const Atlas = forwardRef<MapHandle, Props>(function Atlas(props, ref) {
       {error && <div className="map-loading error">{error}</div>}
     </div>
   );
-});
+}

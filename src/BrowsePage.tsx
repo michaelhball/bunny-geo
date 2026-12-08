@@ -127,7 +127,6 @@ export function BrowsePage({
             </div>
           ) : <Atlas
             geometry={selected?.geometry}
-            center={selected?.center}
             name={selected?.name}
             kind={selected?.kind}
             small={selected?.small}

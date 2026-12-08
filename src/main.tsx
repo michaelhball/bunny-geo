@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import { kindName, modeNames, ratingQuestion, ratings } from "../server/card-modes.mjs";
 import {
@@ -323,14 +323,7 @@ function App() {
       aria-label={`Flag ${index+1}`} aria-pressed={text===choice.id} disabled={checkLocked} onClick={() => setText(choice.id)}>
       <img src={choice.flag} alt="" /></button>)}
   </div>;
-  const geometry =
-    tab === "study"
-      ? result?.place.geometry || question?.card?.geometry
-      : selected?.geometry;
-  const center =
-    tab === "study"
-      ? result?.place.center || question?.card?.center
-      : selected?.center;
+  const geometry = result?.place.geometry || question?.card?.geometry;
   return (
     <div className="app">
       <header>
@@ -421,7 +414,6 @@ function App() {
                   </div>
                 ) : <Atlas
                   geometry={geometry}
-                  center={center}
                   point={point}
                   active={
                     !!question?.card && !checkLocked &&
