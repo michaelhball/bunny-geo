@@ -135,9 +135,12 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
       learning_steps: ["1m", "10m"],
       relearning_steps: ["10m"],
     });
-  let placeCache, catalogCache, indexCache, lakeAreaCache;
+  let placeCache, catalogCache, indexCache, summaryCache, lakeAreaCache;
   const placeRows = new Map();
-  const forgetPlaces = () => { placeCache = catalogCache = indexCache = lakeAreaCache = undefined; placeRows.clear(); };
+  const forgetPlaces = () => {
+    placeCache = catalogCache = indexCache = summaryCache = lakeAreaCache = undefined;
+    placeRows.clear();
+  };
   const pinAreas = new WeakMap();
   const places = () =>
     (placeCache ??= db
@@ -158,6 +161,10 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
         json_extract(data,'$.geometry.type') IN ('Polygon','MultiPolygon') AS polygon FROM places`).all()
       .map(r => ({id:r.id, archived:!!r.archived, kind:r.kind, region:r.region, countryCode:r.countryCode,
         outline:hasCountryOutline({kind:r.kind, geometry:{type:r.polygon ? "Polygon" : null}})})));
+  // Every place without its outline, for reports. SQLite drops the outlines before parsing.
+  const placeSummaries = () =>
+    placeCache ?? (summaryCache ??= db.prepare("SELECT json_remove(data,'$.geometry') AS data, archived FROM places").all()
+      .map(row => ({...parse(row.data), archived:!!row.archived})));
   // Each lake's area in square kilometres, read once and only when a lake size setting needs it.
   const lakeArea = id => (lakeAreaCache ??= new Map(db.prepare(`SELECT id, json_extract(data,'$.geometry') AS geometry
       FROM places WHERE json_extract(data,'$.kind')='lake'`).all().map(r => [r.id, areaKm2(parse(r.geometry))]))).get(id);
@@ -817,7 +824,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     undo,
     stats,
     analytics: (filters) =>
-      analytics(db, places(), cards(), filters, studyDay(clock(), zone())),
+      analytics(db, placeSummaries(), cards(), filters, studyDay(clock(), zone())),
     studyLog: studyLog.list,
     exportData,
     restore,
