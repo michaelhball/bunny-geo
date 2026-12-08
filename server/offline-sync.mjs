@@ -16,6 +16,9 @@ import {nextStudyDay, studyDay} from "./study-day.mjs";
 
 const parse = JSON.parse, encode = JSON.stringify;
 
+// Ratings per page of changes sent to a phone.
+const changePage = 500;
+
 // The collection passes the parts of its state and the study steps that syncing uses.
 export function collectionSync({db, clock, tx, settle, settings, place, places, getCard, queueInputs, queue, question,
     ratingIntervals, writeRating, stats, studyLog, continents, installMapPacks, addOptionalCards}) {
@@ -181,5 +184,29 @@ export function collectionSync({db, clock, tx, settle, settings, place, places, 
       return {profile, receipts};
     });
   }
-  return {offlinePack, applyOfflineReview, exchangeOffline, linkDevice, importDeviceReviews};
+  // What a phone that studies this account on its own database lacks: every rating after
+  // the phone's last pull, oldest first, in pages, with the schedule of each card those
+  // ratings touched, and the paused cards, settings and games as they are now. The phone's
+  // solved game countries join the account's first.
+  function deviceChanges({profile, since = 0, games = []}) {
+    const key = deviceProfileKey(profile);
+    if (!Number.isSafeInteger(since) || since < 0) throw Error("Invalid change cursor.");
+    return tx(() => {
+      if (!db.prepare("SELECT 1 FROM meta WHERE key=?").get(key)) throw Error("Link the device profile first.");
+      continents.mergeSolved(games);
+      const rows = db.prepare(`SELECT r.rowid AS sequence, r.*, x.review_id IS NOT NULL AS offline_conflict
+        FROM reviews r LEFT JOIN offline_review_conflicts x ON r.id=x.review_id
+        WHERE r.rowid>? ORDER BY r.rowid LIMIT ?`).all(since, changePage);
+      const card = db.prepare("SELECT id,memory,suspended,version FROM cards WHERE id=?");
+      const cards = [...new Set(rows.map(r => r.card_id))].map(id => card.get(id)).filter(Boolean)
+        .map(c => ({id:c.id, memory:parse(c.memory), suspended:!!c.suspended, version:c.version}));
+      return {
+        cursor:rows.at(-1)?.sequence ?? since, more:rows.length === changePage,
+        reviews:rows.map(({sequence, ...review}) => review), cards,
+        paused:db.prepare("SELECT id FROM cards WHERE suspended=1 ORDER BY id").all().map(c => c.id),
+        settings:settings(), games:continents.backup(),
+      };
+    });
+  }
+  return {offlinePack, applyOfflineReview, exchangeOffline, linkDevice, importDeviceReviews, deviceChanges};
 }

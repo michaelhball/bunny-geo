@@ -80,8 +80,10 @@ export function continentGame(db, tx, places, checkAnswer) {
         const countries = new Set(roster(entry.region).map(p => p.id));
         if (!Array.isArray(entry.solved) || entry.solved.some(id => !countries.has(id))) throw Error("Invalid solved country.");
         const state = read(entry.region);
-        state.solved = [...new Set([...state.solved,...entry.solved])];
-        put.run(key(entry.region),JSON.stringify(state));
+        const solved = [...new Set([...state.solved,...entry.solved])];
+        // Nothing new leaves the collection unchanged, so a sync that only reads saves nothing.
+        if (solved.length === state.solved.length) continue;
+        put.run(key(entry.region),JSON.stringify({...state, solved}));
       }
     },
     restore(entries, placeIds) {

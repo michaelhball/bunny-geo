@@ -147,6 +147,89 @@ test("the phone engine studies a fresh install, keeps progress across a restart,
   assert.deepEqual(reinstalled.call("device/reviews", "GET", {cursor:0}), phone.call("device/reviews", "GET", {cursor:0}));
 });
 
+// A signed-in phone: it studies on its own database, uploads its ratings, and takes the
+// account's other ratings and schedules from the server's change pages.
+function signedInPhone(t, dir) {
+  const server = createStore(":memory:", JSON.parse(readFileSync(new URL("data/places.json", root), "utf8")));
+  t.after(() => server.db.close());
+  const phone = openPhone(engine, installCollection(engine, path.join(dir, "signed-in.sqlite")));
+  t.after(() => phone.close());
+  const profile = randomUUID();
+  server.linkDevice({...phone.call("device/profile"), profile});
+  let uploaded = 0, pulled = 0;
+  return {server, phone, profile,
+    get uploaded() { return uploaded; },
+    upload() {
+      const statuses = [];
+      for (let page; (page = phone.call("device/reviews", "GET", {cursor:uploaded})).events.length; uploaded = page.cursor)
+        statuses.push(...server.importDeviceReviews({profile, events:page.events}).receipts.map(r => r.status));
+      return statuses;
+    },
+    pull({profileChanges = false, uploadedThrough = uploaded} = {}) {
+      const applied = {reviews:0, cards:0};
+      for (let changes; ; ) {
+        changes = server.deviceChanges({profile, since:pulled, games:phone.call("device/profile").games});
+        const result = phone.call("device/apply-changes", "POST", {changes, uploadedThrough, profileChanges});
+        applied.reviews += result.reviews; applied.cards += result.cards;
+        pulled = changes.cursor;
+        if (!changes.more) return applied;
+      }
+    },
+  };
+}
+// Studies on the server the way the website does.
+function studyOnServer(server, grades) {
+  return grades.map(grade => {
+    const q = server.question();
+    server.check(q.token, {reveal:true});
+    server.review(q.token, grade);
+    return q.card.id;
+  });
+}
+const memoryOf = (phone, id) => JSON.parse(phone.db.prepare("SELECT memory FROM cards WHERE id=?").get(id).memory);
+
+test("a signed-in phone uploads its ratings and takes the account's other ratings and schedules", t => {
+  const dir = mkdtempSync(path.join(tmpdir(), "bunny-geo-phone-sync-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const sync = signedInPhone(t, dir), {server, phone} = sync;
+  study(phone, [3, 4]);
+  assert.equal(phone.call("device/pending", "GET", {cursor:0}).count, 2);
+  assert.deepEqual(sync.upload(), ["applied", "applied"]);
+  assert.equal(phone.call("device/pending", "GET", {cursor:sync.uploaded}).count, 0);
+  const web = studyOnServer(server, [3, 3, 4]);
+  assert.deepEqual(sync.pull(), {reviews:3, cards:5});
+  assert.equal(phone.call("stats").today, server.stats().today);
+  for (const id of web) assert.deepEqual(memoryOf(phone, id), server.getCard(id).memory);
+  // A second pull has nothing new, and the phone's own ratings never upload again.
+  assert.deepEqual(sync.pull(), {reviews:0, cards:0});
+  assert.deepEqual(sync.upload(), []);
+
+  // Another phone uploads a rating of a card this phone rated and has not uploaded yet.
+  // This phone keeps its schedule until its upload, which the server records as a conflict,
+  // and then takes the server's schedule.
+  const [shared] = study(phone, [1]);
+  const [event] = phone.call("device/reviews", "GET", {cursor:sync.uploaded}).events;
+  assert.equal(event.cardId, shared);
+  const other = randomUUID();
+  server.linkDevice({...phone.call("device/profile"), profile:other});
+  server.importDeviceReviews({profile:other, events:[{...event, id:randomUUID(), grade:4}]});
+  sync.pull();
+  assert.notDeepEqual(memoryOf(phone, shared), server.getCard(shared).memory);
+  assert.deepEqual(sync.upload(), ["conflict"]);
+  sync.pull();
+  assert.deepEqual(memoryOf(phone, shared), server.getCard(shared).memory);
+  assert.equal(phone.call("stats").today, server.stats().today);
+
+  // Settings and paused cards follow the account unless the phone has its own to send.
+  server.setSettings({newPerDay:7});
+  server.updateCard(web[0], {suspended:true});
+  sync.pull({profileChanges:true});
+  assert.equal(phone.call("settings").newPerDay, 15);
+  sync.pull();
+  assert.equal(phone.call("settings").newPerDay, 7);
+  assert.equal(phone.db.prepare("SELECT suspended FROM cards WHERE id=?").get(web[0]).suspended, 1);
+});
+
 test("the phone engine upgrades a collection in one step, keeps a backup, and leaves it as it was when a step fails", t => {
   const dir = mkdtempSync(path.join(tmpdir(), "bunny-geo-phone-migrate-"));
   t.after(() => rmSync(dir, {recursive:true, force:true}));

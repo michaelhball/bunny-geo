@@ -681,11 +681,11 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     };
   }
   const continents = continentGame(db, tx, places, checkAnswer);
-  const {offlinePack, applyOfflineReview, exchangeOffline, linkDevice, importDeviceReviews} = collectionSync({db, clock, tx, settle, settings, place,
+  const {offlinePack, applyOfflineReview, exchangeOffline, linkDevice, importDeviceReviews, deviceChanges} = collectionSync({db, clock, tx, settle, settings, place,
     places, getCard, queueInputs, queue, question, ratingIntervals, writeRating, stats, studyLog, continents, installMapPacks,
     addOptionalCards});
   const forgetCatalog = () => { placeCache = catalogCache = undefined; };
-  const {exportData, progressBackup, restoreProgress, restore} = collectionBackups({db, clock, tx, settings, places, cards,
+  const {exportData, progressBackup, restoreProgress, restore, applyAccountChanges} = collectionBackups({db, clock, tx, settings, places, cards,
     scheduler, studyLog, continents, sections, repair, installMapPacks, addOptionalCards, installMissingPlaces, forgetCatalog,
     attempts});
   function installMapPacks(s) {
@@ -768,6 +768,8 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     },
     linkDevice,
     importDeviceReviews,
+    deviceChanges,
+    applyAccountChanges,
     offlinePack,
     syncOffline: input => tx(() => applyOfflineReview(input)),
     exchangeOffline,

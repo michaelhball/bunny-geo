@@ -144,7 +144,7 @@ function ownerApi(res, p, m, input) {
   }
   return json(res, { error: "Unknown owner operation." }, 404);
 }
-const deviceSyncRoutes = new Set(["/api/study/device/link", "/api/study/device/reviews", "/api/study/offline/review", "/api/study/offline/exchange"]);
+const deviceSyncRoutes = new Set(["/api/study/device/link", "/api/study/device/reviews", "/api/study/device/changes", "/api/study/offline/review", "/api/study/offline/exchange"]);
 async function api(req, res, url, owner = false, account) {
   const p = url.pathname,
     m = req.method;
@@ -184,6 +184,7 @@ function studyReply(store, url, m, input) {
   const p = url.pathname;
   if (m === "POST" && p === "/api/study/device/link") return {data:store.linkDevice(input)};
   if (m === "POST" && p === "/api/study/device/reviews") return {data:store.importDeviceReviews(input)};
+  if (m === "POST" && p === "/api/study/device/changes") return {data:store.deviceChanges(input)};
   const result = studyRoute(store, url, m, input, {
     storage:signInTest ? "test" : cloud ? "cloud" : "local",
     ...((linkedSignIn || identityPlatform) && {linkedSignIn:true}),

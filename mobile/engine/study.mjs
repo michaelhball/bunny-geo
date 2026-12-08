@@ -30,6 +30,10 @@ export function request(path, query, method, input, wrapLists = true) {
   if (path === "device/grade-pin") return JSON.stringify(collection.gradeDownloaded("locate", pinTarget, input));
   if (path === "device/grade") return JSON.stringify(collection.gradeDownloaded(input.mode, input.place, input.answer));
   if (path === "device/reviews") return JSON.stringify(deviceReviewPage(db,input.cursor));
+  // Ratings on this phone after the upload cursor, which still have to reach the account.
+  if (path === "device/pending") return JSON.stringify(db.prepare(`SELECT count(*) AS count FROM reviews r
+    JOIN study_attempts a ON a.review_id=r.id WHERE r.rowid>? AND r.undone=0`).get(input.cursor));
+  if (path === "device/apply-changes") return JSON.stringify(collection.applyAccountChanges(input));
   if (path === "device/progress") return JSON.stringify(collection.progressBackup());
   if (path === "device/restore-progress") return JSON.stringify(collection.restoreProgress(input));
   if (path === "device/profile") return JSON.stringify({settings:collection.settings(), games:collection.continents.backup(),

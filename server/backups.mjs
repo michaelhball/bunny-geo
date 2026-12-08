@@ -237,5 +237,63 @@ export function collectionBackups({db, clock, tx, settings, places, cards, sched
     attempts.clear();
     return { restored: true, places: ids.size, cards: cids.size };
   }
-  return {exportData, progressBackup, restoreProgress, restore};
+  // Takes a page of the account's changes from the server (deviceChanges) into a phone that
+  // studies the account on its own database. Ratings the phone lacks are added without an
+  // attempt, so they never upload again. Each card takes the server's schedule unless it has
+  // a rating on this phone that has not been uploaded yet: one after uploadedThrough, the
+  // phone's upload cursor. The server settles that card when the upload arrives, and the
+  // next pull brings its schedule. Settings and paused cards follow the server unless the
+  // phone has changes of its own still to send (profileChanges).
+  function applyAccountChanges({changes, uploadedThrough = 0, profileChanges = false}) {
+    if (!changes || !Array.isArray(changes.reviews) || !Array.isArray(changes.cards) || !Array.isArray(changes.paused) ||
+        !Array.isArray(changes.games) || !Number.isSafeInteger(uploadedThrough))
+      throw Error("Invalid account changes.");
+    const result = tx(() => {
+      const waiting = new Set(db.prepare(`SELECT DISTINCT r.card_id FROM reviews r JOIN study_attempts a ON a.review_id=r.id
+        WHERE r.rowid>?`).all(uploadedThrough).map(r => r.card_id));
+      const known = new Map(db.prepare("SELECT id,place_id FROM cards").all().map(c => [c.id, c.place_id]));
+      const cardIds = new Set(known.keys()), placeIds = new Set(places().map(p => p.id));
+      const present = db.prepare("SELECT 1 FROM reviews WHERE id=?");
+      let reviews = 0, cards = 0;
+      for (const r of changes.reviews) {
+        if (known.get(r?.card_id) !== r.place_id) continue;
+        if (present.get(r.id)) {
+          // The phone's own rating came back. The server may have kept another device's schedule.
+          if (r.offline_conflict) db.prepare("INSERT OR IGNORE INTO offline_review_conflicts VALUES(?)").run(r.id);
+          continue;
+        }
+        validateReview(r, cardIds, placeIds, () => {});
+        insertReview(r, r.day);
+        reviews++;
+      }
+      const setCard = db.prepare("UPDATE cards SET memory=?,due=?,state=?,reps=?,suspended=?,version=? WHERE id=?");
+      for (const c of changes.cards) {
+        if (!known.has(c?.id) || waiting.has(c.id)) continue;
+        validateMemory(c.memory);
+        if (!Number.isSafeInteger(c.version) || c.version < 0) throw Error("Invalid card version.");
+        setCard.run(encode(c.memory), +new Date(c.memory.due), c.memory.state, c.memory.reps, c.suspended ? 1 : 0, c.version, c.id);
+        cards++;
+      }
+      if (!profileChanges) {
+        const s = validateSettings(changes.settings);
+        if (encode(s) !== encode(validateSettings(settings()))) {
+          db.prepare("UPDATE settings SET data=? WHERE id=1").run(encode(s));
+          installMapPacks(s);
+          addOptionalCards(s.modes);
+        }
+        const paused = new Set(changes.paused);
+        for (const c of db.prepare("SELECT id,suspended FROM cards").all())
+          if (!waiting.has(c.id) && !!c.suspended !== paused.has(c.id))
+            db.prepare("UPDATE cards SET suspended=?,version=version+1 WHERE id=?").run(paused.has(c.id) ? 1 : 0, c.id);
+      }
+      // A round of a region this catalog lacks, or with countries it lacks, stays on the server.
+      for (const round of changes.games) {
+        try { continents.mergeSolved([{region:round.region, solved:round.solved}]); } catch { /* left out */ }
+      }
+      return {reviews, cards};
+    });
+    forgetCatalog();
+    return result;
+  }
+  return {exportData, progressBackup, restoreProgress, restore, applyAccountChanges};
 }
