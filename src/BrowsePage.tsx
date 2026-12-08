@@ -3,6 +3,7 @@ import { Pause, Play, Search } from "lucide-react";
 import { decks, kindName, kinds, modeNames } from "../server/card-modes.mjs";
 import { Atlas } from "./Map";
 import { plain, states } from "./format";
+import "./browse.css";
 
 const vocabularyModes = decks.find(deck => deck.id === "vocabulary")!.modes;
 
