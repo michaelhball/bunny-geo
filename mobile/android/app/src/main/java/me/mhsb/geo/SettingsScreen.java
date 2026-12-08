@@ -15,7 +15,7 @@ final class SettingsScreen {
 
     void open() {
         app.retry("Settings", this::open);
-        app.addSettingsLinks();
+        app.account.addSettingsLinks();
         app.request("settings", "GET", null, this::render);
     }
 
@@ -106,7 +106,7 @@ final class SettingsScreen {
         action("Review lake sizes",()->app.request("lake-review","GET",null,r->reference(r.optJSONArray("lakes"),true)));
         number("Large lake cutoff (km²)","lakeCutoffKm2",Integer.MAX_VALUE);
         number("Minimum lake size (km²)","lakeMinimumKm2",Integer.MAX_VALUE);
-        app.addSettingsLinks();
+        app.account.addSettingsLinks();
     }
     private void reference(JSONArray list, boolean lakes) {
         List<JSONObject> rows=new ArrayList<>();

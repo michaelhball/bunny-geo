@@ -28,7 +28,7 @@ final class SignInScreen {
         String title = login ? "Sign in" : create ? "Create a password" : "Reset your password";
         form.addView(app.label(title, 24, true));
         if (login) {
-            app.button(form, "Continue with Google", app::signInGoogle);
+            app.button(form, "Continue with Google", app.account::signInGoogle);
             form.addView(app.label("or", 14, false));
         }
         EditText email = app.field("Email");
@@ -56,7 +56,7 @@ final class SignInScreen {
                     password.setError("Enter your password.");
                     return;
                 }
-                app.signInPassword(address, password.getText().toString());
+                app.account.signInPassword(address, password.getText().toString());
             } else {
                 app.keyboardOff();
                 app.work(() -> StudySignIn.sendLink(address, create), () -> {
@@ -92,7 +92,7 @@ final class SignInScreen {
                 address = email.getText().toString();
                 show("recover");
             });
-            app.button(form, "Back to Cloud", app::cloudSettings);
+            app.button(form, "Back to Cloud", app.account::cloudSettings);
         } else
             app.button(form, "Back to sign in", () -> {
                 address = email.getText().toString();

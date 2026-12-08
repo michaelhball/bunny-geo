@@ -42,7 +42,7 @@ public final class StudyActivity extends WidgetActivity {
     private boolean studyMapPanel;
     private ListView browseList;
     LinearLayout panel;
-    private SettingsScreen settingsScreen;
+    SettingsScreen settingsScreen;
     private StatsScreen statsScreen;
     private ContinentScreen games;
     private BrowseScreen browseScreen;
@@ -50,7 +50,7 @@ public final class StudyActivity extends WidgetActivity {
     private TextView notice;
     private EditText entry;
     private Button check;
-    private SignInScreen loginScreen;
+    AccountScreen account;
     private boolean restartingAccount;
     private JSONObject session = new JSONObject();
     JSONObject stats = new JSONObject();
@@ -66,7 +66,8 @@ public final class StudyActivity extends WidgetActivity {
     private JSONObject answerShown;
     // About the website's closest zoom for a place shown with its surroundings.
     private static final float IDENTIFY_ZOOM = 20;
-    private boolean busy, ready, started, syncRequested, signingIn;
+    boolean busy;
+    private boolean ready, started, syncRequested;
     private static final Background atlasIO = new Background("map");
     private final android.os.Handler syncTimer = new android.os.Handler(android.os.Looper.getMainLooper());
     private boolean continueStudy;
@@ -130,7 +131,7 @@ public final class StudyActivity extends WidgetActivity {
         TextView brand = label(getString(R.string.app_name), 20, true);
         brand.setPadding(dp(9), 0, dp(8), 0);
         identity.addView(brand, weight());
-        loginScreen = new SignInScreen(this);
+        account = new AccountScreen(this);
         header.addView(identity);
         tabs = row();
         if (PhoneStore.hosted())
@@ -379,7 +380,7 @@ public final class StudyActivity extends WidgetActivity {
             }
         };
         connectivity.registerDefaultNetworkCallback(networkCallback);
-        if (!signingIn) syncRequested = true;
+        if (!account.signingIn) syncRequested = true;
         syncWhenReady();
     }
     @Override
@@ -649,59 +650,7 @@ public final class StudyActivity extends WidgetActivity {
         // Expired cloud credentials leave pending work under its original account.
         if (!restartingAccount && db.signIn != null && !db.signIn.active()) restartAccount();
     }
-    void signInPassword(String email, String password) {
-        keyboardOff();
-        work(() -> {
-            var config = StudySignIn.configuration();
-            db.authorize(config, StudySignIn.password(config, email, password));
-        }, this::restartAccount);
-    }
-    void signInGoogle() {
-        if (busy)
-            return;
-        busy = signingIn = true;
-        GoogleSignIn.start(this, this::runOnUiThread,
-            token -> ui(() -> {
-                busy = signingIn = false;
-                work(() -> {
-                    var config = StudySignIn.configuration();
-                    db.authorize(config, StudySignIn.google(config, token));
-                }, this::restartAccount);
-            }),
-            error -> ui(() -> {
-                busy = signingIn = false;
-                message(error);
-            }));
-    }
-    private static final String PRIVACY_URL = "https://github.com/michaelhball/bunny-geo/blob/main/PRIVACY.md";
-    private void openPrivacy(String section) {
-        try {
-            startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
-                android.net.Uri.parse(PRIVACY_URL + section)));
-        } catch (android.content.ActivityNotFoundException e) {
-            message("Open the privacy policy at " + PRIVACY_URL);
-        }
-    }
-    void addSettingsLinks() {
-        if (PhoneStore.hosted()) menuRow(group("Account"), "Cloud", "", this::cloudSettings);
-        menuRow(group("About"), "Privacy policy", "", () -> openPrivacy(""));
-    }
-    void cloudSettings() {
-        resetPanel();
-        panel.addView(label("Cloud", 23, true));
-        if (db.onDevice()) {
-            panel.addView(label("Your study history is saved on this device. Link an invited account to add these reviews to your cloud history.", 15, false));
-            button(panel, "Link an invited account", loginScreen::open);
-        } else {
-            button(panel, "Sign out", () -> work(() -> {
-                if (db.signIn != null) db.signIn.close();
-                db.signIn = null;
-            }, this::restartAccount));
-        }
-        button(panel, "Request account deletion", () -> openPrivacy("#delete-your-account-and-synced-data"));
-        button(panel, "Back to settings", settingsScreen::open);
-    }
-    private void restartAccount() {
+    void restartAccount() {
         restartingAccount = true;
         resetStudyAccount();
         tab = "study";
