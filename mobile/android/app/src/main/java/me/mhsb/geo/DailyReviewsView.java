@@ -1,5 +1,6 @@
 package me.mhsb.geo;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -11,6 +12,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /** Places each study day on a calendar axis, including gaps between reviews. */
+// The stats screen builds this view in code with its days; no layout file inflates it.
+@SuppressLint("ViewConstructor")
 final class DailyReviewsView extends View {
     private final long[] dates;
     private final int[] totals, introduced;

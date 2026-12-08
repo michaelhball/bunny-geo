@@ -1,5 +1,6 @@
 package me.mhsb.geo;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
@@ -244,6 +245,8 @@ public final class StudyActivity extends WidgetActivity {
         mapPane.setVisibility(visible ? View.VISIBLE : View.GONE);
         adaptLayout();
     }
+    // The sidebar toggle's touch listener calls performClick when a touch ends without a drag.
+    @SuppressLint("ClickableViewAccessibility")
     private void addMapControls() {
         LinearLayout controls = column();
         controls.setBackground(surface(PAPER, LINE, 7));

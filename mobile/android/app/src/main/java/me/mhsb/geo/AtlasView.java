@@ -1,5 +1,6 @@
 package me.mhsb.geo;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -232,6 +233,8 @@ final class AtlasView extends View {
         super.performClick();
         return true;
     }
+    // The gesture detector calls performClick when it confirms a tap.
+    @SuppressLint("ClickableViewAccessibility")
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         int action = event.getActionMasked();

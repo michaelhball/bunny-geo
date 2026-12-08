@@ -1,7 +1,7 @@
 package me.mhsb.geo
 
 import android.content.Context
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.dokar.quickjs.QuickJs
@@ -112,7 +112,7 @@ internal class DeviceStudy(context: Context, profile: String) : Journal {
 
     /** The engine's reply as JSON text, for a caller that stores it without reading it. */
     @Synchronized fun text(route: String, method: String, body: JSONObject?): String {
-        val uri = Uri.parse("study://local/" + route)
+        val uri = "study://local/$route".toUri()
         val query = JSONObject()
         for (key in uri.queryParameterNames) query.put(key, uri.getQueryParameter(key))
         input = JSONArray().put(uri.encodedPath!!.drop(1)).put(query).put(method).put(body ?: JSONObject()).toString()

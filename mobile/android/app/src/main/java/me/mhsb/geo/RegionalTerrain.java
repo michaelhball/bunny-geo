@@ -1,5 +1,6 @@
 package me.mhsb.geo;
 
+import android.annotation.SuppressLint;
 import android.app.AlertDialog;
 import android.content.res.AssetManager;
 import android.opengl.GLSurfaceView;
@@ -57,6 +58,8 @@ final class RegionalTerrain implements GLSurfaceView.Renderer {
         try(DataInputStream in=new DataInputStream(assets.open("relief.i16"))){in.readFully(values);}
         return new RegionalTerrain(ByteBuffer.wrap(values).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer(),TerrainTable.of(assets),lon,lat,width);
     }
+    // The terrain view has no tap action: a drag rotates it and a pinch zooms it.
+    @SuppressLint("ClickableViewAccessibility")
     void show(StudyActivity app) {
         GLSurfaceView view=new GLSurfaceView(app);
         view.setRenderer(this);view.setRenderMode(GLSurfaceView.RENDERMODE_WHEN_DIRTY);
