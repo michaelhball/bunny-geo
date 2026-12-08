@@ -306,3 +306,44 @@ test("the study log accepts a card mode added after the last schema change, and 
       VALUES ('later', 'sample:later', 'sample', 'later', 1, '2026-12-08T10:00:00.000Z', '{}')`).run();
   } finally { original.db.close(); }
 });
+
+test("each day's rating totals follow ratings, undos, restores, and the upgrade that adds them", () => {
+  let now = new Date("2026-12-01T10:00:00Z");
+  const seed = ["alpha", "bravo", "charlie"].map((id, i) =>
+    ({id, name:id, kind:"country", geometry:{type:"Point", coordinates:[i, i]}}));
+  const s = createStore(":memory:", seed, () => now);
+  const rows = (store, sql) => store.db.prepare(sql).all();
+  const matches = store => assert.deepEqual(
+    rows(store, "SELECT day,count,recalled,introduced FROM review_days ORDER BY day"),
+    rows(store, `SELECT day,count(*) AS count,sum(grade>1) AS recalled,sum(is_new) AS introduced
+      FROM reviews WHERE undone=0 GROUP BY day ORDER BY day`));
+  try {
+    for (const [day, grades] of [[0, [3, 1, 4]], [1, [3, 2]], [2, [1]]]) {
+      now = new Date(Date.parse("2026-12-01T10:00:00Z") + day * 86400000);
+      for (const grade of grades) {
+        const q = s.question();
+        s.check(q.token, {reveal:true});
+        s.review(q.token, grade);
+        now = new Date(+now + 60000);
+      }
+    }
+    s.undo();
+    matches(s);
+    assert.equal(rows(s, "SELECT * FROM review_days").length, 2, "undoing a day's only rating removes the day");
+    assert.deepEqual(s.stats().history.map(d => d.count), [2, 3]);
+
+    const restored = createStore(":memory:", [], () => now);
+    restored.restore(s.exportData());
+    matches(restored);
+    assert.equal(rows(restored, "SELECT * FROM review_days").length, 2);
+    restored.db.close();
+
+    // A collection at schema 16 with ratings gains its totals on upgrade.
+    for (const name of ["review_days_insert", "review_days_delete", "review_days_update"]) s.db.exec(`DROP TRIGGER ${name}`);
+    s.db.exec("DROP TABLE review_days");
+    s.db.exec("PRAGMA user_version=16");
+    migrate(s.db);
+    matches(s);
+    assert.equal(rows(s, "SELECT * FROM review_days").length, 2);
+  } finally { s.db.close(); }
+});

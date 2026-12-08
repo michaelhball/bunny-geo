@@ -683,7 +683,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
       FROM cards c JOIN places p ON p.id=c.place_id`).get(),
       history = db
         .prepare(
-          "SELECT day,count(*) AS count,sum(grade>1) AS recalled,sum(is_new) AS introduced FROM reviews WHERE undone=0 GROUP BY day ORDER BY day DESC",
+          "SELECT day,count,recalled,introduced FROM review_days ORDER BY day DESC",
         )
         .all(),
       today = history.find((d) => d.day === studyDay(clock(), zone()));
