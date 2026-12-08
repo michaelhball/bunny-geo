@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import { decks, kindName, kinds, modeNames, ratingQuestion, ratings } from "../server/card-modes.mjs";
 import {
@@ -6,9 +6,6 @@ import {
   Check,
   SpellCheck,
   X,
-  Search,
-  Pause,
-  Play,
   SlidersHorizontal,
   MapPin,
   ExternalLink,
@@ -25,11 +22,11 @@ import { Statistics } from "./Statistics";
 import { currentTab, navigate, pagePaths, subscribeNavigation } from "./navigation";
 import { LocalAccountControls } from "./LocalAccountControls";
 import { interval, plain, states } from "./format";
+import { BrowsePage } from "./BrowsePage";
 import "./style.css";
 const reviewShuffle = Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
 const [mapDeck, ...studyDecks] = decks;
 const mapModes = mapDeck.modes;
-const vocabularyModes = decks.find(deck => deck.id === "vocabulary")!.modes;
 const countryNames = new Intl.DisplayNames(["en"], {type:"region"});
 const cityOptions = cityCountries.map(code=>({code,name:countryNames.of(code) || code})).sort((a,b)=>a.name.localeCompare(b.name));
 
@@ -311,31 +308,10 @@ function App() {
       await refresh();
       setNotice(pause ? "Place paused." : "Place resumed.");
     });
-  const cardsByPlace = useMemo(() => {
-    const byPlace = new Map<string,any[]>();
-    for (const card of cards) {
-      if (!byPlace.has(card.place_id)) byPlace.set(card.place_id, []);
-      byPlace.get(card.place_id)!.push(card);
-    }
-    return byPlace;
-  }, [cards]);
-  // The place types the browse list can filter by: those its places have.
-  const browseKinds = useMemo(() => kinds.filter(kind => places.some(p => p.kind === kind.id)), [places]);
-  const filtered = useMemo(() => places
-    .filter(
-      (p) =>
-        (kind === "all" || p.kind === kind ||
-          (kind === "usState" && p.kind === "territory" && ["alaska","hawaii"].includes(p.id))) &&
-        [p.name, ...p.aliases].some((s) =>
-          s.toLowerCase().includes(search.toLowerCase()),
-        ),
-    )
-    .sort((a, b) => a.name.localeCompare(b.name)), [places, kind, search]);
   const selectedCityCountries: string[] = settings?.cityCountries ?? (settings?.cityCountry ? [settings.cityCountry] : []);
   const enabledDecks = studyDecks.filter(deck => deck.modes.some(mode => settings?.modes.includes(mode)));
   const activeSubject = studyDecks.find(deck => deck.id === settings?.activeDeck);
   const vocabularyDeck = activeSubject?.id === "vocabulary";
-  const placeCardCount = useMemo(() => cards.filter(c => c.mode !== "population" && !vocabularyModes.includes(c.mode)).length, [cards]);
   const populationQuestion = question?.card?.mode === "population";
   const pinQuestion = question?.card?.mode === "locate" && !question.card.trace;
   const answerLabel = question?.card?.placeholder ?? "";
@@ -824,172 +800,21 @@ function App() {
             />
           )}
           {tab === "browse" && (
-            <main className="browse-page">
-              <h1 className="sr-only">browse</h1>
-              <div className="browse-layout">
-                <div className="place-list">
-                  <div className="list-filters">
-                    <label className="search">
-                      <Search size={17} />
-                      <input
-                        aria-label="Search places"
-                        placeholder="Search places"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                      />
-                    </label>
-                    <select
-                      aria-label="Filter place type"
-                      value={kind}
-                      onChange={(e) => setKind(e.target.value)}
-                    >
-                      <option value="all">All types</option>
-                      {browseKinds.map(kind => (
-                        <option key={kind.id} value={kind.id}>
-                          {kind.many}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="list-count">
-                    {catalogStatus === "loading" ? "Loading places…" : catalogStatus === "error" ?
-                      <button onClick={() => setCatalogRevision(n => n + 1)}>Retry loading places</button> : filtered.length === places.length
-                      ? `${places.length} places · ${placeCardCount} cards`
-                      : `${filtered.length} of ${places.length} places`}
-                  </div>
-                  <div className="list-scroll">
-                    {filtered.map((p) => {
-                      const cs = cardsByPlace.get(p.id) ?? [],
-                        paused = cs.every((c) => c.suspended);
-                      return (
-                        <button
-                          className={
-                            "place-row " +
-                            (selected?.id === p.id ? "selected" : "")
-                          }
-                          key={p.id}
-                          onClick={() => openPlace(p.id)}
-                        >
-                          <span>
-                            {p.name}
-                            <small>
-                              {kindName(p.kind)} · {p.region}
-                            </small>
-                          </span>
-                          <span className="place-status">
-                            {paused ? (
-                              <Pause size={13} />
-                            ) : cs.some((c) => c.state > 0) ? (
-                              "Learning"
-                            ) : (
-                              "New"
-                            )}
-                          </span>
-                        </button>
-                      );
-                    })}
-                    {catalogStatus === "ready" && !filtered.length && (
-                      <p className="no-results">No places match this search.</p>
-                    )}
-                  </div>
-                </div>
-                <section className="browse-detail">
-                      {selected?.kind === "population" ? (
-                        <div className="fact-display">
-                          <strong>{selected.population.people.toLocaleString("en")}</strong>
-                          <span>{selected.population.area} · {selected.population.year}</span>
-                          <a href={selected.source} target="_blank" rel="noreferrer">Population source</a>
-                        </div>
-                      ) : <Atlas
-                        geometry={selected?.geometry}
-                        center={selected?.center}
-                        name={selected?.name}
-                        kind={selected?.kind}
-                        small={selected?.small}
-                        explore
-                        resetKey={selected?.id}
-                      />}
-                      <div className="place-details">
-                        {selected ? (
-                          <>
-                            <div className="detail-heading">
-                              <div>
-                                <span className="eyebrow">
-                                  {kindName(selected.kind)} · {selected.region}
-                                </span>
-                                <h2>{selected.name}</h2>
-                              </div>
-                            </div>
-                            <details key={selected.id}><summary>Details and cards</summary>
-                            {selected.info && <p>{plain(selected.info)}</p>}
-                            {selected.aliases.length > 0 && (
-                              <p className="small-note">
-                                Also accepts: {selected.aliases.join(", ")}
-                              </p>
-                            )}
-                            <div className="card-details">
-                              {cards
-                                .filter((c) => c.place_id === selected.id)
-                                .map((c) => (
-                                  <div key={c.id}>
-                                    <span>
-                                      {modeNames[c.mode]}
-                                    </span>
-                                    <strong>
-                                      {c.suspended ? "Paused" : states[c.state]}
-                                    </strong>
-                                    <span>
-                                      {c.state
-                                        ? c.dueDay
-                                          ? new Date(`${c.dueDay}T12:00:00`).toLocaleDateString()
-                                          : new Date(c.due).toLocaleDateString(undefined, { timeZone: stats.timeZone })
-                                        : "Not studied"}
-                                    </span>
-                                  </div>
-                                ))}
-                            </div>
-                            <div className="detail-actions">
-                              <button
-                                className="secondary"
-                                disabled={busy || catalogStatus !== "ready"}
-                                onClick={() =>
-                                  pausePlace(
-                                    selected,
-                                    !cards
-                                      .filter((c) => c.place_id === selected.id)
-                                      .every((c) => c.suspended),
-                                  )
-                                }
-                              >
-                                {cards
-                                  .filter((c) => c.place_id === selected.id)
-                                  .every((c) => c.suspended) ? (
-                                  <>
-                                    <Play size={14} />
-                                    Resume
-                                  </>
-                                ) : (
-                                  <>
-                                    <Pause size={14} />
-                                    Pause
-                                  </>
-                                )}
-                              </button>
-                            </div>
-                            <p className="small-note">
-                              {selected.approximate
-                                ? "Approximate location · self-graded"
-                                : selected.source}
-                            </p>
-                            </details>
-                          </>
-                        ) : (
-                          <p>Select a place to view its map and cards.</p>
-                        )}
-                      </div>
-                </section>
-              </div>
-            </main>
+            <BrowsePage
+              places={places}
+              cards={cards}
+              catalogStatus={catalogStatus}
+              onRetry={() => setCatalogRevision(n => n + 1)}
+              search={search}
+              onSearch={setSearch}
+              kind={kind}
+              onKind={setKind}
+              selected={selected}
+              onOpenPlace={openPlace}
+              onPausePlace={pausePlace}
+              busy={busy}
+              timeZone={stats.timeZone}
+            />
           )}
           {tab === "settings" && settings && (
             <main className="settings-page">
