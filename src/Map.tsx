@@ -5,6 +5,7 @@ import {
 } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import "./map.css";
 import { trackpadZoom } from "./trackpadZoom";
 import { countryFrame } from "./countryFrame";
 import { indexCountryBoundaries, type CountryBoundary } from "./mapBoundaries";

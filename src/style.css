@@ -254,29 +254,8 @@ main {
   background: #d9eaf2;
   z-index: 0;
 }
-.selectable .map-canvas {
-  cursor: crosshair;
-}
 .map-canvas.leaflet-drag-target {
   cursor: grabbing;
-}
-.selection-marker {
-  pointer-events: none;
-}
-.selection-marker-dot {
-  position: absolute;
-  inset: 0;
-  border: 1px solid #bd673f;
-  border-radius: 50%;
-  background: #fff;
-  transform: scale(var(--pin-scale, 1));
-}
-.selection-marker-dot::after {
-  content: "";
-  position: absolute;
-  inset: 3px;
-  border-radius: 50%;
-  background: #bd673f;
 }
 .map-tools {
   position: absolute;
@@ -308,100 +287,6 @@ main {
   height: 1px;
   background: var(--line);
   margin: 2px;
-}
-.map-legend {
-  position: absolute;
-  bottom: 16px;
-  left: 16px;
-  z-index: 400;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 11px;
-  color: #685f52;
-  background: #fcfbf9e8;
-  padding: 8px 10px;
-  border: 1px solid #e2ded8;
-  border-radius: 5px;
-  max-width: calc(100% - 150px);
-  flex-wrap: wrap;
-}
-.map-legend > span {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-}
-.legend-land {
-  background: #faf9f2;
-  border: 1px solid #8d9a93;
-}
-.legend-answer {
-  background: #76a489;
-  border: 1px solid #307058;
-}
-.legend-revealed {
-  background: #df7771;
-  border: 1px solid #bc4141;
-}
-.legend-neutral {
-  background: #d7bf8d;
-  border: 1px solid #98763c;
-}
-.map-legend .legend-pin {
-  border-radius: 50%;
-  background: #bd673f;
-  margin-left: 7px;
-}
-.leaflet-tooltip.answer-label {
-  color: #0b3b4a;
-  padding: 4px 8px;
-  line-height: 1.35;
-  font-family: inherit;
-  font-size: 13px;
-}
-.legend-focus {
-  background: transparent;
-  border: 0;
-  padding: 2px 4px;
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  color: #0b4f6c;
-}
-.attribution {
-  position: absolute;
-  bottom: 2px;
-  right: 5px;
-  font-size: 9px;
-  z-index: 400;
-  color: #71878a;
-  background: #d9eaf2c0;
-  padding: 2px;
-}
-.attribution a {
-  color: inherit;
-  text-decoration: none;
-}
-.center-select {
-  position: absolute;
-  right: 15px;
-  top: 16px;
-  z-index: 400;
-  background: #fffcf9ed;
-  border: 1px solid #dfdbd6;
-  border-radius: 6px;
-  font-size: 11px;
-  padding: 9px 11px;
-  color: #7d7467;
-}
-.map-loading {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: #d9eaf2e8;
-  font-size: 13px;
-  z-index: 500;
 }
 .map-tooltip {
   border: 1px solid #dfdad3 !important;
@@ -722,13 +607,6 @@ kbd {
   .counts {
     gap: 14px;
   }
-  .map-legend {
-    max-width: calc(100% - 30px);
-    bottom: 22px;
-  }
-  .attribution {
-    font-size: 8px;
-  }
 }
 @media (max-width: 720px) {
   header {
@@ -822,15 +700,8 @@ kbd {
   .rate kbd {
     display: none;
   }
-  .center-select {
-    font-size: 10px;
-  }
   .banner {
     margin: 10px 14px 0;
-  }
-  .map-legend {
-    font-size: 9px;
-    bottom: 18px;
   }
 }
 @media (max-width: 400px) {
@@ -853,15 +724,6 @@ kbd {
     scroll-behavior: auto !important;
   }
 }
-
-.terrain-controls { position:absolute; top:14px; right:14px; z-index:850; display:flex; gap:5px; }
-.terrain-controls button { background: white; border: 1px solid var(--line); padding: 7px 12px; border-radius: 6px; }
-.terrain-controls button[aria-pressed=true] { background: #0b4f6c; color: white; }
-.terrain-panel { position: absolute; inset: 0; z-index: 800; background: #d9eaf2; }
-.terrain-scene { position: absolute; inset: 0; }
-.terrain-scene canvas { display: block; touch-action: none; }
-.terrain-panel small { position: absolute; bottom: 5px; left: 7px; padding: 3px 6px; background: #fffffff0; font-size: 11px; }
-.terrain-panel p { position: absolute; inset: 38% 10% auto; text-align: center; }
 .fact-display { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1rem; background:#f7f3ee; padding:24px; min-height:280px; text-align:center; }
 .fact-display strong { font-size:clamp(2rem,5vw,4rem); }
 .flag-prompt { width:min(76%,460px); max-height:320px; object-fit:contain; }
@@ -954,9 +816,6 @@ kbd {
 }
 
 .rate.saving:disabled { opacity: 1; outline: 2px solid currentColor; }
-
-.selection-marker.leaflet-interactive { pointer-events: auto; cursor: grab; }
-.selection-marker.leaflet-marker-draggable:active { cursor: grabbing; }
 
 @media (max-width: 720px) and (orientation: portrait) {
   .app:has(.study-page) { height: 100dvh; display: flex; flex-direction: column; }
