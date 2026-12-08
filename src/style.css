@@ -680,152 +680,6 @@ kbd {
   box-shadow: 0 4px 20px #0001;
   font-size: 13px;
 }
-.settings-page {
-  max-width: 860px;
-  padding-bottom: 70px;
-}
-.settings-section {
-  padding: 26px 30px;
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  margin-bottom: 18px;
-}
-.account-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .75rem;
-}
-.settings-section h2 {
-  font-size: 17px;
-  margin-bottom: 22px;
-}
-.settings-section p {
-  font-size: 12px;
-  line-height: 1.7;
-}
-.setting-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 35px;
-  padding: 18px 0;
-  font-size: 13px;
-}
-.setting-row + .setting-row {
-  border-top: 1px solid #f1ede7;
-}
-.setting-row > span {
-  grid-column: 1;
-  padding-top: 5px;
-}
-.setting-row small {
-  display: block;
-  font-size: 11px;
-  margin-top: 7px;
-  line-height: 1.6;
-  color: #978d7f;
-  max-width: 280px;
-}
-.setting-row > input,
-.setting-row > select,
-.setting-row > .checkbox-stack {
-  grid-column: 2;
-  grid-row: 1;
-  justify-self: end;
-}
-.setting-row > input[type="number"],
-.setting-row > select {
-  width: 96px;
-  height: 38px;
-  font-size: 13px;
-}
-.direction-group {
-  border: 0;
-  margin: 0;
-  padding: 0;
-  min-width: 0;
-}
-.direction-group + .direction-group {
-  margin-top: 20px;
-}
-.direction-group legend {
-  padding: 0;
-  margin-bottom: 10px;
-  font-size: 13px;
-  font-weight: 600;
-}
-.option-list {
-  display: grid;
-  gap: 12px 24px;
-}
-.option-list label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-}
-.place-type-options {
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-}
-.cities-by-country {
-  margin-top: 22px;
-  padding-top: 18px;
-  border-top: 1px solid var(--line);
-}
-.cities-by-country .checkbox-stack {
-  width: min(200px, 100%);
-}
-.cities-by-country h3 {
-  font-size: 14px;
-  margin: 0;
-}
-.cities-by-country p {
-  margin: 6px 0 12px;
-}
-.vocabulary-list-link {
-  display: inline-block;
-  font-size: 12px;
-  margin-top: 12px;
-}
-.checkbox-stack {
-  display: grid;
-  gap: 10px;
-  width: 170px;
-  padding-top: 3px;
-}
-.checkbox-stack select {
-  width: 100%;
-  min-width: 0;
-}
-.checkbox-stack label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-}
-.setting-row > input[type="checkbox"] {
-  margin-right: 0;
-}
-.settings-section code {
-  display: block;
-  font-size: 12px;
-  background: #f8f5f0;
-  border-radius: 5px;
-  padding: 12px;
-  margin-bottom: 15px;
-}
-.about {
-  background: none;
-  border: 0;
-  padding-top: 14px;
-}
-.about h2 {
-  margin-bottom: 12px;
-}
-.about p {
-  color: #9b9184;
-}
 .sr-only {
   position: absolute;
   width: 1px;
@@ -971,30 +825,12 @@ kbd {
   .center-select {
     font-size: 10px;
   }
-  .settings-section {
-    padding: 22px;
-  }
-  .setting-row {
-    gap: 18px;
-  }
-  .setting-row > span {
-    font-size: 12px;
-  }
-  .checkbox-stack {
-    width: 140px;
-  }
-  .setting-row small {
-    font-size: 10px;
-  }
   .banner {
     margin: 10px 14px 0;
   }
   .map-legend {
     font-size: 9px;
     bottom: 18px;
-  }
-  .settings-section code {
-    font-size: 10px;
   }
 }
 @media (max-width: 400px) {
@@ -1102,7 +938,6 @@ kbd {
     min-height: 0;
     padding: 18px 20px 48px;
   }
-  .settings-page .page-content > * { max-width: 820px; }
   .analytics-page .page-content > * {
     max-width: 1460px;
     margin-inline: auto;

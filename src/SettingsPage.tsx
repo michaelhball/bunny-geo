@@ -3,6 +3,7 @@ import { kinds, modeNames } from "../server/card-modes.mjs";
 import cityCountries from "./cityCountries.json";
 import { mapDeck, mapModes, studyDecks } from "./decks";
 import { LocalAccountControls } from "./LocalAccountControls";
+import "./settings.css";
 
 const countryNames = new Intl.DisplayNames(["en"], {type:"region"});
 const cityOptions = cityCountries.map(code=>({code,name:countryNames.of(code) || code})).sort((a,b)=>a.name.localeCompare(b.name));
