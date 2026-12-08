@@ -11,8 +11,6 @@ import android.view.ViewGroup;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
-import java.util.Locale;
-import java.util.TreeSet;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -23,7 +21,6 @@ import android.view.WindowInsets;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.json.JSONArray;
@@ -31,9 +28,9 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 public final class StudyActivity extends WidgetActivity {
-    private static final Background io = new Background("study");
+    static final Background io = new Background("study");
     private final String shuffle = UUID.randomUUID().toString();
-    private PhoneStore db;
+    PhoneStore db;
     private LinearLayout page, header, identity, tabs, body, side;
     private FrameLayout mapPane;
     private View headerRule;
@@ -48,13 +45,15 @@ public final class StudyActivity extends WidgetActivity {
     private SettingsScreen settingsScreen;
     private StatsScreen statsScreen;
     private ContinentScreen games;
+    private BrowseScreen browseScreen;
     private AtlasView map;
     private TextView notice;
     private EditText entry;
     private Button check;
     private SignInScreen loginScreen;
     private boolean restartingAccount;
-    private JSONObject session = new JSONObject(), stats = new JSONObject();
+    private JSONObject session = new JSONObject();
+    JSONObject stats = new JSONObject();
     private OfflineStudy.Snapshot savedCards = OfflineStudy.Snapshot.empty();
     private android.net.ConnectivityManager connectivity;
     private android.net.ConnectivityManager.NetworkCallback networkCallback;
@@ -62,22 +61,17 @@ public final class StudyActivity extends WidgetActivity {
     private String preparedFor;
     private long previewShownAt;
     private JSONArray pins = new JSONArray();
-    private String tab = "study", draft = "", query = "", browseKind = "", selectedPlace = "";
+    private String tab = "study", draft = "";
     private String requestedTab;
-    private List<PlaceCache.PlaceName> placeNames;
-    private ArrayAdapter<PlaceCache.PlaceName> placeResults;
-    private JSONObject browsePlace;
     private JSONObject answerShown;
     // About the website's closest zoom for a place shown with its surroundings.
     private static final float IDENTIFY_ZOOM = 20;
-    private boolean relief;
-    private boolean busy, ready, started, syncRequested, signingIn, downloadingPlaces;
+    private boolean busy, ready, started, syncRequested, signingIn;
     private static final Background atlasIO = new Background("map");
     private final android.os.Handler syncTimer = new android.os.Handler(android.os.Looper.getMainLooper());
     private boolean continueStudy;
     private final Runnable flushReviews = () -> { syncRequested = true; syncWhenReady(); };
     private boolean offlineSyncing;
-    private static final Background catalogIO = new Background("places");
     private ScrollView scroll;
     private final class SidePanel extends LinearLayout {
         SidePanel() { super(StudyActivity.this); setOrientation(VERTICAL); }
@@ -103,7 +97,6 @@ public final class StudyActivity extends WidgetActivity {
         if (saved != null) {
             draft = saved.getString("draft", "");
             tab = saved.getString("tab", "study");
-            query = saved.getString("query", "");
             sidebarHidden = saved.getBoolean("sidebarHidden");
             try {
                 pins = new JSONArray(saved.getString("pins", "[]"));
@@ -157,6 +150,8 @@ public final class StudyActivity extends WidgetActivity {
         statsScreen = new StatsScreen(this);
         map = new AtlasView(this);
         games = new ContinentScreen(this,map);
+        browseScreen = new BrowseScreen(this,map);
+        if (saved != null) browseScreen.query = saved.getString("query", "");
         body = row();
         page.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
         mapPane = new FrameLayout(this);
@@ -433,7 +428,7 @@ public final class StudyActivity extends WidgetActivity {
         state.putString("tab", tab);
         state.putBoolean("sidebarHidden", sidebarHidden);
         state.putString("pins", pins.toString());
-        state.putString("query", query);
+        state.putString("query", browseScreen.query);
     }
     @Override
     protected void onActivityResult(int request, int result, android.content.Intent data) {
@@ -469,7 +464,7 @@ public final class StudyActivity extends WidgetActivity {
         notice.setText(t);
         notice.setVisibility(t.isEmpty() ? View.GONE : View.VISIBLE);
     }
-    private void ui(Runnable r) {
+    void ui(Runnable r) {
         runOnUiThread(() -> {
             if (!restartingAccount && !isFinishing() && !isDestroyed())
                 r.run();
@@ -585,14 +580,14 @@ public final class StudyActivity extends WidgetActivity {
         resetPanel();
         setMapVisible(!tab.equals("settings") && !tab.equals("stats"));
         map.clearGame();
-        map.setRelief(tab.equals("browse") && relief);
+        map.setRelief(tab.equals("browse") && browseScreen.relief);
         geometry(null,null,AtlasView.GREEN);
         map.setPins(new JSONArray());
         if (tab.equals("games")) games.open();
         else if (tab.equals("settings")) settingsScreen.open();
         else if (tab.equals("stats")) statsScreen.open();
         else if (tab.equals("browse"))
-            browse();
+            browseScreen.open();
         else if (visibleQuestion().has("card"))
             renderStudy(true);
         else
@@ -632,7 +627,12 @@ public final class StudyActivity extends WidgetActivity {
             b.setCompoundDrawables(null, null, null, indicator);
         }
     }
-    private void geometry(JSONObject g, JSONArray center, int tone) {
+    /** Shows a list below the side panel, until the panel is next cleared. */
+    void addPanelList(ListView list) {
+        browseList = list;
+        side.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
+    }
+    void geometry(JSONObject g, JSONArray center, int tone) {
         try {
             map.highlight(g, center, tone);
         } catch (JSONException e) {
@@ -774,7 +774,7 @@ public final class StudyActivity extends WidgetActivity {
                         }
                         if (error == null) {
                             reportOverlaps(overlaps);
-                            downloadPlaces(false);
+                            browseScreen.downloadPlaces(false);
                         } else {
                             if (tab.equals("study") && !visibleQuestion().has("card"))
                                 message("Cloud sync will retry. " + error.getMessage());
@@ -820,14 +820,14 @@ public final class StudyActivity extends WidgetActivity {
                 openTab();
             }
             reportOverlaps(conflicts[0]);
-            if (!db.onDevice()) downloadPlaces(false);
+            if (!db.onDevice()) browseScreen.downloadPlaces(false);
         });
     }
     void request(String route, String method, JSONObject body, java.util.function.Consumer<JSONObject> done) {
         JSONObject[] response = new JSONObject[1];
         work(() -> response[0] = db.request(route, method, body), () -> {
             if (method.equals("PATCH") && (route.equals("settings") || route.startsWith("cards/"))) {
-                if (db.onDevice()) placeNames = null;
+                if (db.onDevice()) browseScreen.placeNames = null;
                 else {
                     String scope = db.scope();
                     ReviewUploadJob.worker.execute(() -> {
@@ -1368,180 +1368,5 @@ public final class StudyActivity extends WidgetActivity {
                 draft = "";
             }
         });
-    }
-    private void downloadPlaces(boolean force) {
-        if (db.onDevice() || downloadingPlaces) return;
-        downloadingPlaces = true;
-        StudySignIn identity = db.signIn;
-        String day = stats.optString("studyDay");
-        int count = stats.optInt("places", -1);
-        catalogIO.execute(() -> {
-            try (PhoneStore store = new PhoneStore(getApplicationContext())) {
-                store.signIn = identity;
-                JSONObject previous = store.state("catalogSync");
-                if (!force && day.equals(previous.optString("day")) && count == previous.optInt("places", -2)) return;
-                store.places.sync();
-                store.save("catalogSync", obj("day", day, "places", count));
-                ui(() -> {
-                    placeNames = null;
-                    if (tab.equals("browse")) {
-                        loadPlaceNames();
-                        message("Places saved on this phone");
-                    }
-                });
-            } catch (Exception e) {
-                ui(() -> { if (tab.equals("browse")) message("Could not download places. Tap Sync places to retry."); });
-            } finally {
-                ui(() -> downloadingPlaces = false);
-            }
-        });
-    }
-    private void regionalTerrain() {
-        double[] view=map.viewport();
-        if(view[2]>150) {message("Select a place or zoom in to see regional terrain.");return;}
-        RegionalTerrain[] model=new RegionalTerrain[1];
-        work(()->model[0]=RegionalTerrain.load(getAssets(),view[0],view[1],view[2]),()->model[0].show(this));
-    }
-    private void placeDetails(String id) {
-        if(id.isEmpty()) return;
-        String placeId=android.net.Uri.encode(id);
-        request("places/"+placeId,"GET",null,place->request("cards?placeId="+placeId,"GET",null,response->{
-            JSONArray cards=response.optJSONArray("items");
-            LinearLayout content=column();
-            content.setPadding(dp(16),dp(8),dp(16),0);
-            String info=android.text.Html.fromHtml(place.optString("info"),android.text.Html.FROM_HTML_MODE_LEGACY).toString();
-            Labels labels=Labels.of(this);
-            content.addView(label(place.optString("region")+" · "+labels.kindOne(place.optString("kind")),15,false));
-            if(!info.isEmpty()) content.addView(label(info,16,false));
-            JSONArray aliases=place.optJSONArray("aliases");
-            if(aliases!=null && aliases.length()>0) {
-                List<String> names=new ArrayList<>();
-                for(int i=0;i<aliases.length();i++) names.add(aliases.optString(i));
-                content.addView(label("Also accepts "+android.text.TextUtils.join(", ",names),15,false));
-            }
-            ScrollView holder=new ScrollView(this);holder.addView(content);
-            AlertDialog dialog=new AlertDialog.Builder(this).setTitle(place.optString("name"))
-                .setView(holder).setNegativeButton("Close",null).create();
-            String[] states={"New","Learning","Review","Relearning"};
-            for(int i=0;i<cards.length();i++) {
-                JSONObject c=cards.optJSONObject(i);
-                boolean paused=c.optBoolean("suspended");
-                String state=states[Math.max(0,Math.min(3,c.optInt("state")))];
-                content.addView(label(labels.mode(c.optString("mode"))+" · "+(paused?"Paused":state),16,true));
-                if(!c.isNull("dueDay")) content.addView(label(c.optString("dueDay"),14,false));
-                button(content,paused?"Resume card":"Pause card",()->{
-                    dialog.dismiss();
-                    request("cards/"+android.net.Uri.encode(c.optString("id")),"PATCH",obj("suspended",!paused),r->placeDetails(id));
-                });
-            }
-            content.addView(label(place.optString("source"),14,false));dialog.show();
-        }));
-    }
-
-    private void browse() {
-        resetPanel();
-        map.onTap = (longitude, latitude) -> map.pointAt(longitude, latitude);
-        map.setPins(new JSONArray());
-        geometry(null, null, AtlasView.GREEN);
-        if (browsePlace == null) map.frame(null, null);
-        else {
-            geometry(browsePlace.optJSONObject("geometry"), browsePlace.optJSONArray("center"), AtlasView.GREEN);
-            map.fitPlace(browsePlace.optJSONArray("center"));
-        }
-        LinearLayout tools = row();
-        panel.addView(tools);
-        EditText search = field("Search places");
-        search.setHint("Search places");
-        search.setSingleLine(true);
-        search.setText(query);
-        tools.addView(search, weight());
-        if (!db.onDevice()) button(tools, "Sync places", () -> {
-            keyboardOff();
-            message("Downloading places…");
-            downloadPlaces(true);
-        });
-        LinearLayout filters=row();
-        panel.addView(filters);
-        Labels labels=Labels.of(this);
-        Button typeFilter=button(filters,browseKind.isEmpty()?"All types":labels.kindMany(browseKind),()->{
-            // The types the saved places have, in the shared order, then any the table does not name.
-            TreeSet<String> types = new TreeSet<>();
-            if (placeNames != null) for (var place : placeNames) types.add(place.kind());
-            List<String> kinds = new ArrayList<>();
-            for (String kind : labels.kinds) if (types.remove(kind)) kinds.add(kind);
-            kinds.addAll(types);
-            List<String> names = new ArrayList<>();
-            names.add("All types");
-            for (String kind : kinds) names.add(labels.kindMany(kind));
-            new AlertDialog.Builder(this).setTitle("Place type").setItems(names.toArray(new String[0]),(dialog,i)->{
-                browseKind=i==0?"":kinds.get(i-1); selectedPlace=""; browsePlace=null; browse();
-            }).show();
-        });
-        typeFilter.setLayoutParams(weight());
-        typeFilter.setSingleLine();
-        typeFilter.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        Button terrain=button(filters,"Terrain",()->{});
-        Button surface=button(panel,"3D terrain",this::regionalTerrain);
-        surface.setVisibility(relief?View.VISIBLE:View.GONE);
-        terrain.setText(relief?"Hide terrain":"Terrain");
-        terrain.setOnClickListener(v->{ if(!busy) {
-            relief=!relief; map.setRelief(relief); terrain.setText(relief?"Hide terrain":"Terrain");
-            surface.setVisibility(relief?View.VISIBLE:View.GONE);
-        }});
-        Button details=button(panel,"Details and cards",()->placeDetails(selectedPlace));
-        details.setVisibility(selectedPlace.isEmpty()?View.GONE:View.VISIBLE);
-        ListView list = new ListView(this);
-        browseList = list;
-        side.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
-        placeResults = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1);
-        list.setAdapter(placeResults);
-        list.setOnItemClickListener((parent, v, pos, id) -> {
-            if (busy) return;
-            PlaceCache.PlaceName item = placeResults.getItem(pos);
-            keyboardOff();
-            map.clearLabel();
-            work(() -> {
-                JSONObject place = db.place(item.id());
-                ui(() -> {
-                    browsePlace = place;
-                    selectedPlace = item.id();
-                    details.setVisibility(View.VISIBLE);
-                    geometry(place.optJSONObject("geometry"), place.optJSONArray("center"), AtlasView.GREEN);
-                    map.fitPlace(place.optJSONArray("center"));
-                });
-            }, () -> message(item.name()));
-        });
-        search.addTextChangedListener(new android.text.TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            public void afterTextChanged(android.text.Editable s) {
-                query = s.toString();
-                filterPlaces();
-            }
-            public void onTextChanged(CharSequence s, int start, int before, int count) {}
-        });
-        if (placeNames == null) loadPlaceNames();
-        else filterPlaces();
-    }
-
-    private void loadPlaceNames() {
-        io.execute(() -> {
-            var names = db.placeNames();
-            ui(() -> {
-                placeNames = names;
-                if (tab.equals("browse")) filterPlaces();
-            });
-        });
-    }
-
-    private void filterPlaces() {
-        if (placeNames == null || placeResults == null) return;
-        String needle = query.trim().toLowerCase(Locale.ROOT);
-        placeResults.setNotifyOnChange(false);
-        placeResults.clear();
-        for (var item : placeNames) {
-            if ((browseKind.isEmpty() || browseKind.equals(item.kind())) && item.searchName().contains(needle))
-                placeResults.add(item);
-        }
-        placeResults.notifyDataSetChanged();
     }
 }
