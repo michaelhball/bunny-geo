@@ -3,7 +3,7 @@ package me.mhsb.geo;
 import java.io.FileInputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.Path;
+import java.nio.file.Paths;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Test;
@@ -21,7 +21,7 @@ public class TerrainFrameTest {
         try (FileInputStream in = new FileInputStream("../../../data/terrain.json")) {
             table = TerrainTable.read(in);
         }
-        JSONArray examples = new JSONArray(Files.readString(Path.of("../../../tests/fixtures/terrain-frames.json"),
+        JSONArray examples = new JSONArray(new String(Files.readAllBytes(Paths.get("../../../tests/fixtures/terrain-frames.json")),
             StandardCharsets.UTF_8));
         for (int i = 0; i < examples.length(); i++) {
             JSONObject view = examples.getJSONObject(i).getJSONObject("view");
