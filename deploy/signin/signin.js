@@ -6,6 +6,7 @@ import {
 } from "firebase/auth";
 import {Authentication} from "gcip-iap";
 import {createFirstPassword} from "./first-password.js";
+import {retryLater} from "./retry.js";
 
 const byId = id => document.getElementById(id);
 const status = byId("status");
@@ -29,7 +30,8 @@ function message(error) {
     case "auth/password-does-not-meet-requirements": return "Choose Forgot password? to set a password of at least 15 characters.";
     case "auth/network-request-failed": return "Could not reach Google. Check your connection and try again.";
     case "auth/admin-restricted-operation": return "Access is invitation only. Use your invited address.";
-    default: return "Sign-in could not finish. Please try again.";
+    // The code names the failing step when someone reports the message.
+    default: return error.code ? `Sign-in could not finish (${error.code}). Please try again.` : "Sign-in could not finish. Please try again.";
   }
 }
 
@@ -211,6 +213,7 @@ async function boot() {
     open.hidden = false;
     return;
   }
+  let retries = 0;
   new Authentication({
     getAuth(apiKey,tenantId) {
       if (apiKey !== config.apiKey || tenantId !== config.tenantId) throw Error("Unexpected sign-in request");
@@ -226,6 +229,11 @@ async function boot() {
       return Promise.resolve();
     },
     handleError(error) {
+      if (retryLater(error, retries)) {
+        retries += 1;
+        view("opening");
+        return;
+      }
       view("card");
       options.hidden = true;
       status.textContent = message(error);
