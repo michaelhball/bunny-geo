@@ -156,7 +156,7 @@ Both question directions return the subdivision’s `card.kind` and a question v
 
 Set `settings.cityCountries` to an array of supported ISO two-letter country codes, for example `["NZ","DE"]`, to study up to ten cities per country in Geography. An empty array switches city study off. Removing and re-adding countries preserves their card schedules. The legacy `cityCountry` field reads the first selected code or an empty string. Patching that field alone replaces the selection with one country or clears it. When both fields are supplied, `cityCountries` takes precedence. City locate answers accept pins within 25 km of the reference point.
 
-The opt-in physical atlas offers 45 named river courses, 36 mountain ranges and 24 desert areas. Choose `river`, `range`, or `desert` in settings.kinds. The bundled geometry comes from Natural Earth; deserts and ranges accept pins inside their mapped area.
+The opt-in physical atlas offers 45 named river courses, 36 mountain ranges and 24 desert areas. Choose `river`, `range`, or `desert` in settings.kinds. The bundled geometry comes from Natural Earth; each river is one line from its source to its mouth, and deserts and ranges accept pins inside their mapped area.
 
 The optional `lake` kind installs 511 named inland-water places (1,022 independent locate and identify cards) from the atlas lake layer. Select **Inland lakes** under Settings → Place types, or include `lake` in `settings.kinds`. Turning the type off pauses its questions and preserves its cards. Existing water cards such as the Dead Sea and Aral Sea keep their original IDs and schedules.
 

@@ -9,6 +9,7 @@ Natural Earth vectors: `nvkelso/natural-earth-vector`, revision
 - `ne_10m_geography_regions_polys`
 - `ne_10m_admin_0_disputed_areas`
 - `ne_10m_admin_1_states_provinces`
+- `ne_10m_rivers_lake_centerlines`
 
 Natural Earth data is public domain: https://www.naturalearthdata.com/about/terms-of-use/
 
@@ -37,6 +38,8 @@ Deserts use Natural Earth's desert outlines from `ne_10m_geography_regions_polys
 - Kalahari: almost all of Botswana, Namibia east of 18.5°E, and South Africa's Northern Cape north of 28.5°S and west of 24.6°E. Natural Earth's outline runs from the Angolan coast through western and central Namibia instead.
 - Namib: the Atlantic coast from Namibe in Angola to the Olifants River in South Africa. Natural Earth stops at 27°S and reaches inland to 17°E there.
 - Sonoran Desert: adds the Baja California peninsula from El Rosario (30°N) south to 24°N, and its Gulf coast north to 32°N. Natural Earth leaves out the peninsula.
+
+Rivers come from `scripts/rivers.py`, which draws each river as one line from its source to its mouth. Natural Earth's 10m river network splits a river into named parts with gaps between them, and names some parts in the local language. The script snaps a source and a mouth point for each river to the network and takes the shortest route between them. A route prefers lines carrying the river's name, and crosses a gap of up to 30 km only where no line connects. Natural Earth draws the lower St. Lawrence, Amazon, Yangtze, and Columbia as water areas in `ne_10m_geography_marine_polys`. Those four rivers continue along the centre line of that water to the sea. Every line keeps the points that move it by more than 0.01°. Some rivers end where their estuary begins, such as the Elbe at Hamburg and the Congo at Boma, because Natural Earth draws no water area for the estuary.
 
 Each desert's centre is the centroid of its outline. A pin within half the radius of a circle with the desert's area counts as the right place (860 km for the Sahara, 130 km for the Syrian Desert). Deserts under 125,000 km², and deserts whose circle would lie mostly outside them (the Namib, along a coast, and the Sonoran, around the Gulf of California), take a pin anywhere inside the outline instead. Each desert lists the countries Britannica and Wikipedia name for it. Other countries that hold at least 0.1% of its outline, such as Chad for the Libyan Desert, are accepted but not required.
 

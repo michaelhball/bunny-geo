@@ -91,6 +91,56 @@ const reshapedDeserts = {
 };
 const desertFields = ["source", "countries", "acceptedCountries", "pinRadiusKm"];
 
+// The rivers' maps before scripts/rivers.py routed each river as one line from its source to its
+// mouth.
+const reshapedLines = {
+  "river-nile":"60500bc747cdc12c76d16d388a6ba691498907f3694a8b17de0d3ebcab38b6a7",
+  "river-white-nile":"8c96200ed582efa5c0dd26043a5ec6563b50e084de80d84954b45623361e41a8",
+  "river-blue-nile":"1cdd1c924df19e5ef62907dd0afdbef63ce9eb6dbf643da27c19551cdc37fd2a",
+  "river-congo":"91b290186650e34c0d1c079670b6bbf48c9be3242695bd8dfe45f022d8b599fe",
+  "river-niger":"1029c80e4bee89a885529bd3ae9b04aac558a3e0995164e5847188863b84068c",
+  "river-zambezi":"d46ca2ca4dc7e58519a22e52e4e6bb6c5be8e13eafe48f15c6e9dbf4add0b528",
+  "river-orange":"a5562dba13f118fe7ad8b875825b6a64cf9336ce00de89cec4a1d542591c31ef",
+  "river-limpopo":"76b41763fd14c29acb3c6ef646e5addf91cb91dc6affd1db369312aff586342f",
+  "river-yangtze":"c4cd274c76abe6e2f9c8e34e19db1030e0a735e788a3a54aba9684d7e9aa4b81",
+  "river-yellow-river":"bdd4c389958b852c555d8c6ebdb6be615718b4532d3f159640d64d0324832a54",
+  "river-mekong":"41e0745e4cb11b4811d958fb50ac1be7ef551891ebc7ab7b505e63969c524808",
+  "river-ganges":"e7a11aadf921ef1d1567cc1ca573f133fb78376395b3bfd9836b06aca860f739",
+  "river-indus":"5482ff231e7c8c2034328539482f9273623fd513c2c1f834e46468096a8e502d",
+  "river-brahmaputra":"2088fe655d5766e6924484c4ec59cba828d4ed327a9330595658bfbbfbfdc7f5",
+  "river-irrawaddy":"d5398ee58a9cbc23d1550fc760dfa3f8192221ff0281f65e68b43d41246eabfc",
+  "river-amur":"9ab0fc7c3679bfd7647fc13ec80dc25c5764213fea570a025b0c109bf1a11061",
+  "river-lena":"6cdae5b50829edd2fc68e96a8aa839712919f4db4d9a4a381709462eea5d839f",
+  "river-ob":"eb53685bb81265241471b749c574e7848b9f11c862de86ced0191fa3398f3f15",
+  "river-irtysh":"901ec22a1b4b9fc43a44f2f76a25ae266d248e92faa759e98bf2065f24350f2a",
+  "river-euphrates":"ce8ed109bfdc0b1679b9c65ce6597bae5a310998872e8cadfeefbb2cc67c1973",
+  "river-tigris":"7bf42521e3cf483dabaed35a6baa7594190fd3dabfff65e073208392b6cf30ae",
+  "river-danube":"6f404fed488bda80666561c109794b0ed27a81de24b103bf34381f13e5852083",
+  "river-rhine":"449fc003d0ad1aa9c3151a05917b4b2e71e6b1650261525e21efef33a64b42a3",
+  "river-volga":"ff43b73cd7273def58c8ca8f4524c1705b35b8e2b747eb8024394212e9c0c268",
+  "river-seine":"cc5e600e648be9b850302b43300b28f75b680b1fd5bf80f3f3b001dddc545b85",
+  "river-thames":"f48a5ff908a4ffcf6aaf26ae454e9e305dcb4348c074ddf18e5a32706724436f",
+  "river-elbe":"0d74e7eba341cefb8e174a791b8e66f25e1319b0e927d22b4d6e369b30742fd2",
+  "river-po":"e80193ece26e72374c7db64a43309e1f922f736b6a831041c35ab1eb6eddfbf7",
+  "river-dnieper":"aead7f62205be423e97abecdc4ed1478bc1e52144e74c51189022388a474e763",
+  "river-don":"f1e4230ed084e9e0aa972ef22cca41c96370bb76ac57ae82f86250358740aa35",
+  "river-mississippi":"99c6799bd8c6982ede94c228f2c81e8cfe495efc7dd605f35ace98704fc65966",
+  "river-missouri":"4611252f49f79e4b0a138f0498ecd41ec7035c1743f21a7847544b0f99f4c6dd",
+  "river-ohio":"83683fd30870d0b5acba247098c3136df5ee026bb9b6729079b2124a10a99a41",
+  "river-columbia":"f5c05ba76a7856f438185443a0c6f1a26e9fbf6497b11e7c648c0e0643046d49",
+  "river-mackenzie":"c5279f1c38b60974048614a8318f3d8c4600eed771b0facc61c5d77a96c3d7a9",
+  "river-yukon":"2dccfeb18243c897bdd8407676c4c12703e8e998f552f9d6c7dcbdf7b5ba9706",
+  "river-st-lawrence":"11da1a977f72893a64e752d5170e044747e7087aee2bfaaf601c7df3ee856edc",
+  "river-rio-grande":"e5dae8d39f4bcc155ba837bbd54e371b1859ae40aee04c724378f5e0c36eb103",
+  "river-colorado":"983f0b8e8887ede6cec0530227ef0e3f3420a73652e129025109d81fd3d8fdb1",
+  "river-amazon":"fe754577fa50209711af32d4ac47ca4deed1c3371fbd747fad1ac31394fc50c6",
+  "river-parana":"7764dc83600b686a877c5580f9693540618d27e63a9dd900a742b7bb83c585f9",
+  "river-orinoco":"7b40fa70c571487220bd87f84737096b0ac5aef11874dc5ce5dc1118c220260f",
+  "river-madeira":"acf36acd1ad6bbd05dabc3944f3eb5f4802502d427b7220f2f3c383dcc43e595",
+  "river-murray":"474cf5a63fe405689f12d20566e26efa97bacdfee533ef79d68abbaae068781d",
+  "river-darling":"80f031152cc33e587a1a7e1399b79ebd7ce92e6e9e94dd0a7acbe970a63bd38d",
+};
+
 // Changes to catalog places made after collections moved to the shared catalog. A collection's
 // own copy that still holds a change's old value is the catalog place as it stood before the
 // change, so the collection reads the catalog place instead of keeping the copy. A change with
@@ -99,6 +149,7 @@ export const catalogChanges = [
   {id:"european-union", field:"aliases", before:[], after:["EU"]},
   ...Object.entries(reshaped).map(([id, shape]) => ({id, shape, fields:[]})),
   ...Object.entries(reshapedDeserts).map(([id, shape]) => ({id, shape, fields:desertFields})),
+  ...Object.entries(reshapedLines).map(([id, shape]) => ({id, shape, fields:[]})),
 ];
 
 export const placeKinds = ["country", "territory", "water", "region", "river", "range", "desert", "lake", "city",
