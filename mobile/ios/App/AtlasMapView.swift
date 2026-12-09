@@ -71,6 +71,15 @@ final class AtlasMapView: UIView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
+    /// Shades the land by its relief, from the terrain tiles the website draws.
+    var relief = false {
+        didSet {
+            if relief && reliefTiles == nil { reliefTiles = ReliefTiles { [weak self] in self?.setNeedsDisplay() } }
+            setNeedsDisplay()
+        }
+    }
+    private var reliefTiles: ReliefTiles?
+
     func setAtlas(_ shapes: [AtlasShape]) {
         atlas = shapes
         tiles = AtlasTiles(shapes: shapes) { [weak self] in self?.setNeedsDisplay() }
@@ -346,6 +355,7 @@ final class AtlasMapView: UIView {
             let visible = CGRect(x: lon - halfWidth - CGFloat(world) * 360, y: south - halfHeight,
                                  width: 2 * halfWidth, height: 2 * halfHeight)
             tiles?.draw(in: c, visible: visible, scale: s, zoom: zoom, screen: traitCollection.displayScale)
+            if relief { reliefTiles?.draw(in: c, visible: visible, pixelsPerDegree: s * traitCollection.displayScale) }
             for shape in pointed where shape.bounds.intersects(visible) {
                 fill(c, shape, UIColor(hex: 0x82a58e, alpha: 0.25))
             }
@@ -353,7 +363,8 @@ final class AtlasMapView: UIView {
             if let active = countries.first(where: { $0.id == selected }) { drawCountry(c, active, visible, s) }
             var large = false
             for shape in target {
-                if shape.style != 2 { fill(c, shape, tone.withAlphaComponent(0.47)) }
+                // Over relief shading, a lighter fill keeps the terrain under the answer visible.
+                if shape.style != 2 { fill(c, shape, tone.withAlphaComponent(relief ? 0.13 : 0.47)) }
                 stroke(c, shape.stroke, tone, 2 / s)
                 if max(shape.bounds.width, shape.bounds.height) * s > 12 { large = true }
             }

@@ -21,6 +21,29 @@ final class AtlasResourceTests: XCTestCase {
         XCTAssertGreaterThan(flags.filter { $0.hasSuffix(".svg.png") }.count, 200)
     }
 
+    func testTerrainFramesMatchTheRecordedExamples() throws {
+        let file = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "terrain-frames", withExtension: "json"))
+        let examples = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [[String: Any]])
+        XCTAssertFalse(examples.isEmpty)
+        for example in examples {
+            let view = try XCTUnwrap(example["view"] as? [String: Any]), expected = try XCTUnwrap(example["frame"] as? [String: Any])
+            let frame = TerrainTable.shared.frame(latitude: view.double("lat") ?? .nan, degrees: view.double("width") ?? .nan)
+            XCTAssertEqual(frame.width, expected.double("width") ?? .nan, accuracy: 1e-12, "\(view)")
+            XCTAssertEqual(frame.depth, expected.double("depth") ?? .nan, accuracy: 1e-12, "\(view)")
+            XCTAssertEqual(frame.north, expected.double("north") ?? .nan, accuracy: 1e-12, "\(view)")
+            XCTAssertEqual(frame.length, expected.double("length") ?? .nan, accuracy: 1e-12, "\(view)")
+            XCTAssertEqual(frame.heightScale, expected.double("heightScale") ?? .nan, accuracy: 1e-15, "\(view)")
+        }
+    }
+
+    func testReliefTilesAreBundled() throws {
+        let table = TerrainTable.shared
+        XCTAssertEqual(table.world.maxZoom, 4)
+        XCTAssertNotNil(UIImage(contentsOfFile: bundle.appendingPathComponent("terrain/world/0/0/0.webp").path))
+        XCTAssertTrue(table.regional.overlaps(left: 172, top: 40, side: 2))
+        XCTAssertFalse(table.regional.overlaps(left: 0, top: 0, side: 2))
+    }
+
     func testLabelsComeFromTheSharedCardTable() {
         let labels = Labels.shared
         XCTAssertEqual(labels.ratings.count, 4)

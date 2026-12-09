@@ -31,7 +31,11 @@ targets:
   BunnyGeoTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [Tests]
+    sources:
+      - Tests
+      # The terrain frames the website and Android check too.
+      - path: ../../tests/fixtures/terrain-frames.json
+        buildPhase: resources
     dependencies:
       - target: BunnyGeo
     settings:

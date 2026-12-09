@@ -14,6 +14,8 @@
 		741CABA141500D868D45F9BA /* GamesViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC351A022854981863BF05D4 /* GamesViewController.swift */; };
 		76A29AA29D37CF3856B345BB /* AtlasShapes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 296DD438E807252DAE04680E /* AtlasShapes.swift */; };
 		7D49F77993D315394665D4E6 /* AtlasUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0D0FEA40FFF313A911F1A01 /* AtlasUITests.swift */; };
+		7FF7261D003F1F5328A6439E /* Terrain.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABA5AA13A41ECB982C2B6359 /* Terrain.swift */; };
+		8B22C831AC0BDC48DA607ED1 /* terrain-frames.json in Resources */ = {isa = PBXBuildFile; fileRef = AA9300581EAC8FFE9CCA67F5 /* terrain-frames.json */; };
 		9467B3BA6969367F7FC3CA1E /* StudyService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1646302D80F530996C274D24 /* StudyService.swift */; };
 		96F6112B6ABD019475FBD421 /* Cloud.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F1C001FA30ECE04D3A9D833 /* Cloud.swift */; };
 		971A8B51FACE251B32E68BF6 /* AtlasResourceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E2402A78E55F428EE08DC81 /* AtlasResourceTests.swift */; };
@@ -67,7 +69,9 @@
 		8AE540B62E7983FD69E5A967 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		91F65FCF9335731448ABC6A3 /* SettingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewController.swift; sourceTree = "<group>"; };
 		A00405F9BC0EE2BA8CA4EA65 /* StatsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsViewController.swift; sourceTree = "<group>"; };
+		AA9300581EAC8FFE9CCA67F5 /* terrain-frames.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "terrain-frames.json"; sourceTree = "<group>"; };
 		AB60B55C2D873DBF4BD40A39 /* BunnyGeo.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = BunnyGeo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		ABA5AA13A41ECB982C2B6359 /* Terrain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Terrain.swift; sourceTree = "<group>"; };
 		AC351A022854981863BF05D4 /* GamesViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GamesViewController.swift; sourceTree = "<group>"; };
 		AE0C7CA7A8EDB8C3487BB12E /* StudyEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyEngine.swift; sourceTree = "<group>"; };
 		B116596FF63ECD586E19E780 /* DeckVisuals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckVisuals.swift; sourceTree = "<group>"; };
@@ -81,6 +85,7 @@
 			isa = PBXGroup;
 			children = (
 				392E0B76813221D2B1A5E392 /* App */,
+				62186A014CECDDC743019989 /* fixtures */,
 				D12E41F0378459DE0EF30EF8 /* Tests */,
 				81F4CD228A3E01900869D816 /* UITests */,
 				AE90527F0C0DDEF4B60C45E3 /* Products */,
@@ -107,9 +112,19 @@
 				AE0C7CA7A8EDB8C3487BB12E /* StudyEngine.swift */,
 				1646302D80F530996C274D24 /* StudyService.swift */,
 				BE030C9363D98E5F0F3CC669 /* StudyViewController.swift */,
+				ABA5AA13A41ECB982C2B6359 /* Terrain.swift */,
 				2DBBABC46E2CC80B9743D972 /* Theme.swift */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		62186A014CECDDC743019989 /* fixtures */ = {
+			isa = PBXGroup;
+			children = (
+				AA9300581EAC8FFE9CCA67F5 /* terrain-frames.json */,
+			);
+			name = fixtures;
+			path = ../../tests/fixtures;
 			sourceTree = "<group>";
 		};
 		81F4CD228A3E01900869D816 /* UITests */ = {
@@ -148,6 +163,7 @@
 			buildConfigurationList = CF77152D0B956C95CC4EDDB8 /* Build configuration list for PBXNativeTarget "BunnyGeoTests" */;
 			buildPhases = (
 				A6FA9256C5E86350E6E1D0B8 /* Sources */,
+				F1439C516A6D8498C29FA04D /* Resources */,
 			);
 			buildRules = (
 			);
@@ -242,6 +258,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F1439C516A6D8498C29FA04D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8B22C831AC0BDC48DA607ED1 /* terrain-frames.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
@@ -287,6 +311,7 @@
 				E1EF4FAB39CB261E1E3B24C6 /* StudyEngine.swift in Sources */,
 				9467B3BA6969367F7FC3CA1E /* StudyService.swift in Sources */,
 				9D9CF68B9DCED80DC43CE641 /* StudyViewController.swift in Sources */,
+				7FF7261D003F1F5328A6439E /* Terrain.swift in Sources */,
 				2CC37E28862CDBD1A3A4959F /* Theme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

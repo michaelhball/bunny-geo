@@ -9,6 +9,7 @@ final class BrowseViewController: UIViewController, UITableViewDataSource, UITab
     private let search = UISearchBar()
     private let typeButton = Theme.button("All types") {}
     private let details = Theme.button("Details and cards") {}
+    private let terrain = Theme.button("Terrain") {}
     private let table = UITableView(frame: .zero, style: .plain)
     private let layout = Theme.stack(spacing: 0)
     private var places: [JSON] = []
@@ -35,7 +36,8 @@ final class BrowseViewController: UIViewController, UITableViewDataSource, UITab
         typeButton.showsMenuAsPrimaryAction = true
         details.isHidden = true
         details.addAction(UIAction { [weak self] _ in self?.openDetails() }, for: .primaryActionTriggered)
-        let filters = Theme.stack([typeButton, details], axis: .horizontal, spacing: 8)
+        terrain.addAction(UIAction { [weak self] _ in self?.toggleTerrain() }, for: .primaryActionTriggered)
+        let filters = Theme.stack([typeButton, terrain, details], axis: .horizontal, spacing: 8)
         filters.distribution = .fillEqually
         filters.isLayoutMarginsRelativeArrangement = true
         filters.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16)
@@ -91,6 +93,11 @@ final class BrowseViewController: UIViewController, UITableViewDataSource, UITab
         details.isHidden = true
         map.highlight(nil, center: nil, color: Theme.green)
         filter()
+    }
+
+    private func toggleTerrain() {
+        map.relief.toggle()
+        terrain.configuration?.title = map.relief ? "Hide terrain" : "Terrain"
     }
 
     func searchBar(_ searchBar: UISearchBar, textDidChange searchText: String) { filter() }
