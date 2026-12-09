@@ -518,14 +518,17 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
       result.message = "Close spelling. Compare your answer with the name shown.";
     }
     if (a.card.mode === "population") result.population = populationFeedback(p, places());
-    if (a.card.mode === "countries" && result.countries) {
+    // A countries card's message always names the desert's countries, then what went wrong.
+    if (a.card.mode === "countries" && (result.countries || result.revealed)) {
       const names = ids => {
         const list = ids.map(id => { try { return place(id).name; } catch { return id; } });
         return list.length < 3 ? list.join(" and ") : list.slice(0, -1).join(", ") + ", and " + list.at(-1);
       };
-      const {missing, extra} = result.countries;
-      result.message = result.correct ? `That’s right: ${p.name} lies in ${names(p.countries)}.`
-        : [missing.length && `Missed: ${names(missing)}.`, extra.length && `Not part of ${p.name}: ${names(extra)}.`]
+      const answer = `${p.name} lies in ${names(p.countries)}.`;
+      const {missing = [], extra = []} = result.countries ?? {};
+      result.message = result.revealed ? `${answer} Use Again if you did not recall it.`
+        : result.correct ? `That’s right: ${answer}`
+        : [answer, missing.length && `Missed: ${names(missing)}.`, extra.length && `Not part of it: ${names(extra)}.`]
           .filter(Boolean).join(" ");
     }
     if (a.card.mode === "locate" && result.correct === false && !answer.reveal && !p.pinRadiusKm) {

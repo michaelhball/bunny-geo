@@ -171,7 +171,9 @@ test("desert countries cards are optional, offer nearby countries and grade ever
     const wrong = store.check(q.token, { countries: [...sahara.countries.slice(1), "nigeria"] });
     assert.equal(wrong.correct, false);
     assert.deepEqual([wrong.countries.missing, wrong.countries.extra], [["algeria"], ["nigeria"]]);
-    assert.equal(wrong.message, "Missed: Algeria. Not part of Sahara: Nigeria.");
+    assert.equal(wrong.message, "Sahara lies in Algeria, Chad, Egypt, Libya, Mali, Mauritania, Morocco, Niger, " +
+      "Sahrawi Arab Democratic Republic, Sudan, and Tunisia. Missed: Algeria. Not part of it: Nigeria.");
+    assert.match(store.check(q.token, { reveal: true }).message, /^Sahara lies in Algeria, .* Use Again if you did not recall it\.$/);
     assert.equal(wrong.place.geometry.type, sahara.geometry.type);
     assert.throws(() => store.check(q.token, { countries: [] }), /Tap the countries/);
     // Android 0.0.23 and older answer an unknown card mode with text.
