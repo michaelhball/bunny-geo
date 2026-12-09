@@ -1,0 +1,70 @@
+"""Mountain range study places: Natural Earth's range outlines, with two outlines redrawn where
+Natural Earth's disagrees with the description of the range. Each redrawn range is a band of
+fixed width around a crest line. data/sources/README.md gives the sources.
+"""
+import shapely
+from shapely.geometry import LineString, MultiPolygon, shape
+from shapely.ops import unary_union
+import deserts
+
+NAMES = """Alps|Andes|Himalayas|Rocky Mountains|Pyrenees|Ural Mountains|Appalachian Mountains|Alaska Range|Cascade Range|Brooks Range|Sierra Madre Oriental|Sierra Madre Occidental|Atlas Mountains|Drakensberg|Rwenzori Mountains|Ethiopian Highlands|Carpathian Mountains|Scandinavian Mountains|Caucasus Mountains|Balkan Mountains|Dinaric Alps|Hindu Kush|Karakoram|Tian Shan|Altai Mountains|Kunlun Mountains|Western Ghats|Eastern Ghats|Zagros Mountains|Great Dividing Range|Southern Alps/Kā Tiritiri o te Moana|Australian Alps|Transantarctic Mountains|Ellsworth Mountains|Cordillera Blanca|Serra do Mar""".split("|")
+
+
+def widen(geometry, half_width_km):
+    """The outline within half_width_km of a line."""
+    forward, back = deserts.equal_area(geometry.centroid.x)
+    return back(forward(geometry).buffer(half_width_km))
+
+
+def band(crest, half_width_km):
+    """The outline within half_width_km of a crest line, given as longitude and latitude points."""
+    return widen(LineString(crest), half_width_km)
+
+
+def shared_border(a, b):
+    """The border two provinces share."""
+    return shapely.intersection(a.boundary, b.buffer(1e-6))
+
+
+def corrected(provinces, countries):
+    """The redrawn outlines, by range name."""
+    province = lambda name: unary_union([shape(f["geometry"]) for f in provinces
+        if f["properties"]["name"] == name and f["properties"]["adm0_a3"] == "ZAF"])
+    lesotho = unary_union([shape(f["geometry"]) for f in countries if f["properties"]["ADMIN"] == "Lesotho"])
+    # The Drakensberg runs from the Baziya mountains near Tsolo along Lesotho's eastern border,
+    # then along the KwaZulu-Natal border with the Free State and with Mpumalanga near
+    # Wakkerstroom, then north along the Mpumalanga escarpment past Graskop and the Blyde River
+    # Canyon to Tzaneen.
+    lesotho_east = shapely.clip_by_rect(lesotho.boundary, 28.4, -30.45, 29.6, -28.7)
+    free_state = shared_border(province("KwaZulu-Natal"), province("Free State"))
+    mpumalanga = shapely.clip_by_rect(shared_border(province("KwaZulu-Natal"), province("Mpumalanga")), 29.5, -28, 30.3, -27)
+    drakensberg = unary_union([
+        band([(28.5, -31.5), (28.45, -30.85), (28.55, -30.4)], 30),
+        *[widen(part, 30) for part in (lesotho_east, free_state, mpumalanga)],
+        band([(30.15, -27.35), (30.5, -26.6), (30.55, -25.95), (30.75, -25.6), (30.75, -25.1), (30.89, -24.87),
+              (30.82, -24.57), (30.6, -24.4), (30.05, -24.0), (30.0, -23.85)], 30),
+    ])
+    # The Cordillera Blanca runs north-west for about 200 km between 8°08′ and 9°58′ S and is
+    # about 21 km wide, with Huascarán near its middle.
+    cordillera_blanca = band([(-77.85, -8.15), (-77.61, -9.12), (-77.02, -9.95)], 10.5)
+    return {"Drakensberg": drakensberg, "Cordillera Blanca": cordillera_blanca}
+
+
+def prepare_ranges(regions, provinces, countries):
+    """Each range's name, region and outline as GeoJSON, in NAMES order."""
+    redrawn = corrected(provinces, countries)
+    out = []
+    for name in NAMES:
+        features = [f for f in regions if f["properties"]["NAME_EN"] == name]
+        assert features, name
+        if name in redrawn:
+            outline = redrawn[name].simplify(0.01)
+            polygons = [[[[round(x, 6), round(y, 6)] for x, y in ring.coords] for ring in (p.exterior, *p.interiors)]
+                        for p in (outline.geoms if isinstance(outline, MultiPolygon) else [outline])]
+        else:
+            polygons = []
+            for f in features:
+                g = f["geometry"]
+                polygons.extend(g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]])
+        out.append((name, features[0]["properties"]["REGION"], dict(type="MultiPolygon", coordinates=polygons)))
+    return out

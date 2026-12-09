@@ -92,7 +92,7 @@ const reshapedDeserts = {
 const desertFields = ["source", "countries", "acceptedCountries", "pinRadiusKm"];
 
 // The rivers' maps before scripts/rivers.py routed each river as one line from its source to its
-// mouth.
+// mouth, and the Drakensberg's and Cordillera Blanca's before scripts/ranges.py redrew them.
 const reshapedLines = {
   "river-nile":"60500bc747cdc12c76d16d388a6ba691498907f3694a8b17de0d3ebcab38b6a7",
   "river-white-nile":"8c96200ed582efa5c0dd26043a5ec6563b50e084de80d84954b45623361e41a8",
@@ -139,6 +139,8 @@ const reshapedLines = {
   "river-madeira":"acf36acd1ad6bbd05dabc3944f3eb5f4802502d427b7220f2f3c383dcc43e595",
   "river-murray":"474cf5a63fe405689f12d20566e26efa97bacdfee533ef79d68abbaae068781d",
   "river-darling":"80f031152cc33e587a1a7e1399b79ebd7ce92e6e9e94dd0a7acbe970a63bd38d",
+  "range-drakensberg":"6efda751e3aab58d52f70b4923c6a13151077ffefa6126af5a17645ab3cef864",
+  "range-cordillera-blanca":"aef12c143a2bb818ebe3d636c7e424e4c0128390f85cfe6ecdcb3b53b3b2162e",
 };
 
 // Changes to catalog places made after collections moved to the shared catalog. A collection's
