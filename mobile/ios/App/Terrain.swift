@@ -61,10 +61,11 @@ struct TerrainTable {
         var band = 1
         while band < heights.count - 1 && height > heights[band] { band += 1 }
         let t = CGFloat(max(0, min(1, (height - heights[band - 1]) / (heights[band] - heights[band - 1]))))
-        var a = [CGFloat](repeating: 0, count: 4), b = [CGFloat](repeating: 0, count: 4)
-        colours[band - 1].getRed(&a[0], green: &a[1], blue: &a[2], alpha: &a[3])
-        colours[band].getRed(&b[0], green: &b[1], blue: &b[2], alpha: &b[3])
-        return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t)
+        var (r0, g0, b0, a0): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+        var (r1, g1, b1, a1): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+        colours[band - 1].getRed(&r0, green: &g0, blue: &b0, alpha: &a0)
+        colours[band].getRed(&r1, green: &g1, blue: &b1, alpha: &a1)
+        return (r0 + (r1 - r0) * t, g0 + (g1 - g0) * t, b0 + (b1 - b0) * t)
     }
 }
 
