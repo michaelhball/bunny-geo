@@ -20,6 +20,7 @@ export const submittedAnswer = answer => answer.reveal === true ? {reveal:true}
 // A desert's countries card: right when the tapped countries include every country the desert
 // lies in and no country outside it. A country that holds a sliver of the desert, listed in
 // acceptedCountries, may be tapped or left out. Missing and extra give the ids that went wrong.
+// The result repeats the tapped ids, so an app can colour the map from the result alone.
 function checkCountries(p, answer) {
   // Android 0.0.23 and older answer a card mode they do not know with typed text.
   if (typeof answer?.text === "string")
@@ -31,7 +32,7 @@ function checkCountries(p, answer) {
   const required = p.countries ?? [], accepted = p.acceptedCountries ?? [];
   const allowed = new Set([...required, ...accepted]);
   const missing = required.filter(id => !tapped.includes(id)), extra = tapped.filter(id => !allowed.has(id));
-  return {correct:!missing.length && !extra.length, countries:{required, accepted, missing, extra}};
+  return {correct:!missing.length && !extra.length, countries:{required, accepted, tapped, missing, extra}};
 }
 
 export function matchesPlaceName(place, text) {

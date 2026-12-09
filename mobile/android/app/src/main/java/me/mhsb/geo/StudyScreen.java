@@ -16,6 +16,10 @@ import android.widget.PopupMenu;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -39,6 +43,9 @@ final class StudyScreen {
     private String preparedFor;
     private long previewShownAt;
     JSONArray pins = new JSONArray();
+    // The countries tapped on a desert's countries card, for the question with this token.
+    private final List<String> tapped = new ArrayList<>();
+    private String tappedFor = "";
     String draft = "";
     private JSONObject answerShown;
 
@@ -181,8 +188,12 @@ final class StudyScreen {
         JSONObject visible = visibleQuestion();
         JSONObject card = visible.optJSONObject("card"), result = visible.optJSONObject("result");
         String mode = card == null ? "" : card.optString("mode");
-        boolean locating = mode.equals("locate"), identify = mode.equals("identify");
-        app.resetPanel(locating || identify);
+        boolean locating = mode.equals("locate"), identify = mode.equals("identify"), countries = mode.equals("countries");
+        if (!visible.optString("token").equals(tappedFor)) {
+            tapped.clear();
+            tappedFor = visible.optString("token");
+        }
+        app.resetPanel(locating || identify || countries);
         if (card == null) {
             app.setMapVisible(true);
             app.geometry(null, null, AtlasView.GREEN);
@@ -217,18 +228,25 @@ final class StudyScreen {
             return;
         }
         boolean trace = card.optBoolean("trace");
-        app.setMapVisible(locating || identify);
+        app.setMapVisible(locating || identify || countries);
         JSONObject place = result == null ? card : result.optJSONObject("place");
         JSONObject shape = place.optJSONObject("geometry");
         if (result != null && result.optBoolean("reuseQuestionGeometry"))
             shape = questionGeometry(visible);
-        app.geometry(shape, place.optJSONArray("center"),
+        // A countries card draws its desert dashed over the countries instead.
+        app.geometry(countries ? null : shape, countries ? null : place.optJSONArray("center"),
             result == null || result.optBoolean("selfGrade") || result.optBoolean("correct") ? AtlasView.GREEN : AtlasView.RED);
         boolean targetShown = result != null && locating && !trace;
         map.setTarget(targetShown ? place.optJSONArray("center") : null, targetShown ? place.optDouble("pinRadiusKm", 0) : 0);
         JSONArray bounds = card.optJSONArray("mapBounds");
         if (frame && identify && bounds == null) map.fitPlace(card.optJSONArray("center"), IDENTIFY_ZOOM);
         else if (frame) map.frame(card.optJSONArray("center"), bounds);
+        if (countries) {
+            map.showCountries(card.optJSONArray("countryChoices"));
+            map.setCountryTones(countryTones(result));
+            map.setOverlay(result == null ? null : shape);
+            if (frame) map.fitGameRegion(card.optJSONArray("mapBounds"));
+        } else map.clearCardCountries();
         map.setPins(pins);
         if (result == null) answerShown = null;
         else if (result != answerShown) {
@@ -269,6 +287,7 @@ final class StudyScreen {
             if (!result.optString("example").isEmpty()) app.panel.addView(app.label(result.optString("example"),16,false));
             if (population != null) app.panel.addView(app.label(population.optString("cue"),16,false));
             app.panel.addView(app.label(result.optString("message"), 16, false));
+            if (countries) app.panel.addView(app.label("Map: green in the desert, pale red missed, red not in the desert, dashed line the desert.", 13, false));
             Labels labels = Labels.of(app);
             app.panel.addView(app.label(labels.ratingQuestion, 13, false));
             LinearLayout ratings = null;
@@ -329,8 +348,8 @@ final class StudyScreen {
         LinearLayout.LayoutParams checkLayout = new LinearLayout.LayoutParams(-2,-2);
         checkLayout.setMarginStart(app.dp(8));
         check.setLayoutParams(checkLayout);
-        check.setEnabled(locating ? pins.length() >= (trace ? 2 : 1) : !draft.trim().isEmpty());
-        if (locating) app.showMapCheck(checkLabel);
+        check.setEnabled(locating ? pins.length() >= (trace ? 2 : 1) : countries ? !tapped.isEmpty() : !draft.trim().isEmpty());
+        if (locating || countries) app.showMapCheck(checkLabel);
         if (choice) {
             JSONArray options = card.optJSONArray(mode.equals("flag") ? "choices" : "definitions");
             RadioGroup group = new RadioGroup(app);
@@ -353,6 +372,19 @@ final class StudyScreen {
                 option.setChecked(value.equals(draft));
                 option.setOnCheckedChangeListener((b,on)->{ if (on) { draft=value; check.setEnabled(true); } });
             }
+        } else if (countries) {
+            TextView chosen = app.label(tappedNames(card), 15, false);
+            answerRow.addView(chosen, 0, app.weight());
+            map.onTap = (x, y) -> {
+                if ((app.isWorking() && preview == null) || queuedCheck != null) return;
+                String id = map.pickCountry(x, y, true);
+                if (id == null) return;
+                if (!tapped.remove(id)) tapped.add(id);
+                map.setCountryTones(countryTones(null));
+                chosen.setText(tappedNames(card));
+                check.setEnabled(!tapped.isEmpty());
+                app.updateMapCheck();
+            };
         } else if (locating) {
             String instruction = trace ? "Tap points along the feature" : "Tap the map to place a pin";
             String placedHint = trace && pins.length() == 1 ? "Tap another point" : "Drag to adjust";
@@ -395,6 +427,48 @@ final class StudyScreen {
             });
         }
         app.panel.addView(answerRow);
+    }
+    /** The tapped countries' names, or how to answer when none is tapped. */
+    private String tappedNames(JSONObject card) {
+        if (tapped.isEmpty()) return "Tap the countries on the map";
+        JSONArray choices = card.optJSONArray("countryChoices");
+        List<String> names = new ArrayList<>();
+        for (String id : tapped) {
+            String name = id;
+            for (int i = 0; choices != null && i < choices.length(); i++)
+                if (id.equals(choices.optJSONObject(i).optString("id"))) name = choices.optJSONObject(i).optString("name");
+            names.add(name);
+        }
+        return String.join(", ", names);
+    }
+    /**
+     * The colour of each country on a countries card: the tapped ones before the check, and after
+     * it the desert's countries as right or missed and other tapped countries as right or wrong.
+     */
+    private Map<String, Integer> countryTones(JSONObject result) {
+        Map<String, Integer> tones = new HashMap<>();
+        if (result == null) {
+            for (String id : tapped) tones.put(id, AtlasView.TAPPED);
+            return tones;
+        }
+        JSONObject checked = result.optJSONObject("countries"), place = result.optJSONObject("place");
+        if (checked == null) {
+            // A revealed answer shows the desert's countries.
+            JSONArray required = place == null ? null : place.optJSONArray("countries");
+            for (int i = 0; required != null && i < required.length(); i++) tones.put(required.optString(i), AtlasView.RIGHT);
+            return tones;
+        }
+        List<String> required = strings(checked.optJSONArray("required")), missing = strings(checked.optJSONArray("missing")),
+            accepted = strings(checked.optJSONArray("accepted"));
+        for (String id : required) tones.put(id, missing.contains(id) ? AtlasView.MISSED : AtlasView.RIGHT);
+        for (String id : strings(checked.optJSONArray("tapped")))
+            if (!required.contains(id)) tones.put(id, accepted.contains(id) ? AtlasView.RIGHT : AtlasView.WRONG);
+        return tones;
+    }
+    private static List<String> strings(JSONArray values) {
+        List<String> list = new ArrayList<>();
+        for (int i = 0; values != null && i < values.length(); i++) list.add(values.optString(i));
+        return list;
     }
     /** A reply's text, or an empty text when the reply leaves it out or sends null. */
     private static String text(JSONObject reply, String key) {
@@ -448,7 +522,13 @@ final class StudyScreen {
             answer = StudyActivity.obj("reveal", true);
         else if (card.optString("mode").equals("locate"))
             answer = card.optBoolean("trace") ? StudyActivity.obj("path", pins) : StudyActivity.obj("point", pins.optJSONArray(0));
-        else {
+        else if (card.optString("mode").equals("countries")) {
+            if (tapped.isEmpty()) {
+                app.message("Tap the countries or show the answer.");
+                return;
+            }
+            answer = StudyActivity.obj("countries", new JSONArray(tapped));
+        } else {
             if (draft.trim().isEmpty()) {
                 app.message("Enter a name or show the answer.");
                 return;
@@ -509,7 +589,7 @@ final class StudyScreen {
         request.remove("previewShuffle");
         JSONObject card = pending.getJSONObject("card");
         String mode = card.getString("mode");
-        request.put("displayMap",mode.equals("identify") || mode.equals("locate") || mode.equals("outline"));
+        request.put("displayMap",mode.equals("identify") || mode.equals("locate") || mode.equals("outline") || mode.equals("countries"));
         if (!card.isNull("version") && questionGeometry(pending) != null)
             request.put("questionGeometryVersion",card.getInt("version"));
         JSONObject result = app.db.api("device/check", request);

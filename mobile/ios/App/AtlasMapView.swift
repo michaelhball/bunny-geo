@@ -23,6 +23,30 @@ final class GameCountry {
     }
 }
 
+/// A country's colour on a desert's countries card: not tapped, tapped, and after the check
+/// right, missed (in the desert but not tapped) or wrong (tapped but not in the desert).
+enum CountryTone {
+    case none, tapped, right, missed, wrong
+
+    var edge: UIColor {
+        switch self {
+        case .none: AtlasMapView.gameEdge
+        case .tapped: AtlasMapView.pickedEdge
+        case .right: UIColor(hex: 0x307058)
+        case .missed, .wrong: UIColor(hex: 0xbc4141)
+        }
+    }
+    var fill: UIColor {
+        switch self {
+        case .none: AtlasMapView.gameFill
+        case .tapped: AtlasMapView.pickedFill
+        case .right: UIColor(hex: 0x76a489)
+        case .missed: UIColor(hex: 0xf3d0cc)
+        case .wrong: UIColor(hex: 0xdf7771)
+        }
+    }
+}
+
 /// The world map: the packed map file drawn in tiles off the main thread, with the question's
 /// place, pins, labels and game countries drawn live on top. The map repeats across the Pacific.
 final class AtlasMapView: UIView {
@@ -44,6 +68,11 @@ final class AtlasMapView: UIView {
     private var countries: [GameCountry] = []
     private var solved: Set<String> = []
     private var selected = ""
+    /// A countries card's colours, in place of the game's, and the question its countries belong to.
+    private var countryTones: [String: CountryTone]?
+    private var countriesKey: String?
+    /// A place drawn dashed over the countries: the desert on a checked countries card.
+    private var overlay: [AtlasShape] = []
     private var grabbedPin: Int?
     private var pinOffset = CGPoint.zero
     private var tapNamed: Set<String> = []
@@ -196,6 +225,35 @@ final class AtlasMapView: UIView {
         solved = []
         selected = ""
         clearLabel()
+    }
+
+    /// Shows a countries card's countries to tap, unless the map shows the same question's already.
+    func showCountries(_ list: [JSON], key: String) {
+        guard key != countriesKey else { return }
+        setCountries(list.map { GameCountry(id: $0.text("id"), geometry: $0.object("geometry") ?? [:]) })
+        countriesKey = key
+    }
+
+    /// Clears the countries of a countries card.
+    func clearCardCountries() {
+        guard countriesKey != nil else { return }
+        countries = []
+        countriesKey = nil
+        countryTones = nil
+        overlay = []
+        setNeedsDisplay()
+    }
+
+    /// Colours countries by tone; a country the map leaves out is not tapped.
+    func setCountryTones(_ tones: [String: CountryTone]) {
+        countryTones = tones
+        setNeedsDisplay()
+    }
+
+    /// Draws a place's outline dashed over the countries; nil clears it.
+    func setOverlay(_ geometry: JSON?) {
+        overlay = Atlas.shapes(of: geometry)
+        setNeedsDisplay()
     }
 
     func gameProgress(solved ids: Set<String>, selected id: String) {
@@ -374,6 +432,13 @@ final class AtlasMapView: UIView {
             }
             for country in countries where country.id != selected { drawCountry(c, country, visible, s) }
             if let active = countries.first(where: { $0.id == selected }) { drawCountry(c, active, visible, s) }
+            for shape in overlay where shape.bounds.intersects(visible) {
+                fill(c, shape, UIColor(hex: 0x98763c, alpha: 0.3))
+                c.saveGState()
+                c.setLineDash(phase: 0, lengths: [6 / s, 5 / s])
+                stroke(c, shape.stroke, UIColor(hex: 0x5b3c11), 2 / s)
+                c.restoreGState()
+            }
             var large = false
             for shape in target {
                 // Over relief shading, a lighter fill keeps the terrain under the answer visible.
@@ -434,9 +499,10 @@ final class AtlasMapView: UIView {
     }
 
     private func drawCountry(_ c: CGContext, _ country: GameCountry, _ visible: CGRect, _ s: CGFloat) {
-        let current = country.id == selected, named = solved.contains(country.id)
-        let edge = current ? Self.pickedEdge : named ? Self.namedEdge : Self.gameEdge
-        let fillColor = current ? Self.pickedFill : named ? Self.namedFill : Self.gameFill
+        let tone = countryTones.map { $0[country.id] ?? CountryTone.none }
+        let current = tone.map { $0 != .none } ?? (country.id == selected), named = solved.contains(country.id)
+        let edge = tone?.edge ?? (current ? Self.pickedEdge : named ? Self.namedEdge : Self.gameEdge)
+        let fillColor = tone?.fill ?? (current ? Self.pickedFill : named ? Self.namedFill : Self.gameFill)
         for shape in country.shapes where shape.bounds.intersects(visible) {
             fill(c, shape, fillColor)
             stroke(c, shape.stroke, edge, (current ? 2.4 : 1.35) / s)

@@ -165,6 +165,15 @@ final class AtlasView extends View {
     private final List<Country> countries = new ArrayList<>();
     private Set<String> solved = Collections.emptySet();
     private String selected = "";
+    // A desert countries card colours each country by its index in these lists, in place of the
+    // game's colours: not tapped, tapped, and after the check right, missed and wrong.
+    static final int TAPPED = 1, RIGHT = 2, MISSED = 3, WRONG = 4;
+    private static final int[] TONE_EDGE = {0xff175c69, 0xff804b11, 0xff307058, 0xffbc4141, 0xffbc4141};
+    private static final int[] TONE_FILL = {0xff9bd3d9, 0xfff6c56a, 0xff76a489, 0xfff3d0cc, 0xffdf7771};
+    private Map<String, Integer> countryTones;
+    private JSONArray countriesSource;
+    // A place drawn dashed over the countries: the desert on a checked countries card.
+    private final List<Shape> overlay = new ArrayList<>();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float dp;
     private ReliefTiles reliefTiles;
@@ -410,21 +419,33 @@ final class AtlasView extends View {
         targetKm = km;
         invalidate();
     }
-    /** Draws the target circle, an ellipse on this map's longitude and latitude grid. */
-    private void drawTarget(Canvas c, float s) {
-        if (targetCenter == null) return;
-        float x = (float) targetCenter.optDouble(0), y = -(float) targetCenter.optDouble(1);
-        float north = (float) (targetKm / 111.195);
-        float east = north / (float) Math.max(.05, Math.cos(Math.toRadians(y)));
+    /** A 2 dp dashed line in a colour, at map scale s. */
+    private Paint dashed(int color, float s) {
         if (targetDashScale != s) {
             targetPaint.setPathEffect(new DashPathEffect(new float[] {6 * dp / s, 5 * dp / s}, 0));
             targetDashScale = s;
         }
         targetPaint.setStyle(Paint.Style.STROKE);
         targetPaint.setStrokeWidth(2 * dp / s);
-        targetPaint.setColor(tone);
-        c.drawOval(x - east, y - north, x + east, y + north, targetPaint);
+        targetPaint.setColor(color);
+        return targetPaint;
+    }
+    /** Draws the target circle, an ellipse on this map's longitude and latitude grid. */
+    private void drawTarget(Canvas c, float s) {
+        if (targetCenter == null) return;
+        float x = (float) targetCenter.optDouble(0), y = -(float) targetCenter.optDouble(1);
+        float north = (float) (targetKm / 111.195);
+        float east = north / (float) Math.max(.05, Math.cos(Math.toRadians(y)));
+        c.drawOval(x - east, y - north, x + east, y + north, dashed(tone, s));
         dot(c, targetCenter, tone, 5);
+    }
+    /** Draws the overlay place with a light fill and a dashed edge. */
+    private void drawOverlay(Canvas c, float s) {
+        for (Shape shape : overlay) {
+            if (!RectF.intersects(visible, shape.bounds)) continue;
+            path(c, shape, 0x4d98763c, true, 0);
+            c.drawPath(shape.stroke(), dashed(0xff5b3c11, s));
+        }
     }
     void setPins(JSONArray values) {
         if (values != pins) grabbedPin = -1;
@@ -589,7 +610,47 @@ final class AtlasView extends View {
         countries.clear();
         solved = Collections.emptySet();
         selected = "";
+        countriesSource = null;
+        countryTones = null;
+        overlay.clear();
         clearLabel();
+    }
+    /** Shows a countries card's countries to tap, unless the map shows them already. */
+    void showCountries(JSONArray places) {
+        if (places == countriesSource) return;
+        try {
+            setCountries(prepareCountries(places));
+            countriesSource = places;
+        } catch (JSONException e) {
+            clearGame();
+        }
+    }
+    /** Clears the countries of a countries card, and leaves a game's countries alone. */
+    void clearCardCountries() {
+        if (countriesSource != null) clearGame();
+    }
+    /** Colours countries by tone, TAPPED to WRONG; a country the map leaves out is not tapped. */
+    void setCountryTones(Map<String, Integer> tones) {
+        countryTones = tones;
+        invalidate();
+    }
+    /** Draws a place's outline dashed over the countries; null clears it. */
+    void setOverlay(JSONObject geometry) {
+        overlay.clear();
+        JSONArray coordinates = geometry == null ? null : geometry.optJSONArray("coordinates");
+        if (coordinates != null) {
+            try {
+                overlay.addAll(areas("Polygon".equals(geometry.optString("type")) ? new JSONArray().put(coordinates) : coordinates));
+            } catch (JSONException e) {
+                overlay.clear();
+            }
+        }
+        invalidate();
+    }
+    /** Fits a frame of west, south, east and north given as numbers. */
+    void fitGameRegion(JSONArray bounds) {
+        fitGameRegion(new int[]{(int) Math.floor(bounds.optDouble(0)), (int) Math.floor(bounds.optDouble(1)),
+            (int) Math.ceil(bounds.optDouble(2)), (int) Math.ceil(bounds.optDouble(3))});
     }
     void fitGameRegion(int[] bounds) {
         float width = getWidth(), height = getHeight();
@@ -673,6 +734,12 @@ final class AtlasView extends View {
         boolean current=country.id.equals(selected), named=solved.contains(country.id);
         int edge=current?PICKED_EDGE:named?NAMED_EDGE:GAME_EDGE;
         int fill=current?PICKED_FILL:named?NAMED_FILL:GAME_FILL;
+        if (countryTones != null) {
+            int tone = countryTones.getOrDefault(country.id, 0);
+            current = tone != 0;
+            edge = TONE_EDGE[tone];
+            fill = TONE_FILL[tone];
+        }
         for(Shape shape:country.shapes) {
             if (!RectF.intersects(visible,shape.bounds)) continue;
             path(c,shape,fill,true,0); path(c,shape,edge,false,current?2.4f:1.35f);
@@ -731,6 +798,7 @@ final class AtlasView extends View {
                 else drawCountry(c,country,s);
             }
             if(active!=null) drawCountry(c,active,s);
+            drawOverlay(c, s);
             boolean large = false;
             for (Shape item : target) {
                 if (item.style != 2)

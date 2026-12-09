@@ -16,6 +16,9 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
     private var stats: JSON = [:]
     private var draft = ""
     private var pins: [[Double]] = []
+    /// The countries tapped on a desert's countries card, for the question with this token.
+    private var tapped: [String] = []
+    private var tappedFor = ""
     private var answerShown = false
     private weak var check: UIButton?
     private weak var guidance: UILabel?
@@ -152,6 +155,9 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
         } else if mode == "locate" {
             guard let first = pins.first else { return }
             answer = card.bool("trace") ? ["path": pins] : ["point": first]
+        } else if mode == "countries" {
+            guard !tapped.isEmpty else { return }
+            answer = ["countries": tapped]
         } else {
             guard !draft.trimmingCharacters(in: .whitespaces).isEmpty else { return }
             answer = ["text": draft]
@@ -161,7 +167,7 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
                              // The engine takes whole milliseconds.
                              "elapsedMs": Int(max(0, Date().timeIntervalSince1970 * 1000 - received).rounded()),
                              "checkId": UUID().uuidString.lowercased(),
-                             "displayMap": ["identify", "locate", "outline"].contains(mode)]
+                             "displayMap": ["identify", "locate", "outline", "countries"].contains(mode)]
         if card["version"] is NSNumber, card.object("geometry") != nil { request["questionGeometryVersion"] = card.int("version") }
         work { [self] in
             let result = try await service.object("device/check", method: "POST", body: request)
@@ -222,20 +228,33 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
         }
         let result = session.object("result")
         let mode = card.text("mode")
-        let locating = mode == "locate", identify = mode == "identify"
-        pane.isHidden = !(locating || identify)
+        let locating = mode == "locate", identify = mode == "identify", countries = mode == "countries"
+        if session.text("token") != tappedFor {
+            tapped = []
+            tappedFor = session.text("token")
+        }
+        pane.isHidden = !(locating || identify || countries)
         arrange()
         let place = result.flatMap { $0.object("place") } ?? card
         var shape = place.object("geometry")
         if result?.bool("reuseQuestionGeometry") == true { shape = card.object("geometry") }
         let good = result == nil || result!.bool("selfGrade") || result!.bool("correct")
-        map.highlight(shape, center: place.point("center"), color: good ? Theme.green : Theme.red)
+        // A countries card draws its desert dashed over the countries instead.
+        map.highlight(countries ? nil : shape, center: countries ? nil : place.point("center"), color: good ? Theme.green : Theme.red)
         let targetShown = result != nil && locating && !card.bool("trace")
         map.setTarget(center: targetShown ? place.point("center") : nil, km: place.double("pinRadiusKm") ?? 0)
         if frame && identify && card["mapBounds"] == nil {
             map.fitPlace(point: card.point("center"), maxZoom: Self.identifyZoom)
         } else if frame {
             map.frame(point: card.point("center"), bounds: (card["mapBounds"] as? [NSNumber])?.map(\.doubleValue))
+        }
+        if countries {
+            map.showCountries(card.objects("countryChoices"), key: session.text("token"))
+            map.setCountryTones(countryTones(result))
+            map.setOverlay(result == nil ? nil : shape)
+            if frame, let box = (card["mapBounds"] as? [NSNumber])?.map(\.doubleValue) { map.fitRegion(box) }
+        } else {
+            map.clearCardCountries()
         }
         map.setPins(pins)
         if result == nil {
@@ -326,6 +345,17 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
                 if mode == "flag" { add(DeckVisuals.flag(option.1, description: title), height: 64) }
                 add(choice)
             }
+        } else if mode == "countries" {
+            let note = Theme.label(tappedNames(card), size: 15, color: Theme.muted)
+            guidance = note
+            answerRow.addArrangedSubview(note)
+            map.onTap = { [weak self] lon, lat in
+                guard let self, let id = self.map.pickCountry(at: CGPoint(x: lon, y: -lat), includeNamed: true) else { return }
+                if let index = self.tapped.firstIndex(of: id) { self.tapped.remove(at: index) } else { self.tapped.append(id) }
+                self.map.setCountryTones(self.countryTones(nil))
+                self.guidance?.text = self.tappedNames(card)
+                self.check?.isEnabled = !self.tapped.isEmpty
+            }
         } else if locating {
             let instruction = trace ? "Tap points along the feature" : "Tap the map to place a pin"
             let note = Theme.label(pins.isEmpty ? instruction : trace && pins.count == 1 ? "Tap another point" : "Drag to adjust",
@@ -364,8 +394,32 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
         }
         answerRow.addArrangedSubview(checkButton)
         checkButton.setContentHuggingPriority(.required, for: .horizontal)
-        checkButton.isEnabled = locating ? pins.count >= (trace ? 2 : 1) : !draft.trimmingCharacters(in: .whitespaces).isEmpty
+        checkButton.isEnabled = locating ? pins.count >= (trace ? 2 : 1)
+            : mode == "countries" ? !tapped.isEmpty : !draft.trimmingCharacters(in: .whitespaces).isEmpty
         add(answerRow)
+    }
+
+    /// The tapped countries' names, or how to answer when none is tapped.
+    private func tappedNames(_ card: JSON) -> String {
+        guard !tapped.isEmpty else { return "Tap the countries on the map" }
+        let names = Dictionary(card.objects("countryChoices").map { ($0.text("id"), $0.text("name")) }, uniquingKeysWith: { a, _ in a })
+        return tapped.map { names[$0] ?? $0 }.joined(separator: ", ")
+    }
+
+    /// The colour of each country on a countries card: the tapped ones before the check, and after
+    /// it the desert's countries as right or missed and other tapped countries as right or wrong.
+    private func countryTones(_ result: JSON?) -> [String: CountryTone] {
+        guard let result else { return Dictionary(tapped.map { ($0, .tapped) }, uniquingKeysWith: { a, _ in a }) }
+        var tones: [String: CountryTone] = [:]
+        guard let checked = result.object("countries") else {
+            // A revealed answer shows the desert's countries.
+            for id in result.object("place")?["countries"] as? [String] ?? [] { tones[id] = .right }
+            return tones
+        }
+        let list = { (key: String) in checked[key] as? [String] ?? [] }
+        for id in list("required") { tones[id] = list("missing").contains(id) ? .missed : .right }
+        for id in list("tapped") where !list("required").contains(id) { tones[id] = list("accepted").contains(id) ? .right : .wrong }
+        return tones
     }
 
     func textFieldShouldReturn(_ textField: UITextField) -> Bool {
@@ -411,6 +465,9 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
         if !result.text("example").isEmpty { add(Theme.label(result.text("example"))) }
         if let population = result.object("population") { add(Theme.label(population.text("cue"))) }
         if !result.text("message").isEmpty { add(Theme.label(result.text("message"))) }
+        if mode == "countries" {
+            add(Theme.label("Map: green in the desert, pale red missed, red not in the desert, dashed line the desert.", size: 13, color: Theme.muted))
+        }
         let labels = Labels.shared
         add(Theme.label(labels.ratingQuestion, size: 13, color: Theme.muted))
         let fills: [UInt32] = [0xfbf7f3, 0xfbfaf4, 0xf3f7f0, 0xf2f7f7], inks: [UInt32] = [0x915e45, 0x79633a, 0x426c4b, 0x456e74]
