@@ -160,7 +160,7 @@ test("desert countries cards are optional, offer nearby countries and grade ever
 
     const sahara = store.place("desert-sahara");
     const q = store.question({ practice: true, placeId: sahara.id, mode: "countries" });
-    assert.equal(q.card.prompt, "Which countries is Sahara in?");
+    assert.equal(q.card.prompt, "Which countries is the Sahara in?");
     assert.equal(q.card.geometry, null);
     const offered = q.card.countryChoices.map(c => c.id);
     for (const id of [...sahara.countries, ...sahara.acceptedCountries, "nigeria"]) assert.ok(offered.includes(id), id);
@@ -172,9 +172,9 @@ test("desert countries cards are optional, offer nearby countries and grade ever
     const wrong = store.check(q.token, { countries: [...sahara.countries.slice(1), "nigeria"] });
     assert.equal(wrong.correct, false);
     assert.deepEqual([wrong.countries.missing, wrong.countries.extra], [["algeria"], ["nigeria"]]);
-    assert.equal(wrong.message, "Sahara lies in Algeria, Chad, Egypt, Libya, Mali, Mauritania, Morocco, Niger, " +
+    assert.equal(wrong.message, "The Sahara lies in Algeria, Chad, Egypt, Libya, Mali, Mauritania, Morocco, Niger, " +
       "Sahrawi Arab Democratic Republic, Sudan, and Tunisia. Missed: Algeria. Not part of it: Nigeria.");
-    assert.match(store.check(q.token, { reveal: true }).message, /^Sahara lies in Algeria, .* Use Again if you did not recall it\.$/);
+    assert.match(store.check(q.token, { reveal: true }).message, /^The Sahara lies in Algeria, .* Use Again if you did not recall it\.$/);
     assert.equal(wrong.place.geometry.type, sahara.geometry.type);
     assert.throws(() => store.check(q.token, { countries: [] }), /Tap the countries/);
     // Android 0.0.23 and older answer an unknown card mode with text.
@@ -182,7 +182,36 @@ test("desert countries cards are optional, offer nearby countries and grade ever
 
     const thar = store.question({ practice: true, placeId: "desert-thar-desert", mode: "countries" });
     assert.equal(store.check(thar.token, { countries: ["pakistan", "india"] }).message,
-      "That’s right: Thar Desert lies in India and Pakistan.");
+      "That’s right: the Thar Desert lies in India and Pakistan.");
+  } finally {
+    store.db.close();
+  }
+});
+
+test("rivers and ranges have countries cards that ask where a river flows and where a range lies", () => {
+  const store = createStore(":memory:", "catalog");
+  try {
+    store.setSettings({ kinds: ["river", "range"], modes: ["locate", "identify", "countries"] });
+    const listed = store.places().filter(p => ["river", "range"].includes(p.kind) && p.countries?.length);
+    assert.equal(store.cards().filter(c => c.mode === "countries").length, listed.length);
+    // The Antarctic ranges lie in no country.
+    assert.ok(!store.cards().some(c => c.id === "range-transantarctic-mountains:countries"));
+
+    const danube = store.place("river-danube");
+    const q = store.question({ practice: true, placeId: danube.id, mode: "countries" });
+    assert.equal(q.card.prompt, "Which countries does the Danube flow through?");
+    // Moldova holds under 1% of the Danube's length: a card accepts it but does not ask for it.
+    assert.ok(danube.acceptedCountries.includes("moldova") && !danube.countries.includes("moldova"));
+    assert.equal(store.check(q.token, { countries: [...danube.countries, "moldova"] }).correct, true);
+    assert.equal(store.check(q.token, { countries: danube.countries.filter(id => id !== "hungary") }).message,
+      "The Danube flows through Austria, Bulgaria, Croatia, Germany, Hungary, Romania, Serbia, Slovakia, and Ukraine. Missed: Hungary.");
+
+    const alps = store.question({ practice: true, placeId: "range-alps", mode: "countries" });
+    assert.equal(alps.card.prompt, "Which countries are the Alps in?");
+    assert.equal(store.check(alps.token, { countries: [...store.place("range-alps").countries, "liechtenstein"] }).message,
+      "That’s right: the Alps lie in Austria, France, Germany, Italy, Slovenia, and Switzerland.");
+    const kush = store.question({ practice: true, placeId: "range-hindu-kush", mode: "countries" });
+    assert.equal(kush.card.prompt, "Which countries is the Hindu Kush in?");
   } finally {
     store.db.close();
   }

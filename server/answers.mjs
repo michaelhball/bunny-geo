@@ -1,5 +1,5 @@
 // Grades an answer to a card: a typed name, a chosen flag or definition, a population
-// estimate, a river trace, a map pin or the countries a desert lies in.
+// estimate, a river trace, a map pin or the countries a desert, river or range lies in.
 import {booleanPointInPolygon} from "@turf/boolean-point-in-polygon";
 import capitalsAndFlags from "./capitals-and-flags.json" with {type:"json"};
 import {distance, distanceToRing, validateGeometry} from "./geometry.mjs";
@@ -17,8 +17,8 @@ export const submittedAnswer = answer => answer.reveal === true ? {reveal:true}
   : Array.isArray(answer.path) ? {path:answer.path}
   : Array.isArray(answer.countries) ? {countries:answer.countries} : {point:answer.point};
 
-// A desert's countries card: right when the tapped countries include every country the desert
-// lies in and no country outside it. A country that holds a sliver of the desert, listed in
+// A countries card: right when the tapped countries include every country the place lies in and
+// no country outside it. A country that holds a sliver of the place, listed in
 // acceptedCountries, may be tapped or left out. Missing and extra give the ids that went wrong.
 // The result repeats the tapped ids, so an app can colour the map from the result alone.
 function checkCountries(p, answer) {

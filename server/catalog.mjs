@@ -152,6 +152,10 @@ export const catalogChanges = [
   ...Object.entries(reshaped).map(([id, shape]) => ({id, shape, fields:[]})),
   ...Object.entries(reshapedDeserts).map(([id, shape]) => ({id, shape, fields:desertFields})),
   ...Object.entries(reshapedLines).map(([id, shape]) => ({id, shape, fields:[]})),
+  // Rivers and ranges list the countries they lie in, for their countries cards. A collection's
+  // own copy of one, made before the lists, takes them from the catalog.
+  ...physicalPlaces.filter(p => ["river", "range"].includes(p.kind) && hasCountries(p)).flatMap(p =>
+    ["countries", "acceptedCountries"].filter(field => p[field]).map(field => ({id:p.id, field, before:undefined, after:p[field]}))),
 ];
 
 export const placeKinds = ["country", "territory", "water", "region", "river", "range", "desert", "lake", "city",

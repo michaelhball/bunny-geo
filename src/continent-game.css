@@ -54,6 +54,7 @@
 .game-map-key .missed { background: #f3d0cc; border-color: #bc4141; }
 .game-map-key .wrong { background: #df7771; border-color: #bc4141; }
 .game-map-key .desert { background: #98763c4d; border: 2px dashed #5b3c11; border-radius: 2px; }
+.game-map-key .river { width: 14px; height: 0; border: 0; border-top: 2.5px dashed #5b3c11; border-radius: 0; }
 
 .study-page > .tablet-study-dock.continent-layout {
   grid-template-rows: minmax(0, 1fr) clamp(12rem, 26%, 15rem);

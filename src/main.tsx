@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { ContinentGame } from "./ContinentGame";
 import { CountryOutline } from "./CountryOutline";
-import { DesertCountriesMap, tappedNames } from "./DesertCountries";
+import { PlaceCountriesMap, tappedNames } from "./PlaceCountries";
 import { DismissKeyboard, StudyLayout, usePhonePortrait, useTabletOrientation } from "./StudyLayout";
 import { Atlas } from "./Map";
 import { useUpcomingStudy } from "./useUpcomingStudy";
@@ -415,7 +415,7 @@ function App() {
                 : activeSubject && ["populations", "outlines"].includes(activeSubject.id) && !question?.card ? (
                   <div className="fact-display"><strong>{activeSubject.name}</strong></div>
                 ) : question?.card?.mode === "countries" ? (
-                  <DesertCountriesMap key={question.token} card={question.card} tapped={tapped} result={result}
+                  <PlaceCountriesMap key={question.token} card={question.card} tapped={tapped} result={result}
                     onTap={id => { if (!checkLocked) setTapped(t => t.includes(id) ? t.filter(x => x !== id) : [...t, id]); }} />
                 ) : question?.card?.mode === "outline" ? (
                   <CountryOutline key={question.token} outline={question.card.outline} correct={result?.correct} />

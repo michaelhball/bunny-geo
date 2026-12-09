@@ -10,6 +10,7 @@ import collections, heapq, json, math, re, unicodedata
 from pathlib import Path
 import shapely
 from shapely.geometry import LineString, shape
+import deserts, place_countries
 
 ROOT = Path(__file__).resolve().parents[1]
 EARTH_KM = 6371.0088
@@ -72,6 +73,56 @@ ESTUARIES = {
     "Amazon": ("Amazon River", (-49.8, -0.25)),
     "Yangtze": ("Yangtze River", (121.95, 31.25)),
     "Columbia": ("Columbia River", (-124.07, 46.25)),
+}
+
+# The countries each river flows through or along. scripts/place_countries.py turns these into
+# the countries a card asks for and the ones it accepts.
+COUNTRIES = {
+    "Nile": ["egypt", "south-sudan", "sudan", "uganda"],
+    "White Nile": ["south-sudan", "sudan", "uganda"],
+    "Blue Nile": ["ethiopia", "sudan"],
+    "Congo": ["angola", "democratic-republic-of-the-congo", "republic-of-the-congo"],
+    "Niger": ["benin", "guinea", "mali", "niger", "nigeria"],
+    "Zambezi": ["angola", "botswana", "mozambique", "namibia", "zambia", "zimbabwe"],
+    "Orange": ["lesotho", "namibia", "south-africa"],
+    "Limpopo": ["botswana", "mozambique", "south-africa", "zimbabwe"],
+    "Yangtze": ["china"],
+    "Yellow River": ["china"],
+    "Mekong": ["cambodia", "china", "laos", "myanmar", "thailand", "vietnam"],
+    "Ganges": ["bangladesh", "india"],
+    "Indus": ["china", "india", "pakistan"],
+    "Brahmaputra": ["bangladesh", "china", "india"],
+    "Irrawaddy": ["myanmar"],
+    "Amur": ["china", "russia"],
+    "Lena": ["russia"],
+    "Ob": ["russia"],
+    "Irtysh": ["china", "kazakhstan", "russia"],
+    "Euphrates": ["iraq", "syria", "turkey"],
+    "Tigris": ["iraq", "syria", "turkey"],
+    "Danube": ["austria", "bulgaria", "croatia", "germany", "hungary", "moldova", "romania", "serbia", "slovakia", "ukraine"],
+    "Rhine": ["austria", "france", "germany", "liechtenstein", "netherlands", "switzerland"],
+    "Volga": ["russia"],
+    "Seine": ["france"],
+    "Thames": ["united-kingdom"],
+    "Elbe": ["czech-republic", "germany"],
+    "Po": ["italy"],
+    "Dnieper": ["belarus", "russia", "ukraine"],
+    "Don": ["russia"],
+    "Mississippi": ["united-states-of-america"],
+    "Missouri": ["united-states-of-america"],
+    "Ohio": ["united-states-of-america"],
+    "Columbia": ["canada", "united-states-of-america"],
+    "Mackenzie": ["canada"],
+    "Yukon": ["canada", "united-states-of-america"],
+    "St. Lawrence": ["canada", "united-states-of-america"],
+    "Rio Grande": ["mexico", "united-states-of-america"],
+    "Colorado": ["mexico", "united-states-of-america"],
+    "Amazon": ["brazil", "colombia", "peru"],
+    "Paraná": ["argentina", "brazil", "paraguay"],
+    "Orinoco": ["colombia", "venezuela"],
+    "Madeira": ["bolivia", "brazil"],
+    "Murray": ["australia"],
+    "Darling": ["australia"],
 }
 
 # A routed edge costs its length in km, divided by three on a line carrying one of the river's
@@ -239,4 +290,7 @@ if __name__ == "__main__":
     places = json.loads(path.read_text())
     rivers = {p["id"]: p for p in prepare_rivers(read("rivers"), read("marine"))}
     assert set(rivers) == {p["id"] for p in places if p["kind"] == "river"}, "the river list changed"
+    countries = place_countries.outlines(deserts.seed_places())
+    for river in rivers.values():
+        place_countries.add_countries(river, COUNTRIES[river["name"]], countries)
     path.write_text(json.dumps([rivers.get(p["id"], p) for p in places], separators=(",", ":")))

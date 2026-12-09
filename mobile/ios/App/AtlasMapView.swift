@@ -71,7 +71,7 @@ final class AtlasMapView: UIView {
     /// A countries card's colours, in place of the game's, and the question its countries belong to.
     private var countryTones: [String: CountryTone]?
     private var countriesKey: String?
-    /// A place drawn dashed over the countries: the desert on a checked countries card.
+    /// A place drawn dashed over the countries: the desert, river or range on a checked countries card.
     private var overlay: [AtlasShape] = []
     private var grabbedPin: Int?
     private var pinOffset = CGPoint.zero
@@ -433,7 +433,8 @@ final class AtlasMapView: UIView {
             for country in countries where country.id != selected { drawCountry(c, country, visible, s) }
             if let active = countries.first(where: { $0.id == selected }) { drawCountry(c, active, visible, s) }
             for shape in overlay where shape.bounds.intersects(visible) {
-                fill(c, shape, UIColor(hex: 0x98763c, alpha: 0.3))
+                // A river is a line (style 2) and takes no fill.
+                if shape.style != 2 { fill(c, shape, UIColor(hex: 0x98763c, alpha: 0.3)) }
                 c.saveGState()
                 c.setLineDash(phase: 0, lengths: [6 / s, 5 / s])
                 stroke(c, shape.stroke, UIColor(hex: 0x5b3c11), 2 / s)

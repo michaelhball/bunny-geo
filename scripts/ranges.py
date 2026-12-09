@@ -8,6 +8,46 @@ from shapely.ops import unary_union
 import deserts
 
 NAMES = """Alps|Andes|Himalayas|Rocky Mountains|Pyrenees|Ural Mountains|Appalachian Mountains|Alaska Range|Cascade Range|Brooks Range|Sierra Madre Oriental|Sierra Madre Occidental|Atlas Mountains|Drakensberg|Rwenzori Mountains|Ethiopian Highlands|Carpathian Mountains|Scandinavian Mountains|Caucasus Mountains|Balkan Mountains|Dinaric Alps|Hindu Kush|Karakoram|Tian Shan|Altai Mountains|Kunlun Mountains|Western Ghats|Eastern Ghats|Zagros Mountains|Great Dividing Range|Southern Alps/Kā Tiritiri o te Moana|Australian Alps|Transantarctic Mountains|Ellsworth Mountains|Cordillera Blanca|Serra do Mar""".split("|")
+# The countries each range lies in. The Antarctic ranges lie in no country. scripts/place_countries.py turns these into the countries a card asks for and the ones
+# it accepts.
+COUNTRIES = {
+    "Alps": ["austria", "france", "germany", "italy", "liechtenstein", "monaco", "slovenia", "switzerland"],
+    "Andes": ["argentina", "bolivia", "chile", "colombia", "ecuador", "peru", "venezuela"],
+    "Himalayas": ["bhutan", "china", "india", "nepal", "pakistan"],
+    "Rocky Mountains": ["canada", "united-states-of-america"],
+    "Pyrenees": ["andorra", "france", "spain"],
+    "Ural Mountains": ["kazakhstan", "russia"],
+    "Appalachian Mountains": ["canada", "united-states-of-america"],
+    "Alaska Range": ["united-states-of-america"],
+    "Cascade Range": ["canada", "united-states-of-america"],
+    "Brooks Range": ["canada", "united-states-of-america"],
+    "Sierra Madre Oriental": ["mexico"],
+    "Sierra Madre Occidental": ["mexico"],
+    "Atlas Mountains": ["algeria", "morocco", "tunisia"],
+    "Drakensberg": ["lesotho", "south-africa"],
+    "Rwenzori Mountains": ["democratic-republic-of-the-congo", "uganda"],
+    "Ethiopian Highlands": ["eritrea", "ethiopia"],
+    "Carpathian Mountains": ["austria", "czech-republic", "hungary", "poland", "romania", "serbia", "slovakia", "ukraine"],
+    "Scandinavian Mountains": ["finland", "norway", "sweden"],
+    "Caucasus Mountains": ["armenia", "azerbaijan", "georgia", "russia"],
+    "Balkan Mountains": ["bulgaria", "serbia"],
+    "Dinaric Alps": ["albania", "bosnia-and-herzegovina", "croatia", "italy", "kosovo", "montenegro", "serbia", "slovenia"],
+    "Hindu Kush": ["afghanistan", "pakistan", "tajikistan"],
+    "Karakoram": ["china", "india", "pakistan", "tajikistan"],
+    "Tian Shan": ["china", "kazakhstan", "kyrgyzstan", "tajikistan", "uzbekistan"],
+    "Altai Mountains": ["china", "kazakhstan", "mongolia", "russia"],
+    "Kunlun Mountains": ["china"],
+    "Western Ghats": ["india"],
+    "Eastern Ghats": ["india"],
+    "Zagros Mountains": ["iran", "iraq", "turkey"],
+    "Great Dividing Range": ["australia"],
+    "Southern Alps/Kā Tiritiri o te Moana": ["new-zealand"],
+    "Australian Alps": ["australia"],
+    "Transantarctic Mountains": [],
+    "Ellsworth Mountains": [],
+    "Cordillera Blanca": ["peru"],
+    "Serra do Mar": ["brazil"],
+}
 
 
 def widen(geometry, half_width_km):

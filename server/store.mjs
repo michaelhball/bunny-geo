@@ -20,7 +20,7 @@ import lakeLocations from "./lake-locations.json" with {type:"json"};
 import lakePlaces from "./lake-places.json" with {type:"json"};
 import capitalsAndFlags from "./capitals-and-flags.json" with { type: "json" };
 import {populationPlaces, populationFeedback} from "./population.mjs";
-import {answerWords, deckOf, questionWords} from "./card-modes.mjs";
+import {answerWords, deckOf, pluralName, questionWords} from "./card-modes.mjs";
 import {checkAnswer} from "./answers.mjs";
 import {catalogChanges, defaultCardModes, flagChoices, hasCountries, hasCountryOutline, optionalModes, packPlaces, placeRecord, placeShape, placeViews, subdivisionBounds,
   subdivisionKind, textOnly, vocabularyExample, vocabularyPlaces} from "./catalog.mjs";
@@ -327,10 +327,11 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     }
   }
   // The countries a countries card offers to tap: every one with land in the card's map frame,
-  // which is the desert's box with a margin, and every one the answer names. Countries too small
+  // which is the place's box with a margin, and every one the answer names. Countries too small
   // to tap at the frame's scale stay out, and outlines are simplified to that scale.
   const boxes = new WeakMap();
-  const points = geometry => geometry.type === "Polygon" ? geometry.coordinates.flat() : geometry.coordinates.flat(2);
+  const nesting = {LineString:0, Polygon:1, MultiLineString:1, MultiPolygon:2};
+  const points = geometry => geometry.coordinates.flat(nesting[geometry.type]);
   function box(geometry) {
     if (!boxes.has(geometry)) {
       const xs = points(geometry).map(([x]) => x), ys = points(geometry).map(([, y]) => y);
@@ -518,17 +519,18 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
       result.message = "Close spelling. Compare your answer with the name shown.";
     }
     if (a.card.mode === "population") result.population = populationFeedback(p, places());
-    // A countries card's message always names the desert's countries, then what went wrong.
+    // A countries card's message always names the place's countries, then what went wrong.
     if (a.card.mode === "countries" && (result.countries || result.revealed)) {
       const names = ids => {
         const list = ids.map(id => { try { return place(id).name; } catch { return id; } });
         return list.length < 3 ? list.join(" and ") : list.slice(0, -1).join(", ") + ", and " + list.at(-1);
       };
-      const answer = `${p.name} lies in ${names(p.countries)}.`;
+      const verb = p.kind === "river" ? "flows through" : pluralName(p.name) ? "lie in" : "lies in";
+      const answer = `the ${p.name} ${verb} ${names(p.countries)}.`, sentence = "T" + answer.slice(1);
       const {missing = [], extra = []} = result.countries ?? {};
-      result.message = result.revealed ? `${answer} Use Again if you did not recall it.`
+      result.message = result.revealed ? `${sentence} Use Again if you did not recall it.`
         : result.correct ? `That’s right: ${answer}`
-        : [answer, missing.length && `Missed: ${names(missing)}.`, extra.length && `Not part of it: ${names(extra)}.`]
+        : [sentence, missing.length && `Missed: ${names(missing)}.`, extra.length && `Not part of it: ${names(extra)}.`]
           .filter(Boolean).join(" ");
     }
     if (a.card.mode === "locate" && result.correct === false && !answer.reveal && !p.pinRadiusKm) {

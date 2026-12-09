@@ -287,7 +287,11 @@ final class StudyScreen {
             if (!result.optString("example").isEmpty()) app.panel.addView(app.label(result.optString("example"),16,false));
             if (population != null) app.panel.addView(app.label(population.optString("cue"),16,false));
             app.panel.addView(app.label(result.optString("message"), 16, false));
-            if (countries) app.panel.addView(app.label("Map: green in the desert, pale red missed, red not in the desert, dashed line the desert.", 13, false));
+            if (countries) {
+                String kind = place.optString("kind"), line = kind.equals("river") || kind.equals("range") ? kind : "desert";
+                String where = line.equals("river") ? "along the river" : "in the " + line;
+                app.panel.addView(app.label("Map: green " + where + ", pale red missed, red not " + where + ", dashed line the " + line + ".", 13, false));
+            }
             Labels labels = Labels.of(app);
             app.panel.addView(app.label(labels.ratingQuestion, 13, false));
             LinearLayout ratings = null;

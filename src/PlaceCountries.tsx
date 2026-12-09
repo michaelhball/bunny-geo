@@ -8,10 +8,11 @@ type Checked = {
   place:{geometry:Geometry; countries?:string[]; acceptedCountries?:string[]};
 };
 
-// The map of a desert's countries card. Tapping a country selects it or clears it. After the
-// check, the map colours the desert's countries and the tapped ones, and draws the desert.
-export function DesertCountriesMap({card, tapped, result, onTap}: {
-  card:{mapBounds:Bounds; countryChoices:CountryChoice[]}; tapped:string[]; result:Checked | null; onTap:(id:string) => void;
+// The map of a desert's, river's or range's countries card. Tapping a country selects it or
+// clears it. After the check, the map colours the place's countries and the tapped ones, and
+// draws the place.
+export function PlaceCountriesMap({card, tapped, result, onTap}: {
+  card:{kind:string; mapBounds:Bounds; countryChoices:CountryChoice[]}; tapped:string[]; result:Checked | null; onTap:(id:string) => void;
 }) {
   const names = useMemo(() => new Map(card.countryChoices.map(c => [c.id, c.name])), [card]);
   const tones = useMemo(() => {
@@ -26,13 +27,14 @@ export function DesertCountriesMap({card, tapped, result, onTap}: {
     return tones;
   }, [result, tapped]);
   const shown = [...tones.values()];
+  const river = card.kind === "river", word = card.kind === "range" ? "range" : "desert";
   const legend = !result
     ? (tapped.length ? <span><i className="picked"/>Tapped</span> : <span><i className="playable"/>Tap a country</span>)
     : <>
-      <span><i className="right"/>In the desert</span>
+      <span><i className="right"/>{river ? "Along the river" : `In the ${word}`}</span>
       {shown.includes("missed") && <span><i className="missed"/>Missed</span>}
-      {shown.includes("wrong") && <span><i className="wrong"/>Not in the desert</span>}
-      <span><i className="desert"/>Desert outline</span>
+      {shown.includes("wrong") && <span><i className="wrong"/>{river ? "Not along the river" : `Not in the ${word}`}</span>}
+      <span><i className={river ? "river" : "desert"}/>{river ? "River course" : word === "range" ? "Range outline" : "Desert outline"}</span>
     </>;
   return <ContinentMap bounds={card.mapBounds} countries={card.countryChoices} selected={null} solved={[]}
     names={names} hint={null} onSelect={id => { if (!result) onTap(id); }}

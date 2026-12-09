@@ -4,7 +4,7 @@ Natural Earth files in data/sources (scripts/download-geography.py fetches them)
 """
 import json, re, unicodedata
 from pathlib import Path
-import deserts, ranges, rivers
+import deserts, place_countries, ranges, rivers
 
 regions = deserts.read("regions")
 out = []
@@ -24,6 +24,10 @@ out += rivers.prepare_rivers(deserts.read("rivers"), deserts.read("marine"))
 # Ranges come from scripts/ranges.py, which redraws two of Natural Earth's outlines.
 for name, region, geometry in ranges.prepare_ranges(regions, deserts.read("admin-1"), deserts.read("map-units")):
     add("range", name, region, geometry, ["Southern Alps"] if name.startswith("Southern Alps/") else [])
+# Each river and range lists the countries it lies in, for its countries card.
+countries = place_countries.outlines(deserts.seed_places())
+for place in out:
+    place_countries.add_countries(place, (rivers.COUNTRIES if place["kind"] == "river" else ranges.COUNTRIES)[place["name"]], countries)
 # Deserts come from scripts/deserts.py, which corrects some of Natural Earth's outlines.
 out += deserts.prepare_deserts(regions, deserts.seed_places(), deserts.read("admin-1"))
 Path(__file__).resolve().parents[1].joinpath("server/physical-places.json").write_text(json.dumps(out,separators=(",",":")))

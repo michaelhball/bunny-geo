@@ -17,11 +17,15 @@ export const decks = [
 ];
 export const deckOf = mode => decks.find(deck => deck.modes.includes(mode))?.id;
 
+// Whether a desert's or range's name is plural, such as the Alps. A range's first name decides:
+// the Southern Alps/Kā Tiritiri o te Moana are plural. No desert's name ends in s.
+export const pluralName = name => /s$/.test(name.split("/")[0]);
+
 /** @type {Record<string, string>} */
 export const modeNames = {
   locate:"Place → map", identify:"Map → place", capital:"Place → capital", fromCapital:"Capital → place",
   flag:"Place → flag", fromFlag:"Flag → place", term:"Definition → word", define:"Word → definition",
-  population:"City → population", outline:"Outline → country", countries:"Desert → countries",
+  population:"City → population", outline:"Outline → country", countries:"Place → countries",
 };
 
 // Place types in the order lists show them: "one" names a single place's type, "many" names
@@ -74,8 +78,11 @@ const questions = {
   population:() => ({prompt:"About how many people lived here?",
     instructions:"An estimate within 25% counts. You can enter 250k or 1.5 million.", placeholder:"Population"}),
   outline:() => ({prompt:"Which country is this?", placeholder:"Country name"}),
-  countries:card => ({prompt:`Which countries is ${card.name} in?`,
-    instructions:"Tap every country it lies in, then check your answer.", check:"Check countries"}),
+  countries:card => card.kind === "river"
+    ? {prompt:`Which countries does the ${card.name} flow through?`,
+      instructions:"Tap every country it flows through or along, then check your answer.", check:"Check countries"}
+    : {prompt:`Which countries ${pluralName(card.name) ? "are" : "is"} the ${card.name} in?`,
+      instructions:"Tap every country it lies in, then check your answer.", check:"Check countries"},
 };
 
 // The words a question shows: its heading, how to answer (null when the question needs no

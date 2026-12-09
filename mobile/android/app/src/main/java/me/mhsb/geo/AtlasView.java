@@ -172,7 +172,7 @@ final class AtlasView extends View {
     private static final int[] TONE_FILL = {0xff9bd3d9, 0xfff6c56a, 0xff76a489, 0xfff3d0cc, 0xffdf7771};
     private Map<String, Integer> countryTones;
     private JSONArray countriesSource;
-    // A place drawn dashed over the countries: the desert on a checked countries card.
+    // A place drawn dashed over the countries: the desert, river or range on a checked countries card.
     private final List<Shape> overlay = new ArrayList<>();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float dp;
@@ -439,11 +439,11 @@ final class AtlasView extends View {
         c.drawOval(x - east, y - north, x + east, y + north, dashed(tone, s));
         dot(c, targetCenter, tone, 5);
     }
-    /** Draws the overlay place with a light fill and a dashed edge. */
+    /** Draws the overlay place dashed, an area with a light fill as well. */
     private void drawOverlay(Canvas c, float s) {
         for (Shape shape : overlay) {
             if (!RectF.intersects(visible, shape.bounds)) continue;
-            path(c, shape, 0x4d98763c, true, 0);
+            if (shape.style != 2) path(c, shape, 0x4d98763c, true, 0);
             c.drawPath(shape.stroke(), dashed(0xff5b3c11, s));
         }
     }
@@ -640,7 +640,18 @@ final class AtlasView extends View {
         JSONArray coordinates = geometry == null ? null : geometry.optJSONArray("coordinates");
         if (coordinates != null) {
             try {
-                overlay.addAll(areas("Polygon".equals(geometry.optString("type")) ? new JSONArray().put(coordinates) : coordinates));
+                String type = geometry.optString("type");
+                if (type.endsWith("LineString")) {
+                    JSONArray lines = type.equals("LineString") ? new JSONArray().put(coordinates) : coordinates;
+                    for (int i = 0; i < lines.length(); i++) {
+                        Shape line = new Shape(2, 0);
+                        ring(line, lines.getJSONArray(i), false);
+                        line.finish();
+                        overlay.add(line);
+                    }
+                } else {
+                    overlay.addAll(areas("Polygon".equals(type) ? new JSONArray().put(coordinates) : coordinates));
+                }
             } catch (JSONException e) {
                 overlay.clear();
             }

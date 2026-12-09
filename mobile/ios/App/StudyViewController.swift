@@ -466,7 +466,9 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
         if let population = result.object("population") { add(Theme.label(population.text("cue"))) }
         if !result.text("message").isEmpty { add(Theme.label(result.text("message"))) }
         if mode == "countries" {
-            add(Theme.label("Map: green in the desert, pale red missed, red not in the desert, dashed line the desert.", size: 13, color: Theme.muted))
+            let kind = place.text("kind"), line = kind == "river" || kind == "range" ? kind : "desert"
+            let spot = line == "river" ? "along the river" : "in the \(line)"
+            add(Theme.label("Map: green \(spot), pale red missed, red not \(spot), dashed line the \(line).", size: 13, color: Theme.muted))
         }
         let labels = Labels.shared
         add(Theme.label(labels.ratingQuestion, size: 13, color: Theme.muted))
