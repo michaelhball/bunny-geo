@@ -54,6 +54,7 @@ const highlighted = {
   usState:"Name the highlighted US state",
   canadaProvince:"Name the highlighted province or territory",
   australiaState:"Name the highlighted state or territory",
+  desert:"Name the highlighted desert",
 };
 const questions = {
   locate:card => ({

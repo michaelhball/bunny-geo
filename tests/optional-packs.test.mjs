@@ -132,6 +132,7 @@ test("desert cards check pins near the centre or inside the outline and keep the
     assert.equal(store.check(token, { point: [2, 49] }).correct, false);
     const lut = store.question({ practice: true, placeId: "desert-dasht-e-lut", mode: "locate" });
     assert.equal(lut.card.pinRadiusKm, undefined);
+    assert.equal(store.question({ practice: true, placeId: desert.id, mode: "identify" }).card.prompt, "Name the highlighted desert");
     assert.equal(store.check(lut.token, { point: store.place("desert-dasht-e-lut").center }).correct, true);
 
     const scheduled = store.question();
