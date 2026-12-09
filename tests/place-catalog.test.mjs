@@ -33,15 +33,15 @@ const reads = [
   "/api/lake-review", "/api/places", "/api/places?archived=true&geometry=true", "/api/places/france",
   "/api/places/my-island", "/api/cards", "/api/cards?placeId=chad", "/api/queue", "/api/study/log", "/api/reviews",
 ];
-// A reply without the maps, areas and card versions of places whose outline the catalog changed, which
-// the upgrade gives the new outline.
+// A reply without the maps, areas, card versions and desert fields of places whose outline the
+// catalog changed, which the upgrade gives the new outline.
 const reshaped = new Set(catalogChanges.filter(change => change.shape).map(change => change.id));
 function withoutNewMaps(value) {
   if (Array.isArray(value)) return value.map(withoutNewMaps);
   if (!value || typeof value !== "object") return value;
   const id = String(value.place_id ?? value.placeId ?? value.id ?? "").split(":")[0];
   return Object.fromEntries(Object.entries(value)
-    .filter(([key]) => !(reshaped.has(id) && ["geometry", "center", "outline", "version", "area"].includes(key)))
+    .filter(([key]) => !(reshaped.has(id) && ["geometry", "center", "outline", "version", "area", "source", "countries", "acceptedCountries", "pinRadiusKm"].includes(key)))
     .map(([key, item]) => [key, withoutNewMaps(item)]));
 }
 function replies(store, route) {
@@ -63,7 +63,7 @@ test("a collection from before the catalog answers every read the same after the
   // The owner's website collection was restored from an export, so each of its places
   // carries its archived flag in its data as well.
   const exported = old.createStore(":memory:", atlas, clock);
-  exported.setSettings({kinds:["country", "territory", "water", "region", "lake", "river"], cityCountries:["FR"],
+  exported.setSettings({kinds:["country", "territory", "water", "region", "lake", "river", "desert"], cityCountries:["FR"],
     modes:["locate", "identify", "capital", "outline"]});
   for (const grade of [3, 1, 4, 3, 2]) {
     const q = exported.question({shuffle:"compare"});

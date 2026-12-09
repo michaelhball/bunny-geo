@@ -28,6 +28,18 @@ Natural Earth's continent outlines leave out Central America and most islands, a
 
 Balkan Peninsula maps to the `BALKAN PEN.` / `Balkans` feature (`WIKIDATAID: Q23522`) in `ne_10m_geography_regions_polys`. This is a regional outline across country borders, separate from the `Balkan Mts.` feature. Natural Earth's [physical-region boundaries](https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-physical-labels/) are generalized study outlines, not surveyed borders.
 
+Deserts use Natural Earth's desert outlines from `ne_10m_geography_regions_polys`. `scripts/deserts.py` corrects seven of them where they disagree with Britannica's and Wikipedia's descriptions of the desert, and `scripts/prepare-physical.py` takes the deserts from it. Run it alone with `uv run --python 3.13 --with 'shapely>=2.1' python -B scripts/deserts.py`.
+
+- Sahara: the southern edge follows the 150 mm rainfall line near 15°N. Natural Earth reaches 10°N in Chad and Sudan.
+- Libyan Desert: eastern Libya, western Egypt, and the far north-west of Sudan, ending at 20°N. Natural Earth reaches 9°N at the border of South Sudan.
+- Kyzyl Kum: between the Amu Darya and the Syr Darya, south-east of the Aral Sea. Natural Earth crosses the Syr Darya and covers the North Aral Sea.
+- Karakum: from the Uzboy and the Kopet Dag to the Amu Darya, ending at the Khorezm oasis near 42°N. Natural Earth reaches 45.5°N over the Ustyurt Plateau.
+- Kalahari: almost all of Botswana, Namibia east of 18.5°E, and South Africa's Northern Cape north of 28.5°S and west of 24.6°E. Natural Earth's outline runs from the Angolan coast through western and central Namibia instead.
+- Namib: the Atlantic coast from Namibe in Angola to the Olifants River in South Africa. Natural Earth stops at 27°S and reaches inland to 17°E there.
+- Sonoran Desert: adds the Baja California peninsula from El Rosario (30°N) south to 24°N, and its Gulf coast north to 32°N. Natural Earth leaves out the peninsula.
+
+Each desert's centre is the centroid of its outline. A pin within half the radius of a circle with the desert's area counts as the right place (860 km for the Sahara, 130 km for the Syrian Desert). Deserts under 125,000 km², and deserts whose circle would lie mostly outside them (the Namib, along a coast, and the Sonoran, around the Gulf of California), take a pin anywhere inside the outline instead. Each desert lists the countries Britannica and Wikipedia name for it. Other countries that hold at least 0.1% of its outline, such as Chad for the Libyan Desert, are accepted but not required.
+
 `data/notes.json` contains the 319 public place names, country notes, and tags extracted from an Ultimate Geography Extended collection. Original Anki IDs, card schedules, review history, flags, capitals, and media are not included. IDs have been replaced with independent slugs. The upstream license for non-image deck content is included here.
 
 `data/answer-aliases.json` lists additional accepted answers for individual places, including North Cyprus, DRC, and shorter island names. The atlas generator adds these to `data/places.json`. Bare “Congo” is excluded because it does not distinguish the two countries. Existing collections can receive additions through `PATCH /api/places/:id` while preserving their current aliases and schedules.

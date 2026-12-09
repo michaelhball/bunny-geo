@@ -59,13 +59,44 @@ const reshaped = {
   "atlantic-ocean":"686360e3bb2568f3432131b4f4de7450442a7d3da12e669e5a3cf86ae4ed2669",
 };
 
+// The deserts' maps before scripts/deserts.py corrected seven outlines, moved every centre to the
+// middle of its desert and added the fields below.
+const reshapedDeserts = {
+  "desert-sahara":"dbb8b0a86e551f1c6d07bf48b54ba27fe29132f7d128bcf969558de977fbed06",
+  "desert-gobi-desert":"4a8f77038b7851d36f66d268487373488dbec24a18738363c7cba2ff68f4af69",
+  "desert-kalahari-desert":"321ab0a4bb71534281a620dca4b35d6c9ce8fa60c0afa963181045444c5f74e6",
+  "desert-namib":"ccdb23a9d06c647c58b8043d55422645c9cdede8604ef48b38ceeeb8321dccb3",
+  "desert-atacama-desert":"9f45ace7d7b75813398a46f7f679d43f0481ea0d1273e82e0f85ee29311e0b74",
+  "desert-sonoran-desert":"076ba825e3389c205b583ec0740203c6ba98e4b7b15e8849fa982b1392cba90c",
+  "desert-chihuahuan-desert":"c5f449c00ab5b02560d428cde2f2f603ff581fa304abc859a3e5063d3ec520b5",
+  "desert-thar-desert":"3e59fb4125d5ee87503af186a4c39ba39cb12a14da74415c073953ed2f37ef9f",
+  "desert-taklamakan":"3121d2fe20b70ce0d1b0efd4ddc32e25217248914c30af638489898fd33b678d",
+  "desert-great-victoria-desert":"e0b45792a088d9d4e13f7fb2c7c7284a70127ad208a25807813d0767fa0ec745",
+  "desert-great-sandy-desert":"60b43c1bb0e9d58d0fdaa75290e1bad9a560f5b61b22ee970694842e7b999b09",
+  "desert-gibson-desert":"f73258b914f6a04568d90a40d42d8173e087c879117ba03342bff43ad15590fb",
+  "desert-simpson-desert":"a5cd79a74ee741058e601e18376bcb81084eccc04d3bb90ff1e24eb5ed36ee01",
+  "desert-tanami-desert":"2b099a1d0fdcebd2e399db35cba289a6c8c68c778be481cacc8d1c6f5a608e26",
+  "desert-syrian-desert":"81ba85408d7bad88264e72752eb023b0820dcf172bfaf008006e74e5d48707d7",
+  "desert-karakum-desert":"fdba7d22a23e7ba32f68ea629cde0669187ed0a0afc63e46acbbf28dce679ff2",
+  "desert-dasht-e-kavir":"9269e38ba034e4cc90a8d4bdb42d6d818f49b74567f48c52988e37b6ca40a71b",
+  "desert-dasht-e-lut":"fff845eedf6004f315c33d052bda6ebff7647c7c529e88c5878e387412614009",
+  "desert-rub-al-khali":"3e51f37f28a8b936feeca0c303f1d2f54d3fc9ba5bd4d0b0b0f900f54ff22628",
+  "desert-nubian-desert":"c95bdcd5dad17082100597c86f661821b24abe4f2ee992a4c1a6b11c5f479432",
+  "desert-libyan-desert":"3e8dc3b77a642d3e5302ff89c2d8b82debbf964a1f56c147926e112912b15d5f",
+  "desert-danakil-desert":"46447c2e1307e184a7e2b3f2c0d193aa5f1d747b1e02c32b5331df478f43d365",
+  "desert-registan-desert":"d0837639de3d5f3e2c44f8f5495df6211de791a1b950cfabdb9d0cdb62a01f4a",
+  "desert-kyzyl-kum":"5c706f604d4c377776139fc8535b7a6ea7d7a162ca797596395414c70b6f973d",
+};
+const desertFields = ["source", "countries", "acceptedCountries", "pinRadiusKm"];
+
 // Changes to catalog places made after collections moved to the shared catalog. A collection's
 // own copy that still holds a change's old value is the catalog place as it stood before the
 // change, so the collection reads the catalog place instead of keeping the copy. A change with
-// a shape replaces a copy's outline and centre when the copy still has the old map.
+// a shape gives a copy that still has the old map the catalog's outline, centre and fields.
 export const catalogChanges = [
   {id:"european-union", field:"aliases", before:[], after:["EU"]},
-  ...Object.entries(reshaped).map(([id, shape]) => ({id, shape})),
+  ...Object.entries(reshaped).map(([id, shape]) => ({id, shape, fields:[]})),
+  ...Object.entries(reshapedDeserts).map(([id, shape]) => ({id, shape, fields:desertFields})),
 ];
 
 export const placeKinds = ["country", "territory", "water", "region", "river", "range", "desert", "lake", "city",

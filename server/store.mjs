@@ -45,10 +45,17 @@ function withCatalogChanges(id, text, catalog) {
   const changes = catalogChanges.filter(change => change.id === id);
   if (!changes.length) return text;
   const place = parse(text);
-  for (const {field, before, after, shape} of changes) {
-    if (shape) {
-      if (placeShape(place) === shape) ({geometry:place.geometry, center:place.center} = parse(catalog));
-    } else if (isDeepStrictEqual(place[field], before)) place[field] = after;
+  for (const {field, before, after, shape, fields} of changes) {
+    if (!shape) {
+      if (isDeepStrictEqual(place[field], before)) place[field] = after;
+      continue;
+    }
+    if (placeShape(place) !== shape) continue;
+    const current = parse(catalog);
+    for (const key of ["geometry", "center", ...fields]) {
+      if (Object.hasOwn(current, key)) place[key] = current[key];
+      else delete place[key];
+    }
   }
   return encode(place);
 }
