@@ -121,7 +121,7 @@ export function collectionSync({db, clock, tx, settle, settings, place, places, 
       const country = placeId.startsWith("city-") && Object.keys(cities).find(code =>
         cities[code].some(([key]) => "city-" + key === placeId));
       installMapPacks({...defaults, modes:[mode], cityCountries:country ? [country] : [], kinds:kind ? [kind] : []});
-      if (mode === "outline" || Object.hasOwn(optionalModes,mode)) addOptionalCards([mode]);
+      if (mode === "outline" || mode === "countries" || Object.hasOwn(optionalModes,mode)) addOptionalCards([mode]);
     }
     return getCard(id);
   }

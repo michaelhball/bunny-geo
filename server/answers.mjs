@@ -1,5 +1,5 @@
 // Grades an answer to a card: a typed name, a chosen flag or definition, a population
-// estimate, a river trace or a map pin.
+// estimate, a river trace, a map pin or the countries a desert lies in.
 import {booleanPointInPolygon} from "@turf/boolean-point-in-polygon";
 import capitalsAndFlags from "./capitals-and-flags.json" with {type:"json"};
 import {distance, distanceToRing, validateGeometry} from "./geometry.mjs";
@@ -10,10 +10,29 @@ function lakeName(value) {
   return normalize(name.replace(/^lake\s+|\s+lake$/gi, ""));
 }
 
-// Keeps the one field that carries a submitted answer: a reveal, typed text, a traced path or a pin.
+// Keeps the one field that carries a submitted answer: a reveal, typed text, a traced path,
+// tapped countries or a pin.
 export const submittedAnswer = answer => answer.reveal === true ? {reveal:true}
   : typeof answer.text === "string" ? {text:answer.text}
-  : Array.isArray(answer.path) ? {path:answer.path} : {point:answer.point};
+  : Array.isArray(answer.path) ? {path:answer.path}
+  : Array.isArray(answer.countries) ? {countries:answer.countries} : {point:answer.point};
+
+// A desert's countries card: right when the tapped countries include every country the desert
+// lies in and no country outside it. A country that holds a sliver of the desert, listed in
+// acceptedCountries, may be tapped or left out. Missing and extra give the ids that went wrong.
+function checkCountries(p, answer) {
+  // Android 0.0.23 and older answer a card mode they do not know with typed text.
+  if (typeof answer?.text === "string")
+    return {correct:null, message:"This version of the app cannot tap countries. Compare the answer and rate your recall."};
+  const tapped = answer?.countries;
+  if (!Array.isArray(tapped) || !tapped.length || tapped.length > 100 ||
+      tapped.some(id => typeof id !== "string" || id.length > 100) || new Set(tapped).size !== tapped.length)
+    throw Error("Tap the countries on the map.");
+  const required = p.countries ?? [], accepted = p.acceptedCountries ?? [];
+  const allowed = new Set([...required, ...accepted]);
+  const missing = required.filter(id => !tapped.includes(id)), extra = tapped.filter(id => !allowed.has(id));
+  return {correct:!missing.length && !extra.length, countries:{required, accepted, missing, extra}};
+}
 
 export function matchesPlaceName(place, text) {
   const normalizeName = place.kind === "vocabulary" ? normalizeTerm : normalize;
@@ -31,6 +50,7 @@ export function checkAnswer(p, mode, answer) {
       message: "Answer revealed. Use Again if you did not recall it.",
     };
   if (mode === "population") return checkPopulation(p, answer);
+  if (mode === "countries") return checkCountries(p, answer);
   if (mode !== "locate") {
     if (typeof answer?.text !== "string" || !answer.text.trim())
       throw Error("Enter a name, or reveal the answer.");

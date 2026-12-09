@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { checkAnswer } from "../server/answers.mjs";
-import { validateGeometry } from "../server/geometry.mjs";
+import { simplifiedGeometry, validateGeometry } from "../server/geometry.mjs";
 import { atlas, square, openCollection } from "./fixtures/collection.mjs";
 
 test("a locate result reuses an offline outline only while its card version matches", () => {
@@ -212,4 +212,25 @@ test("representative map matches include constituent countries, territories, isl
       expected,
       name,
     );
+});
+
+test("a simplified outline keeps closed rings near the original and drops far and tiny pieces", () => {
+  // A wavy square of 400 points, a dot of an island beside it and an island far away.
+  const wave = Array.from({length:400}, (_, i) => {
+    const t = i / 400, side = Math.floor(t * 4), f = t * 4 - side, bump = 0.001 * Math.sin(i);
+    return [[f, bump], [1 + bump, f], [1 - f, 1 + bump], [bump, 1 - f]][side];
+  });
+  const geometry = {type:"MultiPolygon", coordinates:[
+    [[...wave, wave[0]]],
+    [[[2, 2], [2.001, 2], [2.001, 2.001], [2, 2]]],
+    [[[50, 50], [51, 50], [51, 51], [50, 50]]],
+  ]};
+  const simple = simplifiedGeometry(geometry, 0.01, [-1, -1, 5, 5]);
+  validateGeometry(simple);
+  assert.equal(simple.coordinates.length, 1);
+  const [ring] = simple.coordinates[0];
+  assert.ok(ring.length >= 5 && ring.length < 20, `${ring.length} points`);
+  assert.deepEqual(ring[0], ring.at(-1));
+  for (const corner of [[0, 0], [1, 0], [1, 1], [0, 1]])
+    assert.ok(ring.some(([x, y]) => Math.hypot(x - corner[0], y - corner[1]) < 0.01), String(corner));
 });

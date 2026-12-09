@@ -148,6 +148,43 @@ test("desert cards check pins near the centre or inside the outline and keep the
   }
 });
 
+test("desert countries cards are optional, offer nearby countries and grade every tapped country", () => {
+  const store = createStore(":memory:", "catalog");
+  try {
+    store.setSettings({ kinds: ["desert"], modes: ["locate", "identify"] });
+    assert.equal(store.cards().filter(c => c.mode === "countries").length, 0);
+    store.setSettings({ modes: ["locate", "identify", "countries"] });
+    const deserts = store.places().filter(p => p.kind === "desert");
+    assert.equal(store.cards().filter(c => c.mode === "countries").length, deserts.length);
+
+    const sahara = store.place("desert-sahara");
+    const q = store.question({ practice: true, placeId: sahara.id, mode: "countries" });
+    assert.equal(q.card.prompt, "Which countries is Sahara in?");
+    assert.equal(q.card.geometry, null);
+    const offered = q.card.countryChoices.map(c => c.id);
+    for (const id of [...sahara.countries, ...sahara.acceptedCountries, "nigeria"]) assert.ok(offered.includes(id), id);
+    assert.ok(!offered.includes("vatican-city"), "too small to tap at the Sahara's scale");
+
+    assert.equal(store.check(q.token, { countries: sahara.countries }).correct, true);
+    // A country holding a sliver of the desert may be tapped too.
+    assert.equal(store.check(q.token, { countries: [...sahara.countries, "eritrea"] }).correct, true);
+    const wrong = store.check(q.token, { countries: [...sahara.countries.slice(1), "nigeria"] });
+    assert.equal(wrong.correct, false);
+    assert.deepEqual([wrong.countries.missing, wrong.countries.extra], [["algeria"], ["nigeria"]]);
+    assert.equal(wrong.message, "Missed: Algeria. Not part of Sahara: Nigeria.");
+    assert.equal(wrong.place.geometry.type, sahara.geometry.type);
+    assert.throws(() => store.check(q.token, { countries: [] }), /Tap the countries/);
+    // Android 0.0.23 and older answer an unknown card mode with text.
+    assert.equal(store.check(q.token, { text: "Algeria" }).correct, null);
+
+    const thar = store.question({ practice: true, placeId: "desert-thar-desert", mode: "countries" });
+    assert.equal(store.check(thar.token, { countries: ["pakistan", "india"] }).message,
+      "That’s right: Thar Desert lies in India and Pakistan.");
+  } finally {
+    store.db.close();
+  }
+});
+
 test("enabling inland lakes adds both directions, matches the atlas and preserves existing reviews", () => {
   const store = createStore(":memory:", atlas);
   try {

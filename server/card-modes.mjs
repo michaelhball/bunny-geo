@@ -3,11 +3,11 @@
 // engine adds each card's question and answer words to the replies it sends.
 
 // A card's id is its place id and its mode.
-export const modes = ["locate", "identify", "capital", "fromCapital", "flag", "fromFlag", "term", "define", "population", "outline"];
+export const modes = ["locate", "identify", "capital", "fromCapital", "flag", "fromFlag", "term", "define", "population", "outline", "countries"];
 
 // Decks in the order settings show them.
 export const decks = [
-  {id:"geography", name:"Geography", modes:["locate", "identify"]},
+  {id:"geography", name:"Geography", modes:["locate", "identify", "countries"]},
   {id:"outlines", name:"Country outlines", modes:["outline"]},
   {id:"flags", name:"Flags", modes:["flag", "fromFlag"]},
   {id:"capitals", name:"Capitals", modes:["capital", "fromCapital"]},
@@ -20,7 +20,7 @@ export const deckOf = mode => decks.find(deck => deck.modes.includes(mode))?.id;
 export const modeNames = {
   locate:"Place → map", identify:"Map → place", capital:"Place → capital", fromCapital:"Capital → place",
   flag:"Place → flag", fromFlag:"Flag → place", term:"Definition → word", define:"Word → definition",
-  population:"City → population", outline:"Outline → country",
+  population:"City → population", outline:"Outline → country", countries:"Desert → countries",
 };
 
 // Place types in the order lists show them: "one" names a single place's type, "many" names
@@ -72,6 +72,8 @@ const questions = {
   population:() => ({prompt:"About how many people lived here?",
     instructions:"An estimate within 25% counts. You can enter 250k or 1.5 million.", placeholder:"Population"}),
   outline:() => ({prompt:"Which country is this?", placeholder:"Country name"}),
+  countries:card => ({prompt:`Which countries is ${card.name} in?`,
+    instructions:"Tap every country it lies in, then check your answer.", check:"Check countries"}),
 };
 
 // The words a question shows: its heading, how to answer (null when the question needs no

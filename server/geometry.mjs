@@ -84,3 +84,54 @@ export function distanceToRing(point, ring) {
   return nearest;
 }
 
+
+// Distance in degrees from point p to the segment from a to b, on a flat longitude and latitude grid.
+function segmentDistance([x, y], [ax, ay], [bx, by]) {
+  const dx = bx - ax, dy = by - ay, length = dx * dx + dy * dy;
+  const t = length ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / length)) : 0;
+  return Math.hypot(x - ax - t * dx, y - ay - t * dy);
+}
+
+// A closed ring reduced to the points that move its outline by more than tolerance degrees
+// (Douglas and Peucker's method), with coordinates rounded to 0.001°. Returns null when fewer
+// than four points remain.
+function simplifiedRing(ring, tolerance) {
+  const keep = new Uint8Array(ring.length), last = ring.length - 1;
+  // The first and last points coincide, so the ring splits at the point farthest from them.
+  let far = 1;
+  for (let i = 2; i < last; i++)
+    if (Math.hypot(ring[i][0] - ring[0][0], ring[i][1] - ring[0][1]) > Math.hypot(ring[far][0] - ring[0][0], ring[far][1] - ring[0][1])) far = i;
+  keep[0] = keep[far] = keep[last] = 1;
+  const spans = [[0, far], [far, last]];
+  while (spans.length) {
+    const [a, b] = spans.pop();
+    let index = -1, largest = tolerance;
+    for (let i = a + 1; i < b; i++) {
+      const d = segmentDistance(ring[i], ring[a], ring[b]);
+      if (d > largest) { largest = d; index = i; }
+    }
+    if (index >= 0) { keep[index] = 1; spans.push([a, index], [index, b]); }
+  }
+  const points = ring.filter((_, i) => keep[i]).map(([x, y]) => [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000]);
+  return points.length >= 4 ? points : null;
+}
+
+// A Polygon or MultiPolygon with every ring simplified to tolerance degrees, as a MultiPolygon.
+// Polygons and holes too small to keep four points drop out, except the polygon with the most
+// points, which keeps its outer ring as it is. With within, a box of west, south, east and north,
+// only the polygons that reach into the box stay, or the polygon with the most points if none does.
+export function simplifiedGeometry(geometry, tolerance, within) {
+  const all = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
+  const main = all.reduce((a, b) => b[0].length > a[0].length ? b : a);
+  const reaches = polygon => {
+    const xs = polygon[0].map(([x]) => x), ys = polygon[0].map(([, y]) => y);
+    return Math.min(...xs) <= within[2] && Math.max(...xs) >= within[0] && Math.min(...ys) <= within[3] && Math.max(...ys) >= within[1];
+  };
+  const near = within ? all.filter(reaches) : all;
+  const polygons = near.length ? near : [main];
+  const coordinates = polygons.flatMap(polygon => {
+    const outer = simplifiedRing(polygon[0], tolerance) ?? (polygon === main ? polygon[0] : null);
+    return outer ? [[outer, ...polygon.slice(1).map(ring => simplifiedRing(ring, tolerance)).filter(Boolean)]] : [];
+  });
+  return {type:"MultiPolygon", coordinates};
+}

@@ -50,6 +50,10 @@
 .game-map-key .outside { background: #e1e4dc; border-color: #b8c2bb; }
 .game-map-key .picked { background: #f6c56a; border-color: #804b11; }
 .game-map-key .named { background: #a8bb98; border-color: #4e6d50; }
+.game-map-key .right { background: #76a489; border-color: #307058; }
+.game-map-key .missed { background: #f3d0cc; border-color: #bc4141; }
+.game-map-key .wrong { background: #df7771; border-color: #bc4141; }
+.game-map-key .desert { background: #98763c4d; border: 2px dashed #5b3c11; border-radius: 2px; }
 
 .study-page > .tablet-study-dock.continent-layout {
   grid-template-rows: minmax(0, 1fr) clamp(12rem, 26%, 15rem);

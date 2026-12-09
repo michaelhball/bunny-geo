@@ -1,4 +1,4 @@
-import {useEffect, useRef} from "react";
+import {useEffect, useRef, type ReactNode} from "react";
 import L from "leaflet";
 import {booleanPointInPolygon} from "@turf/boolean-point-in-polygon";
 import {Maximize, Minus, Plus} from "lucide-react";
@@ -16,22 +16,38 @@ const neutral = {color:"#175c69", fillColor:"#9bd3d9", weight:1.45, fillOpacity:
 const selectedStyle = {color:"#804b11", fillColor:"#f6c56a", weight:2.4, fillOpacity:1};
 const solvedStyle = {color:"#4e6d50", fillColor:"#a8bb98", weight:1.1, fillOpacity:1};
 const hoverFill = new Map([[neutral, "#c8e8eb"], [solvedStyle, "#c9d6bd"]]);
+// A country's colour on a desert's countries card: tapped, or after the check right, missed
+// (in the desert but not tapped) or wrong (tapped but not in the desert).
+export type CountryTone = "selected" | "right" | "missed" | "wrong";
+const toneStyles: Record<CountryTone, typeof neutral> = {
+  selected:selectedStyle,
+  right:{color:"#307058", fillColor:"#76a489", weight:2, fillOpacity:1},
+  missed:{color:"#bc4141", fillColor:"#f3d0cc", weight:2.4, fillOpacity:1},
+  wrong:{color:"#bc4141", fillColor:"#df7771", weight:2.4, fillOpacity:1},
+};
 
 const text = (name:string) => Object.assign(document.createElement("span"),{textContent:name});
 
 // cut marks a country stored as pieces cut at 180°, whose outline is lines that leave the cuts out.
 type CountryLayer = {id:string; shape:L.GeoJSON; dots:L.LayerGroup; parts:ReturnType<typeof answerParts>; cut:boolean};
-// With names, every country in the round can be selected, and hovering shows its name.
-export function ContinentMap({bounds,countries,selected,solved,names,onSelect,hint}: {
+// With names, every country in the round can be selected, and hovering shows its name. Tones,
+// when given, colour each country in place of the game's colours; outline draws a place over the
+// countries; legend replaces the game's map key.
+export function ContinentMap({bounds,countries,selected,solved,names,onSelect,hint,tones,outline,legend}: {
   hint:{id:string; name:string} | null; names:Map<string,string> | null;
   bounds:Bounds; countries:GameCountry[]; selected:string | null; solved:{id:string}[]; onSelect:(id:string, overlaps:boolean)=>void;
+  tones?:Map<string, CountryTone>; outline?:Geometry | null; legend?:ReactNode;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layers = useRef<CountryLayer[]>([]);
-  const current = useRef({selected,solved,names,onSelect});
-  current.current = {selected,solved,names,onSelect};
+  const current = useRef({selected,solved,names,onSelect,tones});
+  current.current = {selected,solved,names,onSelect,tones};
   function style(id:string) {
+    if (current.current.tones) {
+      const tone = current.current.tones.get(id);
+      return tone ? toneStyles[tone] : neutral;
+    }
     if (current.current.selected === id) return selectedStyle;
     if (current.current.solved.some(p => p.id === id)) return solvedStyle;
     return neutral;
@@ -157,7 +173,15 @@ export function ContinentMap({bounds,countries,selected,solved,names,onSelect,hi
       interactive:false, style:{color:selectedStyle.color, weight:2.5, fill:false},
     }).addTo(map.current);
     return () => {outline.remove();};
-  },[selected,solved,countries]);
+  },[selected,solved,countries,tones]);
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !outline) return;
+    const layer = L.geoJSON(outline, {
+      interactive:false, style:{color:"#5b3c11", weight:2.5, dashArray:"6 5", fillColor:"#98763c", fillOpacity:0.3},
+    }).addTo(m);
+    return () => {layer.remove();};
+  },[outline,countries,bounds]);
   useEffect(() => {
     const m = map.current;
     const country = hint && countries.find(p=>p.id===hint.id);
@@ -173,10 +197,12 @@ export function ContinentMap({bounds,countries,selected,solved,names,onSelect,hi
   return <div className="atlas continent-map">
     <div className="map-canvas" ref={host} aria-label="Unlabeled country map" />
     <div className="game-map-key" aria-label="Map legend">
-      {solved.length < countries.length && <span><i className="playable"/>{names ? "Not named" : "To name"}</span>}
-      <span><i className="outside"/>Outside round</span>
-      {selected && <span><i className="picked"/>Selected</span>}
-      {solved.length > 0 && <span><i className="named"/>Named</span>}
+      {legend ?? <>
+        {solved.length < countries.length && <span><i className="playable"/>{names ? "Not named" : "To name"}</span>}
+        <span><i className="outside"/>Outside round</span>
+        {selected && <span><i className="picked"/>Selected</span>}
+        {solved.length > 0 && <span><i className="named"/>Named</span>}
+      </>}
     </div>
     <div className="map-tools">
       <button aria-label="Zoom in" onClick={()=>map.current?.zoomIn()}><Plus size={18}/></button>

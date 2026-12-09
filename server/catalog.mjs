@@ -40,6 +40,8 @@ export function defaultCardModes(kind) {
   return kind === "vocabulary" ? vocabularyModes : ["locate", "identify"];
 }
 export const textOnly = kind => kind === "vocabulary" || kind === "population";
+// Whether a place lists the countries it lies in, which a countries card asks for.
+export const hasCountries = place => Array.isArray(place.countries) && place.countries.length > 0;
 export function hasCountryOutline(place) {
   return place.kind === "country" && ["Polygon", "MultiPolygon"].includes(place.geometry?.type);
 }

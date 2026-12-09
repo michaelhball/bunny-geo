@@ -22,10 +22,10 @@ import capitalsAndFlags from "./capitals-and-flags.json" with { type: "json" };
 import {populationPlaces, populationFeedback} from "./population.mjs";
 import {answerWords, deckOf, questionWords} from "./card-modes.mjs";
 import {checkAnswer} from "./answers.mjs";
-import {catalogChanges, defaultCardModes, flagChoices, hasCountryOutline, optionalModes, packPlaces, placeRecord, placeShape, placeViews, subdivisionBounds,
+import {catalogChanges, defaultCardModes, flagChoices, hasCountries, hasCountryOutline, optionalModes, packPlaces, placeRecord, placeShape, placeViews, subdivisionBounds,
   subdivisionKind, textOnly, vocabularyExample, vocabularyPlaces} from "./catalog.mjs";
 import {attachCatalog} from "./catalog-file.mjs";
-import {withPinBounds} from "./geometry.mjs";
+import {simplifiedGeometry, withPinBounds} from "./geometry.mjs";
 import {defaults, validateSettings, withCitySelection} from "./settings.mjs";
 import {collectionBackups} from "./backups.mjs";
 import {outlineShape} from "./outline-shape.mjs";
@@ -274,6 +274,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
       storePlace(p, p.archived ? 1 : 0);
       const placeModes = [...defaultCardModes(p.kind)];
       if (hasCountryOutline(p) && settings().modes.includes("outline")) placeModes.push("outline");
+      if (hasCountries(p) && settings().modes.includes("countries")) placeModes.push("countries");
       for (const mode of placeModes) {
         const memory = createEmptyCard(clock());
         db.prepare(
@@ -316,13 +317,49 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
   }
   function addOptionalCards(enabled) {
     const insert = db.prepare("INSERT OR IGNORE INTO cards(id,place_id,mode,memory,due,state) VALUES(?,?,?,?,?,0)");
-    for (const mode of enabled.filter(m => m === "outline" || Object.hasOwn(optionalModes, m))) {
+    for (const mode of enabled.filter(m => m === "outline" || m === "countries" || Object.hasOwn(optionalModes, m))) {
       for (const p of places()) {
-        if (mode === "outline" ? !hasCountryOutline(p) : !capitalsAndFlags[p.id]?.[optionalModes[mode]]) continue;
+        if (mode === "outline" ? !hasCountryOutline(p) : mode === "countries" ? !hasCountries(p)
+          : !capitalsAndFlags[p.id]?.[optionalModes[mode]]) continue;
         const memory = createEmptyCard(clock());
         insert.run(p.id + ":" + mode, p.id, mode, encode(memory), +memory.due);
       }
     }
+  }
+  // The countries a countries card offers to tap: every one with land in the card's map frame,
+  // which is the desert's box with a margin, and every one the answer names. Countries too small
+  // to tap at the frame's scale stay out, and outlines are simplified to that scale.
+  const boxes = new WeakMap();
+  const points = geometry => geometry.type === "Polygon" ? geometry.coordinates.flat() : geometry.coordinates.flat(2);
+  function box(geometry) {
+    if (!boxes.has(geometry)) {
+      const xs = points(geometry).map(([x]) => x), ys = points(geometry).map(([, y]) => y);
+      boxes.set(geometry, [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]);
+    }
+    return boxes.get(geometry);
+  }
+  function countryChoices(p) {
+    const [west, south, east, north] = box(p.geometry);
+    // The frame shows at least 30° of longitude and 20° of latitude, so a small desert's
+    // neighbours show as well.
+    const margin = Math.max(2, 0.12 * Math.max(east - west, north - south));
+    const widen = Math.max(0, (30 - (east - west + 2 * margin)) / 2), heighten = Math.max(0, (20 - (north - south + 2 * margin)) / 2);
+    const frame = [west - margin - widen, Math.max(-85, south - margin - heighten),
+      east + margin + widen, Math.min(85, north + margin + heighten)];
+    const tolerance = (frame[2] - frame[0]) / 600;
+    const inFrame = ([x, y]) => x >= frame[0] && x <= frame[2] && y >= frame[1] && y <= frame[3];
+    const named = new Set([...p.countries, ...(p.acceptedCountries ?? [])]);
+    const choices = places().filter(c => c.kind === "country" && !c.archived &&
+      ["Polygon", "MultiPolygon"].includes(c.geometry?.type) && (named.has(c.id) || (() => {
+        const [w, s, e, n] = box(c.geometry);
+        return Math.max(e - w, n - s) > 20 * tolerance &&
+          w <= frame[2] && e >= frame[0] && s <= frame[3] && n >= frame[1] && points(c.geometry).some(inFrame);
+      })()));
+    // Pieces of a country more than a frame's width or height away, such as Alaska, stay out.
+    const width = frame[2] - frame[0], height = frame[3] - frame[1];
+    const near = [frame[0] - width, frame[1] - height, frame[2] + width, frame[3] + height];
+    return {mapBounds:frame, countryChoices:choices.map(({id, name, center, geometry}) =>
+      ({id, name, center, geometry:simplifiedGeometry(geometry, tolerance, near)}))};
   }
   function definitionChoices(p, token) {
     const entries = places().filter(term => term.kind === "vocabulary" && !term.archived && term.info !== p.info);
@@ -422,7 +459,8 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
         version: card.version,
         kind: studyPlace.kind,
         ...(studyPlace.kind === subdivision && {mapBounds:(p.id === "alaska" || p.id === "hawaii") ? subdivisionBounds[p.id] : subdivisionBounds[subdivision]}),
-        name: ["locate", "capital", "flag", "define", "population"].includes(card.mode) ? p.name : null,
+        name: ["locate", "capital", "flag", "define", "population", "countries"].includes(card.mode) ? p.name : null,
+        ...(card.mode === "countries" && countryChoices(p)),
         ...(card.mode === "population" && {country:p.region, year:p.population.year, area:p.population.area}),
         ...(card.mode === "term" && {definition:p.info, example:vocabularyExample(p, true)}),
         ...(card.mode === "define" && {definitions:definitionChoices(p, token), example:vocabularyExample(p)}),
@@ -480,6 +518,16 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
       result.message = "Close spelling. Compare your answer with the name shown.";
     }
     if (a.card.mode === "population") result.population = populationFeedback(p, places());
+    if (a.card.mode === "countries" && result.countries) {
+      const names = ids => {
+        const list = ids.map(id => { try { return place(id).name; } catch { return id; } });
+        return list.length < 3 ? list.join(" and ") : list.slice(0, -1).join(", ") + ", and " + list.at(-1);
+      };
+      const {missing, extra} = result.countries;
+      result.message = result.correct ? `That’s right: ${p.name} lies in ${names(p.countries)}.`
+        : [missing.length && `Missed: ${names(missing)}.`, extra.length && `Not part of ${p.name}: ${names(extra)}.`]
+          .filter(Boolean).join(" ");
+    }
     if (a.card.mode === "locate" && result.correct === false && !answer.reveal && !p.pinRadiusKm) {
       const pack = subdivisionKind(p);
       const matches = places().filter(candidate => {
@@ -740,7 +788,8 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     for (const p of entries) {
       if (installed.get(p.id)) continue;
       storePlace(p, 0);
-      for (const mode of defaultCardModes(p.kind)) {
+      const countries = hasCountries(p) && settings().modes.includes("countries");
+      for (const mode of [...defaultCardModes(p.kind), ...(countries ? ["countries"] : [])]) {
         const memory = createEmptyCard(clock());
         db.prepare("INSERT INTO cards(id,place_id,mode,memory,due,state) VALUES(?,?,?,?,?,0)")
           .run(p.id+":"+mode,p.id,mode,encode(memory),+memory.due);

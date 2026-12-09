@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { ContinentGame } from "./ContinentGame";
 import { CountryOutline } from "./CountryOutline";
+import { DesertCountriesMap, tappedNames } from "./DesertCountries";
 import { DismissKeyboard, StudyLayout, usePhonePortrait, useTabletOrientation } from "./StudyLayout";
 import { Atlas } from "./Map";
 import { useUpcomingStudy } from "./useUpcomingStudy";
@@ -49,6 +50,8 @@ function App() {
     [savedResult, setResult] = useState<any>(null),
     [trace, setTrace] = useState<number[][]>([]),
     [point, setPoint] = useState<number[] | null>(null),
+    // The countries tapped on a desert's countries card.
+    [tapped, setTapped] = useState<string[]>([]),
     [text, setText] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -215,8 +218,10 @@ function App() {
       acceptQuestion(actual, opening.prompt);
     } finally { setPrepared(null); }
   });
+  useEffect(() => setTapped([]), [question?.token]);
   const hasAnswer = question?.card?.mode === "locate"
     ? question.card.trace ? trace.length >= 2 : Boolean(point)
+    : question?.card?.mode === "countries" ? tapped.length > 0
     : Boolean(text.trim());
   const [heldAnswer, setHeldAnswer] = useState<{token:string; send:()=>Promise<void>} | null>(null);
   const checkLocked = !!heldAnswer || (busy && !prepared);
@@ -229,7 +234,8 @@ function App() {
         token: question.token, previewShuffle: reviewShuffle, preparedToken:cached?.token,
         ...(geometry && {questionGeometryVersion:question.card.version}),
         answer: reveal ? {reveal:true} : question.card.mode === "locate"
-          ? question.card.trace ? {path:trace} : {point} : {text},
+          ? question.card.trace ? {path:trace} : {point}
+          : question.card.mode === "countries" ? {countries:tapped} : {text},
       });
       if (cached && checked.preparedToken === cached.token) checked.prepared = cached;
       if (checked.reuseQuestionGeometry) checked.place.geometry = geometry;
@@ -294,7 +300,7 @@ function App() {
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [tab, busy, checkLocked, question, result, point, text, trace, hasAnswer, enterRatesGood]);
+  }, [tab, busy, checkLocked, question, result, point, text, trace, tapped, hasAnswer, enterRatesGood]);
   const openPlace = (id: string) =>
     run(async () => {
       setSelected(await api("/places/" + id));
@@ -402,12 +408,15 @@ function App() {
               <h1 className="sr-only">study</h1>
               <StudyLayout docked={tabletDocked}
                 mapCard={mapModes.includes(question?.card?.mode)}
-                mapAction={question?.card?.mode === "locate" && !result ? {
+                mapAction={["locate", "countries"].includes(question?.card?.mode) && !result ? {
                   label: question.card.check, enabled: hasAnswer && !checkLocked, submit: () => check()
                 } : undefined}>
                 {vocabularyDeck && !question?.card ? <div className="fact-display"><a href="/vocabulary.html">Geography vocabulary list</a></div>
                 : activeSubject && ["populations", "outlines"].includes(activeSubject.id) && !question?.card ? (
                   <div className="fact-display"><strong>{activeSubject.name}</strong></div>
+                ) : question?.card?.mode === "countries" ? (
+                  <DesertCountriesMap key={question.token} card={question.card} tapped={tapped} result={result}
+                    onTap={id => { if (!checkLocked) setTapped(t => t.includes(id) ? t.filter(x => x !== id) : [...t, id]); }} />
                 ) : question?.card?.mode === "outline" ? (
                   <CountryOutline key={question.token} outline={question.card.outline} correct={result?.correct} />
                 ) : question?.card && !["locate","identify"].includes(question.card.mode) ? (
@@ -619,7 +628,7 @@ function App() {
                                 </div> : title;
                               })()}
                               {result.note && <p>{result.note}</p>}
-                              {!["locate","flag"].includes(question.card.mode) && result.correct === false && !result.revealed ? (
+                              {!["locate","flag","countries"].includes(question.card.mode) && result.correct === false && !result.revealed ? (
                                 <p>Your answer was <strong>{text.trim()}</strong>.</p>
                               ) : (
                                 <p>{result.message}</p>
@@ -655,7 +664,13 @@ function App() {
                                   {definition}
                                 </label>)}
                               </div>}
-                              {!["locate","flag","define"].includes(question.card.mode) && (
+                              {question.card.mode === "countries" && (
+                                <div className={"selection " + (tapped.length ? "chosen" : "")}>
+                                  <MapPin size={17} />
+                                  {tapped.length ? tappedNames(question.card.countryChoices, tapped) : "No country selected"}
+                                </div>
+                              )}
+                              {!["locate","flag","define","countries"].includes(question.card.mode) && (
                                 <form
                                   onSubmit={(e) => {
                                     e.preventDefault();
