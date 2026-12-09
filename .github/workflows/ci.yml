@@ -229,7 +229,7 @@ jobs:
           if-no-files-found: ignore
   ios:
     name: Test the iOS app on a simulator
-    # A push to main runs it when the iOS app, the website it shows or the engine changes; pull requests,
+    # A push to main runs it when the iOS app, the files it bundles or the engine changes; pull requests,
     # tags, the weekly run and manual runs run it every time.
     needs: changes
     if: needs.changes.outputs.ios == 'true'

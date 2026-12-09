@@ -4,9 +4,12 @@ cd "$SRCROOT/../.."
 # Xcode launched from Finder has a shorter PATH than a login shell.
 export PATH="$PWD/.runtime/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 bundle="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
+# The study engine, the place catalog and the screen labels, shared with Android.
 node scripts/build-android-study.mjs "$bundle/Study"
-node node_modules/vite/bin/vite.js build --mode ios --target safari16 --outDir "$bundle/Atlas" --emptyOutDir
-# The app reads local files directly. HTTP precompressed copies are redundant.
-find "$bundle/Atlas" \( -name '*.br' -o -name '*.js.gz' -o -name '*.css.gz' -o -name '*.json.gz' -o -name '*.svg.gz' \) -delete
-# Safari 16.1 has no DecompressionStream. Bundle the decoded relief grid for iOS.
-gzip -d "$bundle/Atlas/data/relief.i16.gz"
+# The base map, in the same packed file Android reads.
+node scripts/pack-atlas.mjs "$bundle/world.bin"
+cp src/cityCountries.json "$bundle/cityCountries.json"
+# Flags render once into the cache and are copied into each build.
+node scripts/render-ios-flags.mjs .cache/ios-flags
+rm -rf "$bundle/flags"
+cp -R .cache/ios-flags "$bundle/flags"
