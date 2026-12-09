@@ -11,8 +11,8 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * The relief tile sets and the 3D terrain colours. The build copies terrain.json from
- * data/terrain.json, which the website and the tile script read too.
+ * The relief tile sets, the 3D terrain framing and the 3D terrain colours. The build copies terrain.json
+ * from data/terrain.json, which the website and the tile script read too.
  */
 final class TerrainTable {
     /** A tile set: its asset folder, its extent in degrees and the zoom levels it has tiles for. */
@@ -23,7 +23,15 @@ final class TerrainTable {
         }
     }
 
+    /**
+     * The 3D terrain around a view: the degrees of longitude and latitude it covers, the latitude of its north
+     * edge, its north-south length in mesh units (the mesh is 2 units wide), and mesh units per metre of height.
+     */
+    record Frame(double width, double depth, double north, double length, double heightScale) {}
+
     final TileSet world, regional;
+    private final double minimumWidth, maximumWidth, minimumCosine, depthPerWidth, maximumDepth, kmPerDegree,
+        maximumExaggeration, kmPerExaggeration;
     private final double[] heights;
     private final int[] colours;
     private static TerrainTable shared;
@@ -50,6 +58,15 @@ final class TerrainTable {
         JSONObject tiles = table.getJSONObject("tiles");
         world = tileSet(tiles, "world");
         regional = tileSet(tiles, "nz");
+        JSONObject frame = table.getJSONObject("frame");
+        minimumWidth = frame.getDouble("minimumWidth");
+        maximumWidth = frame.getDouble("maximumWidth");
+        minimumCosine = frame.getDouble("minimumCosine");
+        depthPerWidth = frame.getDouble("depthPerWidth");
+        maximumDepth = frame.getDouble("maximumDepth");
+        kmPerDegree = frame.getDouble("kmPerDegree");
+        maximumExaggeration = frame.getDouble("maximumExaggeration");
+        kmPerExaggeration = frame.getDouble("kmPerExaggeration");
         JSONArray stops = table.getJSONArray("meshColours");
         heights = new double[stops.length()];
         colours = new int[stops.length()];
@@ -64,6 +81,20 @@ final class TerrainTable {
         JSONArray extent = set.getJSONArray("extent");
         return new TileSet(folder, (float) extent.getDouble(0), (float) extent.getDouble(1), (float) extent.getDouble(2),
             (float) extent.getDouble(3), set.getInt("minZoom"), set.getInt("maxZoom"));
+    }
+
+    /**
+     * Frames the 3D terrain around a view centred on a latitude and some degrees wide, as the website's
+     * terrainFrame does. tests/fixtures/terrain-frames.json holds examples both check.
+     */
+    Frame frame(double latitude, double degrees) {
+        double cosine = Math.max(minimumCosine, Math.cos(Math.toRadians(latitude)));
+        double width = Math.min(maximumWidth, Math.max(minimumWidth / cosine, degrees));
+        double depth = Math.min(maximumDepth, width * cosine * depthPerWidth);
+        double north = Math.min(90, Math.max(-90 + depth, latitude + depth / 2));
+        double km = width * cosine * kmPerDegree;
+        return new Frame(width, depth, north, 2 * depth / (width * cosine),
+            2 / (1000 * km) * Math.min(maximumExaggeration, km / kmPerExaggeration));
     }
 
     /** The terrain colour at a height in metres, blended between the two stops around it, as on the website. */

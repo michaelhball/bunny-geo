@@ -3,6 +3,10 @@
     "world": {"extent": [-180, -90, 180, 90], "minZoom": 0, "maxZoom": 4},
     "nz": {"extent": [165, -48, 179, -33], "minZoom": 5, "maxZoom": 6}
   },
+  "frame": {
+    "minimumWidth": 7, "maximumWidth": 150, "minimumCosine": 0.14, "depthPerWidth": 0.8, "maximumDepth": 90,
+    "kmPerDegree": 111, "maximumExaggeration": 30, "kmPerExaggeration": 55
+  },
   "meshColours": [
     [-8000, "#527d9b"], [-100, "#9bc7d1"], [-1, "#b0d3d8"], [0, "#98b380"],
     [900, "#abb581"], [2300, "#aa916c"], [4000, "#aa9b86"], [5500, "#f1eee6"]

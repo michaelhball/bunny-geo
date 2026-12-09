@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { gatedFetch } from "./signInGate";
 import terrain from "../data/terrain.json";
+import { terrainFrame } from "./terrainFrame";
 
 export type TerrainView = { lon: number; lat: number; width: number };
 let heights: Promise<Int16Array> | undefined;
@@ -19,12 +20,8 @@ function grid() {
 }
 
 function surface(values: Int16Array, view: TerrainView) {
-  const cosine = Math.max(0.14, Math.cos(view.lat * Math.PI / 180));
-  const width = Math.min(150, Math.max(7 / cosine, view.width));
-  const depth = Math.min(90, width * cosine * 0.8);
-  const north = Math.min(90, Math.max(-90 + depth, view.lat + depth / 2));
-  const km = width * cosine * 111;
-  const geometry = new THREE.PlaneGeometry(2, 2 * depth / (width * cosine), 240, 180);
+  const { width, depth, north, length, heightScale } = terrainFrame(view.lat, view.width);
+  const geometry = new THREE.PlaneGeometry(2, length, 240, 180);
   geometry.rotateX(-Math.PI / 2);
   const position = geometry.attributes.position;
   const colors = new Float32Array(position.count * 3);
@@ -41,7 +38,7 @@ function surface(values: Int16Array, view: TerrainView) {
     const sample = (r: number) => THREE.MathUtils.lerp(values[r * 2160 + col],
       values[r * 2160 + (col + 1) % 2160], x - col);
     const h = THREE.MathUtils.lerp(sample(row), sample(Math.min(1079, row + 1)), y - row);
-    position.setY(i, Math.max(0, h) * 2 / (1000 * km) * Math.min(30, km / 55));
+    position.setY(i, Math.max(0, h) * heightScale);
     let band = 1;
     while (band < stops.length - 1 && h > stops[band][0]) band++;
     const low = stops[band - 1][0], high = stops[band][0];

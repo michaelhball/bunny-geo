@@ -21,15 +21,14 @@ final class RegionalTerrain implements GLSurfaceView.Renderer {
         vertices=floats(ROWS*COLS*3);
         colors=floats(ROWS*COLS*4);
         triangles=ByteBuffer.allocateDirect((ROWS-1)*(COLS-1)*6*2).order(ByteOrder.nativeOrder()).asShortBuffer();
-        double cosine=Math.max(.14,Math.cos(Math.toRadians(latitude)));
-        double width=Math.min(150,Math.max(7/cosine,degrees)), depth=Math.min(90,width*cosine*.8);
-        double north=Math.min(90,Math.max(-90+depth,latitude+depth/2)), km=width*cosine*111;
+        TerrainTable.Frame frame=table.frame(latitude,degrees);
+        double width=frame.width(), depth=frame.depth(), north=frame.north();
         for(int row=0;row<ROWS;row++) for(int col=0;col<COLS;col++){
             double x=col/(double)(COLS-1)-.5,z=row/(double)(ROWS-1);
             double gx=(longitude+x*width+180)*6-.5,gy=(90-north+depth*z)*6-.5;
             double h=height(grid,gx,gy);
-            vertices.put((float)(2*x)).put((float)(Math.max(0,h)*2/(1000*km)*Math.min(30,km/55)))
-                .put((float)((z-.5)*2*depth/(width*cosine)));
+            vertices.put((float)(2*x)).put((float)(Math.max(0,h)*frame.heightScale()))
+                .put((float)((z-.5)*frame.length()));
             double light=Math.max(.7,Math.min(1.14,1+(height(grid,gx-1,gy-1)-h)/4800));
             int color=table.meshColour(h);
             for(int shift:new int[]{16,8,0}) colors.put((float)Math.min(1,((color>>shift)&255)*light/255));

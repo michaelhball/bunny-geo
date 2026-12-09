@@ -1,0 +1,10 @@
+[
+  {"view":{"lat":0,"width":2},"frame":{"width":7,"depth":5.6000000000000005,"north":2.8000000000000003,"length":1.6,"heightScale":0.000036363636363636364}},
+  {"view":{"lat":46.5,"width":12},"frame":{"width":12,"depth":6.608203926660039,"north":49.80410196333002,"length":1.6,"heightScale":0.00003636363636363636}},
+  {"view":{"lat":-41,"width":18},"frame":{"width":18,"depth":10.867817955207919,"north":-35.56609102239604,"length":1.6000000000000003,"heightScale":0.00003636363636363637}},
+  {"view":{"lat":64,"width":40},"frame":{"width":40,"depth":14.02787669725048,"north":71.01393834862525,"length":1.6,"heightScale":0.0000308266490906062}},
+  {"view":{"lat":80,"width":40},"frame":{"width":40.31139338200542,"depth":5.6000000000000005,"north":82.8,"length":1.6,"heightScale":0.000036363636363636364}},
+  {"view":{"lat":89,"width":5},"frame":{"width":49.99999999999999,"depth":5.6000000000000005,"north":90,"length":1.6,"heightScale":0.000036363636363636364}},
+  {"view":{"lat":-85,"width":60},"frame":{"width":60,"depth":6.720000000000001,"north":-81.64,"length":1.6,"heightScale":0.00003636363636363636}},
+  {"view":{"lat":10,"width":400},"frame":{"width":150,"depth":90,"north":55,"length":1.218511934262894,"heightScale":0.000003659194997786469}}
+]
