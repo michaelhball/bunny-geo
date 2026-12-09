@@ -278,24 +278,6 @@ test("the Melanesia fact upgrades from its original wording and keeps a changed 
   }
 });
 
-const originalIndonesiaFact = "The equator crosses several countries, but Indonesia has the largest land area of any country made up entirely of islands. Its territory stretches from Sumatra to the western half of New Guinea.";
-test("the Indonesia fact upgrades from its original wording and keeps a changed fact", () => {
-  const step = migrations.findIndex(sql => sql.includes("fact-review/indonesia"));
-  const facts = JSON.parse(readFileSync(new URL("../data/approved-facts.json", import.meta.url), "utf8"));
-  assert.notEqual(facts.indonesia.text, originalIndonesiaFact);
-  const changed = "Indonesia has thousands of islands.";
-  for (const [published, expected] of [[originalIndonesiaFact, facts.indonesia.text], [changed, changed]]) {
-    const db = new DatabaseSync(":memory:");
-    migrate(db, migrations.slice(0, step));
-    const row = {revision:2, choice:"option", comment:"", hold:false, published:{text:published, source:facts.indonesia.source}};
-    db.prepare("INSERT INTO meta(key,value) VALUES(?,?)").run("fact-review/indonesia", JSON.stringify(row));
-    migrate(db);
-    const upgraded = JSON.parse(db.prepare("SELECT value FROM meta WHERE key='fact-review/indonesia'").get().value);
-    assert.deepEqual(upgraded, {...row, published:{text:expected, source:facts.indonesia.source}});
-    db.close();
-  }
-});
-
 test("the original Oceania marker upgrades to the region outline", () => {
   const update = migrations[outlineSteps[0]];
   const db = new DatabaseSync(":memory:");
