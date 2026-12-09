@@ -34,6 +34,8 @@ type Props = {
   resetKey?: string;
   revealed?: boolean;
   correct?: boolean | null;
+  // A large desert's centre and the distance from it a pin may land, drawn with the answer.
+  target?: { center: number[]; radiusKm: number };
 };
 const highlightStyles = {
   correct: { color: "#307058", fillColor: "#76a489", legend: "legend-answer" },
@@ -387,11 +389,22 @@ export function Atlas(props: Props) {
     const m = map.current;
     if (!props.geometry || !m) return;
     const { color, fillColor } = highlightStyles[tone];
-    return drawAnswer(m, group, {
+    const stop = drawAnswer(m, group, {
       geometry: props.geometry, name: props.name, small: props.small, revealed: props.revealed,
       color, fillColor, relief, boundaryOf: countryBoundary.current,
     });
-  }, [props.geometry, props.small, props.name, props.revealed, tone, relief, ready]);
+    const target = props.revealed && props.target;
+    if (target) {
+      const [lon, lat] = target.center;
+      L.circle([lat, lon], {
+        pane: "answers", interactive: false, radius: target.radiusKm * 1000, color, weight: 2, dashArray: "6 5", fill: false,
+      }).addTo(group);
+      L.circleMarker([lat, lon], {
+        pane: "answers", interactive: false, radius: 5, color, weight: 2, fillColor: color, fillOpacity: 1,
+      }).addTo(group);
+    }
+    return stop;
+  }, [props.geometry, props.small, props.name, props.revealed, props.target?.center, props.target?.radiusKm, tone, relief, ready]);
   useEffect(() => {
     // Reveal keeps the player's view and selection unless the answer or the pin is cut off.
     // The focus control remains available for deliberate zooming.

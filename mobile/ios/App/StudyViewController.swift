@@ -230,6 +230,8 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
         if result?.bool("reuseQuestionGeometry") == true { shape = card.object("geometry") }
         let good = result == nil || result!.bool("selfGrade") || result!.bool("correct")
         map.highlight(shape, center: place.point("center"), color: good ? Theme.green : Theme.red)
+        let targetShown = result != nil && locating && !card.bool("trace")
+        map.setTarget(center: targetShown ? place.point("center") : nil, km: place.double("pinRadiusKm") ?? 0)
         if frame && identify && card["mapBounds"] == nil {
             map.fitPlace(point: card.point("center"), maxZoom: Self.identifyZoom)
         } else if frame {
@@ -250,6 +252,7 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
         pane.isHidden = false
         arrange()
         map.highlight(nil, center: nil, color: Theme.green)
+        map.setTarget(center: nil, km: 0)
         map.setPins([])
         if frame { map.frame(point: nil, bounds: nil) }
         let heading = Theme.stack([Theme.label("study", size: 23, bold: true)], axis: .horizontal)

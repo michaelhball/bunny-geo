@@ -35,6 +35,8 @@ final class AtlasMapView: UIView {
     private var tiles: AtlasTiles?
     private var target: [AtlasShape] = []
     private var answerPoint: CGPoint?
+    /// A large desert's centre and the distance from it, in km, that a pin may land.
+    private var pinTarget: (center: CGPoint, km: Double)?
     private var tone = Theme.green
     private var pins: [[Double]] = []
     private var pointed: [AtlasShape] = []
@@ -174,6 +176,12 @@ final class AtlasMapView: UIView {
         } else {
             answerPoint = point.map { CGPoint(x: $0[0], y: -$0[1]) }
         }
+        setNeedsDisplay()
+    }
+
+    /// Shows a dashed circle of a radius in km around a centre, with the centre; nil clears it.
+    func setTarget(center point: [Double]?, km: Double) {
+        pinTarget = point.flatMap { km > 0 ? (center: CGPoint(x: $0[0], y: -$0[1]), km: km) : nil }
         setNeedsDisplay()
     }
 
@@ -374,6 +382,7 @@ final class AtlasMapView: UIView {
                 if max(shape.bounds.width, shape.bounds.height) * s > 12 { large = true }
             }
             if !large, let answerPoint { dot(c, answerPoint, tone, 5 / s) }
+            if let pinTarget { drawTarget(c, pinTarget.center, pinTarget.km, s) }
             for (i, pin) in pins.enumerated() {
                 let point = CGPoint(x: pin[0], y: -pin[1])
                 if i > 0 {
@@ -402,6 +411,18 @@ final class AtlasMapView: UIView {
         c.setLineWidth(width)
         c.setLineJoin(.round)
         c.strokePath()
+    }
+
+    /// Draws the target circle, an ellipse on this map's longitude and latitude grid.
+    private func drawTarget(_ c: CGContext, _ point: CGPoint, _ km: Double, _ s: CGFloat) {
+        let north = CGFloat(km / 111.195), east = north / CGFloat(max(0.05, cos(point.y * .pi / 180)))
+        c.saveGState()
+        c.setStrokeColor(tone.cgColor)
+        c.setLineWidth(2 / s)
+        c.setLineDash(phase: 0, lengths: [6 / s, 5 / s])
+        c.strokeEllipse(in: CGRect(x: point.x - east, y: point.y - north, width: 2 * east, height: 2 * north))
+        c.restoreGState()
+        dot(c, point, tone, 5 / s)
     }
 
     private func dot(_ c: CGContext, _ point: CGPoint, _ color: UIColor, _ radius: CGFloat) {

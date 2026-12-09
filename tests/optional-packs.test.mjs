@@ -115,14 +115,24 @@ test("multiple city countries share the geography queue and round-trip through b
   }
 });
 
-test("desert cards check interior pins and keep their schedule when switched off", () => {
+test("desert cards check pins near the centre or inside the outline and keep their schedule when switched off", () => {
   const store = createStore(":memory:", []);
   try {
     store.setSettings({ kinds: ["desert"], modes: ["locate"] });
     const desert = store.place("desert-sahara");
-    const { token } = store.question({ practice: true, placeId: desert.id, mode: "locate" });
-    assert.equal(store.check(token, { point: [10, 23] }).correct, true);
+    const { token, card: sahara } = store.question({ practice: true, placeId: desert.id, mode: "locate" });
+    assert.equal(sahara.pinRadiusKm, 860);
+    assert.match(sahara.instructions, /within 860 km of the centre counts/);
+    const near = store.check(token, { point: [10, 23] });
+    assert.equal(near.correct, true);
+    assert.equal(typeof near.distanceKm, "number");
+    assert.equal(near.place.pinRadiusKm, 860);
+    // Inside the Sahara's outline, in Mauritania, but far from its centre.
+    assert.equal(store.check(token, { point: [-15, 19] }).correct, false);
     assert.equal(store.check(token, { point: [2, 49] }).correct, false);
+    const lut = store.question({ practice: true, placeId: "desert-dasht-e-lut", mode: "locate" });
+    assert.equal(lut.card.pinRadiusKm, undefined);
+    assert.equal(store.check(lut.token, { point: store.place("desert-dasht-e-lut").center }).correct, true);
 
     const scheduled = store.question();
     store.check(scheduled.token, { reveal: true });

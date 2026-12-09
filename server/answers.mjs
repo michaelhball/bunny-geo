@@ -58,6 +58,15 @@ export function checkAnswer(p, mode, answer) {
     Math.abs(point[1]) > 90
   )
     throw Error("Select a location on the map.");
+  // A large desert takes a pin near its middle: within pinRadiusKm of its centre.
+  if (p.pinRadiusKm && p.center) {
+    const km = distance(point, p.center);
+    return {
+      correct: km <= p.pinRadiusKm,
+      distanceKm: Math.round(km),
+      message: `Your pin was ${Math.round(km)} km from the centre of ${p.name}. Within ${p.pinRadiusKm} km counts.`,
+    };
+  }
   if (p.kind === "city" && p.geometry.type === "Point") {
     const km = distance(point, p.geometry.coordinates);
     return { correct:km <= 25, message:`Your pin was ${Math.round(km)} km from the city center (25 km tolerance).` };

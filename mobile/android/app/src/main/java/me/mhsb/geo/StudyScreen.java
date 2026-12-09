@@ -224,6 +224,8 @@ final class StudyScreen {
             shape = questionGeometry(visible);
         app.geometry(shape, place.optJSONArray("center"),
             result == null || result.optBoolean("selfGrade") || result.optBoolean("correct") ? AtlasView.GREEN : AtlasView.RED);
+        boolean targetShown = result != null && locating && !trace;
+        map.setTarget(targetShown ? place.optJSONArray("center") : null, targetShown ? place.optDouble("pinRadiusKm", 0) : 0);
         JSONArray bounds = card.optJSONArray("mapBounds");
         if (frame && identify && bounds == null) map.fitPlace(card.optJSONArray("center"), IDENTIFY_ZOOM);
         else if (frame) map.frame(card.optJSONArray("center"), bounds);

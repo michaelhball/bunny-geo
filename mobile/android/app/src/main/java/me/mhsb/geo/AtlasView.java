@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.DashPathEffect;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
@@ -179,6 +180,12 @@ final class AtlasView extends View {
     private float scaleBeforeResize;
     private int tone = GREEN;
     private JSONArray center, pins = new JSONArray();
+    // A large desert's centre and the distance from it, in km, that a pin may land: drawn with a
+    // checked answer.
+    private JSONArray targetCenter;
+    private double targetKm;
+    private final Paint targetPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private float targetDashScale;
     private final RectF visible = new RectF();
     Tap onTap;
     MovePin onMovePin;
@@ -396,6 +403,28 @@ final class AtlasView extends View {
         tapNamed.clear();
         label = null;
         invalidate();
+    }
+    /** Shows a dashed circle of a radius in km around a centre, with the centre; null clears it. */
+    void setTarget(JSONArray centerPoint, double km) {
+        targetCenter = km > 0 ? centerPoint : null;
+        targetKm = km;
+        invalidate();
+    }
+    /** Draws the target circle, an ellipse on this map's longitude and latitude grid. */
+    private void drawTarget(Canvas c, float s) {
+        if (targetCenter == null) return;
+        float x = (float) targetCenter.optDouble(0), y = -(float) targetCenter.optDouble(1);
+        float north = (float) (targetKm / 111.195);
+        float east = north / (float) Math.max(.05, Math.cos(Math.toRadians(y)));
+        if (targetDashScale != s) {
+            targetPaint.setPathEffect(new DashPathEffect(new float[] {6 * dp / s, 5 * dp / s}, 0));
+            targetDashScale = s;
+        }
+        targetPaint.setStyle(Paint.Style.STROKE);
+        targetPaint.setStrokeWidth(2 * dp / s);
+        targetPaint.setColor(tone);
+        c.drawOval(x - east, y - north, x + east, y + north, targetPaint);
+        dot(c, targetCenter, tone, 5);
     }
     void setPins(JSONArray values) {
         if (values != pins) grabbedPin = -1;
@@ -712,6 +741,7 @@ final class AtlasView extends View {
             }
             if (!large)
                 dot(c, center, tone, 5);
+            drawTarget(c, s);
             for (int i = 0; i < pins.length(); i++) {
                 JSONArray pt = pins.optJSONArray(i);
                 if (i > 0) {

@@ -435,6 +435,8 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
         center: card.mode === "identify" ? p.center : null,
         approximate: p.approximate,
         trace: card.mode === "locate" && p.geometry.type === "MultiLineString",
+        // A pin counts within this many km of the place's centre, for a large desert.
+        ...(card.mode === "locate" && p.pinRadiusKm && {pinRadiusKm:p.pinRadiusKm}),
         small: p.small,
       }),
       counts: queued.counts,
@@ -478,7 +480,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
       result.message = "Close spelling. Compare your answer with the name shown.";
     }
     if (a.card.mode === "population") result.population = populationFeedback(p, places());
-    if (a.card.mode === "locate" && result.correct === false && !answer.reveal) {
+    if (a.card.mode === "locate" && result.correct === false && !answer.reveal && !p.pinRadiusKm) {
       const pack = subdivisionKind(p);
       const matches = places().filter(candidate => {
         const area = pinAreas.get(candidate.geometry);

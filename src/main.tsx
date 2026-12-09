@@ -441,6 +441,8 @@ function App() {
                   studyBounds={question?.card?.mapBounds}
                   revealed={!!result}
                   correct={result?.correct}
+                  target={question?.card?.mode === "locate" && result?.place.pinRadiusKm
+                    ? {center: result.place.center, radiusKm: result.place.pinRadiusKm} : undefined}
                   resetKey={question?.token || "home"}
                 />}
                 <aside className="study-panel" id="study-sidebar">

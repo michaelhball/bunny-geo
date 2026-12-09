@@ -58,6 +58,7 @@ const questions = {
   locate:card => ({
     prompt:`Find ${card.name}`,
     instructions:card.trace ? "Mark successive points along the river, then check your trace."
+      : card.pinRadiusKm ? `Place a pin in the middle of it. A pin within ${card.pinRadiusKm} km of the centre counts.`
       : "Place a pin on the map. Drag the pin to adjust your answer.",
     check:card.trace ? "Check trace" : "Check pin",
   }),
@@ -75,7 +76,8 @@ const questions = {
 
 // The words a question shows: its heading, how to answer (null when the question needs no
 // help), the label of the typed answer (null when the answer is a pin or a choice) and the
-// check button's label. The card carries its mode, kind, name and whether it is a trace.
+// check button's label. The card carries its mode, kind, name, whether it is a trace and, for a
+// large desert, how far from its centre a pin may land.
 export function questionWords(card) {
   return {instructions:null, placeholder:null, check:"Check answer", ...questions[card.mode](card)};
 }

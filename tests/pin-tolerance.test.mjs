@@ -1,6 +1,6 @@
 // How far from a place a map pin may land and still count as right: inside the outline for
-// most places, within 3 km of any coast or boundary for small places, and within 25 km of
-// the centre for cities.
+// most places, within 3 km of any coast or boundary for small places, within 25 km of the
+// centre for cities, and within a distance that grows with the desert for large deserts.
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -97,4 +97,32 @@ test("a place with only an approximate marker leaves the judgement to the learne
   assert.equal(pin(marker, [10, 10]), null);
   const approximate = {...places.find(p => p.id === "france"), approximate:true};
   assert.equal(pin(approximate, [100, 0]), null);
+});
+
+const deserts = new Map(JSON.parse(readFileSync(new URL("../server/physical-places.json", import.meta.url), "utf8"))
+  .filter(p => p.kind === "desert").map(p => [p.id, p]));
+
+test("a large desert takes a pin near its centre, and a small one a pin anywhere inside it", () => {
+  const sahara = deserts.get("desert-sahara");
+  assert.equal(sahara.pinRadiusKm, 860);
+  const near = checkAnswer(sahara, "locate", {point:offset(sahara.center, 0, 850)});
+  assert.equal(near.correct, true);
+  assert.equal(near.distanceKm, 850);
+  assert.match(near.message, /850 km from the centre of Sahara\. Within 860 km counts\./);
+  // Inside the outline, but far from the middle: Nouakchott's desert hinterland.
+  const edge = [-15.0, 19.0];
+  assert.ok(booleanPointInPolygon(edge, sahara.geometry));
+  assert.equal(checkAnswer(sahara, "locate", {point:edge}).correct, false);
+
+  const lut = deserts.get("desert-dasht-e-lut");
+  assert.equal(lut.pinRadiusKm, undefined);
+  assert.equal(checkAnswer(lut, "locate", {point:lut.center}).correct, true);
+  assert.equal(checkAnswer(lut, "locate", {point:offset(lut.center, 0, 400)}).correct, false);
+});
+
+test("every desert's centre lies inside it, and every distance-graded centre's pin counts", () => {
+  for (const desert of deserts.values()) {
+    assert.ok(booleanPointInPolygon(desert.center, desert.geometry), desert.name);
+    assert.equal(checkAnswer(desert, "locate", {point:desert.center}).correct, true, desert.name);
+  }
 });
