@@ -85,13 +85,13 @@ export function distanceToRing(point, ring) {
 }
 
 
-// How far a traced line may stray from a river and still count: 6% of the diagonal of the
+// How far a traced line may stray from a river and still count: 12% of the diagonal of the
 // river's bounding box, in steps of 5 km, and at least 10 km.
 export function traceToleranceKm(geometry) {
   const points = geometry.coordinates.flat();
   const lons = points.map(q => q[0]), lats = points.map(q => q[1]);
   const extent = distance([Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]);
-  return Math.max(10, Math.round(extent * 0.06 / 5) * 5);
+  return Math.max(10, Math.round(extent * 0.12 / 5) * 5);
 }
 
 // Distance in degrees from point p to the segment from a to b, on a flat longitude and latitude grid.
