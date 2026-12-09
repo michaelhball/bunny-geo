@@ -146,7 +146,8 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
         }
         let received = session.double("receivedAt") ?? Date().timeIntervalSince1970 * 1000
         var request: JSON = ["token": session.text("token"), "answer": answer,
-                             "elapsedMs": max(0, Date().timeIntervalSince1970 * 1000 - received),
+                             // The engine takes whole milliseconds.
+                             "elapsedMs": Int(max(0, Date().timeIntervalSince1970 * 1000 - received).rounded()),
                              "checkId": UUID().uuidString.lowercased(),
                              "displayMap": ["identify", "locate", "outline"].contains(mode)]
         if card["version"] is NSNumber, card.object("geometry") != nil { request["questionGeometryVersion"] = card.int("version") }
