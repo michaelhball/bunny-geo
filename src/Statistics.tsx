@@ -97,7 +97,7 @@ function DailyChart({ rows }: { rows: Group[] }) {
         className="analytics-chart"
         viewBox={`0 0 ${width} 190`}
         role="img"
-        aria-label="Daily review counts: dark green is new cards, light green is repeats"
+        aria-label="Daily review counts: dark blue is new cards, light blue is repeats"
       >
         {[0, 0.5, 1].map((f) => (
           <g key={f}>

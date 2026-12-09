@@ -70,7 +70,7 @@ final class StatsScreen {
         if (daily != null && daily.length() > 0) {
             LinearLayout chart = app.group("Reviews by day");
             chart.addView(new DailyReviewsView(app,daily),-1,app.dp(160));
-            chart.addView(app.label("Dark green · new cards     Light green · repeats",14,false));
+            chart.addView(app.label("Dark blue · new cards     Light blue · repeats",14,false));
         }
         details = app.group("Review details");
         action("Reviews by day",()->rows("Reviews by day","daily"));
