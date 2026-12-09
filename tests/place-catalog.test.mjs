@@ -49,6 +49,17 @@ function withoutNewMaps(value) {
     .filter(([key]) => !(reshaped.has(id) && ["geometry", "center", "outline", "version", "area", "source", "countries", "acceptedCountries", "pinRadiusKm", "instructions"].includes(key)))
     .map(([key, item]) => [key, withoutNewMaps(item)]));
 }
+// The first place two replies differ, as its path and both values, shortened.
+function firstDifference(before, after, at = "") {
+  if (isDeepStrictEqual(before, after)) return null;
+  if (before && after && typeof before === "object" && typeof after === "object")
+    for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+      const found = firstDifference(before[key], after[key], `${at}.${key}`);
+      if (found) return found;
+    }
+  const show = value => JSON.stringify(value)?.slice(0, 300);
+  return `${at}: ${show(before)} became ${show(after)}`;
+}
 function replies(store, route) {
   const answers = {};
   for (const read of reads) {
@@ -92,8 +103,10 @@ test("a collection from before the catalog answers every read the same after the
   assert.equal(upgraded.health().schemaVersion, schemaVersion);
   const after = replies(upgraded, studyRoute);
   // Comparing route by route keeps a failure's message short: the replies hold every outline.
-  for (const read of Object.keys(before))
-    assert.ok(isDeepStrictEqual(withoutNewMaps(after[read]), withoutNewMaps(before[read])), read);
+  for (const read of Object.keys(before)) {
+    const difference = firstDifference(withoutNewMaps(before[read]), withoutNewMaps(after[read]));
+    assert.ok(!difference, `${read}${difference}`);
+  }
   assert.deepEqual(ownCopies(upgraded.db), ["chad", "france", "my-island"]);
   // The cloud save reads the file after this checkpoint.
   upgraded.db.prepare("PRAGMA wal_checkpoint(TRUNCATE)").get();
