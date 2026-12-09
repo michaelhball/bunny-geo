@@ -1,4 +1,3 @@
-import groovy.json.JsonSlurper
 
 plugins {
     id 'com.android.application' version '8.13.2'
@@ -73,52 +72,14 @@ androidComponents.onVariants(androidComponents.selector().withBuildType("release
     variant.applicationId.set("com.agiantbunny.geo")
 }
 
-// Pack the same polygons as the desktop map, without parsing GeoJSON on the phone.
-def atlasSource = rootProject.file('../../public/data/world.json')
+// Pack the same polygons as the desktop map, without parsing GeoJSON on the phone. The iOS app
+// ships the same map file, packed by the same script.
 def atlasAssets = layout.buildDirectory.dir('generated/atlas')
-def packAtlas = tasks.register('packAtlas') {
-    inputs.file(atlasSource)
+def packAtlas = tasks.register('packAtlas', Exec) {
+    workingDir rootProject.file('../..')
+    inputs.files(['public/data/world.json', 'scripts/pack-atlas.mjs'].collect { rootProject.file('../../' + it) })
     outputs.dir(atlasAssets)
-    doLast {
-        def world = new JsonSlurper().parse(atlasSource)
-        def output = atlasAssets.get().file('world.bin').asFile
-        output.parentFile.mkdirs()
-        output.withDataOutputStream { stream ->
-            def polygon = { int style, int minZoom, rings ->
-                stream.writeByte(style)
-                stream.writeByte(minZoom)
-                stream.writeInt(rings.size())
-                rings.each { ring ->
-                    stream.writeInt(ring.size())
-                    ring.each { pt ->
-                        stream.writeFloat(pt[0].floatValue())
-                        stream.writeFloat(-pt[1].floatValue())
-                    }
-                }
-            }
-            def grouped = world.boundaries.collectMany { it.members } as Set
-            world.features.eachWithIndex { feature, index ->
-                feature.geometry.coordinates.each { polygon(grouped.contains(index) ? 1 : 0, 0, it) }
-            }
-            world.boundaries.each { boundary ->
-                boundary.outer.each { polygon(2, 0, [it]) }
-                boundary.inner.each { polygon(3, 0, [it]) }
-            }
-            world.lakes.each { band ->
-                band.geometry.coordinates.each { polygon(4, band.minZoom as int, it) }
-            }
-            world.subdivisionBorders.values().each { lines ->
-                lines.each { polygon(3, 3, [it]) }
-            }
-            stream.writeByte(255)
-            // Name the land polygons written first, so a tap can identify its country.
-            stream.writeInt(world.features.size())
-            world.features.each { feature ->
-                stream.writeUTF(feature.properties.name)
-                stream.writeInt(feature.geometry.coordinates.size())
-            }
-        }
-    }
+    commandLine 'node', 'scripts/pack-atlas.mjs', atlasAssets.get().file('world.bin').asFile
 }
 def referenceDir = layout.buildDirectory.dir('generated/study-assets')
 def referenceAssets = tasks.register('copyStudyAssets', Sync) {

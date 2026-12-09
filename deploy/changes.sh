@@ -21,9 +21,10 @@ case "${3:?expected a target: cloud-run, signin, signin-workflow, android or ios
   android)
     # Everything the Gradle build packages: the shared scheduler and server code, place data, map and flag assets,
     # and the server reply samples its tests replay.
-    paths=(mobile/android/ mobile/engine/ server/ data/places.json data/vocabulary.json tests/samples/
-           src/cityCountries.json public/data/ public/flags/ scripts/build-android-study.mjs scripts/check-android-assets.py
-           package.json package-lock.json deploy/play/ deploy/changes.sh .github/workflows/ci.yml)
+    paths=(mobile/android/ mobile/engine/ server/ data/places.json data/vocabulary.json data/terrain.json tests/samples/
+           tests/fixtures/terrain-frames.json src/cityCountries.json public/data/ public/flags/ scripts/build-android-study.mjs
+           scripts/pack-atlas.mjs scripts/check-android-assets.py package.json package-lock.json deploy/play/ deploy/changes.sh
+           .github/workflows/ci.yml)
     ;;
   ios)
     # The iOS app bundles the website and the study engine built from the server code.
