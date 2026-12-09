@@ -6,8 +6,9 @@ import {mkdtempSync, rmSync, statSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {DatabaseSync} from "node:sqlite";
+import {isDeepStrictEqual} from "node:util";
 import {catalogFile} from "../server/catalog-file.mjs";
-import {everyPackPlace} from "../server/catalog.mjs";
+import {catalogChanges, everyPackPlace} from "../server/catalog.mjs";
 import {schemaVersion} from "../server/migrations.mjs";
 import {studyRoute} from "../server/study-route.mjs";
 import {createStore} from "../server/store.mjs";
@@ -32,6 +33,17 @@ const reads = [
   "/api/lake-review", "/api/places", "/api/places?archived=true&geometry=true", "/api/places/france",
   "/api/places/my-island", "/api/cards", "/api/cards?placeId=chad", "/api/queue", "/api/study/log", "/api/reviews",
 ];
+// A reply without the maps, areas and card versions of places whose outline the catalog changed, which
+// the upgrade gives the new outline.
+const reshaped = new Set(catalogChanges.filter(change => change.shape).map(change => change.id));
+function withoutNewMaps(value) {
+  if (Array.isArray(value)) return value.map(withoutNewMaps);
+  if (!value || typeof value !== "object") return value;
+  const id = String(value.place_id ?? value.placeId ?? value.id ?? "").split(":")[0];
+  return Object.fromEntries(Object.entries(value)
+    .filter(([key]) => !(reshaped.has(id) && ["geometry", "center", "outline", "version", "area"].includes(key)))
+    .map(([key, item]) => [key, withoutNewMaps(item)]));
+}
 function replies(store, route) {
   const answers = {};
   for (const read of reads) {
@@ -73,7 +85,10 @@ test("a collection from before the catalog answers every read the same after the
   const upgraded = createStore(file, [], clock);
   t.after(() => upgraded.db.close());
   assert.equal(upgraded.health().schemaVersion, schemaVersion);
-  assert.deepEqual(replies(upgraded, studyRoute), before);
+  const after = replies(upgraded, studyRoute);
+  // Comparing route by route keeps a failure's message short: the replies hold every outline.
+  for (const read of Object.keys(before))
+    assert.ok(isDeepStrictEqual(withoutNewMaps(after[read]), withoutNewMaps(before[read])), read);
   assert.deepEqual(ownCopies(upgraded.db), ["chad", "france", "my-island"]);
   // The cloud save reads the file after this checkpoint.
   upgraded.db.prepare("PRAGMA wal_checkpoint(TRUNCATE)").get();
@@ -126,5 +141,28 @@ test("the catalog holds every default place and every place a pack adds", () => 
     const ids = new Set(db.prepare("SELECT id FROM places").all().map(r => r.id));
     for (const p of [...atlas, ...everyPackPlace()]) assert.ok(ids.has(p.id), p.id);
     assert.equal(db.prepare("SELECT count(*) AS n FROM places WHERE seed=1").get().n, new Set(atlas.map(p => p.id)).size);
+  } finally { db.close(); }
+});
+
+// Two pieces of one outline that share an edge, such as the North and South Pacific along the
+// equator, show that edge as a line across the place. Countries made of several atlas units
+// draw only their outer edges on the website, and lakes keep the atlas's own pieces.
+test("no ocean or sea outline has pieces that share an edge", () => {
+  const db = new DatabaseSync(catalogFile(), {readOnly:true});
+  try {
+    const shared = [];
+    for (const {id, data} of db.prepare("SELECT id, data FROM places WHERE polygon=1 AND kind='water'").all()) {
+      const {geometry} = JSON.parse(data);
+      const pieces = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
+      const owners = new Map();
+      pieces.forEach((piece, index) => {
+        for (const ring of piece) for (let i = 1; i < ring.length; i++) {
+          const edge = [String(ring[i - 1]), String(ring[i])].sort().join(" ");
+          if (owners.has(edge) && owners.get(edge) !== index) { shared.push(id); return; }
+          owners.set(edge, index);
+        }
+      });
+    }
+    assert.deepEqual([...new Set(shared)], []);
   } finally { db.close(); }
 });

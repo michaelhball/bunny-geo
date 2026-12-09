@@ -51,11 +51,21 @@ export function flagChoices(id, token) {
     .map(key => ({ id: key, flag: capitalsAndFlags[key].flag }));
 }
 
+// Places whose map changed after collections moved to the shared catalog, with the map they had
+// before, as placeShape gives it. The Pacific and Atlantic, each made of a northern and a southern
+// half, became one outline without the edge along the equator.
+const reshaped = {
+  "pacific-ocean":"0699a9d7d0b8ad525f42736b3b4c82732c08574b1e20b5c330e152ea08a8a2cb",
+  "atlantic-ocean":"686360e3bb2568f3432131b4f4de7450442a7d3da12e669e5a3cf86ae4ed2669",
+};
+
 // Changes to catalog places made after collections moved to the shared catalog. A collection's
 // own copy that still holds a change's old value is the catalog place as it stood before the
-// change, so the collection reads the catalog place instead of keeping the copy.
+// change, so the collection reads the catalog place instead of keeping the copy. A change with
+// a shape replaces a copy's outline and centre when the copy still has the old map.
 export const catalogChanges = [
   {id:"european-union", field:"aliases", before:[], after:["EU"]},
+  ...Object.entries(reshaped).map(([id, shape]) => ({id, shape})),
 ];
 
 export const placeKinds = ["country", "territory", "water", "region", "river", "range", "desert", "lake", "city",

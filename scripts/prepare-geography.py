@@ -25,6 +25,14 @@ def polygons(f):
     g=f.get('geometry',f)
     return g['coordinates'] if g['type']=='MultiPolygon' else [g['coordinates']]
 def geometry(fs): return {'type':'MultiPolygon', 'coordinates':[poly for f in fs for poly in polygons(f)]}
+def joined(fs):
+    """One outline for the features that make up an ocean, such as the North and South Pacific.
+    Joining them removes the edge they share, which the maps would otherwise draw along the equator."""
+    pieces=[shapely.make_valid(Polygon(poly[0], poly[1:])) for f in fs for poly in polygons(f)]
+    union=unary_union(pieces)
+    # Pieces that do not meet, such as islands, stay as they are.
+    if len(getattr(union,'geoms',[union]))==len(pieces):return geometry(fs)
+    return multipolygon(union)
 def area(r): return abs(sum(a[0]*b[1]-a[1]*b[0] for a,b in zip(r,r[1:]))/2)
 def simplify(points, tolerance=.012):
     if len(points)<8:return points
@@ -242,7 +250,7 @@ for n in notes:
         fs=match(pool,name) or match(pool,aliases.get(name,name))
         if not fs and not water:fs=match(regions,name)
     if not fs and name not in approx:fs=match(land,name) or match(regions,name)
-    if fs and not g:g=compact(geometry(fs))
+    if fs and not g:g=compact(joined(fs) if kind=='water' else geometry(fs))
     if not fs and name in approx:
         lon,lat,radius=approx[name];approximate=True;g={'type':'Point','coordinates':[lon,lat]};source='Approximate study location (self-graded)'
     if not g:raise ValueError('Unmapped: '+name)
