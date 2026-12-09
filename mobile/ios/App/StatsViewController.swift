@@ -41,7 +41,13 @@ final class StatsViewController: UIViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         load()
+        if observer == nil {
+            observer = NotificationCenter.default.addObserver(forName: .studyCollectionChanged, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { if self?.viewIfLoaded?.window != nil { self?.load() } }
+            }
+        }
     }
+    private var observer: NSObjectProtocol?
 
     private func load() {
         Task { @MainActor in

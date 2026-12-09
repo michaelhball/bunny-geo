@@ -22,8 +22,19 @@ final class SettingsViewController: UITableViewController {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
+    private var observer: NSObjectProtocol?
+
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        reload()
+        if observer == nil {
+            observer = NotificationCenter.default.addObserver(forName: .studyCollectionChanged, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.reload() }
+            }
+        }
+    }
+
+    private func reload() {
         Task { @MainActor in
             do {
                 let overview = try await service.object("study/overview")
@@ -71,7 +82,7 @@ final class SettingsViewController: UITableViewController {
             number("Large lake cutoff (km²)", "lakeCutoffKm2", max: Int(Int32.max)),
             number("Minimum lake size (km²)", "lakeMinimumKm2", max: Int(Int32.max)),
         ]
-        sections = [("Study schedule", schedule), ("Places", places), ("Study decks", decks), ("Reference", reference)]
+        sections = [("Study schedule", schedule), ("Places", places), ("Study decks", decks), ("Reference", reference), ("Cloud", cloud())]
         tableView.reloadData()
     }
 
@@ -155,6 +166,53 @@ final class SettingsViewController: UITableViewController {
                                                                                  lines: lines), animated: true)
             } catch { showError(error) }
         }
+    }
+
+    private static let privacy = "https://github.com/michaelhball/bunny-geo/blob/main/PRIVACY.md"
+
+    private func cloud() -> [Row] {
+        let cloud = Cloud.shared
+        var rows: [Row]
+        if cloud.signedIn {
+            rows = [Row(title: "Signed in", detail: cloud.email) {},
+                    Row(title: "Sync now") { [weak self] in self?.syncNow() },
+                    Row(title: "Sign out") { [weak self] in self?.confirmSignOut() }]
+        } else {
+            rows = [Row(title: "Link an invited account") { [weak self] in
+                self?.navigationController?.pushViewController(SignInViewController(), animated: true)
+            }]
+        }
+        rows.append(Row(title: "Privacy policy") { UIApplication.shared.open(URL(string: Self.privacy)!) })
+        rows.append(Row(title: "Request account deletion") {
+            UIApplication.shared.open(URL(string: Self.privacy + "#delete-your-account-and-synced-data")!)
+        })
+        return rows
+    }
+
+    private func syncNow() {
+        Task { @MainActor in
+            do {
+                let overlaps = try await Cloud.shared.sync(pull: true)
+                let alert = UIAlertController(title: nil, message: overlaps == 0 ? "Synced."
+                    : "Synced. Another device had already rated \(overlaps) of these cards; the account keeps that schedule.",
+                    preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: "OK", style: .default))
+                present(alert, animated: true)
+            } catch { showError(error, title: "Could not sync") }
+        }
+    }
+
+    private func confirmSignOut() {
+        let alert = UIAlertController(title: nil, message: "Sign out? This phone keeps the account's reviews until you sign in again.",
+                                      preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Sign out", style: .destructive) { _ in Cloud.shared.signOut() })
+        present(alert, animated: true)
+    }
+
+    override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
+        guard sections[section].title == "Cloud", !Cloud.shared.signedIn else { return nil }
+        return "Your study history is saved on this device. Link an invited account to add these reviews to your cloud history."
     }
 
     override func numberOfSections(in tableView: UITableView) -> Int { sections.count }

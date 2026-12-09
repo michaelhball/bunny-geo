@@ -15,16 +15,20 @@
 		76A29AA29D37CF3856B345BB /* AtlasShapes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 296DD438E807252DAE04680E /* AtlasShapes.swift */; };
 		7D49F77993D315394665D4E6 /* AtlasUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0D0FEA40FFF313A911F1A01 /* AtlasUITests.swift */; };
 		9467B3BA6969367F7FC3CA1E /* StudyService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1646302D80F530996C274D24 /* StudyService.swift */; };
+		96F6112B6ABD019475FBD421 /* Cloud.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F1C001FA30ECE04D3A9D833 /* Cloud.swift */; };
 		971A8B51FACE251B32E68BF6 /* AtlasResourceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E2402A78E55F428EE08DC81 /* AtlasResourceTests.swift */; };
 		9D9CF68B9DCED80DC43CE641 /* StudyViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE030C9363D98E5F0F3CC669 /* StudyViewController.swift */; };
 		A5F4742075DE8C1BCE09B174 /* DeckVisuals.swift in Sources */ = {isa = PBXBuildFile; fileRef = B116596FF63ECD586E19E780 /* DeckVisuals.swift */; };
 		B067F1C923814DA4DB40375B /* StatsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00405F9BC0EE2BA8CA4EA65 /* StatsViewController.swift */; };
+		B78E09B97735B1FDDA84F034 /* Identity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B13B38DB4E2E21B533612444 /* Identity.swift */; };
 		BC4C697BD550ABE4796A7C8E /* SettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91F65FCF9335731448ABC6A3 /* SettingsViewController.swift */; };
 		C47771C4E0468788D271AB31 /* BrowseViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C1AA2B6D4F376F8930B3F21 /* BrowseViewController.swift */; };
+		DB38C6BC187A675CA0956DC9 /* SignInViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 496E2494527A4C5C619F205A /* SignInViewController.swift */; };
 		E1EF4FAB39CB261E1E3B24C6 /* StudyEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE0C7CA7A8EDB8C3487BB12E /* StudyEngine.swift */; };
 		EA3B4D975208EFA0B60DB2A5 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3490661E500EEC448F91A07F /* AppDelegate.swift */; };
 		F592C7C8E576A417CF7C4240 /* AtlasMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60120C78CF855104A1E7C4F6 /* AtlasMapView.swift */; };
 		F6981525F766FA389C32C3DD /* StudyDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8018F38D944E3FF424C9EF23 /* StudyDatabase.swift */; };
+		FC7F9D3201B8DE6C8DBCB3E2 /* StudyServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E9FD8F127CE01DBD1EB353B /* StudyServiceTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -47,15 +51,18 @@
 /* Begin PBXFileReference section */
 		15EE18CC29FC3EF947C64FAB /* BunnyGeoTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = BunnyGeoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		1646302D80F530996C274D24 /* StudyService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyService.swift; sourceTree = "<group>"; };
+		1F1C001FA30ECE04D3A9D833 /* Cloud.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cloud.swift; sourceTree = "<group>"; };
 		296DD438E807252DAE04680E /* AtlasShapes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlasShapes.swift; sourceTree = "<group>"; };
 		299A12F04C1F3EA7BA9BD1BF /* BunnyGeoUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = BunnyGeoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		29E3A8169B43D475C3B7C934 /* StudyEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyEngineTests.swift; sourceTree = "<group>"; };
 		2DBBABC46E2CC80B9743D972 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		3490661E500EEC448F91A07F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		3E2402A78E55F428EE08DC81 /* AtlasResourceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlasResourceTests.swift; sourceTree = "<group>"; };
+		496E2494527A4C5C619F205A /* SignInViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInViewController.swift; sourceTree = "<group>"; };
 		5C1AA2B6D4F376F8930B3F21 /* BrowseViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowseViewController.swift; sourceTree = "<group>"; };
 		60120C78CF855104A1E7C4F6 /* AtlasMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlasMapView.swift; sourceTree = "<group>"; };
 		692BE1C3B91100E740E649F1 /* Labels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Labels.swift; sourceTree = "<group>"; };
+		6E9FD8F127CE01DBD1EB353B /* StudyServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyServiceTests.swift; sourceTree = "<group>"; };
 		8018F38D944E3FF424C9EF23 /* StudyDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyDatabase.swift; sourceTree = "<group>"; };
 		8AE540B62E7983FD69E5A967 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		91F65FCF9335731448ABC6A3 /* SettingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewController.swift; sourceTree = "<group>"; };
@@ -64,6 +71,7 @@
 		AC351A022854981863BF05D4 /* GamesViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GamesViewController.swift; sourceTree = "<group>"; };
 		AE0C7CA7A8EDB8C3487BB12E /* StudyEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyEngine.swift; sourceTree = "<group>"; };
 		B116596FF63ECD586E19E780 /* DeckVisuals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckVisuals.swift; sourceTree = "<group>"; };
+		B13B38DB4E2E21B533612444 /* Identity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Identity.swift; sourceTree = "<group>"; };
 		BE030C9363D98E5F0F3CC669 /* StudyViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyViewController.swift; sourceTree = "<group>"; };
 		E0D0FEA40FFF313A911F1A01 /* AtlasUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlasUITests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -87,10 +95,13 @@
 				60120C78CF855104A1E7C4F6 /* AtlasMapView.swift */,
 				296DD438E807252DAE04680E /* AtlasShapes.swift */,
 				5C1AA2B6D4F376F8930B3F21 /* BrowseViewController.swift */,
+				1F1C001FA30ECE04D3A9D833 /* Cloud.swift */,
 				B116596FF63ECD586E19E780 /* DeckVisuals.swift */,
 				AC351A022854981863BF05D4 /* GamesViewController.swift */,
+				B13B38DB4E2E21B533612444 /* Identity.swift */,
 				692BE1C3B91100E740E649F1 /* Labels.swift */,
 				91F65FCF9335731448ABC6A3 /* SettingsViewController.swift */,
+				496E2494527A4C5C619F205A /* SignInViewController.swift */,
 				A00405F9BC0EE2BA8CA4EA65 /* StatsViewController.swift */,
 				8018F38D944E3FF424C9EF23 /* StudyDatabase.swift */,
 				AE0C7CA7A8EDB8C3487BB12E /* StudyEngine.swift */,
@@ -124,6 +135,7 @@
 			children = (
 				3E2402A78E55F428EE08DC81 /* AtlasResourceTests.swift */,
 				29E3A8169B43D475C3B7C934 /* StudyEngineTests.swift */,
+				6E9FD8F127CE01DBD1EB353B /* StudyServiceTests.swift */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -263,10 +275,13 @@
 				F592C7C8E576A417CF7C4240 /* AtlasMapView.swift in Sources */,
 				76A29AA29D37CF3856B345BB /* AtlasShapes.swift in Sources */,
 				C47771C4E0468788D271AB31 /* BrowseViewController.swift in Sources */,
+				96F6112B6ABD019475FBD421 /* Cloud.swift in Sources */,
 				A5F4742075DE8C1BCE09B174 /* DeckVisuals.swift in Sources */,
 				741CABA141500D868D45F9BA /* GamesViewController.swift in Sources */,
+				B78E09B97735B1FDDA84F034 /* Identity.swift in Sources */,
 				20376524B4C7B3897A8631C7 /* Labels.swift in Sources */,
 				BC4C697BD550ABE4796A7C8E /* SettingsViewController.swift in Sources */,
+				DB38C6BC187A675CA0956DC9 /* SignInViewController.swift in Sources */,
 				B067F1C923814DA4DB40375B /* StatsViewController.swift in Sources */,
 				F6981525F766FA389C32C3DD /* StudyDatabase.swift in Sources */,
 				E1EF4FAB39CB261E1E3B24C6 /* StudyEngine.swift in Sources */,
@@ -282,6 +297,7 @@
 			files = (
 				971A8B51FACE251B32E68BF6 /* AtlasResourceTests.swift in Sources */,
 				5950522A6925142B65865DB6 /* StudyEngineTests.swift in Sources */,
+				FC7F9D3201B8DE6C8DBCB3E2 /* StudyServiceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

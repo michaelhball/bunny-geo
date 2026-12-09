@@ -57,6 +57,9 @@ final class GamesViewController: UIViewController, UITextFieldDelegate {
         }
         AtlasStore.shared.load { [weak self] shapes in self?.map.setAtlas(shapes) }
         loadRegion()
+        NotificationCenter.default.addObserver(forName: .studyCollectionChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.loadRegion() }
+        }
     }
 
     private var route: String { "continent-game/" + region }

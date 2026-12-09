@@ -16,6 +16,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: scene)
+        // Opens the collection of whoever is signed in before any screen asks for it.
+        _ = Cloud.shared
         let tabs = UITabBarController()
         tabs.viewControllers = [
             Navigation(root: StudyViewController(), barOnRoot: false), Navigation(root: BrowseViewController(), barOnRoot: false),
@@ -29,6 +31,9 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         self.window = window
         window.makeKeyAndVisible()
     }
+
+    func sceneDidBecomeActive(_ scene: UIScene) { Cloud.shared.appOpened() }
+    func sceneDidEnterBackground(_ scene: UIScene) { Cloud.shared.appLeft() }
 }
 
 /// A tab's screens. Screens with their own heading hide the navigation bar; screens opened from them show it.

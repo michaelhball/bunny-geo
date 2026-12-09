@@ -9,7 +9,10 @@ final class StudyService: @unchecked Sendable {
     static let resources = Bundle.main.bundleURL.appendingPathComponent("Study")
     private let queue = DispatchQueue(label: "com.agiantbunny.geo.study", qos: .userInitiated)
     private var engine: StudyEngine?
-    let directory: URL
+    /// The open collection's folder. Cloud switches it when a sign-in opens another collection.
+    private(set) var directory: URL
+    /// Told of every request that changed the collection, on the main queue: route, method, body.
+    var onChange: ((String, String, JSON) -> Void)?
 
     init(directory: URL? = nil) {
         if let directory {
@@ -28,6 +31,14 @@ final class StudyService: @unchecked Sendable {
         self.directory = support
     }
 
+    /// Closes the open collection; the next request opens the one in the given folder.
+    func use(directory: URL) {
+        queue.sync {
+            engine = nil
+            self.directory = directory
+        }
+    }
+
     /// Sends a request to the engine, such as "study/next" or "settings", and returns its decoded reply.
     func request(_ route: String, method: String = "GET", body: JSON = [:]) async throws -> Any {
         try await withCheckedThrowingContinuation { continuation in
@@ -37,6 +48,9 @@ final class StudyService: @unchecked Sendable {
                         self.engine = try StudyEngine(directory: self.directory, resources: Self.resources)
                     }
                     let text = try self.engine!.request("/api/" + route, method: method, body: body)
+                    if method != "GET", let hook = self.onChange {
+                        DispatchQueue.main.async { hook(route, method, body) }
+                    }
                     return try JSONSerialization.jsonObject(with: Data(text.utf8), options: [.fragmentsAllowed])
                 })
             }

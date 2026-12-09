@@ -54,6 +54,18 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
             panel.trailingAnchor.constraint(equalTo: scroll.frameLayoutGuide.trailingAnchor),
         ])
         AtlasStore.shared.load { [weak self] shapes in self?.map.setAtlas(shapes) }
+        resume()
+        NotificationCenter.default.addObserver(forName: .studyCollectionChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.resume() }
+        }
+        // A question on screen stays; the totals beside the start button take other devices' ratings.
+        NotificationCenter.default.addObserver(forName: .studyChangesApplied, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshStats() }
+        }
+    }
+
+    /// Shows the open collection's saved question, or its start screen.
+    private func resume() {
         session = service.saved("session") ?? [:]
         pins = (session["pins"] as? [[Double]]) ?? []
         render(frame: true)
