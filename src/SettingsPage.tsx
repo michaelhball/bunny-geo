@@ -196,7 +196,7 @@ export function SettingsPage({settings, regions, enabledDecks, timeZone, storage
                   onChange={e => {
                     const remaining = settings.modes.filter((mode:string) => !deck.modes.includes(mode));
                     const modes = e.target.checked ? [...remaining, ...deck.modes] : remaining;
-                    onSave({modes:modes.length ? modes : mapModes});
+                    onSave({modes:modes.length ? modes : mapDeck.defaults ?? mapModes});
                   }} />
                 {deck.name}
               </label>

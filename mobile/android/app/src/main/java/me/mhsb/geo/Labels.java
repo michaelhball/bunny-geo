@@ -20,7 +20,8 @@ import org.json.JSONObject;
  * An id the file does not name shows as the id itself.
  */
 final class Labels {
-    record Deck(String id, String name, List<String> modes) {}
+    /** A deck, its directions and the directions settings fall back to, which are all of them unless the table lists defaults. */
+    record Deck(String id, String name, List<String> modes, List<String> defaults) {}
 
     /** Decks in the order settings show them. */
     final List<Deck> decks;
@@ -61,7 +62,9 @@ final class Labels {
         JSONArray deckArray = table.getJSONArray("decks");
         for (int i = 0; i < deckArray.length(); i++) {
             JSONObject deck = deckArray.getJSONObject(i);
-            deckList.add(new Deck(deck.getString("id"), deck.getString("name"), strings(deck.getJSONArray("modes"))));
+            List<String> modes = strings(deck.getJSONArray("modes"));
+            deckList.add(new Deck(deck.getString("id"), deck.getString("name"), modes,
+                deck.has("defaults") ? strings(deck.getJSONArray("defaults")) : modes));
         }
         decks = Collections.unmodifiableList(deckList);
         JSONObject nameCountry = table.getJSONObject("nameCountry");

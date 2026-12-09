@@ -4,7 +4,8 @@ import Foundation
 /// The build writes labels.json from server/card-modes.mjs, so the website and both apps share them.
 /// An id the file does not name shows as the id itself.
 struct Labels {
-    struct Deck { let id: String, name: String, modes: [String] }
+    /// A deck, its directions and the directions settings fall back to, which are all of them unless the table lists defaults.
+    struct Deck { let id: String, name: String, modes: [String], defaults: [String] }
     struct Kind { let id: String, one: String, many: String, selectable: Bool }
 
     let decks: [Deck]
@@ -19,7 +20,10 @@ struct Labels {
 
     init(file: URL) {
         let table = (try? Data(contentsOf: file)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? JSON } ?? [:]
-        decks = table.objects("decks").map { Deck(id: $0.text("id"), name: $0.text("name"), modes: $0["modes"] as? [String] ?? []) }
+        decks = table.objects("decks").map {
+            let modes = $0["modes"] as? [String] ?? []
+            return Deck(id: $0.text("id"), name: $0.text("name"), modes: modes, defaults: $0["defaults"] as? [String] ?? modes)
+        }
         kinds = table.objects("kinds").map {
             Kind(id: $0.text("id"), one: $0.text("one"), many: $0.text("many"), selectable: $0["selectable"] as? Bool ?? true)
         }

@@ -5,9 +5,10 @@
 // A card's id is its place id and its mode.
 export const modes = ["locate", "identify", "capital", "fromCapital", "flag", "fromFlag", "term", "define", "population", "outline", "countries"];
 
-// Decks in the order settings show them.
+// Decks in the order settings show them. A deck's defaults, when it lists them, are the
+// directions settings fall back to when a reader would leave no direction switched on.
 export const decks = [
-  {id:"geography", name:"Geography", modes:["locate", "identify", "countries"]},
+  {id:"geography", name:"Geography", modes:["locate", "identify", "countries"], defaults:["locate", "identify"]},
   {id:"outlines", name:"Country outlines", modes:["outline"]},
   {id:"flags", name:"Flags", modes:["flag", "fromFlag"]},
   {id:"capitals", name:"Capitals", modes:["capital", "fromCapital"]},

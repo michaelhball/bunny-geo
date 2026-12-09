@@ -125,7 +125,7 @@ final class SettingsViewController: UITableViewController {
             for deck in others {
                 if !chosen.contains(deck.id) { next.subtract(deck.modes) } else if next.isDisjoint(with: deck.modes) { next.formUnion(deck.modes) }
             }
-            if next.isEmpty { next.formUnion(decks.first?.modes ?? []) }
+            if next.isEmpty { next.formUnion(decks.first?.defaults ?? []) }
             let order = decks.flatMap(\.modes)
             self.save("modes", order.filter(next.contains))
         }

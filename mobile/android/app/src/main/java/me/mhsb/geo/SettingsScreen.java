@@ -95,7 +95,7 @@ final class SettingsScreen {
                         if(!checks[i]) next.removeAll(decks.get(i+1).modes());
                         else if(!enabled.contains(i+1)) next.addAll(decks.get(i+1).modes());
                     }
-                    if(next.isEmpty()) next.addAll(decks.get(0).modes());
+                    if(next.isEmpty()) next.addAll(decks.get(0).defaults());
                     save("modes",new JSONArray(next));
                 }).show();
         });
