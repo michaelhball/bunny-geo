@@ -5,6 +5,32 @@ import { checkAnswer } from "../server/answers.mjs";
 import { simplifiedGeometry, validateGeometry } from "../server/geometry.mjs";
 import { atlas, square, openCollection } from "./fixtures/collection.mjs";
 
+test("a traced line counts when it covers most of the river and stays near it", () => {
+  // A straight river 1,112 km long, so a line may stray 65 km from it.
+  const river = {name:"Test", geometry:{type:"MultiLineString", coordinates:[[[0, 0], [10, 0]]]}};
+  const trace = path => checkAnswer(river, "locate", {path});
+  const close = trace([[0, 0.1], [10, 0.1]]);
+  assert.equal(close.correct, true);
+  assert.deepEqual([close.trace.toleranceKm, close.trace.covered, close.trace.onRiver, close.trace.off, close.trace.missed], [65, 100, 100, [], []]);
+  assert.equal(close.message, "That’s right. Your line covers 100% of the Test. 100% of your line is within 65 km of the river.");
+  // Half the river: the rest of it comes back as one missed stretch.
+  const half = trace([[0, 0], [5, 0]]);
+  assert.equal(half.correct, false);
+  assert.ok(half.trace.covered > 50 && half.trace.covered < 60, half.trace.covered);
+  assert.equal(half.trace.missed.length, 1);
+  assert.ok(half.trace.missed[0][0][0] > 5 && half.trace.missed[0].at(-1)[0] === 10);
+  assert.match(half.message, / Each needs 75%\.$/);
+  // A detour 3° off the river covers all of it but strays for about 30% of its own length.
+  const detour = trace([[0, 0], [5, 0], [5, 3], [5, 0], [10, 0]]);
+  assert.equal(detour.trace.covered, 100);
+  assert.ok(detour.trace.onRiver < 75, detour.trace.onRiver);
+  assert.equal(detour.correct, false);
+  assert.equal(detour.trace.off.length, 1);
+  // A parallel line 2° away covers none of it.
+  assert.deepEqual([trace([[0, 2], [10, 2]]).trace.covered, trace([[0, 2], [10, 2]]).trace.onRiver], [0, 0]);
+  assert.throws(() => trace([[0, 0]]), /Invalid river path/);
+});
+
 test("a locate result reuses an offline outline only while its card version matches", () => {
   const {store:s} = openCollection(1);
   try {

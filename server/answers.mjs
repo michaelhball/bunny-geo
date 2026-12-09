@@ -2,7 +2,7 @@
 // estimate, a river trace, a map pin or the countries a desert, river or range lies in.
 import {booleanPointInPolygon} from "@turf/boolean-point-in-polygon";
 import capitalsAndFlags from "./capitals-and-flags.json" with {type:"json"};
-import {distance, distanceToRing, validateGeometry} from "./geometry.mjs";
+import {distance, distanceToRing, traceToleranceKm, validateGeometry} from "./geometry.mjs";
 import {normalizePlaceName as normalize, normalizeTerm} from "./place-names.mjs";
 import {checkPopulation} from "./population.mjs";
 function lakeName(value) {
@@ -33,6 +33,59 @@ function checkCountries(p, answer) {
   const allowed = new Set([...required, ...accepted]);
   const missing = required.filter(id => !tapped.includes(id)), extra = tapped.filter(id => !allowed.has(id));
   return {correct:!missing.length && !extra.length, countries:{required, accepted, tapped, missing, extra}};
+}
+
+// A traced line counts when it covers this share of the river and this share of the line lies
+// near the river.
+export const traceShare = 0.75;
+
+// Points every stepKm along a line, from its first point to its last.
+function alongLine(line, stepKm) {
+  const points = [line[0]];
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1], b = line[i], parts = Math.max(1, Math.ceil(distance(a, b) / stepKm));
+    for (let k = 1; k <= parts; k++) points.push([a[0] + (b[0] - a[0]) * k / parts, a[1] + (b[1] - a[1]) * k / parts]);
+  }
+  return points;
+}
+
+// The stretches of a run of points where the test fails, each widened by one point on either side
+// so that it joins the stretches around it. Coordinates are rounded to 0.001°.
+function failingStretches(points, passes) {
+  const stretches = [];
+  let open = null;
+  points.forEach((q, i) => {
+    if (!passes[i]) {
+      if (!open) stretches.push(open = i ? [points[i - 1]] : []);
+      open.push(q);
+    } else if (open) { open.push(q); open = null; }
+  });
+  return stretches.filter(s => s.length > 1).map(s => s.map(([x, y]) => [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000]));
+}
+
+// A river trace: the clicked points joined by straight lines. The line counts when it covers
+// traceShare of the river's length and traceShare of its own length lies within the river's
+// tolerance. The result gives both shares and, for the map, the stretches of the line that lie
+// too far from the river ("off") and the stretches of the river the line does not cover ("missed").
+function checkTrace(p, path) {
+  validateGeometry({type:"MultiLineString", coordinates:[path]});
+  if (path.length > 1000) throw Error("Invalid river path.");
+  const lines = p.geometry.coordinates, toleranceKm = traceToleranceKm(p.geometry);
+  const riverKm = lines.reduce((sum, line) => sum + line.slice(1).reduce((km, q, i) => km + distance(line[i], q), 0), 0);
+  const step = Math.max(0.5, riverKm / 400);
+  const drawn = alongLine(path, step), river = lines.map(line => alongLine(line, step));
+  const drawnNear = drawn.map(q => lines.some(line => distanceToRing(q, line) <= toleranceKm));
+  const riverNear = river.map(points => points.map(q => distanceToRing(q, path) <= toleranceKm));
+  const share = flags => flags.filter(Boolean).length / flags.length;
+  const covered = Math.round(share(riverNear.flat()) * 100), onRiver = Math.round(share(drawnNear) * 100);
+  const correct = covered >= traceShare * 100 && onRiver >= traceShare * 100;
+  const shares = `Your line covers ${covered}% of the ${p.name}. ${onRiver}% of your line is within ${toleranceKm} km of the river.`;
+  return {
+    correct,
+    message: correct ? `That’s right. ${shares}` : `${shares} Each needs ${traceShare * 100}%.`,
+    trace:{toleranceKm, covered, onRiver, off:failingStretches(drawn, drawnNear),
+      missed:river.flatMap((points, i) => failingStretches(points, riverNear[i]))},
+  };
 }
 
 export function matchesPlaceName(place, text) {
@@ -66,10 +119,7 @@ export function checkAnswer(p, mode, answer) {
         : "Compare your answer below. You can still rate your recall if it was a spelling variation.",
     };
   }
-  if (p.geometry.type === "MultiLineString") {
-    validateGeometry({type:"MultiLineString", coordinates:[answer?.path]});
-    return {correct:null, message:"Compare your trace with the river and rate your recall."};
-  }
+  if (p.geometry.type === "MultiLineString") return checkTrace(p, answer?.path);
   const point = answer?.point;
   if (
     !Array.isArray(point) ||

@@ -9,6 +9,8 @@ import {
   SlidersHorizontal,
   MapPin,
   CheckCircle2,
+  Spline,
+  Undo2,
 } from "lucide-react";
 import { ContinentGame } from "./ContinentGame";
 import { CountryOutline } from "./CountryOutline";
@@ -450,6 +452,7 @@ function App() {
                   studyBounds={question?.card?.mapBounds}
                   revealed={!!result}
                   correct={result?.correct}
+                  traceResult={question?.card?.trace ? result?.trace : undefined}
                   target={question?.card?.mode === "locate" && result?.place.pinRadiusKm
                     ? {center: result.place.center, radiusKm: result.place.pinRadiusKm} : undefined}
                   resetKey={question?.token || "home"}
@@ -694,7 +697,18 @@ function App() {
                                   <DismissKeyboard />
                                 </form>
                               )}
-                              {question.card.trace && <button disabled={checkLocked || !trace.length} onClick={() => setTrace(t => t.slice(0,-1))}>Undo point ({trace.length})</button>}
+                              {question.card.trace && (
+                                <div className={"selection trace-selection " + (trace.length ? "chosen" : "")}>
+                                  <Spline size={17} />
+                                  {trace.length ? `${trace.length} ${trace.length === 1 ? "point" : "points"} marked`
+                                    : tabletDocked ? "Tap the map to mark points" : "No points marked"}
+                                  {trace.length > 0 && (
+                                    <button className="text-button trace-undo" disabled={checkLocked} onClick={() => setTrace(t => t.slice(0,-1))}>
+                                      <Undo2 size={14} /> Undo
+                                    </button>
+                                  )}
+                                </div>
+                              )}
                               {pinQuestion && (
                                 <div
                                   className={

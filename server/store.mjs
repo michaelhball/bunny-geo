@@ -25,7 +25,7 @@ import {checkAnswer} from "./answers.mjs";
 import {catalogChanges, defaultCardModes, flagChoices, hasCountries, hasCountryOutline, optionalModes, packPlaces, placeRecord, placeShape, placeViews, subdivisionBounds,
   subdivisionKind, textOnly, vocabularyExample, vocabularyPlaces} from "./catalog.mjs";
 import {attachCatalog} from "./catalog-file.mjs";
-import {simplifiedGeometry, withPinBounds} from "./geometry.mjs";
+import {simplifiedGeometry, traceToleranceKm, withPinBounds} from "./geometry.mjs";
 import {defaults, validateSettings, withCitySelection} from "./settings.mjs";
 import {collectionBackups} from "./backups.mjs";
 import {outlineShape} from "./outline-shape.mjs";
@@ -474,6 +474,8 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
         center: card.mode === "identify" ? p.center : null,
         approximate: p.approximate,
         trace: card.mode === "locate" && p.geometry.type === "MultiLineString",
+        // A traced line counts within this many km of the river.
+        ...(card.mode === "locate" && p.geometry.type === "MultiLineString" && {traceToleranceKm:traceToleranceKm(p.geometry)}),
         // A pin counts within this many km of the place's centre, for a large desert.
         ...(card.mode === "locate" && p.pinRadiusKm && {pinRadiusKm:p.pinRadiusKm}),
         small: p.small,
@@ -533,7 +535,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
         : [sentence, missing.length && `Missed: ${names(missing)}.`, extra.length && `Not part of it: ${names(extra)}.`]
           .filter(Boolean).join(" ");
     }
-    if (a.card.mode === "locate" && result.correct === false && !answer.reveal && !p.pinRadiusKm) {
+    if (a.card.mode === "locate" && result.correct === false && answer.point && !p.pinRadiusKm) {
       const pack = subdivisionKind(p);
       const matches = places().filter(candidate => {
         const area = pinAreas.get(candidate.geometry);

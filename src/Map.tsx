@@ -36,7 +36,13 @@ type Props = {
   correct?: boolean | null;
   // A large desert's centre and the distance from it a pin may land, drawn with the answer.
   target?: { center: number[]; radiusKm: number };
+  // A checked river line: the stretches of the line too far from the river and the stretches
+  // of the river the line did not cover.
+  traceResult?: { off: number[][][]; missed: number[][][] };
 };
+// The player's line is brown. After a check, a wide amber band marks the stretches of the line
+// too far from the river and the stretches of the river the line missed.
+const traceColors = { drawn: "#a45631", apart: "#e3a336" };
 const highlightStyles = {
   correct: { color: "#307058", fillColor: "#76a489", legend: "legend-answer" },
   incorrect: {
@@ -419,11 +425,16 @@ export function Atlas(props: Props) {
     const group = pin.current,
       m = map.current;
     group?.clearLayers();
-    if (props.trace?.length && group) {
+    if ((props.trace?.length || props.traceResult) && group) {
+      const checked = props.traceResult, last = (props.trace?.length ?? 0) - 1;
       for (const offset of worldOffsets) {
-        const path = props.trace.map(shiftCoordinates(offset));
-        L.polyline(path,{pane:"pins",interactive:false,color:"#a45631",dashArray:"5 4"}).addTo(group);
-        L.circleMarker(path[path.length-1],{pane:"pins",radius:4,color:"#a45631"}).addTo(group);
+        const shift = shiftCoordinates(offset), path = (props.trace ?? []).map(shift);
+        for (const stretch of checked ? [...checked.missed, ...checked.off] : [])
+          L.polyline(stretch.map(shift),{pane:"answers",interactive:false,color:traceColors.apart,weight:12,opacity:0.55,lineCap:"round"}).addTo(group);
+        if (!path.length) continue;
+        L.polyline(path,{pane:"pins",interactive:false,color:traceColors.drawn,weight:checked ? 2.5 : 3,dashArray:"5 4"}).addTo(group);
+        path.forEach((point, i) => L.circleMarker(point,{pane:"pins",interactive:false,radius:!checked && i === last ? 4.5 : 3,
+          weight:2,color:traceColors.drawn,fillColor:!checked && i === last ? traceColors.drawn : "#fff",fillOpacity:1}).addTo(group));
       }
     }
     if (props.point && group && m) {
@@ -456,7 +467,7 @@ export function Atlas(props: Props) {
         m.off("zoom", resizePin);
       };
     }
-  }, [props.point, props.trace, props.active]);
+  }, [props.point, props.trace, props.traceResult, props.active]);
   return (
     <div className={"atlas " + (props.active ? "selectable" : "")}>
       <div
@@ -529,6 +540,18 @@ export function Atlas(props: Props) {
           <>
             <span className="legend-pin" />
             Your selection
+          </>
+        )}
+        {props.trace && props.trace.length > 0 && (
+          <>
+            <span className="legend-line" />
+            Your line
+          </>
+        )}
+        {props.traceResult && props.traceResult.off.length + props.traceResult.missed.length > 0 && (
+          <>
+            <span className="legend-apart" />
+            Too far apart
           </>
         )}
       </div>

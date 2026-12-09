@@ -419,6 +419,16 @@ main {
   border-color: #ddcfbd;
   background: #fcf8f1;
 }
+.trace-selection .trace-undo {
+  margin-left: auto;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 1px solid #ddcfbd;
+  border-radius: 5px;
+  background: #fff;
+  color: #88633f;
+}
+.trace-selection .trace-undo:hover { background: #f6efe3; color: #6f4f30; }
 .panel-content input {
   width: 100%;
   margin: 8px 0 18px;

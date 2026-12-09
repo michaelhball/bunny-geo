@@ -56,8 +56,10 @@ test("rivers opt in to traced and named cards and preserve submitted paths", () 
   s.setSettings({kinds:["river"],modes:["locate"]});
   const q = s.question();
   assert.ok(q.card.trace);
+  assert.ok(q.card.traceToleranceKm >= 10);
+  assert.match(q.card.instructions, new RegExp(`stay within ${q.card.traceToleranceKm} km of it\\.$`));
   const path = [[8,48],[14,47],[25,45]];
-  assert.equal(s.check(q.token,{path}).correct,null);
+  assert.equal(typeof s.check(q.token,{path}).correct,"boolean");
   s.review(q.token,3);
   const backup = s.exportData();
   assert.deepEqual(JSON.parse(backup.studyLog.checks[0].answer),{path});
