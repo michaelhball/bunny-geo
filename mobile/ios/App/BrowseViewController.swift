@@ -10,6 +10,7 @@ final class BrowseViewController: UIViewController, UITableViewDataSource, UITab
     private let typeButton = Theme.button("All types") {}
     private let details = Theme.button("Details and cards") {}
     private let terrain = Theme.button("Terrain") {}
+    private let surface = Theme.button("3D terrain") {}
     private let table = UITableView(frame: .zero, style: .plain)
     private let layout = Theme.stack(spacing: 0)
     private var places: [JSON] = []
@@ -37,7 +38,9 @@ final class BrowseViewController: UIViewController, UITableViewDataSource, UITab
         details.isHidden = true
         details.addAction(UIAction { [weak self] _ in self?.openDetails() }, for: .primaryActionTriggered)
         terrain.addAction(UIAction { [weak self] _ in self?.toggleTerrain() }, for: .primaryActionTriggered)
-        let filters = Theme.stack([typeButton, terrain, details], axis: .horizontal, spacing: 8)
+        surface.isHidden = true
+        surface.addAction(UIAction { [weak self] _ in self?.showSurface() }, for: .primaryActionTriggered)
+        let filters = Theme.stack([typeButton, terrain, surface, details], axis: .horizontal, spacing: 8)
         filters.distribution = .fillEqually
         filters.isLayoutMarginsRelativeArrangement = true
         filters.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16)
@@ -98,6 +101,23 @@ final class BrowseViewController: UIViewController, UITableViewDataSource, UITab
     private func toggleTerrain() {
         map.relief.toggle()
         terrain.configuration?.title = map.relief ? "Hide terrain" : "Terrain"
+        surface.isHidden = !map.relief
+    }
+
+    private func showSurface() {
+        let view = map.viewport
+        guard view.degrees <= 150 else {
+            showError(StudyError("Select a place or zoom in to see regional terrain."), title: "3D terrain")
+            return
+        }
+        Task { @MainActor in
+            do {
+                let geometry = try await Task.detached(priority: .userInitiated) {
+                    try Terrain3DViewController.mesh(longitude: view.longitude, latitude: view.latitude, degrees: view.degrees)
+                }.value
+                navigationController?.pushViewController(Terrain3DViewController(geometry: geometry), animated: true)
+            } catch { showError(error) }
+        }
     }
 
     func searchBar(_ searchBar: UISearchBar, textDidChange searchText: String) { filter() }

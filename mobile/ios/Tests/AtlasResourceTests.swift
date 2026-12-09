@@ -1,3 +1,4 @@
+import SceneKit
 import UIKit
 import XCTest
 @testable import BunnyGeo
@@ -42,6 +43,16 @@ final class AtlasResourceTests: XCTestCase {
         XCTAssertNotNil(UIImage(contentsOfFile: bundle.appendingPathComponent("terrain/world/0/0/0.webp").path))
         XCTAssertTrue(table.regional.overlaps(left: 172, top: 40, side: 2))
         XCTAssertFalse(table.regional.overlaps(left: 0, top: 0, side: 2))
+    }
+
+    func testTerrainMeshCoversTheViewWithItsMountains() throws {
+        // The Southern Alps, around Aoraki / Mount Cook.
+        let geometry = try Terrain3DViewController.mesh(longitude: 170.5, latitude: -43.6, degrees: 6)
+        XCTAssertEqual(geometry.sources(for: .vertex).first?.vectorCount, 141 * 105)
+        XCTAssertEqual(geometry.elements.first?.primitiveCount, 140 * 104 * 2)
+        XCTAssertGreaterThan(geometry.boundingBox.max.y, 0.01)
+        XCTAssertEqual(geometry.boundingBox.min.x, -1, accuracy: 1e-6)
+        XCTAssertEqual(geometry.boundingBox.max.x, 1, accuracy: 1e-6)
     }
 
     func testLabelsComeFromTheSharedCardTable() {

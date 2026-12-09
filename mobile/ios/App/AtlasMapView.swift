@@ -71,6 +71,11 @@ final class AtlasMapView: UIView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
+    /// The middle of the view and the degrees of longitude it shows.
+    var viewport: (longitude: Double, latitude: Double, degrees: Double) {
+        (Double(Atlas.wrap(lon)), Double(-south), Double(bounds.width / max(scale, 0.0001)))
+    }
+
     /// Shades the land by its relief, from the terrain tiles the website draws.
     var relief = false {
         didSet {

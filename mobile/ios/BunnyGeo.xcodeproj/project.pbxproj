@@ -25,6 +25,7 @@
 		B78E09B97735B1FDDA84F034 /* Identity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B13B38DB4E2E21B533612444 /* Identity.swift */; };
 		BC4C697BD550ABE4796A7C8E /* SettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91F65FCF9335731448ABC6A3 /* SettingsViewController.swift */; };
 		C47771C4E0468788D271AB31 /* BrowseViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C1AA2B6D4F376F8930B3F21 /* BrowseViewController.swift */; };
+		D7261B575062C06D2B533935 /* Terrain3D.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5769013340FDE69EB1EB9FA /* Terrain3D.swift */; };
 		DB38C6BC187A675CA0956DC9 /* SignInViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 496E2494527A4C5C619F205A /* SignInViewController.swift */; };
 		E1EF4FAB39CB261E1E3B24C6 /* StudyEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE0C7CA7A8EDB8C3487BB12E /* StudyEngine.swift */; };
 		EA3B4D975208EFA0B60DB2A5 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3490661E500EEC448F91A07F /* AppDelegate.swift */; };
@@ -77,6 +78,7 @@
 		B116596FF63ECD586E19E780 /* DeckVisuals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckVisuals.swift; sourceTree = "<group>"; };
 		B13B38DB4E2E21B533612444 /* Identity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Identity.swift; sourceTree = "<group>"; };
 		BE030C9363D98E5F0F3CC669 /* StudyViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyViewController.swift; sourceTree = "<group>"; };
+		D5769013340FDE69EB1EB9FA /* Terrain3D.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Terrain3D.swift; sourceTree = "<group>"; };
 		E0D0FEA40FFF313A911F1A01 /* AtlasUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlasUITests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -113,6 +115,7 @@
 				1646302D80F530996C274D24 /* StudyService.swift */,
 				BE030C9363D98E5F0F3CC669 /* StudyViewController.swift */,
 				ABA5AA13A41ECB982C2B6359 /* Terrain.swift */,
+				D5769013340FDE69EB1EB9FA /* Terrain3D.swift */,
 				2DBBABC46E2CC80B9743D972 /* Theme.swift */,
 			);
 			path = App;
@@ -312,6 +315,7 @@
 				9467B3BA6969367F7FC3CA1E /* StudyService.swift in Sources */,
 				9D9CF68B9DCED80DC43CE641 /* StudyViewController.swift in Sources */,
 				7FF7261D003F1F5328A6439E /* Terrain.swift in Sources */,
+				D7261B575062C06D2B533935 /* Terrain3D.swift in Sources */,
 				2CC37E28862CDBD1A3A4959F /* Theme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

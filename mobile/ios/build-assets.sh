@@ -13,6 +13,8 @@ cp src/cityCountries.json "$bundle/cityCountries.json"
 cp data/terrain.json "$bundle/terrain.json"
 rm -rf "$bundle/terrain"
 cp -R public/data/terrain "$bundle/terrain"
+# The elevation grid for the 3D terrain.
+gzip -dc public/data/relief.i16.gz > "$bundle/relief.i16"
 # Flags render once into the cache and are copied into each build.
 node scripts/render-ios-flags.mjs .cache/ios-flags
 rm -rf "$bundle/flags"
