@@ -51,6 +51,13 @@ export function flagChoices(id, token) {
     .map(key => ({ id: key, flag: capitalsAndFlags[key].flag }));
 }
 
+// Changes to catalog places made after collections moved to the shared catalog. A collection's
+// own copy that still holds a change's old value is the catalog place as it stood before the
+// change, so the collection reads the catalog place instead of keeping the copy.
+export const catalogChanges = [
+  {id:"european-union", field:"aliases", before:[], after:["EU"]},
+];
+
 export const placeKinds = ["country", "territory", "water", "region", "river", "range", "desert", "lake", "city",
   ...Object.keys(subdivisionPacks), "vocabulary", "population"];
 // A place as a collection stores it: the input over the place it replaces, with defaults for

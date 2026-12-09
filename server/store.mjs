@@ -22,7 +22,7 @@ import capitalsAndFlags from "./capitals-and-flags.json" with { type: "json" };
 import {populationPlaces, populationFeedback} from "./population.mjs";
 import {answerWords, deckOf, questionWords} from "./card-modes.mjs";
 import {checkAnswer} from "./answers.mjs";
-import {defaultCardModes, flagChoices, hasCountryOutline, optionalModes, packPlaces, placeRecord, placeViews, subdivisionBounds,
+import {catalogChanges, defaultCardModes, flagChoices, hasCountryOutline, optionalModes, packPlaces, placeRecord, placeViews, subdivisionBounds,
   subdivisionKind, textOnly, vocabularyExample, vocabularyPlaces} from "./catalog.mjs";
 import {attachCatalog} from "./catalog-file.mjs";
 import {withPinBounds} from "./geometry.mjs";
@@ -39,6 +39,14 @@ const withQuestionWords = card => ({...card, ...questionWords(card)});
 // Whether two stored places are the same place. The archived column overrides a place's own archived field.
 const withoutArchived = text => { const {archived, ...place} = parse(text); return place; };
 const samePlace = (a, b) => a === b || isDeepStrictEqual(withoutArchived(a), withoutArchived(b));
+// A stored place with the catalog changes made since its copy was taken.
+function withCatalogChanges(id, text) {
+  const changes = catalogChanges.filter(change => change.id === id);
+  if (!changes.length) return text;
+  const place = parse(text);
+  for (const {field, before, after} of changes) if (isDeepStrictEqual(place[field], before)) place[field] = after;
+  return encode(place);
+}
 // A new collection starts with the places in seed, or with the catalog's default places when
 // seed is "catalog".
 export function createStore(filename, seed = [], clock = () => new Date()) {
@@ -241,7 +249,8 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     const rest = db.prepare(`SELECT a.id, a.data, a.archived, c.data AS catalog, c.archived AS catalogArchived, c.shape
       FROM main.account_places a JOIN catalog.places c ON c.id=a.id WHERE a.data IS NOT NULL`).all();
     const adopt = db.prepare("UPDATE account_places SET data=NULL, archived=NULL, shape=? WHERE id=?");
-    for (const r of rest) if (r.archived === r.catalogArchived && samePlace(r.data, r.catalog)) adopt.run(r.shape, r.id);
+    for (const r of rest)
+      if (r.archived === r.catalogArchived && samePlace(withCatalogChanges(r.id, r.data), r.catalog)) adopt.run(r.shape, r.id);
   }
   function putPlace(input, existing) {
     const p = placeRecord(input, existing);

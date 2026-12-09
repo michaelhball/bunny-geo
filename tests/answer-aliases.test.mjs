@@ -1,0 +1,22 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {checkAnswer} from "../server/answers.mjs";
+import {placeRecord} from "../server/catalog.mjs";
+
+const seed = new Map(JSON.parse(readFileSync(new URL("../data/places.json", import.meta.url), "utf8")).map(p => [p.id, placeRecord(p)]));
+const table = JSON.parse(readFileSync(new URL("../data/answer-aliases.json", import.meta.url), "utf8"));
+
+test("every name in the alias table is an accepted answer for its seed place", () => {
+  for (const [id, names] of Object.entries(table)) {
+    const place = seed.get(id);
+    assert.ok(place, id);
+    for (const name of names) assert.equal(checkAnswer(place, "identify", {text:name}).correct, true, `${id}: ${name}`);
+  }
+});
+
+test("EU names the European Union in any case", () => {
+  const union = seed.get("european-union");
+  for (const text of ["EU", "eu", "European Union"]) assert.equal(checkAnswer(union, "identify", {text}).correct, true, text);
+  assert.equal(checkAnswer(union, "identify", {text:"Europe"}).correct, false);
+});
