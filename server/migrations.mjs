@@ -31,12 +31,13 @@ export const migrations = [
   readFileSync(new URL("./migrations/016-any-card-mode.sql", import.meta.url), "utf8"),
   readFileSync(new URL("./migrations/017-review-days.sql", import.meta.url), "utf8"),
   readFileSync(new URL("./migrations/018-place-catalog.sql", import.meta.url), "utf8"),
+  readFileSync(new URL("./migrations/019-indonesia-fact.sql", import.meta.url), "utf8"),
 ];
 export const schemaVersion = migrations.length;
 // Steps that repair places, settings or facts in place. Each changes only entries that
 // still hold the old value. Restoring a backup runs the ones after the backup's schema
 // version on the restored data, as an upgrade from that version would.
-export const repairs = [6, 11, 12, 13, 14, 15].map(step => ({step, sql:migrations[step - 1]}));
+export const repairs = [6, 11, 12, 13, 14, 15, 19].map(step => ({step, sql:migrations[step - 1]}));
 
 export function migrate(db, steps = migrations) {
   const current = db.prepare("PRAGMA user_version").get().user_version;
