@@ -473,9 +473,9 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
         ...(card.mode === "outline" && {outline:outlineShape(p.geometry)}),
         center: card.mode === "identify" ? p.center : null,
         approximate: p.approximate,
-        trace: card.mode === "locate" && p.geometry.type === "MultiLineString",
-        // A traced line counts within this many km of the river.
-        ...(card.mode === "locate" && p.geometry.type === "MultiLineString" && {traceToleranceKm:traceToleranceKm(p.geometry)}),
+        trace: card.mode === "locate" && (p.geometry.type === "MultiLineString" || Boolean(p.crest)),
+        // A traced line counts within this many km of the river or the range's crest.
+        ...(card.mode === "locate" && (p.geometry.type === "MultiLineString" || p.crest) && {traceToleranceKm:traceToleranceKm(p.crest ?? p.geometry)}),
         // A pin counts within this many km of the place's centre, for a large desert.
         ...(card.mode === "locate" && p.pinRadiusKm && {pinRadiusKm:p.pinRadiusKm}),
         small: p.small,

@@ -12,7 +12,7 @@ test("a traced line counts when it covers most of the river and stays near it", 
   const close = trace([[0, 0.1], [10, 0.1]]);
   assert.equal(close.correct, true);
   assert.deepEqual([close.trace.toleranceKm, close.trace.covered, close.trace.onRiver, close.trace.off, close.trace.missed], [135, 100, 100, [], []]);
-  assert.equal(close.message, "That’s right. Your line covers 100% of the Test. 100% of your line is within 135 km of the river.");
+  assert.equal(close.message, "That’s right. Your line covers 100% of the Test. 100% of your line is within 135 km of it.");
   // Half the river: the rest of it comes back as one missed stretch.
   const half = trace([[0, 0], [5, 0]]);
   assert.equal(half.correct, false);

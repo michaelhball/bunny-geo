@@ -63,14 +63,15 @@ function failingStretches(points, passes) {
   return stretches.filter(s => s.length > 1).map(s => s.map(([x, y]) => [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000]));
 }
 
-// A river trace: the clicked points joined by straight lines. The line counts when it covers
-// traceShare of the river's length and traceShare of its own length lies within the river's
-// tolerance. The result gives both shares and, for the map, the stretches of the line that lie
-// too far from the river ("off") and the stretches of the river the line does not cover ("missed").
+// A traced line: the clicked points joined by straight lines, compared with a river, or with a
+// mountain range's crest line. The line counts when it covers traceShare of the river's or crest's
+// length and traceShare of its own length lies within the tolerance. The result gives both shares
+// and, for the map, the stretches of the line that lie too far away ("off") and the stretches of
+// the river or crest the line does not cover ("missed"); a range's result also gives its crest.
 function checkTrace(p, path) {
   validateGeometry({type:"MultiLineString", coordinates:[path]});
   if (path.length > 1000) throw Error("Invalid river path.");
-  const lines = p.geometry.coordinates, toleranceKm = traceToleranceKm(p.geometry);
+  const target = p.crest ?? p.geometry, lines = target.coordinates, toleranceKm = traceToleranceKm(target);
   const riverKm = lines.reduce((sum, line) => sum + line.slice(1).reduce((km, q, i) => km + distance(line[i], q), 0), 0);
   const step = Math.max(0.5, riverKm / 400);
   const drawn = alongLine(path, step), river = lines.map(line => alongLine(line, step));
@@ -79,12 +80,12 @@ function checkTrace(p, path) {
   const share = flags => flags.filter(Boolean).length / flags.length;
   const covered = Math.round(share(riverNear.flat()) * 100), onRiver = Math.round(share(drawnNear) * 100);
   const correct = covered >= traceShare * 100 && onRiver >= traceShare * 100;
-  const shares = `Your line covers ${covered}% of the ${p.name}. ${onRiver}% of your line is within ${toleranceKm} km of the river.`;
+  const shares = `Your line covers ${covered}% of the ${p.name}. ${onRiver}% of your line is within ${toleranceKm} km of it.`;
   return {
     correct,
     message: correct ? `That’s right. ${shares}` : `${shares} Each needs ${traceShare * 100}%.`,
     trace:{toleranceKm, covered, onRiver, off:failingStretches(drawn, drawnNear),
-      missed:river.flatMap((points, i) => failingStretches(points, riverNear[i]))},
+      missed:river.flatMap((points, i) => failingStretches(points, riverNear[i])), ...(p.crest && {crest:lines})},
   };
 }
 
@@ -119,7 +120,7 @@ export function checkAnswer(p, mode, answer) {
         : "Compare your answer below. You can still rate your recall if it was a spelling variation.",
     };
   }
-  if (p.geometry.type === "MultiLineString") return checkTrace(p, answer?.path);
+  if (p.geometry.type === "MultiLineString" || p.crest) return checkTrace(p, answer?.path);
   const point = answer?.point;
   if (
     !Array.isArray(point) ||

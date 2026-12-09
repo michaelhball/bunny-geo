@@ -38,11 +38,11 @@ type Props = {
   target?: { center: number[]; radiusKm: number };
   // A checked river line: the stretches of the line too far from the river and the stretches
   // of the river the line did not cover.
-  traceResult?: { off: number[][][]; missed: number[][][] };
+  traceResult?: { off: number[][][]; missed: number[][][]; crest?: number[][][] };
 };
 // The player's line is brown. After a check, a wide amber band marks the stretches of the line
 // too far from the river and the stretches of the river the line missed.
-const traceColors = { drawn: "#a45631", apart: "#e3a336" };
+const traceColors = { drawn: "#a45631", apart: "#e3a336", crest: "#2f4f5c" };
 const highlightStyles = {
   correct: { color: "#307058", fillColor: "#76a489", legend: "legend-answer" },
   incorrect: {
@@ -431,6 +431,8 @@ export function Atlas(props: Props) {
         const shift = shiftCoordinates(offset), path = (props.trace ?? []).map(shift);
         for (const stretch of checked ? [...checked.missed, ...checked.off] : [])
           L.polyline(stretch.map(shift),{pane:"answers",interactive:false,color:traceColors.apart,weight:12,opacity:0.55,lineCap:"round"}).addTo(group);
+        for (const crest of checked?.crest ?? [])
+          L.polyline(crest.map(shift),{pane:"pins",interactive:false,color:traceColors.crest,weight:2,dashArray:"2 5"}).addTo(group);
         if (!path.length) continue;
         L.polyline(path,{pane:"pins",interactive:false,color:traceColors.drawn,weight:checked ? 2.5 : 3,dashArray:"5 4"}).addTo(group);
         path.forEach((point, i) => L.circleMarker(point,{pane:"pins",interactive:false,radius:!checked && i === last ? 4.5 : 3,
@@ -546,6 +548,12 @@ export function Atlas(props: Props) {
           <>
             <span className="legend-line" />
             Your line
+          </>
+        )}
+        {props.traceResult?.crest && (
+          <>
+            <span className="legend-crest" />
+            Crest
           </>
         )}
         {props.traceResult && props.traceResult.off.length + props.traceResult.missed.length > 0 && (
