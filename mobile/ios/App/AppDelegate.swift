@@ -16,9 +16,35 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: scene)
-        window.rootViewController = AtlasViewController()
+        let tabs = UITabBarController()
+        tabs.viewControllers = [
+            Navigation(root: StudyViewController(), barOnRoot: false), Navigation(root: BrowseViewController(), barOnRoot: false),
+            Navigation(root: GamesViewController(), barOnRoot: false), Navigation(root: StatsViewController(), barOnRoot: true),
+            Navigation(root: SettingsViewController(), barOnRoot: true),
+        ]
+        tabs.tabBar.tintColor = Theme.accent
+        window.rootViewController = tabs
+        window.tintColor = Theme.accent
         window.overrideUserInterfaceStyle = .light
         self.window = window
         window.makeKeyAndVisible()
+    }
+}
+
+/// A tab's screens. Screens with their own heading hide the navigation bar; screens opened from them show it.
+final class Navigation: UINavigationController, UINavigationControllerDelegate {
+    private let barOnRoot: Bool
+
+    init(root: UIViewController, barOnRoot: Bool) {
+        self.barOnRoot = barOnRoot
+        super.init(rootViewController: root)
+        delegate = self
+        isNavigationBarHidden = !barOnRoot
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    func navigationController(_ navigationController: UINavigationController, willShow viewController: UIViewController, animated: Bool) {
+        setNavigationBarHidden(viewController === viewControllers.first && !barOnRoot, animated: animated)
     }
 }

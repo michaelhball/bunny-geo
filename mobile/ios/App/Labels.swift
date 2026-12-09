@@ -1,0 +1,40 @@
+import Foundation
+
+/// The decks, card modes, place types and ratings, with the words the screens show for them.
+/// The build writes labels.json from server/card-modes.mjs, so the website and both apps share them.
+/// An id the file does not name shows as the id itself.
+struct Labels {
+    struct Deck { let id: String, name: String, modes: [String] }
+    struct Kind { let id: String, one: String, many: String, selectable: Bool }
+
+    let decks: [Deck]
+    let kinds: [Kind]
+    let ratingQuestion: String
+    let ratings: [String]
+    let namePrompt: String
+    let namePlaceholder: String
+    private let modeNames: [String: String]
+
+    static let shared = Labels(file: StudyService.resources.appendingPathComponent("labels.json"))
+
+    init(file: URL) {
+        let table = (try? Data(contentsOf: file)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? JSON } ?? [:]
+        decks = table.objects("decks").map { Deck(id: $0.text("id"), name: $0.text("name"), modes: $0["modes"] as? [String] ?? []) }
+        kinds = table.objects("kinds").map {
+            Kind(id: $0.text("id"), one: $0.text("one"), many: $0.text("many"), selectable: $0["selectable"] as? Bool ?? true)
+        }
+        ratingQuestion = table.text("ratingQuestion")
+        ratings = table["ratings"] as? [String] ?? []
+        let name = table.object("nameCountry") ?? [:]
+        namePrompt = name.text("prompt")
+        namePlaceholder = name.text("placeholder")
+        modeNames = table["modeNames"] as? [String: String] ?? [:]
+    }
+
+    func mode(_ id: String) -> String { modeNames[id] ?? id }
+    func kind(_ id: String, many: Bool = false) -> String {
+        guard let kind = kinds.first(where: { $0.id == id }) else { return id }
+        return many ? kind.many : kind.one
+    }
+    func rating(_ grade: Int) -> String { ratings.indices.contains(grade - 1) ? ratings[grade - 1] : String(grade) }
+}

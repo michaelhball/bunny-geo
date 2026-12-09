@@ -1,32 +1,30 @@
-import WebKit
+import UIKit
 import XCTest
 @testable import BunnyGeo
 
-@MainActor
-final class AtlasResourceTests: XCTestCase, WKNavigationDelegate {
-    private var loaded: XCTestExpectation?
+final class AtlasResourceTests: XCTestCase {
+    private var bundle: URL { Bundle(for: AtlasShape.self).bundleURL }
 
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { loaded?.fulfill() }
+    func testPackedMapLoadsAndLeavesOnlyTheCutEdgesOut() throws {
+        let shapes = try Atlas.load(Data(contentsOf: bundle.appendingPathComponent("world.bin")))
+        let named = Set(shapes.compactMap(\.name))
+        XCTAssertGreaterThan(named.count, 150)
+        XCTAssertTrue(named.isSuperset(of: ["France", "Brazil", "Russian Federation", "Fiji"]))
+        // The places cut at 180° on both sides draw outlines without the cut edges, as on the website.
+        XCTAssertEqual(Set(shapes.filter { $0.outline != nil }.compactMap(\.name)), ["Antarctica", "Fiji", "Russian Federation"])
+    }
 
-    func testWebKitCanReadOfflineMapAndRelief() async throws {
-        let config = WKWebViewConfiguration()
-        config.setURLSchemeHandler(BundleAssets(), forURLScheme: "bunnygeo")
-        let view = WKWebView(frame: .zero, configuration: config)
-        view.navigationDelegate = self
-        let page = expectation(description: "Bundled page loaded")
-        loaded = page
-        view.load(URLRequest(url: try XCTUnwrap(URL(string: "bunnygeo://app/vocabulary.html"))))
-        await fulfillment(of: [page], timeout: 10)
-        let script = """
-            const map = await fetch('/data/world.json');
-            const atlas = await map.json();
-            const relief = await fetch('/data/relief.i16');
-            return map.ok && relief.ok && atlas.features.length > 100 &&
-                (await relief.arrayBuffer()).byteLength === 2160 * 1080 * 2;
-            """
-        let result: Any = try await withCheckedThrowingContinuation { continuation in
-            view.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { continuation.resume(with: $0) }
-        }
-        XCTAssertEqual(result as? Bool, true)
+    func testFlagsKeepTheirOwnShape() throws {
+        let brazil = try XCTUnwrap(UIImage(contentsOfFile: bundle.appendingPathComponent("flags/ug-flag-brazil.svg.png").path))
+        XCTAssertEqual(brazil.size.width / brazil.size.height, 1.43, accuracy: 0.02)
+        let flags = try FileManager.default.contentsOfDirectory(atPath: bundle.appendingPathComponent("flags").path)
+        XCTAssertGreaterThan(flags.filter { $0.hasSuffix(".svg.png") }.count, 200)
+    }
+
+    func testLabelsComeFromTheSharedCardTable() {
+        let labels = Labels.shared
+        XCTAssertEqual(labels.ratings.count, 4)
+        XCTAssertFalse(labels.ratingQuestion.isEmpty)
+        XCTAssertFalse(labels.decks.isEmpty)
     }
 }
