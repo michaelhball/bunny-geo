@@ -136,6 +136,7 @@ public final class StudyActivity extends WidgetActivity {
             study.draft = saved.getString("draft", "");
             try {
                 study.pins = new JSONArray(saved.getString("pins", "[]"));
+                study.strokes = new JSONArray(saved.getString("strokes", "[]"));
             } catch (JSONException ignored) {
             }
         }
@@ -426,6 +427,7 @@ public final class StudyActivity extends WidgetActivity {
         state.putString("tab", tab);
         state.putBoolean("sidebarHidden", sidebarHidden);
         state.putString("pins", study.pins.toString());
+        state.putString("strokes", study.strokes.toString());
         state.putString("query", browseScreen.query);
     }
     @Override
@@ -592,6 +594,7 @@ public final class StudyActivity extends WidgetActivity {
         study.clearControls();
         map.onTap = null;
         map.onMovePin = null;
+        map.onStroke = null;
         scroll.scrollTo(0, 0);
         for (int i = 0; i < tabs.getChildCount(); i++) {
             Button b = (Button) tabs.getChildAt(i);

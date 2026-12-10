@@ -8,6 +8,7 @@ import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -43,6 +44,8 @@ final class StudyScreen {
     private String preparedFor;
     private long previewShownAt;
     JSONArray pins = new JSONArray();
+    // A line question's drawn strokes, each a list of longitude and latitude pairs.
+    JSONArray strokes = new JSONArray();
     // The countries tapped on a desert's countries card, for the question with this token.
     private final List<String> tapped = new ArrayList<>();
     private String tappedFor = "";
@@ -59,12 +62,15 @@ final class StudyScreen {
         if (dropDraft) {
             draft = "";
             pins = new JSONArray();
+            strokes = new JSONArray();
         }
         session = stored;
         stats = totals;
         JSONObject current = visibleQuestion();
         if (current.has("pins"))
             pins = current.optJSONArray("pins");
+        if (current.has("strokes"))
+            strokes = current.optJSONArray("strokes");
     }
     void open() {
         if (visibleQuestion().has("card"))
@@ -78,6 +84,8 @@ final class StudyScreen {
             preview = queuedCheck = null;
             pins = session.optJSONArray("pins");
             if (pins == null) pins = new JSONArray();
+            strokes = session.optJSONArray("strokes");
+            if (strokes == null) strokes = new JSONArray();
             draft = "";
         } else if (app.showing("study")) rememberDraft();
     }
@@ -111,6 +119,7 @@ final class StudyScreen {
         preview = queuedCheck = null;
         draft = "";
         pins = new JSONArray();
+        strokes = new JSONArray();
     }
     JSONObject visibleQuestion() {
         return preview == null ? session : preview;
@@ -175,6 +184,7 @@ final class StudyScreen {
                     session = loaded;
                     draft = "";
                     pins = new JSONArray();
+                    strokes = new JSONArray();
                 });
             },
             () -> {
@@ -247,7 +257,9 @@ final class StudyScreen {
             map.setOverlay(result == null ? null : shape);
             if (frame) map.fitGameRegion(card.optJSONArray("mapBounds"));
         } else map.clearCardCountries();
-        map.setPins(pins);
+        map.setPins(trace ? new JSONArray() : pins);
+        map.setStrokes(trace ? strokes : null);
+        map.setTraceResult(trace && result != null ? result.optJSONObject("trace") : null);
         if (result == null) answerShown = null;
         else if (result != answerShown) {
             // The answer keeps the player's view unless the answer or the pin is cut off.
@@ -292,6 +304,9 @@ final class StudyScreen {
                 String where = line.equals("river") ? "along the river" : "in the " + line;
                 app.panel.addView(app.label("Map: green " + where + ", pale red missed, red not " + where + ", dashed line the " + line + ".", 13, false));
             }
+            if (trace && result.optJSONObject("trace") != null)
+                app.panel.addView(app.label("Map: brown your line, yellow too far apart"
+                    + (result.optJSONObject("trace").has("crest") ? ", dotted line the crest." : "."), 13, false));
             Labels labels = Labels.of(app);
             app.panel.addView(app.label(labels.ratingQuestion, 13, false));
             LinearLayout ratings = null;
@@ -352,7 +367,7 @@ final class StudyScreen {
         LinearLayout.LayoutParams checkLayout = new LinearLayout.LayoutParams(-2,-2);
         checkLayout.setMarginStart(app.dp(8));
         check.setLayoutParams(checkLayout);
-        check.setEnabled(locating ? pins.length() >= (trace ? 2 : 1) : countries ? !tapped.isEmpty() : !draft.trim().isEmpty());
+        check.setEnabled(locating ? (trace ? strokes.length() > 0 : pins.length() > 0) : countries ? !tapped.isEmpty() : !draft.trim().isEmpty());
         if (locating || countries) app.showMapCheck(checkLabel);
         if (choice) {
             JSONArray options = card.optJSONArray(mode.equals("flag") ? "choices" : "definitions");
@@ -389,19 +404,34 @@ final class StudyScreen {
                 check.setEnabled(!tapped.isEmpty());
                 app.updateMapCheck();
             };
+        } else if (locating && trace) {
+            TextView guidance = app.label(strokeGuidance(), 15, false);
+            answerRow.addView(guidance, 0, app.weight());
+            Button undo = app.immediateButton(answerRow, "Undo", () -> {
+                if ((app.isWorking() && preview == null) || queuedCheck != null || strokes.length() == 0) return;
+                strokes.remove(strokes.length() - 1);
+                drawnLineChanged(guidance);
+            });
+            answerRow.removeView(undo);
+            LinearLayout.LayoutParams undoLayout = new LinearLayout.LayoutParams(-2, -2);
+            undoLayout.setMarginStart(app.dp(8));
+            answerRow.addView(undo, 1, undoLayout);
+            undo.setVisibility(strokes.length() > 0 ? View.VISIBLE : View.GONE);
+            map.onStroke = points -> {
+                if ((app.isWorking() && preview == null) || queuedCheck != null) return;
+                strokes.put(points);
+                drawnLineChanged(guidance);
+            };
         } else if (locating) {
-            String instruction = trace ? "Tap points along the feature" : "Tap the map to place a pin";
-            String placedHint = trace && pins.length() == 1 ? "Tap another point" : "Drag to adjust";
-            TextView guidance = app.label(pins.length() == 0 ? instruction : placedHint,15,false);
+            TextView guidance = app.label(pins.length() == 0 ? "Tap the map to place a pin" : "Drag to adjust",15,false);
             answerRow.addView(guidance, 0, app.weight());
             map.onTap = (x, y) -> {
                 if ((app.isWorking() && preview == null) || queuedCheck != null) return;
-                if (!trace)
-                    pins = new JSONArray();
+                pins = new JSONArray();
                 pins.put(new JSONArray(java.util.Arrays.asList(x, y)));
                 map.setPins(pins);
-                guidance.setText(trace && pins.length() < 2 ? "Tap another point" : "Drag to adjust");
-                check.setEnabled(pins.length() >= (trace ? 2 : 1));
+                guidance.setText("Drag to adjust");
+                check.setEnabled(true);
                 app.updateMapCheck();
             };
             map.onMovePin = (index, x, y) -> {
@@ -431,6 +461,19 @@ final class StudyScreen {
             });
         }
         app.panel.addView(answerRow);
+    }
+    /** How to draw a line, or how to go on once a stroke is drawn. */
+    private String strokeGuidance() {
+        return strokes.length() == 0 ? "Draw with one finger. Move the map with two." : "Draw more, or undo the last stroke.";
+    }
+    /** Shows the drawn line after a stroke is added or undone, with the guidance, Undo and Check to match. */
+    private void drawnLineChanged(TextView guidance) {
+        map.setStrokes(strokes);
+        guidance.setText(strokeGuidance());
+        View undo = ((LinearLayout) guidance.getParent()).getChildAt(1);
+        undo.setVisibility(strokes.length() > 0 ? View.VISIBLE : View.GONE);
+        check.setEnabled(strokes.length() > 0);
+        app.updateMapCheck();
     }
     /** The tapped countries' names, or how to answer when none is tapped. */
     private String tappedNames(JSONObject card) {
@@ -482,9 +525,9 @@ final class StudyScreen {
         Button more = app.actionButton(heading, "⋮", anchor -> {
             PopupMenu menu = new PopupMenu(app, anchor);
             menu.getMenu().add("Show answer").setOnMenuItemClickListener(item -> { check(true); return true; });
-            if (trace && pins.length() > 0) menu.getMenu().add("Clear trace").setOnMenuItemClickListener(item -> {
+            if (trace && strokes.length() > 0) menu.getMenu().add("Clear line").setOnMenuItemClickListener(item -> {
                 if ((!app.isWorking() || preview != null) && queuedCheck == null) {
-                    pins = new JSONArray();
+                    strokes = new JSONArray();
                     renderStudy(false);
                 }
                 return true;
@@ -511,6 +554,7 @@ final class StudyScreen {
         app.work(() -> app.db.clearSession(), () -> {
             session = new JSONObject();
             pins = new JSONArray();
+            strokes = new JSONArray();
             draft = "";
             refresh();
         });
@@ -525,7 +569,7 @@ final class StudyScreen {
         if (reveal)
             answer = StudyActivity.obj("reveal", true);
         else if (card.optString("mode").equals("locate"))
-            answer = card.optBoolean("trace") ? StudyActivity.obj("path", pins) : StudyActivity.obj("point", pins.optJSONArray(0));
+            answer = card.optBoolean("trace") ? StudyActivity.obj("paths", strokes) : StudyActivity.obj("point", pins.optJSONArray(0));
         else if (card.optString("mode").equals("countries")) {
             if (tapped.isEmpty()) {
                 app.message("Tap the countries or show the answer.");
@@ -572,7 +616,7 @@ final class StudyScreen {
     }
     private void saveCheck(JSONObject request) {
         app.work(() -> {
-            JSONObject pending = copyFields(session).put("pendingCheck", request).put("pins", pins);
+            JSONObject pending = copyFields(session).put("pendingCheck", request).put("pins", pins).put("strokes", strokes);
             app.db.saveStudyProgress(pending);
             app.ui(() -> session = pending);
             completeCheck(pending);
@@ -621,6 +665,7 @@ final class StudyScreen {
         if (preview != null) {
             draft = "";
             pins = new JSONArray();
+            strokes = new JSONArray();
             previewShownAt = System.currentTimeMillis();
             renderStudy(true);
         }
@@ -649,6 +694,7 @@ final class StudyScreen {
             stats = totals;
             if (!matched) {
                 pins = new JSONArray();
+                strokes = new JSONArray();
                 draft = "";
             }
         });

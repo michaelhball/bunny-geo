@@ -37,6 +37,13 @@ final class AtlasView extends View {
     interface MovePin {
         void move(int index, double longitude, double latitude);
     }
+    interface Stroke {
+        /** A finished stroke of a drawn line, as longitude and latitude pairs. */
+        void drawn(JSONArray points);
+    }
+    // The drawn line's colour, the colour of its stretches too far from the river or crest, and the
+    // crest's colour, as on the website.
+    static final int LINE = 0xffa45631, APART = 0x8ce3a336, CREST = 0xff2f4f5c;
     static final int GREEN = 0xff397451, RED = 0xffb7453f, OCEAN = 0xffd9eaf2;
     static final class Shape {
         final Path path = new Path();
@@ -198,6 +205,16 @@ final class AtlasView extends View {
     private final RectF visible = new RectF();
     Tap onTap;
     MovePin onMovePin;
+    /** Set while a line question takes a line drawn with one finger; two fingers then move the map. */
+    Stroke onStroke;
+    // A drawn line's finished strokes, the stroke under the finger with its points as x, y pairs,
+    // and a checked line's stretches too far apart and its crest, all in map coordinates.
+    private final List<Path> strokes = new ArrayList<>(), apart = new ArrayList<>(), crest = new ArrayList<>();
+    private final Path ink = new Path();
+    private float[] inkPoints = new float[512];
+    private int inkLength;
+    private float focusX, focusY;
+    private final Paint linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private int grabbedPin = -1;
     private float pinOffsetX, pinOffsetY;
     private boolean movingPin;
@@ -211,6 +228,9 @@ final class AtlasView extends View {
         labelText.setTextSize(14 * getResources().getDisplayMetrics().scaledDensity);
         setContentDescription("World map");
         setClickable(true);
+        linePaint.setStyle(Paint.Style.STROKE);
+        linePaint.setStrokeCap(Paint.Cap.ROUND);
+        linePaint.setStrokeJoin(Paint.Join.ROUND);
         drag = new GestureDetector(context, new GestureDetector.SimpleOnGestureListener() {
             @Override
             public boolean onDown(MotionEvent e) {
@@ -264,6 +284,7 @@ final class AtlasView extends View {
     @SuppressLint("ClickableViewAccessibility")
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        if (onStroke != null) return drawTouch(event);
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
             multiple = false;
@@ -280,6 +301,177 @@ final class AtlasView extends View {
             moveGrabbedPin(event);
         if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) grabbedPin = -1;
         return true;
+    }
+    /** One finger draws a stroke. Two fingers move and zoom the map, and drop a stroke begun. */
+    private boolean drawTouch(MotionEvent event) {
+        pinch.onTouchEvent(event);
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                multiple = false;
+                inkLength = 0;
+                ink.rewind();
+                addInk(event.getX(), event.getY());
+                break;
+            case MotionEvent.ACTION_POINTER_DOWN:
+            case MotionEvent.ACTION_POINTER_UP:
+                multiple = true;
+                inkLength = 0;
+                ink.rewind();
+                setFocus(event);
+                postInvalidateOnAnimation();
+                break;
+            case MotionEvent.ACTION_MOVE:
+                if (multiple) {
+                    float x = focusX, y = focusY;
+                    setFocus(event);
+                    lon = wrap(lon - (focusX - x) / scale());
+                    south = limit(south - (focusY - y) / scale(), -85, 85);
+                    postInvalidateOnAnimation();
+                } else if (inkLength > 0) {
+                    for (int i = 0; i < event.getHistorySize(); i++) addInk(event.getHistoricalX(i), event.getHistoricalY(i));
+                    addInk(event.getX(), event.getY());
+                }
+                break;
+            case MotionEvent.ACTION_UP:
+                if (!multiple) finishInk();
+                break;
+            case MotionEvent.ACTION_CANCEL:
+                inkLength = 0;
+                ink.rewind();
+                postInvalidateOnAnimation();
+                break;
+            default:
+                break;
+        }
+        return true;
+    }
+    /** The middle of the fingers on the map, leaving out one that is lifting. */
+    private void setFocus(MotionEvent event) {
+        int lifting = event.getActionMasked() == MotionEvent.ACTION_POINTER_UP ? event.getActionIndex() : -1;
+        float x = 0, y = 0;
+        int count = 0;
+        for (int i = 0; i < event.getPointerCount(); i++) {
+            if (i == lifting) continue;
+            x += event.getX(i);
+            y += event.getY(i);
+            count++;
+        }
+        if (count > 0) {
+            focusX = x / count;
+            focusY = y / count;
+        }
+    }
+    /** Adds a point under the finger to the stroke, once the finger has moved 2 dp. */
+    private void addInk(float x, float y) {
+        float s = scale(), mapX = lon + (x - getWidth() / 2f) / s, mapY = south + (y - getHeight() / 2f) / s;
+        if (inkLength >= 2 && Math.hypot(mapX - inkPoints[inkLength - 2], mapY - inkPoints[inkLength - 1]) * s < 2 * dp) return;
+        if (inkLength == inkPoints.length) inkPoints = java.util.Arrays.copyOf(inkPoints, 2 * inkLength);
+        inkPoints[inkLength++] = mapX;
+        inkPoints[inkLength++] = mapY;
+        if (inkLength == 2) ink.moveTo(mapX, mapY);
+        else ink.lineTo(mapX, mapY);
+        postInvalidateOnAnimation();
+    }
+    /** Hands a stroke at least 8 dp long to onStroke, keeping the points that move it by over 1 dp. */
+    private void finishInk() {
+        float s = scale(), length = 0;
+        for (int i = 2; i < inkLength; i += 2)
+            length += (float) Math.hypot(inkPoints[i] - inkPoints[i - 2], inkPoints[i + 1] - inkPoints[i - 1]) * s;
+        if (length >= 8 * dp && onStroke != null) {
+            float[] kept = simplify(java.util.Arrays.copyOf(inkPoints, inkLength), dp / s);
+            JSONArray points = new JSONArray();
+            for (int i = 0; i < kept.length; i += 2)
+                points.put(new JSONArray(java.util.Arrays.asList(Math.round(wrap(kept[i]) * 1e4) / 1e4,
+                    Math.round(limit(-kept[i + 1], -90, 90) * 1e4) / 1e4)));
+            onStroke.drawn(points);
+        }
+        inkLength = 0;
+        ink.rewind();
+        postInvalidateOnAnimation();
+    }
+    /** The points of a line, as x, y pairs, that move it by more than tolerance (Douglas–Peucker). */
+    static float[] simplify(float[] xy, float tolerance) {
+        int count = xy.length / 2;
+        if (count <= 2) return xy;
+        boolean[] keep = new boolean[count];
+        keep[0] = keep[count - 1] = true;
+        int[] stack = new int[2 * count];
+        int top = 0, kept = 2;
+        stack[top++] = 0;
+        stack[top++] = count - 1;
+        while (top > 0) {
+            int last = stack[--top], first = stack[--top];
+            float ax = xy[2 * first], ay = xy[2 * first + 1], dx = xy[2 * last] - ax, dy = xy[2 * last + 1] - ay;
+            float length = (float) Math.hypot(dx, dy), worst = tolerance;
+            int farthest = -1;
+            for (int i = first + 1; i < last; i++) {
+                float px = xy[2 * i] - ax, py = xy[2 * i + 1] - ay;
+                float distance = length == 0 ? (float) Math.hypot(px, py) : Math.abs(px * dy - py * dx) / length;
+                if (distance > worst) {
+                    worst = distance;
+                    farthest = i;
+                }
+            }
+            if (farthest < 0) continue;
+            keep[farthest] = true;
+            kept++;
+            stack[top++] = first;
+            stack[top++] = farthest;
+            stack[top++] = farthest;
+            stack[top++] = last;
+        }
+        float[] out = new float[2 * kept];
+        for (int i = 0, k = 0; i < count; i++) {
+            if (!keep[i]) continue;
+            out[k++] = xy[2 * i];
+            out[k++] = xy[2 * i + 1];
+        }
+        return out;
+    }
+    /** Draws a drawn line's finished strokes, given as lists of longitude and latitude pairs. */
+    void setStrokes(JSONArray lines) {
+        strokes.clear();
+        addLines(strokes, lines);
+        invalidate();
+    }
+    /** Shows a checked line's stretches too far from the river or crest, and the crest; null clears them. */
+    void setTraceResult(JSONObject trace) {
+        apart.clear();
+        crest.clear();
+        if (trace != null) {
+            addLines(apart, trace.optJSONArray("off"));
+            addLines(apart, trace.optJSONArray("missed"));
+            addLines(crest, trace.optJSONArray("crest"));
+        }
+        invalidate();
+    }
+    /** Adds a path for each line of longitude and latitude pairs, continuing across 180°. */
+    private static void addLines(List<Path> paths, JSONArray lines) {
+        for (int i = 0; lines != null && i < lines.length(); i++) {
+            JSONArray line = lines.optJSONArray(i);
+            if (line == null || line.length() < 2) continue;
+            Path path = new Path();
+            float previous = 0;
+            for (int k = 0; k < line.length(); k++) {
+                JSONArray point = line.optJSONArray(k);
+                if (point == null) continue;
+                float x = (float) point.optDouble(0), y = -(float) point.optDouble(1);
+                if (k > 0) x += 360 * Math.round((previous - x) / 360);
+                if (k == 0) path.moveTo(x, y);
+                else path.lineTo(x, y);
+                previous = x;
+            }
+            paths.add(path);
+        }
+    }
+    /** Draws lines in map coordinates with round ends, a width in dp, dotted when dotted is set. */
+    private void drawLines(Canvas c, List<Path> lines, int color, float width, boolean dotted, float s) {
+        if (lines.isEmpty()) return;
+        linePaint.setColor(color);
+        linePaint.setStrokeWidth(width * dp / s);
+        linePaint.setPathEffect(dotted ? new DashPathEffect(new float[] {0, 5 * dp / s}, 0) : null);
+        for (Path line : lines) c.drawPath(line, linePaint);
+        linePaint.setPathEffect(null);
     }
     private int findPin(float x, float y) {
         float s = scale();
@@ -810,6 +1002,7 @@ final class AtlasView extends View {
             }
             if(active!=null) drawCountry(c,active,s);
             drawOverlay(c, s);
+            drawLines(c, apart, APART, 12, false, s);
             boolean large = false;
             for (Shape item : target) {
                 if (item.style != 2)
@@ -821,6 +1014,7 @@ final class AtlasView extends View {
             if (!large)
                 dot(c, center, tone, 5);
             drawTarget(c, s);
+            drawLines(c, crest, CREST, 3, true, s);
             for (int i = 0; i < pins.length(); i++) {
                 JSONArray pt = pins.optJSONArray(i);
                 if (i > 0) {
@@ -832,6 +1026,12 @@ final class AtlasView extends View {
                         (float) pt.optDouble(0), -(float) pt.optDouble(1), paint);
                 }
                 dot(c, pt, 0xffb36a3e, 4);
+            }
+            drawLines(c, strokes, LINE, 3, false, s);
+            if (inkLength > 2) {
+                linePaint.setColor(LINE);
+                linePaint.setStrokeWidth(3 * dp / s);
+                c.drawPath(ink, linePaint);
             }
             c.restore();
         }

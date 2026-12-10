@@ -245,7 +245,7 @@ final class PhoneStore extends SQLiteOpenHelper {
             return c.moveToFirst() ? new JSONObject(unpack(c.getBlob(0))) : new JSONObject();
         }
     }
-    private static final String[] PROGRESS_FIELDS = {"pendingCheck","result","pins","rating","nextShuffle"};
+    private static final String[] PROGRESS_FIELDS = {"pendingCheck","result","pins","strokes","rating","nextShuffle"};
 
     void saveStudyProgress(JSONObject session) throws IOException, JSONException {
         if (!onDevice()) {
