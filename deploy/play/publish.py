@@ -1,4 +1,5 @@
-"""Publish a signed bunnygeo bundle to Google Play internal testing, then closed testing."""
+"""Publish a signed bunnygeo bundle to Google Play internal testing, or publish a version already on
+internal testing to closed testing."""
 import json
 import os
 import re
@@ -83,21 +84,30 @@ def release(call, track, code, name, tag, bundle=None):
                 print(f"Could not discard the unused Play edit. {error}", file=sys.stderr)
 
 
-def publish(bundle, code, name, tag, closed_track, call=request):
+def publish(bundle, code, name, tag, call=request):
     if tag != "v" + name or code != version_code(tag):
         raise ValueError("The tested Android bundle version does not match the release tag")
+    release(call, "internal", code, name, tag, bundle)
+
+
+def promote(tag, closed_track, call=request):
+    """Make the version `tag` published to internal testing the release on `closed_track`.
+
+    Closed testing reuses the bundle the internal release uploaded. Play reviews the release
+    before closed testers receive it.
+    """
     if not re.fullmatch(r"[A-Za-z0-9:_-]+", closed_track) or closed_track in ("internal", "production"):
         raise ValueError("Name the closed testing track, such as alpha")
-    release(call, "internal", code, name, tag, bundle)
-    # Closed testing reuses the bundle the internal release uploaded. Play reviews the
-    # release before closed testers receive it.
-    release(call, closed_track, code, name, tag)
+    release(call, closed_track, version_code(tag), tag[1:], tag)
 
 
 if __name__ == "__main__":
+    if sys.argv[1] == "promote":
+        promote(sys.argv[2], sys.argv[3])
+        sys.exit()
     manifest = ElementTree.parse(sys.argv[2]).getroot()
     if manifest.attrib["package"] != PACKAGE:
         raise ValueError("Unexpected Play application ID")
     android = "{http://schemas.android.com/apk/res/android}"
     publish(Path(sys.argv[1]), int(manifest.attrib[android + "versionCode"]),
-            manifest.attrib[android + "versionName"], sys.argv[3], sys.argv[4])
+            manifest.attrib[android + "versionName"], sys.argv[3])

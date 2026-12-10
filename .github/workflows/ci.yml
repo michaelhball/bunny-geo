@@ -5,6 +5,11 @@ on:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
   pull_request:
   workflow_dispatch:
+    inputs:
+      closed_testing:
+        description: "Run on a release tag: publish that version, already on internal testing, to closed testing"
+        type: boolean
+        default: false
   schedule:
     - cron: "23 6 * * 1"
 permissions:
@@ -266,8 +271,10 @@ jobs:
           path: ${{ runner.temp }}/ios-tests.xcresult
           retention-days: 7
   play:
-    name: Publish to internal and closed testing
-    needs: [test, android, container]
+    name: Publish to internal testing
+    # The release waits for the emulator to install the app, upgrade it over earlier releases,
+    # and restore a backup.
+    needs: [test, android, container, emulator]
     if: needs.android.outputs.release_code != '' && vars.BUNNY_GEO_PLAY_INTERNAL == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -307,11 +314,41 @@ jobs:
           token_format: access_token
           access_token_scopes: https://www.googleapis.com/auth/androidpublisher
           create_credentials_file: false
-      - name: Publish a newer Android version to internal testing, then closed testing
+      - name: Publish a newer Android version to internal testing
+        env:
+          PLAY_ACCESS_TOKEN: ${{ steps.publisher.outputs.access_token }}
+        run: python3 deploy/play/publish.py "$RUNNER_TEMP/play/internal.aab" "$RUNNER_TEMP/play/AndroidManifest.xml" "$GITHUB_REF_NAME"
+  # Closed testers get a version only from a manual run on its release tag with closed_testing set.
+  play-closed:
+    name: Publish to closed testing
+    if: github.event_name == 'workflow_dispatch' && inputs.closed_testing && github.ref_type == 'tag' && vars.BUNNY_GEO_PLAY_INTERNAL == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: play-internal
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: bunny-geo-play-internal
+      queue: max
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        id: publisher
+        with:
+          workload_identity_provider: ${{ vars.BUNNY_GEO_PLAY_WIF_PROVIDER }}
+          service_account: bunny-geo-play@${{ vars.BUNNY_GEO_GCP_PROJECT }}.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+      - name: Publish the tagged Android version to closed testing
         env:
           PLAY_ACCESS_TOKEN: ${{ steps.publisher.outputs.access_token }}
           PLAY_CLOSED_TRACK: ${{ vars.BUNNY_GEO_PLAY_CLOSED_TRACK || 'alpha' }}
-        run: python3 deploy/play/publish.py "$RUNNER_TEMP/play/internal.aab" "$RUNNER_TEMP/play/AndroidManifest.xml" "$GITHUB_REF_NAME" "$PLAY_CLOSED_TRACK"
+        run: python3 deploy/play/publish.py promote "$GITHUB_REF_NAME" "$PLAY_CLOSED_TRACK"
   # Builds and checks the image alongside the tests; the deploy waits for both.
   container:
     runs-on: ubuntu-latest
