@@ -206,6 +206,10 @@ test("rivers and ranges have countries cards that ask where a river flows and wh
     assert.equal(store.check(q.token, { countries: danube.countries.filter(id => id !== "hungary") }).message,
       "The Danube flows through Austria, Bulgaria, Croatia, Germany, Hungary, Romania, Serbia, Slovakia, and Ukraine. Missed: Hungary.");
 
+    assert.equal(store.question({ practice: true, placeId: "range-alps", mode: "locate" }).card.prompt, "Find the Alps");
+    assert.equal(store.question({ practice: true, placeId: "range-alps", mode: "identify" }).card.prompt,
+      "Name the highlighted mountain range");
+    assert.equal(store.question({ practice: true, placeId: "river-danube", mode: "locate" }).card.prompt, "Find the Danube");
     const alps = store.question({ practice: true, placeId: "range-alps", mode: "countries" });
     assert.equal(alps.card.prompt, "Which countries are the Alps in?");
     assert.equal(store.check(alps.token, { countries: [...store.place("range-alps").countries, "liechtenstein"] }).message,

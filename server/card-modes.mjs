@@ -59,10 +59,14 @@ const highlighted = {
   canadaProvince:"Name the highlighted province or territory",
   australiaState:"Name the highlighted state or territory",
   desert:"Name the highlighted desert",
+  river:"Name the highlighted river",
+  range:"Name the highlighted mountain range",
 };
+// A river's, range's or desert's name takes "the": the Thames, the Alps, the Sahara.
+const theName = card => (["river", "range", "desert"].includes(card.kind) ? "the " : "") + card.name;
 const questions = {
   locate:card => ({
-    prompt:`Find ${card.name}`,
+    prompt:`Find ${theName(card)}`,
     instructions:card.trace ? "Mark successive points along the river, then check your trace."
       : card.pinRadiusKm ? `Place a pin in the middle of it. A pin within ${card.pinRadiusKm} km of the centre counts.`
       : "Place a pin on the map. Drag the pin to adjust your answer.",
