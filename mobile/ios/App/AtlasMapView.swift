@@ -144,6 +144,8 @@ final class AtlasMapView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         ink.frame = bounds
+        // A layer the view does not own draws at one pixel per point unless told the screen's scale.
+        ink.contentsScale = traitCollection.displayScale
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
