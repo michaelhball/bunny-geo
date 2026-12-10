@@ -53,6 +53,19 @@ final class AtlasMapView: UIView {
     var onTap: ((Double, Double) -> Void)?
     /// Set while a pin question lets the player drag a pin: the pin's index and its new position.
     var onMovePin: ((Int, Double, Double) -> Void)?
+    /// Set while a line question takes a line drawn with one finger, and given each finished stroke
+    /// as longitude and latitude pairs. Two fingers then move and zoom the map.
+    var onStroke: (([[Double]]) -> Void)? {
+        didSet {
+            oneFinger.forEach { $0.isEnabled = onStroke == nil }
+            twoFingerPan?.isEnabled = onStroke != nil
+            if onStroke == nil { dropStroke() }
+        }
+    }
+    // The drawn line's colour, the colour of its stretches too far from the river or crest, and the
+    // crest's colour, as on the website.
+    static let lineColor = UIColor(hex: 0xa45631), apartColor = UIColor(hex: 0xe3a336, alpha: 0.55)
+    static let crestColor = UIColor(hex: 0x2f4f5c)
 
     private(set) var lon: CGFloat = 0, south: CGFloat = -10, zoom: CGFloat = 1
     private var atlas: [AtlasShape] = []
@@ -77,6 +90,16 @@ final class AtlasMapView: UIView {
     private var pinOffset = CGPoint.zero
     private var tapNamed: Set<String> = []
     private var lastTap: (at: CGPoint, view: CGRect)?
+    private var oneFinger: [UIGestureRecognizer] = []
+    private var twoFingerPan: UIPanGestureRecognizer?
+    // A drawn line's finished strokes, and a checked line's stretches too far apart and its crest,
+    // in map coordinates.
+    private var drawnLines: [CGPath] = [], apartLines: [CGPath] = [], crestLines: [CGPath] = []
+    // The stroke under the finger: its touch, its points in the view, and the layer that shows it,
+    // so drawing it redraws no map.
+    private var strokeTouch: UITouch?
+    private var strokePoints: [CGPoint] = []
+    private let ink = CAShapeLayer()
 
     static let gameEdge = UIColor(hex: 0x175c69), gameFill = UIColor(hex: 0x9bd3d9)
     static let pickedEdge = UIColor(hex: 0x804b11), pickedFill = UIColor(hex: 0xf6c56a)
@@ -97,7 +120,30 @@ final class AtlasMapView: UIView {
         doubleTap.numberOfTapsRequired = 2
         let tap = UITapGestureRecognizer(target: self, action: #selector(tapped(_:)))
         tap.require(toFail: doubleTap)
-        [pan, pinch, doubleTap, tap].forEach(addGestureRecognizer)
+        let movePan = UIPanGestureRecognizer(target: self, action: #selector(movedWithTwoFingers(_:)))
+        movePan.minimumNumberOfTouches = 2
+        movePan.isEnabled = false
+        // A drawn stroke ends the moment the finger lifts.
+        [pinch, movePan].forEach {
+            $0.delegate = self
+            $0.delaysTouchesEnded = false
+        }
+        [pan, pinch, doubleTap, tap, movePan].forEach(addGestureRecognizer)
+        oneFinger = [pan, doubleTap, tap]
+        twoFingerPan = movePan
+        isMultipleTouchEnabled = true
+        ink.fillColor = nil
+        ink.strokeColor = Self.lineColor.cgColor
+        ink.lineWidth = 3
+        ink.lineCap = .round
+        ink.lineJoin = .round
+        ink.actions = ["path": NSNull(), "bounds": NSNull(), "position": NSNull()]
+        layer.addSublayer(ink)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        ink.frame = bounds
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -218,6 +264,36 @@ final class AtlasMapView: UIView {
         if values.count != pins.count { grabbedPin = nil }
         pins = values
         setNeedsDisplay()
+    }
+
+    /// Draws a drawn line's finished strokes, given as lists of longitude and latitude pairs.
+    func setStrokes(_ lines: [[[Double]]]) {
+        drawnLines = Self.paths(lines)
+        setNeedsDisplay()
+    }
+
+    /// Shows a checked line's stretches too far from the river or crest, and the crest; nil clears them.
+    func setTraceResult(_ trace: JSON?) {
+        let lines = { (key: String) in trace?[key] as? [[[Double]]] ?? [] }
+        apartLines = Self.paths(lines("off") + lines("missed"))
+        crestLines = Self.paths(lines("crest"))
+        setNeedsDisplay()
+    }
+
+    /// A path for each line of longitude and latitude pairs, continuing across 180°.
+    private static func paths(_ lines: [[[Double]]]) -> [CGPath] {
+        lines.compactMap { line in
+            guard line.count >= 2 else { return nil }
+            let path = CGMutablePath()
+            var previous: CGFloat = 0
+            for (i, point) in line.enumerated() where point.count >= 2 {
+                var x = CGFloat(point[0])
+                if i > 0 { x += 360 * ((previous - x) / 360).rounded() }
+                if i == 0 { path.move(to: CGPoint(x: x, y: -point[1])) } else { path.addLine(to: CGPoint(x: x, y: -point[1])) }
+                previous = x
+            }
+            return path
+        }
     }
 
     func setCountries(_ list: [GameCountry]) {
@@ -393,6 +469,105 @@ final class AtlasMapView: UIView {
         onMovePin(index, Double(Atlas.wrap(at.x)), Double(limit(-at.y, -90, 90)))
     }
 
+    @objc private func movedWithTwoFingers(_ gesture: UIPanGestureRecognizer) {
+        guard gesture.state == .began || gesture.state == .changed else { return }
+        let moved = gesture.translation(in: self)
+        lon = Atlas.wrap(lon - moved.x / scale)
+        south = limit(south - moved.y / scale, -85, 85)
+        gesture.setTranslation(.zero, in: self)
+        setNeedsDisplay()
+    }
+
+    // MARK: Drawing a line
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard onStroke != nil else { return super.touchesBegan(touches, with: event) }
+        if strokeTouch == nil, (event?.touches(for: self)?.count ?? touches.count) == 1, let touch = touches.first {
+            strokeTouch = touch
+            strokePoints = [touch.location(in: self)]
+        } else {
+            // A second finger moves the map, so the stroke begun is dropped.
+            dropStroke()
+        }
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard onStroke != nil else { return super.touchesMoved(touches, with: event) }
+        guard let touch = strokeTouch, touches.contains(touch) else { return }
+        for sample in event?.coalescedTouches(for: touch) ?? [touch] { addStrokePoint(sample.location(in: self)) }
+        // The points iOS predicts the finger reaches next show at once and are not kept.
+        let predicted = event?.predictedTouches(for: touch)?.map { $0.location(in: self) } ?? []
+        showInk(strokePoints + predicted)
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard onStroke != nil else { return super.touchesEnded(touches, with: event) }
+        guard let touch = strokeTouch, touches.contains(touch) else { return }
+        addStrokePoint(touch.location(in: self))
+        finishStroke()
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard onStroke != nil else { return super.touchesCancelled(touches, with: event) }
+        dropStroke()
+    }
+
+    /// Adds a point under the finger to the stroke, once the finger has moved 2 points.
+    private func addStrokePoint(_ point: CGPoint) {
+        if let last = strokePoints.last, hypot(point.x - last.x, point.y - last.y) < 2 { return }
+        strokePoints.append(point)
+    }
+
+    private func showInk(_ points: [CGPoint]) {
+        let path = CGMutablePath()
+        path.addLines(between: points)
+        ink.path = path
+    }
+
+    /// Hands a stroke at least 8 points long to onStroke, keeping the points that move it by over 1 point.
+    private func finishStroke() {
+        let points = strokePoints
+        dropStroke()
+        let length = zip(points, points.dropFirst()).reduce(CGFloat(0)) { $0 + hypot($1.1.x - $1.0.x, $1.1.y - $1.0.y) }
+        guard length >= 8, let onStroke else { return }
+        onStroke(Self.simplify(points, tolerance: 1).map {
+            let at = mapPoint($0)
+            return [(Double(Atlas.wrap(at.x)) * 1e4).rounded() / 1e4, (Double(limit(-at.y, -90, 90)) * 1e4).rounded() / 1e4]
+        })
+    }
+
+    private func dropStroke() {
+        strokeTouch = nil
+        strokePoints = []
+        ink.path = nil
+    }
+
+    /// The points of a line that move it by more than tolerance (Douglas–Peucker).
+    static func simplify(_ points: [CGPoint], tolerance: CGFloat) -> [CGPoint] {
+        guard points.count > 2 else { return points }
+        var keep = [Bool](repeating: false, count: points.count)
+        keep[0] = true
+        keep[points.count - 1] = true
+        var stack = [(0, points.count - 1)]
+        while let (first, last) = stack.popLast() {
+            let a = points[first], dx = points[last].x - a.x, dy = points[last].y - a.y, length = hypot(dx, dy)
+            var worst = tolerance, farthest = -1
+            for i in (first + 1)..<last {
+                let px = points[i].x - a.x, py = points[i].y - a.y
+                let distance = length == 0 ? hypot(px, py) : abs(px * dy - py * dx) / length
+                if distance > worst {
+                    worst = distance
+                    farthest = i
+                }
+            }
+            guard farthest >= 0 else { continue }
+            keep[farthest] = true
+            stack.append((first, farthest))
+            stack.append((farthest, last))
+        }
+        return points.indices.filter { keep[$0] }.map { points[$0] }
+    }
+
     @objc private func pinched(_ gesture: UIPinchGestureRecognizer) {
         zoom(by: gesture.scale, at: gesture.location(in: self))
         gesture.scale = 1
@@ -440,6 +615,7 @@ final class AtlasMapView: UIView {
                 stroke(c, shape.stroke, UIColor(hex: 0x5b3c11), 2 / s)
                 c.restoreGState()
             }
+            drawLines(c, apartLines, Self.apartColor, 12 / s)
             var large = false
             for shape in target {
                 // Over relief shading, a lighter fill keeps the terrain under the answer visible.
@@ -449,6 +625,7 @@ final class AtlasMapView: UIView {
             }
             if !large, let answerPoint { dot(c, answerPoint, tone, 5 / s) }
             if let pinTarget { drawTarget(c, pinTarget.center, pinTarget.km, s) }
+            drawLines(c, crestLines, Self.crestColor, 3 / s, dotted: true)
             for (i, pin) in pins.enumerated() {
                 let point = CGPoint(x: pin[0], y: -pin[1])
                 if i > 0 {
@@ -459,10 +636,25 @@ final class AtlasMapView: UIView {
                 }
                 dot(c, point, Theme.pin, 4 / s)
             }
+            drawLines(c, drawnLines, Self.lineColor, 3 / s)
             c.restoreGState()
         }
         c.restoreGState()
         if let label { drawLabel(c, label.text, at: label.at) }
+    }
+
+    /// Draws lines with round ends, as dots when dotted is set.
+    private func drawLines(_ c: CGContext, _ lines: [CGPath], _ color: UIColor, _ width: CGFloat, dotted: Bool = false) {
+        guard !lines.isEmpty else { return }
+        c.saveGState()
+        lines.forEach(c.addPath)
+        c.setStrokeColor(color.cgColor)
+        c.setLineWidth(width)
+        c.setLineCap(.round)
+        c.setLineJoin(.round)
+        if dotted { c.setLineDash(phase: 0, lengths: [0, width * 5 / 3]) }
+        c.strokePath()
+        c.restoreGState()
     }
 
     private func fill(_ c: CGContext, _ shape: AtlasShape, _ color: UIColor) {
@@ -541,6 +733,13 @@ final class AtlasMapView: UIView {
 }
 
 private func - (a: CGPoint, b: CGPoint) -> CGPoint { CGPoint(x: a.x - b.x, y: a.y - b.y) }
+
+extension AtlasMapView: UIGestureRecognizerDelegate {
+    /// Two fingers move and zoom the map together while a line is drawn.
+    func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        (gesture === twoFingerPan && other is UIPinchGestureRecognizer) || (other === twoFingerPan && gesture is UIPinchGestureRecognizer)
+    }
+}
 
 /// Draws the map file's land, lakes and borders into images off the main thread, nearest tiles first.
 /// Pins and question overlays stay live vectors.

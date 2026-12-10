@@ -61,6 +61,26 @@ final class StudyEngineTests: XCTestCase {
         }
     }
 
+    func testALineDrawnInTwoStrokesIsGradedAlongTheRiver() throws {
+        let engine = try StudyEngine(directory: directory, resources: resources)
+        _ = try engine.request("/api/settings", method: "PATCH", body: ["kinds": ["river"], "modes": ["locate"]])
+        let question = try object(engine.request("/api/study/next", method: "POST"))
+        let card = try XCTUnwrap(question["card"] as? [String: Any])
+        XCTAssertEqual(card["trace"] as? Bool, true)
+        let id = try XCTUnwrap((card["id"] as? String)?.split(separator: ":").first)
+        let geometry = try XCTUnwrap(try object(engine.request("/api/places/\(id)"))["geometry"] as? [String: Any])
+        let lines = try XCTUnwrap(geometry["coordinates"] as? [[[Double]]])
+        // The river's first line drawn as two strokes that meet in its middle, then its other lines.
+        let first = lines[0], middle = first.count / 2
+        let strokes = (first.count >= 4 ? [Array(first[...middle]), Array(first[middle...])] : [first]) + lines.dropFirst()
+        let token = try XCTUnwrap(question["token"] as? String)
+        let checked = try object(engine.request("/api/study/check", method: "POST", body: ["token": token, "answer": ["paths": strokes]]))
+        XCTAssertEqual(checked["correct"] as? Bool, true)
+        let trace = try XCTUnwrap(checked["trace"] as? [String: Any])
+        XCTAssertEqual(trace["covered"] as? Int, 100)
+        XCTAssertEqual(trace["onRiver"] as? Int, 100)
+    }
+
     func testContinentGameSurvivesReopen() throws {
         let engine = try StudyEngine(directory: directory, resources: resources)
         let game = try object(engine.request("/api/continent-game/pacific"))

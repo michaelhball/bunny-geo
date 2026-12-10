@@ -55,6 +55,11 @@ final class AtlasResourceTests: XCTestCase {
         XCTAssertEqual(geometry.boundingBox.max.x, 1, accuracy: 1e-6)
     }
 
+    func testSimplifyingAStrokeKeepsTheEndsAndTheBends() {
+        let points = [(0, 0), (1, 0.01), (2, 0), (3, 2), (4, 4)].map { CGPoint(x: $0.0, y: $0.1) }
+        XCTAssertEqual(AtlasMapView.simplify(points, tolerance: 0.1), [(0, 0), (2, 0), (4, 4)].map { CGPoint(x: $0.0, y: $0.1) })
+    }
+
     func testLabelsComeFromTheSharedCardTable() {
         let labels = Labels.shared
         XCTAssertEqual(labels.ratings.count, 4)

@@ -16,12 +16,15 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
     private var stats: JSON = [:]
     private var draft = ""
     private var pins: [[Double]] = []
+    /// A line question's drawn strokes, each a list of longitude and latitude pairs.
+    private var strokes: [[[Double]]] = []
     /// The countries tapped on a desert's countries card, for the question with this token.
     private var tapped: [String] = []
     private var tappedFor = ""
     private var answerShown = false
     private weak var check: UIButton?
     private weak var guidance: UILabel?
+    private weak var undo: UIButton?
     private var busy = false
 
     init(service: StudyService = .shared) {
@@ -71,6 +74,7 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
     private func resume() {
         session = service.saved("session") ?? [:]
         pins = (session["pins"] as? [[Double]]) ?? []
+        strokes = (session["strokes"] as? [[[Double]]]) ?? []
         render(frame: true)
         refreshStats()
     }
@@ -124,6 +128,7 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
     private func saveSession() {
         var saved = session
         saved["pins"] = pins
+        saved["strokes"] = strokes
         service.save("session", session["card"] == nil ? nil : saved)
     }
 
@@ -139,6 +144,7 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
             session = question
             draft = ""
             pins = []
+            strokes = []
             saveSession()
             if session["card"] == nil { stats = try await service.object("stats") }
             render(frame: true)
@@ -152,9 +158,12 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
         let answer: JSON
         if reveal {
             answer = ["reveal": true]
+        } else if mode == "locate" && card.bool("trace") {
+            guard !strokes.isEmpty else { return }
+            answer = ["paths": strokes]
         } else if mode == "locate" {
             guard let first = pins.first else { return }
-            answer = card.bool("trace") ? ["path": pins] : ["point": first]
+            answer = ["point": first]
         } else if mode == "countries" {
             guard !tapped.isEmpty else { return }
             answer = ["countries": tapped]
@@ -191,6 +200,7 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
             stats = saved.object("stats") ?? stats
             draft = ""
             pins = []
+            strokes = []
             saveSession()
             render(frame: true)
         }
@@ -199,6 +209,7 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
     private func endSession() {
         session = [:]
         pins = []
+        strokes = []
         draft = ""
         saveSession()
         render(frame: true)
@@ -211,8 +222,10 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
         panel.arrangedSubviews.forEach { $0.removeFromSuperview() }
         map.onTap = nil
         map.onMovePin = nil
+        map.onStroke = nil
         check = nil
         guidance = nil
+        undo = nil
     }
 
     private func add(_ view: UIView, height: CGFloat? = nil) {
@@ -256,7 +269,10 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
         } else {
             map.clearCardCountries()
         }
-        map.setPins(pins)
+        let trace = locating && card.bool("trace")
+        map.setPins(trace ? [] : pins)
+        map.setStrokes(trace ? strokes : [])
+        map.setTraceResult(trace ? result?.object("trace") : nil)
         if result == nil {
             answerShown = false
         } else if !answerShown {
@@ -356,19 +372,39 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
                 self.guidance?.text = self.tappedNames(card)
                 self.check?.isEnabled = !self.tapped.isEmpty
             }
+        } else if locating && trace {
+            let note = Theme.label(strokeGuidance(), size: 15, color: Theme.muted)
+            guidance = note
+            answerRow.addArrangedSubview(note)
+            let undoButton = Theme.button("Undo") { [weak self] in
+                guard let self, !self.strokes.isEmpty else { return }
+                self.strokes.removeLast()
+                self.drawnLineChanged()
+            }
+            undoButton.setContentHuggingPriority(.required, for: .horizontal)
+            undoButton.isHidden = strokes.isEmpty
+            undo = undoButton
+            answerRow.addArrangedSubview(undoButton)
+            map.onStroke = { [weak self] points in
+                guard let self else { return }
+                // The grader takes up to 1000 points in all.
+                guard self.strokes.joined().count + points.count <= 1000 else {
+                    self.guidance?.text = "This line has too many points. Undo a stroke."
+                    return
+                }
+                self.strokes.append(points)
+                self.drawnLineChanged()
+            }
         } else if locating {
-            let instruction = trace ? "Tap points along the feature" : "Tap the map to place a pin"
-            let note = Theme.label(pins.isEmpty ? instruction : trace && pins.count == 1 ? "Tap another point" : "Drag to adjust",
-                                   size: 15, color: Theme.muted)
+            let note = Theme.label(pins.isEmpty ? "Tap the map to place a pin" : "Drag to adjust", size: 15, color: Theme.muted)
             guidance = note
             answerRow.addArrangedSubview(note)
             map.onTap = { [weak self] lon, lat in
                 guard let self else { return }
-                if !trace { self.pins = [] }
-                self.pins.append([lon, lat])
+                self.pins = [[lon, lat]]
                 self.map.setPins(self.pins)
-                self.guidance?.text = trace && self.pins.count < 2 ? "Tap another point" : "Drag to adjust"
-                self.check?.isEnabled = self.pins.count >= (trace ? 2 : 1)
+                self.guidance?.text = "Drag to adjust"
+                self.check?.isEnabled = true
                 self.saveSession()
             }
             map.onMovePin = { [weak self] index, lon, lat in
@@ -394,9 +430,23 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
         }
         answerRow.addArrangedSubview(checkButton)
         checkButton.setContentHuggingPriority(.required, for: .horizontal)
-        checkButton.isEnabled = locating ? pins.count >= (trace ? 2 : 1)
+        checkButton.isEnabled = locating ? (trace ? !strokes.isEmpty : !pins.isEmpty)
             : mode == "countries" ? !tapped.isEmpty : !draft.trimmingCharacters(in: .whitespaces).isEmpty
         add(answerRow)
+    }
+
+    /// How to draw a line, or how to go on once a stroke is drawn.
+    private func strokeGuidance() -> String {
+        strokes.isEmpty ? "Draw with one finger. Move the map with two." : "Draw more, or undo the last stroke."
+    }
+
+    /// Shows the drawn line after a stroke is added or undone, with the guidance, Undo and Check to match.
+    private func drawnLineChanged() {
+        map.setStrokes(strokes)
+        guidance?.text = strokeGuidance()
+        undo?.isHidden = strokes.isEmpty
+        check?.isEnabled = !strokes.isEmpty
+        saveSession()
     }
 
     /// The tapped countries' names, or how to answer when none is tapped.
@@ -429,9 +479,10 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
 
     private func questionMenu(trace: Bool) -> UIButton {
         var actions = [UIAction(title: "Show answer") { [weak self] _ in self?.checkAnswer(reveal: true) }]
-        if trace && !pins.isEmpty {
-            actions.append(UIAction(title: "Clear trace") { [weak self] _ in
-                self?.pins = []
+        if trace && !strokes.isEmpty {
+            actions.append(UIAction(title: "Clear line") { [weak self] _ in
+                self?.strokes = []
+                self?.saveSession()
                 self?.render(frame: false)
             })
         }
@@ -469,6 +520,10 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
             let kind = place.text("kind"), line = kind == "river" || kind == "range" ? kind : "desert"
             let spot = line == "river" ? "along the river" : "in the \(line)"
             add(Theme.label("Map: green \(spot), pale red missed, red not \(spot), dashed line the \(line).", size: 13, color: Theme.muted))
+        }
+        if let trace = result.object("trace") {
+            add(Theme.label("Map: brown your line, yellow too far apart" + (trace["crest"] == nil ? "." : ", dotted line the crest."),
+                            size: 13, color: Theme.muted))
         }
         let labels = Labels.shared
         add(Theme.label(labels.ratingQuestion, size: 13, color: Theme.muted))
