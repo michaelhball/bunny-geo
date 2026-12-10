@@ -419,6 +419,13 @@ final class StudyScreen {
             undo.setVisibility(strokes.length() > 0 ? View.VISIBLE : View.GONE);
             map.onStroke = points -> {
                 if ((app.isWorking() && preview == null) || queuedCheck != null) return;
+                // The grader takes up to 1000 points in all.
+                int total = points.length();
+                for (int i = 0; i < strokes.length(); i++) total += strokes.optJSONArray(i).length();
+                if (total > 1000) {
+                    guidance.setText("This line has too many points. Undo a stroke.");
+                    return;
+                }
                 strokes.put(points);
                 drawnLineChanged(guidance);
             };
