@@ -113,32 +113,31 @@ test("the four-prompt buffer is read-only and follows mixed grades without dupli
   } finally {s.db.close();}
 });
 
-test("repeats that come due between check and rating follow the prepared card", () => {
-  let reshuffled = 0;
-  for (const shuffle of ["a", "b", "c", "d", "e", "f", "g", "h"]) {
-    const {store:s, advance} = openCollection(5);
-    try {
-      s.setSettings({modes:["identify"], newPerDay:5});
-      for (let i = 0; i < 5; i++) {
-        const q = s.question({shuffle});
-        s.check(q.token, {reveal:true});
-        s.review(q.token, 1);
-        advance(1000);
-      }
-      // Two of the five one-minute repeats are due at the check; three more come due before the rating.
-      advance(56 * 1000);
-      const q = s.question({shuffle});
-      const {prepared} = s.check(q.token, {reveal:true}, {previewShuffle:shuffle});
-      advance(5 * 1000);
-      if (s.queue(shuffle, [s.getCard(q.card.id)]).next.id !== prepared.card.id) reshuffled++;
-      const saved = s.advance(q.token, 3, shuffle);
-      assert.equal(saved.next.token, prepared.token);
-      s.check(saved.next.token, {reveal:true});
-      const after = s.advance(saved.next.token, 3, shuffle).next;
-      assert.ok(![q.card.id, prepared.card.id].includes(after.card.id));
-    } finally {s.db.close();}
-  }
-  assert.ok(reshuffled > 0, "a live reshuffle would have replaced the prepared card for some order");
+test("a repeat that comes due between check and rating takes the slot after the prepared card", () => {
+  const {store:s, advance} = openCollection(5);
+  try {
+    s.setSettings({modes:["identify"], newPerDay:5});
+    const repeats = [];
+    for (let i = 0; i < 3; i++) {
+      const q = s.question({shuffle:"a"});
+      s.check(q.token, {reveal:true});
+      s.review(q.token, 1);
+      repeats.push(q.card.id);
+      advance(1000);
+    }
+    // The first one-minute repeat comes due a second after the check.
+    advance(56 * 1000);
+    const q = s.question({shuffle:"a"});
+    assert.equal(q.card.state, 0);
+    const {prepared} = s.check(q.token, {reveal:true}, {previewShuffle:"a"});
+    assert.equal(prepared.card.state, 0);
+    advance(5 * 1000);
+    assert.equal(s.queue("a", [s.getCard(q.card.id)]).next.id, repeats[0], "the live queue puts the repeat first");
+    const saved = s.advance(q.token, 3, "a");
+    assert.equal(saved.next.token, prepared.token);
+    s.check(saved.next.token, {reveal:true});
+    assert.equal(s.advance(saved.next.token, 3, "a").next.card.id, repeats[0]);
+  } finally {s.db.close();}
 });
 
 test("a paused preview is replaced and a lone learning card waits for its real grade", () => {
@@ -204,10 +203,12 @@ test("new and due cards take priority over early learning repeats", () => {
   const old = answer(s, 4).q.card.id;
   s.updateCard(old, { due: "2026-11-10T10:00:00" });
   setTime("2026-11-10T10:00:00");
+  // One review and two new cards: the review comes first, then the new cards, and the new card
+  // rated Again waits for its step until nothing else is left.
+  assert.equal(s.question().card.id, old);
+  answer(s, 4);
   const learning = answer(s, 1).q.card.id;
   assert.equal(s.question().card.state, 0);
-  answer(s, 4);
-  assert.equal(s.question().card.id, old);
   answer(s, 4);
   assert.equal(s.question().card.id, learning);
   s.db.close();
@@ -224,9 +225,10 @@ test("daily review limit preserves deferred cards and resets at local 4am", () =
   setTime("2026-11-10T10:00:00");
   assert.equal(s.queue().counts.review, 2);
   assert.equal(s.queue().reviewLimit.deferred, 1);
-  assert.equal(answer(s, 4).q.card.state, 0, "New cards still come first.");
-  assert.equal(s.queue().reviewLimit.remaining, 2, "New cards use their own limit.");
-  answer(s, 4);
+  // The new card comes between the two reviews the limit allows.
+  assert.equal(answer(s, 4).q.card.state, 2);
+  assert.equal(answer(s, 4).q.card.state, 0);
+  assert.equal(s.queue().reviewLimit.remaining, 1, "New cards use their own limit.");
   answer(s, 4);
   assert.equal(s.queue().counts.review, 0);
   assert.equal(s.question().card, null);
@@ -345,7 +347,25 @@ test("opposite directions are buried for today without suppressing learning repe
   s.db.close();
 });
 
-test("available new cards come before the shuffled due reviews", () => {
+test("new cards are spread through the shuffled due reviews so both run out together", () => {
+  const { store: s, setTime } = openCollection();
+  s.setSettings({ modes: ["identify", "locate"], burySiblings: false });
+  for (let i = 0; i < 6; i++) answer(s, 4);
+  for (const c of s.cards().filter((c) => c.reps > 0)) s.updateCard(c.id, { due: "2026-11-10T10:00:00" });
+  setTime("2026-11-11T10:00:00");
+  // Six reviews and four new cards: a new card after every one or two reviews, and the last
+  // review after the last new card.
+  const order = [];
+  for (let q = s.question(); q.card; q = s.question()) {
+    order.push(q.card.state === 0 ? "new" : "review");
+    s.check(q.token, { reveal: true });
+    s.review(q.token, 4);
+  }
+  assert.equal(order.join(" "), "review review new review new review new review new review");
+  s.db.close();
+});
+
+test("due reviews follow the daily shuffled order", () => {
   const { store: s, setTime } = openCollection();
   s.setSettings({ modes: ["locate"], burySiblings: false });
   for (let i = 0; i < 4; i++) answer(s, 4);
@@ -353,8 +373,6 @@ test("available new cards come before the shuffled due reviews", () => {
   for (const c of studied) s.updateCard(c.id, { due: "2026-11-10T10:00:00" });
   s.updateCard(studied[1].id, { due: "2026-11-09T10:00:00" });
   setTime("2026-11-11T10:00:00");
-  assert.equal(s.queue().next.state, 0);
-  answer(s, 4);
   const nextDue = s.queue().next.id;
   assert.ok(studied.some((c) => c.id === nextDue));
   assert.equal(
@@ -366,14 +384,12 @@ test("available new cards come before the shuffled due reviews", () => {
   s.db.close();
 });
 
-test("new cards precede due learning repeats until the daily allowance is used", () => {
+test("a learning card comes before new cards and reviews once its step has passed", () => {
   const { store: s, advance } = openCollection();
   const { q } = answer(s, 1);
+  assert.equal(s.question().card.state, 0, "a new card comes while the repeat waits");
   advance(60000);
   assert.equal(s.queue().counts.learning, 1);
-  assert.equal(s.question().card.state, 0);
-  s.setSettings({ newPerDay: 1 });
-  assert.equal(s.queue().counts.new, 0);
   assert.equal(s.question().card.id, q.card.id);
   s.db.close();
 });

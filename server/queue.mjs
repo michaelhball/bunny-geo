@@ -1,5 +1,7 @@
-// The study queue: which card comes next, and today's counts. New cards follow a shuffle
-// that stays the same all study day; due cards follow the session's shuffle when it has one.
+// The study queue: which card comes next, and today's counts. Learning cards whose step has
+// passed come first, and new cards are spread through the due reviews. New cards follow a
+// shuffle that stays the same all study day; due reviews follow the session's shuffle when it
+// has one.
 import {createHash} from "node:crypto";
 import {deckOf} from "./card-modes.mjs";
 import {nextStudyDay, studyDay} from "./study-day.mjs";
@@ -91,7 +93,7 @@ export function studyQueue({db, clock, settings, placeIndex, selectedKind, getCa
     const review = eligible
       .filter((c) => c.state === 2 && c.due < +end && !seenCards.has(c.id))
       .sort((a, b) => a.due - b.due);
-    const due = [...learning, ...(reviewRemaining ? review : [])]
+    const due = (reviewRemaining ? review : [])
       .map(card => ({
         card,
         rank: shuffle ? sessionRank(card.id, day, shuffle) : shuffleRank(card.id, day),
@@ -125,6 +127,17 @@ export function studyQueue({db, clock, settings, placeIndex, selectedKind, getCa
     const newCount = s.burySiblings
         ? new Set(fresh.map((c) => c.place_id)).size
         : fresh.length;
+    // A learning or relearning card whose step has passed comes first, the one waiting longest,
+    // unless it is the place just studied and another card is waiting too.
+    const nextLearning = learning.find((c) => c.place_id !== today.at(-1)?.place_id) || learning[0];
+    // New cards are spread through the due reviews so that both run out together: a new card
+    // comes once the reviews since the last new card reach reviews left divided by new cards left.
+    const newLeft = Math.min(remaining, newCount),
+      reviewsLeft = Math.min(review.length, reviewRemaining);
+    let sinceNew = 0;
+    for (let i = today.length - 1; i >= 0 && !today[i].is_new; i--)
+      if (today[i].previous_state === 2) sinceNew++;
+    const newTurn = nextNew && (!nextDue || sinceNew * newLeft >= reviewsLeft);
     const waiting = eligible
       .filter((c) => [1, 3].includes(c.state) && c.due > +now)
       .sort((a, b) => a.due - b.due);
@@ -138,11 +151,11 @@ export function studyQueue({db, clock, settings, placeIndex, selectedKind, getCa
         ),
       );
     const next =
-      remaining && nextNew ? nextNew : nextDue || mixedDirection(early, true);
+      nextLearning || (newTurn ? nextNew : nextDue) || mixedDirection(early, true);
     return {
       next: next && getCard(next.id),
-      ...(heldCandidates && {eligibleHeld:new Set([fresh,due,early].flatMap(list => list.filter(c => heldCandidates.has(c.id)).map(c => c.id)))}),
-      ...(candidate && {eligible:[fresh, due, early].some(list => list.some(c => c.id === candidate))}),
+      ...(heldCandidates && {eligibleHeld:new Set([fresh,learning,due,early].flatMap(list => list.filter(c => heldCandidates.has(c.id)).map(c => c.id)))}),
+      ...(candidate && {eligible:[fresh, learning, due, early].some(list => list.some(c => c.id === candidate))}),
       studyPool: {
         places: new Set(pool.map(c => c.place_id)).size,
         cards: pool.length,
@@ -153,8 +166,8 @@ export function studyQueue({db, clock, settings, placeIndex, selectedKind, getCa
       nextDayAt: end.toISOString(),
       timeZone: timeZone(),
       counts: {
-        new: Math.min(remaining, newCount),
-        review: Math.min(review.length, reviewRemaining),
+        new: newLeft,
+        review: reviewsLeft,
         learning: learning.length + early.length,
       },
       reviewLimit: {
