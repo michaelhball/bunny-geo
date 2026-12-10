@@ -215,6 +215,23 @@ test("a countries answer is logged with its tapped countries and restores from a
   }
 });
 
+test("a line drawn in strokes is graded, logged with its strokes, and restores from a backup", () => {
+  const store = createStore(":memory:", "catalog"), copy = createStore(":memory:", "catalog");
+  try {
+    store.setSettings({ kinds: ["river"], modes: ["locate"] });
+    const q = store.question({ practice: true, placeId: "river-thames", mode: "locate" });
+    assert.equal(q.card.trace, true);
+    const paths = [[[-1.9, 51.68], [-1.0, 51.5]], [[-1.0, 51.5], [0.5, 51.47]]];
+    assert.equal(store.check(q.token, { paths }).correct, true);
+    const backup = store.exportData();
+    assert.deepEqual(JSON.parse(backup.studyLog.checks.at(-1).answer), { paths });
+    copy.restore(backup);
+  } finally {
+    store.db.close();
+    copy.db.close();
+  }
+});
+
 test("rivers and ranges have countries cards that ask where a river flows and where a range lies", () => {
   const store = createStore(":memory:", "catalog");
   try {

@@ -226,8 +226,9 @@ export function validateStudyLog(data, cardIds, placeIds, reviews) {
       !answer ||
       !(
         answer.reveal === true ||
-        (attempt.mode === "locate" && Array.isArray(answer.path) && answer.path.length >= 2 &&
-         answer.path.every(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) && Math.abs(p[0]) <= 180 && Math.abs(p[1]) <= 90)) ||
+        (attempt.mode === "locate" && (Array.isArray(answer.paths) ? answer.paths : [answer.path]).every(line =>
+          Array.isArray(line) && line.length >= 2 &&
+          line.every(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) && Math.abs(p[0]) <= 180 && Math.abs(p[1]) <= 90))) ||
         (attempt.mode !== "locate" && typeof answer.text === "string") ||
         // A countries check recorded without its tapped countries still restores: its result
         // keeps them.

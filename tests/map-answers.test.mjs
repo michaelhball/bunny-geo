@@ -26,6 +26,10 @@ test("a traced line counts when it covers most of the river and stays near it", 
   assert.ok(detour.trace.onRiver < 75, detour.trace.onRiver);
   assert.equal(detour.correct, false);
   assert.equal(detour.trace.off.length, 1);
+  // Two strokes drawn in either order count as two lines, with no line joining them.
+  const strokes = checkAnswer(river, "locate", {paths:[[[5, 0], [10, 0]], [[0, 0.2], [5.2, 0.2]]]});
+  assert.deepEqual([strokes.correct, strokes.trace.covered, strokes.trace.onRiver], [true, 100, 100]);
+  assert.throws(() => checkAnswer(river, "locate", {paths:[[[0, 0]]]}), /Invalid river path/);
   // A parallel line 2° away covers none of it.
   assert.deepEqual([trace([[0, 2], [10, 2]]).trace.covered, trace([[0, 2], [10, 2]]).trace.onRiver], [0, 0]);
   assert.throws(() => trace([[0, 0]]), /Invalid river path/);
