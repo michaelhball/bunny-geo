@@ -24,6 +24,8 @@ out += rivers.prepare_rivers(deserts.read("rivers"), deserts.read("marine"))
 # Ranges come from scripts/ranges.py, which redraws two of Natural Earth's outlines.
 for name, region, geometry in ranges.prepare_ranges(regions, deserts.read("admin-1"), deserts.read("map-units")):
     add("range", name, region, geometry, ["Southern Alps"] if name.startswith("Southern Alps/") else [])
+    if name in ranges.CRESTS:
+        out[-1]["crest"] = ranges.crest(geometry)
 # Each river and range lists the countries it lies in, for its countries card.
 countries = place_countries.outlines(deserts.seed_places())
 for place in out:

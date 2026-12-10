@@ -2,6 +2,7 @@
 Natural Earth's disagrees with the description of the range. Each redrawn range is a band of
 fixed width around a crest line. data/sources/README.md gives the sources.
 """
+import collections, heapq, math
 import shapely
 from shapely.geometry import LineString, MultiPolygon, shape
 from shapely.ops import unary_union
@@ -48,6 +49,53 @@ COUNTRIES = {
     "Cordillera Blanca": ["peru"],
     "Serra do Mar": ["brazil"],
 }
+
+
+# Ranges whose card asks for a line drawn along the range, graded against a crest line: the line
+# along the middle of the range's largest outline piece.
+CRESTS = ["Alps", "Ural Mountains"]
+
+
+def farthest(graph, start):
+    """The node farthest from start along the graph's edges, and the path to it."""
+    dist, prev, heap = {start: 0}, {}, [(0, start)]
+    while heap:
+        d, node = heapq.heappop(heap)
+        if d > dist[node]:
+            continue
+        for other, length in graph[node]:
+            if d + length < dist.get(other, math.inf):
+                dist[other], prev[other] = d + length, node
+                heapq.heappush(heap, (d + length, other))
+    end = max(dist, key=dist.get)
+    path = [end]
+    while path[-1] != start:
+        path.append(prev[path[-1]])
+    return end, path[::-1]
+
+
+def crest(geometry):
+    """The longest path along the Voronoi skeleton of the largest outline piece, measured in an
+    equal-area projection and simplified, as GeoJSON."""
+    outline = shapely.make_valid(shape(geometry))
+    piece = max(getattr(outline, "geoms", [outline]), key=lambda p: p.area)
+    forward, back = deserts.equal_area(piece.centroid.x)
+    flat = forward(piece).buffer(0)
+    step = max(2.0, math.sqrt(flat.area) / 150)
+    boundary = shapely.segmentize(flat.exterior, step)
+    edges = shapely.voronoi_polygons(shapely.MultiPoint(shapely.get_coordinates(boundary)), only_edges=True)
+    shapely.prepare(flat)
+    graph = collections.defaultdict(list)
+    for edge in edges.geoms:
+        if not flat.contains(edge):
+            continue
+        a, b = [tuple(round(c, 3) for c in point) for point in edge.coords]
+        graph[a].append((b, math.dist(a, b)))
+        graph[b].append((a, math.dist(a, b)))
+    end, _ = farthest(graph, next(iter(graph)))
+    _, path = farthest(graph, end)
+    line = back(LineString(path).simplify(step * 3))
+    return {"type": "MultiLineString", "coordinates": [[[round(x, 3), round(y, 3)] for x, y in line.coords]]}
 
 
 def widen(geometry, half_width_km):
