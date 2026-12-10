@@ -190,6 +190,31 @@ test("desert countries cards are optional, offer nearby countries and grade ever
   }
 });
 
+test("a countries answer is logged with its tapped countries and restores from a backup", () => {
+  const store = createStore(":memory:", "catalog"), copy = createStore(":memory:", "catalog");
+  try {
+    store.setSettings({ kinds: ["desert"], modes: ["countries"] });
+    let q = store.question();
+    while (q.card.mode !== "countries") {
+      store.check(q.token, { reveal: true });
+      store.review(q.token, 3);
+      q = store.question();
+    }
+    const tapped = store.place(q.card.id.split(":")[0]).countries;
+    store.check(q.token, { countries: tapped });
+    store.review(q.token, 3);
+    const backup = store.exportData();
+    assert.deepEqual(JSON.parse(backup.studyLog.checks.at(-1).answer), { countries: tapped });
+    copy.restore(backup);
+    // A countries check recorded without its tapped countries restores too.
+    backup.studyLog.checks.at(-1).answer = "{}";
+    copy.restore(backup);
+  } finally {
+    store.db.close();
+    copy.db.close();
+  }
+});
+
 test("rivers and ranges have countries cards that ask where a river flows and where a range lies", () => {
   const store = createStore(":memory:", "catalog");
   try {

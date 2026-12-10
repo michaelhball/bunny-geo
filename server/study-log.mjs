@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { modes } from "./card-modes.mjs";
+import { submittedAnswer } from "./answers.mjs";
 
 const encode = JSON.stringify,
   parse = JSON.parse;
@@ -52,11 +53,7 @@ export function createStudyLog(db, clock) {
           "SELECT COALESCE(MAX(sequence),0)+1 AS n FROM study_checks WHERE attempt_id=?",
         )
         .get(id).n;
-      const submitted = answer.reveal
-        ? { reveal: true }
-        : typeof answer.text === "string"
-          ? { text: answer.text }
-          : answer.path ? {path:answer.path} : { point: answer.point };
+      const submitted = submittedAnswer(answer);
       insertCheck.run(
         checkId,
         id,
@@ -232,6 +229,10 @@ export function validateStudyLog(data, cardIds, placeIds, reviews) {
         (attempt.mode === "locate" && Array.isArray(answer.path) && answer.path.length >= 2 &&
          answer.path.every(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) && Math.abs(p[0]) <= 180 && Math.abs(p[1]) <= 90)) ||
         (attempt.mode !== "locate" && typeof answer.text === "string") ||
+        // A countries check recorded without its tapped countries still restores: its result
+        // keeps them.
+        (attempt.mode === "countries" && (Object.keys(answer).length === 0 ||
+          (Array.isArray(answer.countries) && answer.countries.every(id => typeof id === "string")))) ||
         (attempt.mode === "locate" &&
           Array.isArray(point) &&
           point.length === 2 &&
