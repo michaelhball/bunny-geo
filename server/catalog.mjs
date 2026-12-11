@@ -149,6 +149,7 @@ const reshapedLines = {
 // a shape gives a copy that still has the old map the catalog's outline, centre and fields.
 export const catalogChanges = [
   {id:"european-union", field:"aliases", before:[], after:["EU"]},
+  {id:"gulf-of-california", field:"aliases", before:["Golfo de California"], after:["Golfo de California", "Sea of Cortez"]},
   ...Object.entries(reshaped).map(([id, shape]) => ({id, shape, fields:[]})),
   ...Object.entries(reshapedDeserts).map(([id, shape]) => ({id, shape, fields:desertFields})),
   ...Object.entries(reshapedLines).map(([id, shape]) => ({id, shape, fields:[]})),

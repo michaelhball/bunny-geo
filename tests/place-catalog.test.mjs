@@ -113,6 +113,16 @@ test("a collection from before the catalog answers every read the same after the
   assert.ok(oldSize > 12_000_000 && statSync(file).size < 1_000_000, `${oldSize} bytes became ${statSync(file).size}`);
 });
 
+test("a backup holding the Gulf of California from before Sea of Cortez reads the catalog's place, which accepts it", t => {
+  const backup = createStore(":memory:", atlas).exportData();
+  backup.places.find(p => p.id === "gulf-of-california").aliases = ["Golfo de California"];
+  const restored = createStore(":memory:", []);
+  t.after(() => restored.db.close());
+  restored.restore(backup);
+  assert.ok(!ownCopies(restored.db).includes("gulf-of-california"));
+  assert.deepEqual(restored.places().find(p => p.id === "gulf-of-california").aliases, ["Golfo de California", "Sea of Cortez"]);
+});
+
 test("a new collection reads every place from the catalog and is small", t => {
   const dir = workspace(t), file = path.join(dir, "new.sqlite");
   const s = createStore(file, atlas);

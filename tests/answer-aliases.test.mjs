@@ -15,6 +15,12 @@ test("every name in the alias table is an accepted answer for its seed place", (
   }
 });
 
+test("Sea of Cortez names the Gulf of California", () => {
+  const gulf = seed.get("gulf-of-california");
+  for (const text of ["Sea of Cortez", "sea of cortez", "Gulf of California", "Golfo de California"])
+    assert.equal(checkAnswer(gulf, "identify", {text}).correct, true, text);
+});
+
 test("EU names the European Union in any case", () => {
   const union = seed.get("european-union");
   for (const text of ["EU", "eu", "European Union"]) assert.equal(checkAnswer(union, "identify", {text}).correct, true, text);
