@@ -537,7 +537,7 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
                 row!.distribution = .fillEqually
                 add(row!)
             }
-            let name = labels.rating(grade)
+            let name = labels.ratingButton(grade, choices: grades)
             var config = UIButton.Configuration.bordered()
             config.title = name
             config.baseBackgroundColor = UIColor(hex: fills[grade - 1])

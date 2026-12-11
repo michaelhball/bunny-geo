@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readdirSync, readFileSync} from "node:fs";
 import path from "node:path";
-import {decks, kinds, modeNames, questionWords, ratingChoices, ratingQuestion, ratings} from "../server/card-modes.mjs";
+import {decks, kinds, modeNames, questionWords, ratingButton, ratingChoices, ratingQuestion, ratings} from "../server/card-modes.mjs";
 
 const root = new URL("../", import.meta.url).pathname;
 const appSources = ["src", "mobile/android/app/src/main/java", "mobile/android/app/src/main/kotlin", "mobile/ios/App"];
@@ -48,4 +48,12 @@ test("a right answer offers Hard, Good and Easy, a wrong or shown one Again, a c
   assert.deepEqual(ratingChoices({correct:null}).map(r => ratings[r - 1]), ratings);
   assert.deepEqual(ratingChoices({}).map(r => ratings[r - 1]), ratings);
   assert.deepEqual(ratingChoices({correct:false, spellingHint:true}).map(r => ratings[r - 1]), ["Again", "Hard", "Good"]);
+});
+
+test("rating 1 reads Next as the only button and Missed among several", () => {
+  const words = choices => choices.map(grade => ratingButton(grade, choices));
+  assert.deepEqual(words([1]), ["Next"]);
+  assert.deepEqual(words([1, 2, 3]), ["Missed", "Hard", "Good"]);
+  assert.deepEqual(words([1, 2, 3, 4]), ["Missed", "Hard", "Good", "Easy"]);
+  assert.deepEqual(words([2, 3, 4]), ["Hard", "Good", "Easy"]);
 });

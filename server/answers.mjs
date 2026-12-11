@@ -104,7 +104,7 @@ export function checkAnswer(p, mode, answer) {
     return {
       correct: false,
       revealed: true,
-      message: "Answer revealed. Use Again if you did not recall it.",
+      message: "Answer revealed.",
     };
   if (mode === "population") return checkPopulation(p, answer);
   if (mode === "countries") return checkCountries(p, answer);

@@ -75,4 +75,12 @@ final class AtlasResourceTests: XCTestCase {
         XCTAssertEqual(labels.ratingChoices(["correct": NSNull()]), [1, 2, 3, 4])
         XCTAssertEqual(labels.ratingChoices(["correct": false, "spellingHint": true]), [1, 2, 3])
     }
+
+    func testRatingOneReadsNextAloneAndMissedAmongSeveral() {
+        let labels = Labels.shared
+        XCTAssertEqual(labels.ratingButton(1, choices: [1]), "Next")
+        XCTAssertEqual(labels.ratingButton(1, choices: [1, 2, 3]), "Missed")
+        XCTAssertEqual(labels.ratingButton(1, choices: [1, 2, 3, 4]), "Missed")
+        XCTAssertEqual(labels.ratingButton(3, choices: [2, 3, 4]), "Good")
+    }
 }

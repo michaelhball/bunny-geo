@@ -318,7 +318,7 @@ final class StudyScreen {
             for (int n = 0; n < grades.size(); n++) {
                 int column = n % perRow, grade = grades.get(n);
                 if (column == 0) { ratings = app.row(); app.panel.addView(ratings); }
-                Button b = app.button(ratings, labels.rating(grade), () -> rate(grade));
+                Button b = app.button(ratings, labels.ratingButton(grade, grades), () -> rate(grade));
                 app.styleButton(b, fills[grade - 1], StudyActivity.LINE, inks[grade - 1]);
                 b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
                 LinearLayout.LayoutParams cell = app.weight();

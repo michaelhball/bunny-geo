@@ -530,7 +530,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
       const verb = p.kind === "river" ? "flows through" : pluralName(p.name) ? "lie in" : "lies in";
       const answer = `the ${p.name} ${verb} ${names(p.countries)}.`, sentence = "T" + answer.slice(1);
       const {missing = [], extra = []} = result.countries ?? {};
-      result.message = result.revealed ? `${sentence} Use Again if you did not recall it.`
+      result.message = result.revealed ? sentence
         : result.correct ? `That’s right: ${answer}`
         : [sentence, missing.length && `Missed: ${names(missing)}.`, extra.length && `Not part of it: ${names(extra)}.`]
           .filter(Boolean).join(" ");

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
-import { kindName, modeNames, ratingChoices, ratingOffers, ratingQuestion, ratings } from "../server/card-modes.mjs";
+import { kindName, modeNames, ratingButton, ratingChoices, ratingOffers, ratingQuestion } from "../server/card-modes.mjs";
 import {
   ArrowRight,
   Check,
@@ -760,7 +760,7 @@ function App() {
                                     onClick={() => rate(grade)}
                                   >
                                     <span>
-                                      {ratings[grade - 1]}
+                                      {ratingButton(grade, grades)}
                                       <kbd>{!tabletDocked && grade === enterGrade ? grade + "/↵" : grade}</kbd>
                                     </span>
                                   </button>

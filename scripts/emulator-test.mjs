@@ -98,14 +98,14 @@ async function launch() {
 }
 function stop() { shell("am", "force-stop", app); }
 
-// Starts studying unless a question is already open, shows the answer, rates it Again, and
-// waits for the next screen.
+// Starts studying unless a question is already open, shows the answer, moves on with Next (Again
+// in the earlier releases the upgrade installs), and waits for the next screen.
 async function studyOneCard() {
   await tap(/^study$/);
   if (/^Start studying$/.test((await find(/^Start studying$|^Study options$/)).text)) await tap(/^Start studying$/);
   await tap(/^Study options$/);
   await tap(/^Show answer$/);
-  await tap(/^Again\b/);
+  await tap(/^(Next|Again)\b/);
   await find(/^Study options$|^Start studying$|^Check answer$/);
 }
 

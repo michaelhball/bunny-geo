@@ -35,6 +35,7 @@ final class Labels {
     /** The four rating labels, from Again to Easy. */
     final List<String> ratings;
     private final Map<String, List<Integer>> ratingOffers = new HashMap<>();
+    private final Map<String, String> ratingButtons = new HashMap<>();
     private final Map<String, String> modeNames = new HashMap<>();
     private final Map<String, String> oneKind = new HashMap<>(), manyKinds = new HashMap<>();
 
@@ -98,6 +99,11 @@ final class Labels {
             for (int i = 0; i < grades.length(); i++) list.add(grades.getInt(i));
             ratingOffers.put(kind, Collections.unmodifiableList(list));
         }
+        JSONObject buttons = table.getJSONObject("ratingButtons");
+        for (var keys = buttons.keys(); keys.hasNext();) {
+            String key = keys.next();
+            ratingButtons.put(key, buttons.getString(key));
+        }
     }
 
     private static List<String> strings(JSONArray array) throws JSONException {
@@ -124,6 +130,15 @@ final class Labels {
         String kind = result.isNull("correct") ? "selfGraded" : result.optBoolean("spellingHint") ? "closeSpelling"
             : result.optBoolean("correct") && !result.optBoolean("revealed") ? "right" : "wrong";
         return ratingOffers.getOrDefault(kind, List.of(1, 2, 3, 4));
+    }
+
+    /**
+     * The word on the button for rating {@code grade} when an answer offers {@code choices}: rating 1
+     * reads Next as the only button and Missed among several.
+     */
+    String ratingButton(int grade, List<Integer> choices) {
+        if (grade != 1) return rating(grade);
+        return ratingButtons.getOrDefault(choices.size() == 1 ? "next" : "missed", rating(1));
     }
 
     /** The label of a rating from 1 (Again) to 4 (Easy), or an empty label for any other number. */

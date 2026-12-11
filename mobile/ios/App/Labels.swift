@@ -16,6 +16,7 @@ struct Labels {
     let namePlaceholder: String
     private let modeNames: [String: String]
     private let ratingOffers: [String: [Int]]
+    private let ratingButtons: [String: String]
 
     static let shared = Labels(file: StudyService.resources.appendingPathComponent("labels.json"))
 
@@ -35,6 +36,7 @@ struct Labels {
         namePlaceholder = name.text("placeholder")
         modeNames = table["modeNames"] as? [String: String] ?? [:]
         ratingOffers = table["ratingOffers"] as? [String: [Int]] ?? [:]
+        ratingButtons = table["ratingButtons"] as? [String: String] ?? [:]
     }
 
     func mode(_ id: String) -> String { modeNames[id] ?? id }
@@ -54,6 +56,12 @@ struct Labels {
             kind = "selfGraded"
         }
         return ratingOffers[kind] ?? [1, 2, 3, 4]
+    }
+    /// The word on the button for rating `grade` when an answer offers `choices`: rating 1 reads Next
+    /// as the only button and Missed among several.
+    func ratingButton(_ grade: Int, choices: [Int]) -> String {
+        guard grade == 1 else { return rating(grade) }
+        return ratingButtons[choices.count == 1 ? "next" : "missed"] ?? rating(1)
     }
     func rating(_ grade: Int) -> String { ratings.indices.contains(grade - 1) ? ratings[grade - 1] : String(grade) }
 }

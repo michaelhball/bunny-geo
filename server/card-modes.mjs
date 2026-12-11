@@ -52,6 +52,9 @@ export const kindName = (id, count = "one") => kinds.find(kind => kind.id === id
 
 export const ratingQuestion = "How well did you remember?";
 export const ratings = ["Again", "Hard", "Good", "Easy"];
+// The words on the study screen's button for rating 1: the single button after a wrong or shown
+// answer moves on, and among several buttons the button says the player missed the card.
+export const ratingButtons = {next:"Next", missed:"Missed"};
 // The ratings, from 1 for Again to 4 for Easy, that each kind of answer offers: Again alone after
 // a wrong or shown answer, Hard, Good, and Easy after a right one, Again, Hard, and Good after a
 // close spelling, and all four after an answer the app cannot grade, which the player judges.
@@ -61,6 +64,12 @@ export function ratingChoices(result) {
   const kind = result.correct == null ? "selfGraded" : result.spellingHint ? "closeSpelling"
     : result.correct && !result.revealed ? "right" : "wrong";
   return ratingOffers[kind];
+}
+// The word on the button for rating `grade` when an answer offers `choices`. Ratings 2 to 4 keep
+// their names.
+export function ratingButton(grade, choices) {
+  if (grade !== 1) return ratings[grade - 1];
+  return choices.length === 1 ? ratingButtons.next : ratingButtons.missed;
 }
 
 const typeName = "Type the name, then check your answer.";
@@ -127,4 +136,4 @@ export function answerWords(mode, place, capitalAndFlag, population) {
 export const nameCountry = questionWords({mode:"identify", kind:"country"});
 
 // Everything above that a list or label shows, for the Android app's labels.json.
-export const labels = {modes, decks, modeNames, kinds, ratingQuestion, ratings, ratingOffers, nameCountry};
+export const labels = {modes, decks, modeNames, kinds, ratingQuestion, ratings, ratingOffers, ratingButtons, nameCountry};

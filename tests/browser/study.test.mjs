@@ -42,7 +42,7 @@ for (const size of sizes) {
     await page.goto(base + "/");
     await page.getByRole("button", {name:/Start studying/}).click();
     await page.getByRole("button", {name:/show answer/i}).click();
-    await page.getByRole("button", {name:/^Again/}).click();
+    await page.getByRole("button", {name:/^Next/}).click();
     await page.waitForFunction(async ([url, count]) =>
       (await (await fetch(url)).json()).today > count, [base + "/api/stats", before]);
     // The next card, or the end of today's cards, appears after the rating.
@@ -68,7 +68,7 @@ function studyWords(page) {
 }
 
 test("every deck shows the question and answer wording the study engine sends", {timeout:120000}, async t => {
-  const {decks, modes, ratings} = await import("../../server/card-modes.mjs");
+  const {decks, modes, ratingButtons} = await import("../../server/card-modes.mjs");
   const context = await browser.newContext({viewport:{width:1440, height:900}});
   t.after(() => context.close());
   const settings = body => fetch(base + "/api/settings", {method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
@@ -82,12 +82,12 @@ test("every deck shows the question and answer wording the study engine sends", 
     const prompt = (await page.locator(".study-copy h2").textContent()).trim();
     assert.ok(words.prompts.has(prompt), `${deck.id}: the page asks "${prompt}", which no study reply sent`);
     await page.getByRole("button", {name:/show answer/i}).click();
-    await page.getByRole("button", {name:/^Again/}).waitFor();
+    await page.getByRole("button", {name:/^Next/}).waitFor();
     const title = (await page.locator(".study-copy h2").first().textContent()).trim();
     assert.ok(words.titles.has(title), `${deck.id}: the answer is titled "${title}", which no study reply sent`);
-    // A shown answer offers Again alone, with its key.
+    // A shown answer offers one button, Next, with its keys.
     assert.deepEqual(await page.locator(".ratings button > span").evaluateAll(labels =>
-      labels.map(label => label.textContent)), [ratings[0] + "1/↵"], deck.id);
+      labels.map(label => label.textContent)), [ratingButtons.next + "1/↵"], deck.id);
     await page.close();
   }
 });

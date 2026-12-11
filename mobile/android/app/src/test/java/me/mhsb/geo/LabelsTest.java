@@ -62,6 +62,15 @@ public class LabelsTest {
     }
 
     @Test
+    public void ratingOneReadsNextAloneAndMissedAmongSeveral() throws Exception {
+        Labels labels = packaged();
+        assertEquals("Next", labels.ratingButton(1, Arrays.asList(1)));
+        assertEquals("Missed", labels.ratingButton(1, Arrays.asList(1, 2, 3)));
+        assertEquals("Missed", labels.ratingButton(1, Arrays.asList(1, 2, 3, 4)));
+        assertEquals("Good", labels.ratingButton(3, Arrays.asList(2, 3, 4)));
+    }
+
+    @Test
     public void unknownIdsShowAsThemselves() throws Exception {
         Labels labels = packaged();
         assertEquals("glacier", labels.kindOne("glacier"));
