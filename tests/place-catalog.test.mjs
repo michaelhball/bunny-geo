@@ -33,9 +33,9 @@ const reads = [
   "/api/lake-review", "/api/places", "/api/places?archived=true&geometry=true", "/api/places/france",
   "/api/places/my-island", "/api/cards", "/api/cards?placeId=chad", "/api/queue", "/api/study/log", "/api/reviews",
 ];
-// A reply without the maps, areas, card versions, desert fields and question instructions of
-// places whose outline the catalog changed, which the upgrade gives the new outline and pin
-// rule, and without the token of a question
+// A reply without the maps, areas, card versions, desert fields and question words (prompt,
+// answer label, and instructions) of places whose outline the catalog changed, which the upgrade
+// gives the new outline, pin rule, and wording, and without the token of a question
 // about such a place, which the card's version sets. The collection's random shuffle decides
 // whether the opening question is one of them.
 const reshaped = new Set(catalogChanges.filter(change => change.shape).map(change => change.id));
@@ -46,7 +46,7 @@ function withoutNewMaps(value) {
   const questionAbout = String(value.card?.id ?? "").split(":")[0];
   return Object.fromEntries(Object.entries(value)
     .filter(([key]) => !(key === "token" && reshaped.has(questionAbout)))
-    .filter(([key]) => !(reshaped.has(id) && ["geometry", "center", "outline", "version", "area", "source", "countries", "acceptedCountries", "pinRadiusKm", "instructions"].includes(key)))
+    .filter(([key]) => !(reshaped.has(id) && ["geometry", "center", "outline", "version", "area", "source", "countries", "acceptedCountries", "pinRadiusKm", "prompt", "placeholder", "instructions"].includes(key)))
     .map(([key, item]) => [key, withoutNewMaps(item)]));
 }
 // The first place two replies differ, as its path and both values, shortened.
