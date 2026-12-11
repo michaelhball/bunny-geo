@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readdirSync, readFileSync} from "node:fs";
 import path from "node:path";
-import {decks, kinds, modeNames, questionWords, ratingQuestion, ratings} from "../server/card-modes.mjs";
+import {decks, kinds, modeNames, questionWords, ratingChoices, ratingQuestion, ratings} from "../server/card-modes.mjs";
 
 const root = new URL("../", import.meta.url).pathname;
 const appSources = ["src", "mobile/android/app/src/main/java", "mobile/android/app/src/main/kotlin", "mobile/ios/App"];
@@ -39,4 +39,11 @@ test("no app spells out a label or question that the shared card table defines",
       if (words.has(text)) copies.push(`${file}: "${text}"`);
   }
   assert.deepEqual(copies, []);
+});
+
+test("a right answer offers Hard, Good and Easy, a wrong or shown one Again, and a self-graded one all four", () => {
+  assert.deepEqual(ratingChoices({correct:true}).map(r => ratings[r - 1]), ["Hard", "Good", "Easy"]);
+  assert.deepEqual(ratingChoices({correct:false}).map(r => ratings[r - 1]), ["Again"]);
+  assert.deepEqual(ratingChoices({correct:false, revealed:true}).map(r => ratings[r - 1]), ["Again"]);
+  assert.deepEqual(ratingChoices({correct:null}).map(r => ratings[r - 1]), ratings);
 });

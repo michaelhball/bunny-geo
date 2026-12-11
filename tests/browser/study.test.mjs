@@ -42,7 +42,7 @@ for (const size of sizes) {
     await page.goto(base + "/");
     await page.getByRole("button", {name:/Start studying/}).click();
     await page.getByRole("button", {name:/show answer/i}).click();
-    await page.getByRole("button", {name:/^Good/}).click();
+    await page.getByRole("button", {name:/^Again/}).click();
     await page.waitForFunction(async ([url, count]) =>
       (await (await fetch(url)).json()).today > count, [base + "/api/stats", before]);
     // The next card, or the end of today's cards, appears after the rating.
@@ -82,12 +82,12 @@ test("every deck shows the question and answer wording the study engine sends", 
     const prompt = (await page.locator(".study-copy h2").textContent()).trim();
     assert.ok(words.prompts.has(prompt), `${deck.id}: the page asks "${prompt}", which no study reply sent`);
     await page.getByRole("button", {name:/show answer/i}).click();
-    await page.getByRole("button", {name:/^Good/}).waitFor();
+    await page.getByRole("button", {name:/^Again/}).waitFor();
     const title = (await page.locator(".study-copy h2").first().textContent()).trim();
     assert.ok(words.titles.has(title), `${deck.id}: the answer is titled "${title}", which no study reply sent`);
-    // Each rating button shows its label, its key and its interval.
+    // A shown answer offers Again alone, with its key.
     assert.deepEqual(await page.locator(".ratings button > span").evaluateAll(labels =>
-      labels.map(label => label.firstChild.textContent)), ratings, deck.id);
+      labels.map(label => label.textContent)), [ratings[0] + "1/↵"], deck.id);
     await page.close();
   }
 });

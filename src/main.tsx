@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
-import { kindName, modeNames, ratingQuestion, ratings } from "../server/card-modes.mjs";
+import { kindName, modeNames, ratingChoices, ratingQuestion, ratings } from "../server/card-modes.mjs";
 import {
   ArrowRight,
   Check,
@@ -21,7 +21,7 @@ import { useUpcomingStudy } from "./useUpcomingStudy";
 import { api, forgetRating, recoverRatings, rememberRating } from "./api";
 import { Statistics } from "./Statistics";
 import { currentTab, navigate, pagePaths, subscribeNavigation } from "./navigation";
-import { interval, plain, states } from "./format";
+import { plain, states } from "./format";
 import { mapDeck, mapModes, studyDecks } from "./decks";
 import { BrowsePage } from "./BrowsePage";
 import { SettingsPage } from "./SettingsPage";
@@ -63,7 +63,10 @@ function App() {
   const [savingRating, setSavingRating] = useState(0);
   const question = prepared ?? savedQuestion;
   const result = prepared ? null : savedResult;
-  const enterRatesGood = result?.correct === true && !result.revealed && !result.selfGrade;
+  const grades: number[] = result ? ratingChoices(result) : [];
+  // Enter rates Good after a right answer and Again after a wrong one. A self-graded answer
+  // needs a rating key.
+  const enterGrade = grades.length === 4 ? 0 : grades.includes(3) ? 3 : 1;
   const [search, setSearch] = useState(""),
     [kind, setKind] = useState("all"),
     [selected, setSelected] = useState<any>(null);
@@ -292,17 +295,17 @@ function App() {
         return;
       if (result && ["1", "2", "3", "4"].includes(e.key)) {
         e.preventDefault();
-        rate(Number(e.key));
+        if (grades.includes(Number(e.key))) rate(Number(e.key));
       } else if (e.key === "Enter" && !(e.target as HTMLElement).closest("button,a,[role=button],[contenteditable=true]")) {
-        if (result && !enterRatesGood) return;
+        if (result && !enterGrade) return;
         e.preventDefault();
-        if (enterRatesGood) rate(3);
+        if (result) rate(enterGrade);
         else check(!hasAnswer);
       }
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [tab, busy, checkLocked, question, result, point, text, trace, tapped, hasAnswer, enterRatesGood]);
+  }, [tab, busy, checkLocked, question, result, point, text, trace, tapped, hasAnswer, enterGrade, grades]);
   const openPlace = (id: string) =>
     run(async () => {
       setSelected(await api("/places/" + id));
@@ -336,7 +339,7 @@ function App() {
     {result.population.year} population source
   </a>;
   const factSource = result?.placeFact && <a href={result.placeFact.source} target="_blank" rel="noreferrer">Source</a>;
-  // A phone shows the four ratings in full. The place fact opens over them on request.
+  // A phone shows the ratings in full. The place fact opens over them on request.
   const factBehindButton = phonePortrait && !!result?.placeFact;
   const factOpen = factBehindButton && openFact === result;
   const flagChoices = question?.card?.mode === "flag" && !result && <div className="flag-choices">
@@ -738,42 +741,34 @@ function App() {
                             </>
                           ) : (
                             <>
-                              <div className="rating-label" id="rating-label">
+                              {grades.length > 1 && <div className="rating-label" id="rating-label">
                                 {ratingQuestion}
-                              </div>
+                              </div>}
                               <div className="rating-area">
                               {factOpen && <p className="place-info fact-over-ratings" id="place-fact"
                                 ref={el => el?.scrollIntoView({block: "nearest"})} onClick={e => {
                                 if (!(e.target instanceof HTMLAnchorElement)) setOpenFact(null);
                               }}>{result.placeFact.text} {factSource}</p>}
-                              <div className="ratings" role="group" aria-labelledby="rating-label">
-                                {ratings.map(
-                                  (label, i) => (
-                                    <button
-                                      className={"rate rate-" + i + (savingRating === i + 1 ? " saving" : "")}
-                                      disabled={busy}
-                                      aria-keyshortcuts={enterRatesGood && i === 2 ? "3 Enter" : String(i + 1)}
-                                      key={label}
-                                      onClick={() => rate(i + 1)}
-                                    >
-                                      <span>
-                                        {label}
-                                        <kbd>{!tabletDocked && enterRatesGood && i === 2 ? "3 / ↵" : i + 1}</kbd>
-                                      </span>
-                                      <small>
-                                        {interval(result.intervals[i])}
-                                      </small>
-                                    </button>
-                                  ),
-                                )}
+                              <div className={"ratings count-" + grades.length} role="group"
+                                aria-labelledby={grades.length > 1 ? "rating-label" : undefined}>
+                                {grades.map(grade => (
+                                  <button
+                                    className={"rate rate-" + (grade - 1) + (savingRating === grade ? " saving" : "")}
+                                    disabled={busy}
+                                    aria-keyshortcuts={grade === enterGrade ? grade + " Enter" : String(grade)}
+                                    key={grade}
+                                    onClick={() => rate(grade)}
+                                  >
+                                    <span>
+                                      {ratings[grade - 1]}
+                                      <kbd>{!tabletDocked && grade === enterGrade ? grade + "/↵" : grade}</kbd>
+                                    </span>
+                                  </button>
+                                ))}
                               </div>
                               </div>
                               {tabletDocked && (populationSource || factSource) &&
                                 <div className="answer-sources">{populationSource}{factSource}</div>}
-                              <p className="small-note">
-                                Use Again for a forgotten answer. Your rating sets
-                                the next review.
-                              </p>
                             </>
                           )}
                         </div>

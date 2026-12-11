@@ -52,6 +52,13 @@ export const kindName = (id, count = "one") => kinds.find(kind => kind.id === id
 
 export const ratingQuestion = "How well did you remember?";
 export const ratings = ["Again", "Hard", "Good", "Easy"];
+// The ratings, from 1 for Again to 4 for Easy, that an answer's result offers: Again alone after
+// a wrong or shown answer, Hard, Good and Easy after a right one, and all four when the app
+// cannot grade the answer and the player compares it themselves.
+export function ratingChoices(result) {
+  if (result.correct === null) return [1, 2, 3, 4];
+  return result.correct && !result.revealed ? [2, 3, 4] : [1];
+}
 
 const typeName = "Type the name, then check your answer.";
 const highlighted = {

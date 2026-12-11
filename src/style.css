@@ -486,10 +486,17 @@ main {
   color: #7d7366;
   margin: 25px 0 12px;
 }
+/* Every layout sets its column count for four ratings. One or three ratings take one row. */
 .ratings {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(var(--rating-columns, 2), minmax(0, 1fr));
   gap: 8px;
+}
+.ratings.count-1 {
+  --rating-columns: 1;
+}
+.ratings.count-3 {
+  --rating-columns: 3;
 }
 .rate {
   border: 1px solid #e7e2db;
@@ -502,13 +509,10 @@ main {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 4px;
+  white-space: nowrap;
   font-size: 13px;
   font-weight: 500;
-}
-.rate > small {
-  display: block;
-  font-size: 10px;
-  margin-top: 6px;
 }
 .rate-0 {
   color: #9d684d;
@@ -528,7 +532,8 @@ main {
   background: #f2f7f7;
 }
 kbd {
-  font: 10px inherit;
+  font-family: inherit;
+  font-size: 10px;
   opacity: 0.4;
 }
 .empty-state {
@@ -699,7 +704,7 @@ kbd {
     margin: 18px 0;
   }
   .ratings {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(var(--rating-columns, 4), minmax(0, 1fr));
   }
   .rate {
     padding: 10px;
@@ -806,14 +811,14 @@ kbd {
   .study-page .session-summary { margin: 8px 0; }
   .study-layout[data-map-card] .study-panel { flex: 0 0 min(52%, 14.5rem); }
   .study-layout[data-map-card] .study-status:not(:has(select)), .study-layout[data-map-card] .card-meta,
-  .study-layout[data-map-card] .shortcut, .study-layout[data-map-card] .ratings + .small-note { display: none; }
+  .study-layout[data-map-card] .shortcut { display: none; }
   .study-layout[data-map-card] .panel-content { flex: none; }
   .study-layout[data-map-card] h2 { font-size: 1.15rem; margin-block: 4px; }
   .study-layout[data-map-card] .rating-label { margin: 6px 0; }
-  /* Keep all four ratings above the fold on a phone answer screen. */
+  /* Keep the ratings above the fold on a phone answer screen. */
   .study-layout[data-map-card] .panel-content:has(.ratings) :is(.feedback, p:not(.small-note, .fact-over-ratings)) { margin-block: 0 6px; }
   .study-layout[data-map-card] .answer-title .text-button { min-height: 0; padding-block: 4px; }
-  .study-layout[data-map-card] .ratings { grid-template-columns: repeat(2, 1fr); gap: 5px; }
+  .study-layout[data-map-card] .ratings { grid-template-columns: repeat(var(--rating-columns, 2), minmax(0, 1fr)); gap: 5px; }
   .study-layout[data-map-card] .rate { min-height: 44px; padding: 5px 10px; }
   .study-layout[data-map-card] .panel-content:has(.reveal) {
     display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px;
@@ -898,7 +903,6 @@ kbd {
 .tablet-study-dock .study-copy,
 .tablet-study-dock .study-actions { display: block; min-width: 0; }
 .tablet-study-dock .study-copy .card-meta { justify-content: flex-start; flex-wrap: wrap; gap: 6px; }
-.tablet-study-dock .ratings + .small-note,
 .tablet-study-dock .answer-sources + .small-note,
 .tablet-study-dock .shortcut { display: none; }
 .tablet-study-dock .study-copy p { margin: 6px 0; }
@@ -945,10 +949,9 @@ kbd {
 }
 .tablet-study-dock .study-actions :is(.answer-label, .rating-label) { margin: 0; font-size: 13px; color: var(--muted); line-height: 18px; }
 .tablet-study-dock .study-actions .rating-label { margin-bottom: 6px; }
-.tablet-study-dock .ratings { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; }
+.tablet-study-dock .ratings { grid-template-columns: repeat(var(--rating-columns, 2), minmax(0, 1fr)); gap: 6px 8px; }
 .tablet-study-dock .rate { min-height: 48px; margin: 0; padding: 6px 12px; }
 .tablet-study-dock .rate kbd { font: inherit; opacity: .8; }
-.tablet-study-dock .rate > small { margin-top: 2px; }
 .tablet-study-dock .answer-sources { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; font-size: 12px; }
 
 .drawer-handle, .map-check, .dismiss-keyboard { display: none; }
@@ -971,7 +974,7 @@ kbd {
   .adjustable-layout > .study-panel { min-width: 0; overflow: auto; border-top: 0; border-left: 1px solid var(--line); }
   .adjustable-layout :is(.panel-content, .study-status, .panel-foot), .adjustable-layout > .continent-panel { padding: 8px 12px; }
   .adjustable-layout .counts { flex-wrap: wrap; gap: 4px 10px; }
-  .adjustable-layout .ratings { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .adjustable-layout .ratings { grid-template-columns: repeat(var(--rating-columns, 2), minmax(0, 1fr)); gap: 4px; }
   .adjustable-layout .rate { min-width: 0; min-height: 44px; padding: 4px 8px; }
   .drawer-handle {
     position: absolute; right: var(--panel-width); top: 50%; transform: translateY(-50%);
