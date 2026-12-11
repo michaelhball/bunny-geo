@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
-import { kindName, modeNames, ratingChoices, ratingQuestion, ratings } from "../server/card-modes.mjs";
+import { kindName, modeNames, ratingChoices, ratingOffers, ratingQuestion, ratings } from "../server/card-modes.mjs";
 import {
   ArrowRight,
   Check,
@@ -64,9 +64,9 @@ function App() {
   const question = prepared ?? savedQuestion;
   const result = prepared ? null : savedResult;
   const grades: number[] = result ? ratingChoices(result) : [];
-  // Enter rates Good after a right answer and Again after a wrong one. A self-graded answer
-  // needs a rating key.
-  const enterGrade = grades.length === 4 ? 0 : grades.includes(3) ? 3 : 1;
+  // Enter rates Good after a right answer and Again after a wrong one. A close spelling or a
+  // self-graded answer needs a rating key.
+  const enterGrade = grades === ratingOffers.right ? 3 : grades === ratingOffers.wrong ? 1 : 0;
   const [search, setSearch] = useState(""),
     [kind, setKind] = useState("all"),
     [selected, setSelected] = useState<any>(null);

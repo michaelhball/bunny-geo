@@ -525,13 +525,14 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
             add(Theme.label("Map: brown your line, yellow too far apart" + (trace["crest"] == nil ? "." : ", dotted line the crest."),
                             size: 13, color: Theme.muted))
         }
-        let labels = Labels.shared
-        add(Theme.label(labels.ratingQuestion, size: 13, color: Theme.muted))
+        let labels = Labels.shared, grades = labels.ratingChoices(result)
+        if grades.count > 1 { add(Theme.label(labels.ratingQuestion, size: 13, color: Theme.muted)) }
         let fills: [UInt32] = [0xfbf7f3, 0xfbfaf4, 0xf3f7f0, 0xf2f7f7], inks: [UInt32] = [0x915e45, 0x79633a, 0x426c4b, 0x456e74]
-        let intervals = result.objects("intervals")
+        // Four ratings take two rows. One or three take one row.
+        let perRow = grades.count == 4 ? 2 : grades.count
         var row: UIStackView?
-        for grade in 1...4 {
-            if grade % 2 == 1 {
+        for (n, grade) in grades.enumerated() {
+            if n % perRow == 0 {
                 row = Theme.stack(axis: .horizontal, spacing: 8)
                 row!.distribution = .fillEqually
                 add(row!)
@@ -539,7 +540,6 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
             let name = labels.rating(grade)
             var config = UIButton.Configuration.bordered()
             config.title = name
-            if intervals.indices.contains(grade - 1) { config.subtitle = Self.interval(intervals[grade - 1]) }
             config.baseBackgroundColor = UIColor(hex: fills[grade - 1])
             config.baseForegroundColor = UIColor(hex: inks[grade - 1])
             config.background.strokeColor = Theme.line
@@ -550,12 +550,6 @@ final class StudyViewController: UIViewController, UITextFieldDelegate {
             button.accessibilityIdentifier = name
             row!.addArrangedSubview(button)
         }
-    }
-
-    private static func interval(_ i: JSON) -> String {
-        if let days = i["days"] as? NSNumber { return "\(days.intValue) d" }
-        let seconds = i.int("seconds")
-        return seconds < 60 ? "\(seconds) s" : "\(Int((Double(seconds) / 60).rounded())) min"
     }
 }
 

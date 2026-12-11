@@ -15,6 +15,7 @@ struct Labels {
     let namePrompt: String
     let namePlaceholder: String
     private let modeNames: [String: String]
+    private let ratingOffers: [String: [Int]]
 
     static let shared = Labels(file: StudyService.resources.appendingPathComponent("labels.json"))
 
@@ -33,12 +34,26 @@ struct Labels {
         namePrompt = name.text("prompt")
         namePlaceholder = name.text("placeholder")
         modeNames = table["modeNames"] as? [String: String] ?? [:]
+        ratingOffers = table["ratingOffers"] as? [String: [Int]] ?? [:]
     }
 
     func mode(_ id: String) -> String { modeNames[id] ?? id }
     func kind(_ id: String, many: Bool = false) -> String {
         guard let kind = kinds.first(where: { $0.id == id }) else { return id }
         return many ? kind.many : kind.one
+    }
+    /// The ratings, from 1 for Again to 4 for Easy, that an answer's result offers: Again alone after a
+    /// wrong or shown answer, Hard, Good, and Easy after a right one, Again, Hard, and Good after a
+    /// close spelling, and all four after a result without a grade, which the player judges.
+    func ratingChoices(_ result: JSON) -> [Int] {
+        let kind: String
+        if let correct = result["correct"] as? Bool {
+            kind = (result["spellingHint"] as? Bool) == true ? "closeSpelling"
+                : correct && (result["revealed"] as? Bool) != true ? "right" : "wrong"
+        } else {
+            kind = "selfGraded"
+        }
+        return ratingOffers[kind] ?? [1, 2, 3, 4]
     }
     func rating(_ grade: Int) -> String { ratings.indices.contains(grade - 1) ? ratings[grade - 1] : String(grade) }
 }

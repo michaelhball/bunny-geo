@@ -30,10 +30,12 @@ final class AtlasUITests: XCTestCase {
         options.tap()
         app.buttons["Show answer"].tap()
         XCTAssertTrue(app.staticTexts["answer title"].waitForExistence(timeout: 20), app.debugDescription)
-        let good = app.buttons["Good"]
-        XCTAssertTrue(good.isHittable)
+        // A shown answer offers Again alone.
+        let again = app.buttons["Again"]
+        XCTAssertTrue(again.isHittable)
+        XCTAssertFalse(app.buttons["Good"].exists)
         capture("answer")
-        good.tap()
+        again.tap()
         XCTAssertTrue(app.buttons["Study options"].waitForExistence(timeout: 20), app.debugDescription)
     }
 

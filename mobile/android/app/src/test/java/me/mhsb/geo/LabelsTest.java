@@ -7,6 +7,7 @@ import java.io.FileInputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import org.json.JSONObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -48,6 +49,16 @@ public class LabelsTest {
         assertEquals("Place name", labels.namePlaceholder);
         assertEquals(Arrays.asList("Again", "Hard", "Good", "Easy"), labels.ratings);
         assertEquals("Easy", labels.rating(4));
+    }
+
+    @Test
+    public void aRightAnswerOffersHardGoodAndEasyAndAWrongOrShownOneAgain() throws Exception {
+        Labels labels = packaged();
+        assertEquals(Arrays.asList(2, 3, 4), labels.ratingChoices(new JSONObject("{\"correct\":true}")));
+        assertEquals(Arrays.asList(1), labels.ratingChoices(new JSONObject("{\"correct\":false}")));
+        assertEquals(Arrays.asList(1), labels.ratingChoices(new JSONObject("{\"correct\":false,\"revealed\":true}")));
+        assertEquals(Arrays.asList(1, 2, 3, 4), labels.ratingChoices(new JSONObject("{\"correct\":null}")));
+        assertEquals(Arrays.asList(1, 2, 3), labels.ratingChoices(new JSONObject("{\"correct\":false,\"spellingHint\":true}")));
     }
 
     @Test

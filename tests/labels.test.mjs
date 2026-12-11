@@ -41,9 +41,11 @@ test("no app spells out a label or question that the shared card table defines",
   assert.deepEqual(copies, []);
 });
 
-test("a right answer offers Hard, Good and Easy, a wrong or shown one Again, and a self-graded one all four", () => {
+test("a right answer offers Hard, Good and Easy, a wrong or shown one Again, a close spelling Again, Hard and Good, and a self-graded one all four", () => {
   assert.deepEqual(ratingChoices({correct:true}).map(r => ratings[r - 1]), ["Hard", "Good", "Easy"]);
   assert.deepEqual(ratingChoices({correct:false}).map(r => ratings[r - 1]), ["Again"]);
   assert.deepEqual(ratingChoices({correct:false, revealed:true}).map(r => ratings[r - 1]), ["Again"]);
   assert.deepEqual(ratingChoices({correct:null}).map(r => ratings[r - 1]), ratings);
+  assert.deepEqual(ratingChoices({}).map(r => ratings[r - 1]), ratings);
+  assert.deepEqual(ratingChoices({correct:false, spellingHint:true}).map(r => ratings[r - 1]), ["Again", "Hard", "Good"]);
 });

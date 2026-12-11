@@ -34,6 +34,7 @@ final class Labels {
     final String namePrompt, namePlaceholder;
     /** The four rating labels, from Again to Easy. */
     final List<String> ratings;
+    private final Map<String, List<Integer>> ratingOffers = new HashMap<>();
     private final Map<String, String> modeNames = new HashMap<>();
     private final Map<String, String> oneKind = new HashMap<>(), manyKinds = new HashMap<>();
 
@@ -89,6 +90,14 @@ final class Labels {
         selectableKinds = Collections.unmodifiableList(selectable);
         ratingQuestion = table.getString("ratingQuestion");
         ratings = strings(table.getJSONArray("ratings"));
+        JSONObject offers = table.getJSONObject("ratingOffers");
+        for (var keys = offers.keys(); keys.hasNext();) {
+            String kind = keys.next();
+            JSONArray grades = offers.getJSONArray(kind);
+            List<Integer> list = new ArrayList<>();
+            for (int i = 0; i < grades.length(); i++) list.add(grades.getInt(i));
+            ratingOffers.put(kind, Collections.unmodifiableList(list));
+        }
     }
 
     private static List<String> strings(JSONArray array) throws JSONException {
@@ -105,6 +114,17 @@ final class Labels {
 
     /** A place type in a list of choices, such as Countries. */
     String kindMany(String id) { return manyKinds.getOrDefault(id, id); }
+
+    /**
+     * The ratings, from 1 for Again to 4 for Easy, that an answer's result offers: Again alone after a
+     * wrong or shown answer, Hard, Good, and Easy after a right one, Again, Hard, and Good after a
+     * close spelling, and all four after a result without a grade, which the player judges.
+     */
+    List<Integer> ratingChoices(JSONObject result) {
+        String kind = result.isNull("correct") ? "selfGraded" : result.optBoolean("spellingHint") ? "closeSpelling"
+            : result.optBoolean("correct") && !result.optBoolean("revealed") ? "right" : "wrong";
+        return ratingOffers.getOrDefault(kind, List.of(1, 2, 3, 4));
+    }
 
     /** The label of a rating from 1 (Again) to 4 (Easy), or an empty label for any other number. */
     String rating(int grade) { return grade >= 1 && grade <= ratings.size() ? ratings.get(grade - 1) : ""; }

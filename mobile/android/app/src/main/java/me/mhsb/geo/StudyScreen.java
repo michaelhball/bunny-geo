@@ -308,21 +308,21 @@ final class StudyScreen {
                 app.panel.addView(app.label("Map: brown your line, yellow too far apart"
                     + (result.optJSONObject("trace").has("crest") ? ", dotted line the crest." : "."), 13, false));
             Labels labels = Labels.of(app);
-            app.panel.addView(app.label(labels.ratingQuestion, 13, false));
+            List<Integer> grades = labels.ratingChoices(result);
+            if (grades.size() > 1) app.panel.addView(app.label(labels.ratingQuestion, 13, false));
             LinearLayout ratings = null;
             int[] fills = {0xfffbf7f3,0xfffbfaf4,0xfff3f7f0,0xfff2f7f7};
             int[] inks = {0xff915e45,0xff79633a,0xff426c4b,0xff456e74};
-            JSONArray intervals = result.optJSONArray("intervals");
-            for (int i = 0; i < 4; i++) {
-                if (i % 2 == 0) { ratings = app.row(); app.panel.addView(ratings); }
-                int grade = i + 1;
-                JSONObject interval = intervals == null ? null : intervals.optJSONObject(i);
-                String name = labels.rating(grade);
-                Button b = app.button(ratings, interval == null ? name : name + "\n" + formatInterval(interval), () -> rate(grade));
-                app.styleButton(b, fills[i], StudyActivity.LINE, inks[i]);
+            // Four ratings take two rows. One or three take one row.
+            int perRow = grades.size() == 4 ? 2 : grades.size();
+            for (int n = 0; n < grades.size(); n++) {
+                int column = n % perRow, grade = grades.get(n);
+                if (column == 0) { ratings = app.row(); app.panel.addView(ratings); }
+                Button b = app.button(ratings, labels.rating(grade), () -> rate(grade));
+                app.styleButton(b, fills[grade - 1], StudyActivity.LINE, inks[grade - 1]);
                 b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
                 LinearLayout.LayoutParams cell = app.weight();
-                cell.setMargins(i%2==0?0:app.dp(4),app.dp(4),i%2==0?app.dp(4):0,0);
+                cell.setMargins(column == 0 ? 0 : app.dp(4), app.dp(4), column == perRow - 1 ? 0 : app.dp(4), 0);
                 b.setLayoutParams(cell);
             }
             if (!result.has("prepared")) prepareNext(visible.optString("token"));
@@ -550,12 +550,6 @@ final class StudyScreen {
         more.setTextSize(22);
         more.setLayoutParams(new LinearLayout.LayoutParams(app.dp(48),app.dp(48)));
         more.setBackground(new RippleDrawable(ColorStateList.valueOf(0x200b4f6c), null, null));
-    }
-    private String formatInterval(JSONObject i) {
-        if (!i.isNull("days"))
-            return i.optInt("days") + " d";
-        int seconds = i.optInt("seconds");
-        return seconds < 60 ? seconds + " s" : Math.round(seconds / 60f) + " min";
     }
     private void end() {
         app.work(() -> app.db.clearSession(), () -> {

@@ -66,4 +66,13 @@ final class AtlasResourceTests: XCTestCase {
         XCTAssertFalse(labels.ratingQuestion.isEmpty)
         XCTAssertFalse(labels.decks.isEmpty)
     }
+
+    func testARightAnswerOffersHardGoodAndEasyAndAWrongOrShownOneAgain() {
+        let labels = Labels.shared
+        XCTAssertEqual(labels.ratingChoices(["correct": true]), [2, 3, 4])
+        XCTAssertEqual(labels.ratingChoices(["correct": false]), [1])
+        XCTAssertEqual(labels.ratingChoices(["correct": false, "revealed": true]), [1])
+        XCTAssertEqual(labels.ratingChoices(["correct": NSNull()]), [1, 2, 3, 4])
+        XCTAssertEqual(labels.ratingChoices(["correct": false, "spellingHint": true]), [1, 2, 3])
+    }
 }
