@@ -52,6 +52,8 @@ export function packAtlas(world) {
     for (const line of boundary.outer) polygon(2, 0, [line]);
     for (const line of boundary.inner) polygon(3, 0, [line]);
   }
+  // The edges of breakaway regions, such as Transnistria, inside the country that claims them.
+  for (const line of world.breakawayBorders) polygon(3, 0, [line]);
   for (const band of world.lakes) {
     for (const rings of band.geometry.coordinates) polygon(4, band.minZoom, rings);
   }

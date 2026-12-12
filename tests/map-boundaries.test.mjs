@@ -20,6 +20,22 @@ test("whole-country outlines follow the card geometry and preserve separately st
   for (const id of ["kosovo", "somaliland"]) assert.equal(lookup(polygons(id)), undefined);
 });
 
+test("the atlas draws the outlines of breakaway regions inside the country that claims them", () => {
+  // A point is drawn when a country outline or a breakaway border passes through it.
+  const key = p => p.join(",");
+  const grouped = new Set(world.boundaries.flatMap(b => b.members));
+  const drawn = new Set([
+    ...world.features.filter((_, i) => !grouped.has(i)).flatMap(f => f.geometry.coordinates.flat(2)),
+    ...world.boundaries.flatMap(b => [...b.outer, ...b.inner].flat()),
+    ...world.breakawayBorders.flat(),
+  ].map(key));
+  for (const id of ["abkhazia", "south-ossetia", "transnistria"]) {
+    const outline = places.find(place => place.id === id).geometry.coordinates.flatMap(poly => poly[0]);
+    // Points within about 1 km of the country's own border fall to that border.
+    assert.ok(outline.filter(p => drawn.has(key(p))).length >= 0.9 * outline.length, id);
+  }
+});
+
 test("the base lake layer includes the complete study shorelines at world zoom", () => {
   const rings = new Set(world.lakes.filter(b => b.minZoom === 0)
     .flatMap(b => b.geometry.coordinates).map(poly => JSON.stringify(poly)));

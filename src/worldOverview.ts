@@ -5,6 +5,8 @@ type AtlasData = {
   features: { geometry: Geometry }[];
   boundaries: { members: number[] }[];
   subdivisionBorders: Record<string, Line[]>;
+  // The edges of breakaway regions, such as Transnistria, inside the country that claims them.
+  breakawayBorders: Line[];
   lakes: { minZoom: number; geometry: Geometry }[];
 };
 
@@ -47,5 +49,6 @@ export function worldOverview(world: AtlasData) {
     lakes: world.lakes.filter(b => b.minZoom <= 3).map(b => ({...b, geometry:polygon(b.geometry)})),
     subdivisionBorders: Object.fromEntries(Object.entries(world.subdivisionBorders)
       .map(([id, lines]) => [id, lines.map(line => simplify(line, false))])),
+    breakawayBorders: world.breakawayBorders.map(line => simplify(line, false)),
   };
 }

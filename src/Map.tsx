@@ -262,6 +262,7 @@ export function Atlas(props: Props) {
       countryBoundary.current = indexCountryBoundaries(world);
       const groups: CountryBoundary[] = world.boundaries;
       const subdivisionBorders = Object.values<number[][][]>(world.subdivisionBorders).flat();
+      const breakawayBorders: number[][][] = world.breakawayBorders;
       const grouped = new Set(groups.flatMap(group => group.members.map(i => world.features[i])));
       // Countries cut at 180° get their outline from lines that leave the cuts out.
       const cut = new Set<any>(world.features.filter((feature: any) =>
@@ -343,6 +344,11 @@ export function Atlas(props: Props) {
             weight: 1, opacity: 0.65, dashArray: "3 4",
           }).addTo(base);
         }
+        // Breakaway regions take the style of a country's internal borders.
+        L.polyline(breakawayBorders.map(line => line.map(shiftCoordinates(offset))), {
+          pane: "divisions", interactive: false, color: "#718078",
+          weight: 1, opacity: 0.65, dashArray: "3 4",
+        }).addTo(base);
       }
       drawVisibleWorlds();
       m.on("moveend", drawVisibleWorlds);

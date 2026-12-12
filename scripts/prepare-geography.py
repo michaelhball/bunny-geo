@@ -349,6 +349,24 @@ add_continent_islands(deck)
 base={'type':'FeatureCollection','features':[{'type':'Feature','properties':{'name':props(f).get('name_long') or props(f).get('name')},'geometry':compact(f['geometry'])} for f in land]}
 base['boundaries'] = boundaries(land, simplify)
 base['subdivisionBorders'], packs = prepare_subdivisions(read('admin-1'))
+# Natural Earth keeps these breakaway regions inside the map unit of the country that claims
+# them, so the base map draws no line around them. The maps draw their edges inside that
+# country as internal borders.
+breakaway_parents = {'Abkhazia':'Georgia', 'South Ossetia':'Georgia', 'Transnistria':'Moldova'}
+def breakaway_borders():
+    lines = []
+    for name, parent in breakaway_parents.items():
+        region = shapely.make_valid(shape(next(p for p in deck if p['name'] == name)['geometry']))
+        country = unary_union([shapely.make_valid(shape(compact(f['geometry']))) for f in match(land, parent, ('admin',))])
+        # The country's own border and coast are drawn already: keep only the edge inside it.
+        inside = region.boundary.intersection(country).difference(country.boundary.buffer(.01))
+        if inside.geom_type == 'MultiLineString': inside = shapely.line_merge(inside)
+        # Pieces shorter than about 2 km are places where the region's outline strays from the border.
+        for line in getattr(inside, 'geoms', [inside]):
+            if line.geom_type == 'LineString' and line.length >= .02:
+                lines.append([[round(x, 5), round(y, 5)] for x, y in line.coords])
+    return lines
+base['breakawayBorders'] = breakaway_borders()
 for filename, places in packs.items():
     (ROOT/'server'/f'{filename}.json').write_text(json.dumps(places,separators=(',',':')))
 # Keep studied shorelines visible at every scale, at their actual map size.
