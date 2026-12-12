@@ -1,12 +1,17 @@
 import UIKit
 
-/// The games tab: name every country of a region on the map, in any order.
+/// The games tab: the list of map games, and the game the player opened from it. The countries
+/// game and the US states game run here: the player selects a place on the map and types its name.
+/// The deserts game runs in DesertRound.
 final class GamesViewController: UIViewController, UITextFieldDelegate {
     private let service: StudyService
     private let pane = MapPane()
-    private var map: AtlasMapView { pane.map }
+    var map: AtlasMapView { pane.map }
     private let scroll = UIScrollView()
-    private let panel = Theme.stack(spacing: 10)
+    let panel = Theme.stack(spacing: 10)
+    /// The open game's ID from the games list, or empty while the list shows.
+    private(set) var game = ""
+    private lazy var deserts = DesertRound(host: self)
     private let layout = Theme.stack(spacing: 0)
     private var region = "americas"
     private var regions: [JSON] = []
@@ -53,43 +58,88 @@ final class GamesViewController: UIViewController, UITextFieldDelegate {
         ])
         map.onTap = { [weak self] lon, lat in
             guard let self else { return }
-            self.choose(self.map.pickCountry(at: CGPoint(x: lon, y: -lat), includeNamed: self.finished), center: false)
+            let point = CGPoint(x: lon, y: -lat)
+            switch self.game {
+            case "": break
+            case "deserts": self.deserts.tap(self.map.pickAll(at: point))
+            default: self.choose(self.map.pickCountry(at: point, includeNamed: self.finished), center: false)
+            }
         }
         AtlasStore.shared.load { [weak self] shapes in self?.map.setAtlas(shapes) }
-        loadRegion()
+        showList()
         NotificationCenter.default.addObserver(forName: .studyCollectionChanged, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.loadRegion() }
+            MainActor.assumeIsolated { self?.play(self?.game ?? "") }
         }
     }
 
-    private var route: String { "continent-game/" + region }
+    private var states: Bool { game == "states" }
+    private var route: String { states ? "state-game" : "continent-game/" + region }
     private var finished: Bool { progress.bool("complete") || remaining != nil }
 
-    private func call(_ route: String, method: String = "GET", body: JSON = [:], then: @escaping (JSON) -> Void) {
+    func call(_ route: String, method: String = "GET", body: JSON = [:], then: @escaping (JSON) -> Void) {
         Task { @MainActor in
             do { then(try await service.object(route, method: method, body: body)) } catch { showError(error) }
         }
     }
 
+    /// Shows the list of games.
+    private func showList() {
+        game = ""
+        map.setCountries([])
+        map.gameProgress(solved: [], selected: "")
+        panel.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        for entry in Labels.shared.games {
+            let button = Theme.button(entry.name + "  ›") { [weak self] in self?.play(entry.id) }
+            button.accessibilityLabel = entry.name
+            button.contentHorizontalAlignment = .leading
+            panel.addArrangedSubview(button)
+        }
+    }
+
+    private func play(_ id: String) {
+        game = id
+        switch id {
+        case "continents", "states": loadRegion()
+        case "deserts": deserts.load()
+        default: showList()
+        }
+    }
+
+    /// A button that returns to the list of games.
+    func backButton() -> UIView {
+        let back = Theme.button("‹  All games") { [weak self] in self?.showList() }
+        return Theme.stack([back, UIView()], axis: .horizontal)
+    }
+
+    /// Frames the map on a box of west, south, east and north, in degrees.
+    func fitMap(_ bounds: [Double]) {
+        view.layoutIfNeeded()
+        map.fitRegion(bounds)
+    }
+
     private func loadRegion() {
-        call("continent-game?region=" + region) { [weak self] response in
-            guard let self else { return }
-            self.regions = response.objects("regions")
+        let opened = game
+        call(states ? "state-game" : "continent-game?region=" + region) { [weak self] response in
+            guard let self, self.game == opened else { return }
+            // The countries game sends its regions and the game of one region; the US states game sends its game alone.
+            let data = self.states ? response : response.object("game") ?? [:]
+            let places = data.objects(self.states ? "states" : "countries")
             let chosen = response.object("region") ?? [:]
-            self.region = chosen.text("id")
-            let game = response.object("game") ?? [:]
-            let countries = game.objects("countries")
-            self.map.setCountries(countries.map { GameCountry(id: $0.text("id"), geometry: $0.object("geometry") ?? [:]) })
-            self.roster = Dictionary(countries.map { ($0.text("id"), $0) }, uniquingKeysWith: { a, _ in a })
+            if !self.states {
+                self.regions = response.objects("regions")
+                self.region = chosen.text("id")
+            }
+            self.map.setCountries(places.map { GameCountry(id: $0.text("id"), geometry: $0.object("geometry") ?? [:]) })
+            self.roster = Dictionary(places.map { ($0.text("id"), $0) }, uniquingKeysWith: { a, _ in a })
             self.selected = ""
             self.draft = ""
+            self.message = ""
             self.remaining = nil
-            // The engine sends the region's frame: west, south, east and north, in degrees.
-            if let bounds = chosen["bounds"] as? [NSNumber] {
-                self.view.layoutIfNeeded()
-                self.map.fitRegion(bounds.map(\.doubleValue))
+            // The engine sends the game's frame: west, south, east and north, in degrees.
+            if let bounds = (self.states ? response["bounds"] : chosen["bounds"]) as? [NSNumber] {
+                self.fitMap(bounds.map(\.doubleValue))
             }
-            self.update(game)
+            self.update(data)
         }
     }
 
@@ -130,30 +180,35 @@ final class GamesViewController: UIViewController, UITextFieldDelegate {
             map.clearLabel()
         }
         map.gameProgress(solved: solved, selected: selected)
-        let title = regions.first { $0.text("id") == region }?.text("name") ?? region
-        panel.addArrangedSubview(Theme.label(Labels.shared.game("continents"), size: 22, bold: true))
-        let regionButton = Theme.button(title + "  ▾") {}
-        regionButton.accessibilityLabel = "Region, " + title
-        regionButton.menu = UIMenu(title: "Region", children: regions.map { r in
-            UIAction(title: r.text("name")) { [weak self] _ in self?.region = r.text("id"); self?.loadRegion() }
-        })
-        regionButton.showsMenuAsPrimaryAction = true
-        let restart = Theme.button("Restart") { [weak self] in self?.confirmRestart() }
-        let controls = Theme.stack([regionButton, restart, UIView()], axis: .horizontal, spacing: 8)
-        panel.addArrangedSubview(controls)
+        let labels = Labels.shared
+        let state = labels.kind("usState"), stateNames = labels.kind("usState", many: true)
+        panel.addArrangedSubview(backButton())
+        panel.addArrangedSubview(Theme.label(labels.game(game), size: 22, bold: true))
+        var controls: [UIView] = []
+        if !states {
+            let title = regions.first { $0.text("id") == region }?.text("name") ?? region
+            let regionButton = Theme.button(title + "  ▾") {}
+            regionButton.accessibilityLabel = "Region, " + title
+            regionButton.menu = UIMenu(title: "Region", children: regions.map { r in
+                UIAction(title: r.text("name")) { [weak self] _ in self?.region = r.text("id"); self?.loadRegion() }
+            })
+            regionButton.showsMenuAsPrimaryAction = true
+            controls.append(regionButton)
+        }
+        controls.append(Theme.button("Restart") { [weak self] in self?.confirmRestart() })
+        panel.addArrangedSubview(Theme.stack(controls + [UIView()], axis: .horizontal, spacing: 8))
         panel.addArrangedSubview(Theme.label("\(solved.count) of \(progress.int("total")) named", bold: true))
         panel.addArrangedSubview(legend(complete: complete))
         if complete {
-            panel.addArrangedSubview(Theme.label("Region complete", size: 20, bold: true))
+            panel.addArrangedSubview(Theme.label(states ? "All contiguous \(stateNames) named" : "Region complete", size: 20, bold: true))
         } else if !finished {
             if selected.isEmpty {
-                panel.addArrangedSubview(Theme.label("Tap teal land or an island circle."))
+                panel.addArrangedSubview(Theme.label(states ? "Tap a \(state) on the map." : "Tap teal land or an island circle."))
             } else {
-                let labels = Labels.shared
-                panel.addArrangedSubview(Theme.label(labels.namePrompt, size: 18, bold: true))
+                panel.addArrangedSubview(Theme.label(states ? labels.statePrompt : labels.namePrompt, size: 18, bold: true))
                 let answer = UITextField()
                 answer.borderStyle = .roundedRect
-                answer.placeholder = labels.namePlaceholder
+                answer.placeholder = states ? labels.statePlaceholder : labels.namePlaceholder
                 answer.text = draft
                 answer.autocorrectionType = .no
                 answer.returnKeyType = .done
@@ -166,7 +221,7 @@ final class GamesViewController: UIViewController, UITextFieldDelegate {
                 if !message.isEmpty { panel.addArrangedSubview(Theme.label(message, color: Theme.red)) }
             }
         } else {
-            panel.addArrangedSubview(Theme.label("Tap a country or a name to see where it is."))
+            panel.addArrangedSubview(Theme.label(states ? "Tap a \(state) or a name to see where it is." : "Tap a country or a name to see where it is."))
         }
         var actions: [UIView] = []
         if !finished {
@@ -241,7 +296,8 @@ final class GamesViewController: UIViewController, UITextFieldDelegate {
     }
 
     private func confirmRestart() {
-        let alert = UIAlertController(title: nil, message: "Restart this region and clear its named places?", preferredStyle: .alert)
+        let question = states ? "Clear your named \(Labels.shared.kind("usState", many: true))?" : "Restart this region and clear its named places?"
+        let alert = UIAlertController(title: nil, message: question, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
         alert.addAction(UIAlertAction(title: "Restart", style: .destructive) { [weak self] _ in
             guard let self else { return }
@@ -264,7 +320,7 @@ final class GamesViewController: UIViewController, UITextFieldDelegate {
         let text = draft.trimmingCharacters(in: .whitespaces)
         guard !text.isEmpty else { return }
         view.endEditing(true)
-        call(route + "/answer", method: "POST", body: ["round": progress.text("round"), "countryId": selected, "text": text]) { [weak self] r in
+        call(route + "/answer", method: "POST", body: ["round": progress.text("round"), states ? "stateId" : "countryId": selected, "text": text]) { [weak self] r in
             guard let self else { return }
             let correct = r.bool("correct")
             if correct {

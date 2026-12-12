@@ -342,6 +342,17 @@ final class AtlasMapView: UIView {
 
     /// The game country at a map point, cycling through the targets under it on repeated taps.
     func pickCountry(at point: CGPoint, includeNamed: Bool) -> String? {
+        let matches = targets(at: point, includeNamed: includeNamed)
+        guard !matches.isEmpty else { return nil }
+        return matches[((matches.firstIndex(of: selected) ?? -1) + 1) % matches.count]
+    }
+
+    /// Every target at a map point, named or not, smallest first. Deserts overlap, so a tap can land on several.
+    func pickAll(at point: CGPoint) -> [String] {
+        targets(at: point, includeNamed: true)
+    }
+
+    private func targets(at point: CGPoint, includeNamed: Bool) -> [String] {
         var matches: [String] = []
         for country in countries.reversed() {
             if !includeNamed && solved.contains(country.id) { continue }
@@ -350,8 +361,7 @@ final class AtlasMapView: UIView {
             if !hit { hit = country.shapes.contains { $0.contains(CGPoint(x: Atlas.wrap(point.x), y: point.y)) } }
             if hit { matches.append(country.id) }
         }
-        guard !matches.isEmpty else { return nil }
-        return matches[((matches.firstIndex(of: selected) ?? -1) + 1) % matches.count]
+        return matches
     }
 
     func centerOn(_ point: [Double]) {

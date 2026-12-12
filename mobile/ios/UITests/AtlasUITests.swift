@@ -47,7 +47,13 @@ final class AtlasUITests: XCTestCase {
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 20), app.debugDescription)
         XCTAssertTrue(app.tables["places"].cells.firstMatch.waitForExistence(timeout: 20), app.debugDescription)
         tabs.buttons["games"].tap()
-        XCTAssertTrue(app.staticTexts["Countries by continent"].waitForExistence(timeout: 20), app.debugDescription)
+        for game in ["Contiguous US states", "Deserts", "Countries by continent"] {
+            let open = app.buttons[game]
+            XCTAssertTrue(open.waitForExistence(timeout: 20), app.debugDescription)
+            open.tap()
+            XCTAssertTrue(app.staticTexts[game].waitForExistence(timeout: 20), app.debugDescription)
+            if game != "Countries by continent" { app.buttons["‹  All games"].tap() }
+        }
         capture("games")
         tabs.buttons["stats"].tap()
         XCTAssertTrue(app.staticTexts["Total reviews"].waitForExistence(timeout: 20), app.debugDescription)
