@@ -103,7 +103,8 @@ public class AccountSyncTest {
         @Override public JSONObject request(String route, String method, JSONObject body) throws JSONException {
             switch (route) {
                 case "device/profile":
-                    return new JSONObject().put("settings", new JSONObject()).put("paused", new JSONArray()).put("games", new JSONArray());
+                    return new JSONObject().put("settings", new JSONObject()).put("paused", new JSONArray()).put("games", new JSONArray())
+                        .put("desertGame", new JSONArray()).put("stateGame", new JSONArray());
                 case "device/reviews", "device/pending": {
                     int cursor = body.getInt("cursor");
                     JSONArray events = new JSONArray();

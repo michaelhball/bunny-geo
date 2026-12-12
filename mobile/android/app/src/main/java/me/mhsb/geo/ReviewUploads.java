@@ -170,9 +170,11 @@ final class ReviewUploads {
         long since = store.pulled(profile);
         JSONObject changes;
         do {
-            JSONArray games = journal.request("device/profile", "GET", null).getJSONArray("games");
+            // The game rounds this phone has: the countries game's, the deserts game's and the US states game's.
+            JSONObject rounds = journal.request("device/profile", "GET", null);
             changes = store.server.request("study/device/changes", "POST", new JSONObject()
-                .put("profile", profile).put("since", since).put("games", games), account);
+                .put("profile", profile).put("since", since).put("games", rounds.getJSONArray("games"))
+                .put("desertGame", rounds.optJSONArray("desertGame")).put("stateGame", rounds.optJSONArray("stateGame")), account);
             journal.request("device/apply-changes", "POST", new JSONObject().put("changes", changes)
                 .put("uploadedThrough", store.uploaded(profile)).put("profileChanges", store.hasOutbox()));
             since = changes.getLong("cursor");
