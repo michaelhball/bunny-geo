@@ -65,6 +65,24 @@ test("study identifies a close spelling and distinguishes a different known plac
   assert.equal(other.spellingHint,undefined);
 });
 
+test("a sea or an ocean accepts its name without the word Sea or Ocean", () => {
+  const place = id => atlas.find(p => p.id === id);
+  for (const [id, text] of [["mediterranean-sea", "Mediterranean"], ["pacific-ocean", "the Pacific"],
+    ["caspian-sea", "The Caspian"], ["south-china-sea", "South China"], ["red-sea", "Red"]])
+    assert.equal(checkAnswer(place(id), "identify", {text}).correct, true, text);
+  for (const [id, text] of [["sea-of-japan", "Japan"], ["persian-gulf", "Persian"], ["pacific-ocean", "Atlantic"]])
+    assert.equal(checkAnswer(place(id), "identify", {text}).correct, false, text);
+});
+
+test("a close spelling of a sea's shorter name gets the spelling hint", t => {
+  const store = createStore(":memory:", atlas.filter(p => p.id === "mediterranean-sea"));
+  t.after(() => store.db.close());
+  const q = store.question({practice:true, placeId:"mediterranean-sea", mode:"identify"});
+  const result = store.check(q.token, {text:"Mediteranean"});
+  assert.equal(result.correct, false);
+  assert.equal(result.spellingHint, true);
+});
+
 test("the article in the two Congo republic names is optional", () => {
   const republic = atlas.find(p => p.id === "republic-of-the-congo");
   const democratic = atlas.find(p => p.id === "democratic-republic-of-the-congo");

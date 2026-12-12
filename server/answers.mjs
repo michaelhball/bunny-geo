@@ -3,7 +3,7 @@
 import {booleanPointInPolygon} from "@turf/boolean-point-in-polygon";
 import capitalsAndFlags from "./capitals-and-flags.json" with {type:"json"};
 import {distance, distanceToRing, traceToleranceKm, validateGeometry} from "./geometry.mjs";
-import {normalizePlaceName as normalize, normalizeTerm} from "./place-names.mjs";
+import {answerNames, normalizePlaceName as normalize, normalizeTerm} from "./place-names.mjs";
 import {checkPopulation} from "./population.mjs";
 function lakeName(value) {
   const name = value.trim().replace(/^the\s+/i, "");
@@ -95,7 +95,7 @@ export function matchesPlaceName(place, text) {
   const normalizeName = place.kind === "vocabulary" ? normalizeTerm : normalize;
   const guess = normalizeName(text);
   const lake = place.kind === "lake" && lakeName(text);
-  return [place.name, ...place.aliases].some(name =>
+  return answerNames(place).some(name =>
     normalizeName(name) === guess || (lake && lakeName(name) === lake));
 }
 

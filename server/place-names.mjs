@@ -22,6 +22,16 @@ export const normalizePlaceName = (s) =>
     .replaceAll("&", "and")
     .replace(/[^a-z0-9]/g, "");
 
+// A sea or an ocean also goes by its name without the word "Sea" or "Ocean": "the Mediterranean",
+// "the Pacific". The names a typed answer may match are the place's name, its aliases, and those
+// shorter names.
+const waterWord = /\s+(sea|ocean)$/i;
+export function answerNames(place) {
+  const names = [place.name, ...place.aliases];
+  if (place.kind !== "water" && place.kind !== "lake") return names;
+  return [...names, ...names.filter(name => waterWord.test(name)).map(name => name.replace(waterWord, ""))];
+}
+
 // Vocabulary variants apply to terms. Savannah, for example, is also a city name.
 const termSpellings = new Map([
   ["dike", "dyke"], ["fiord", "fjord"], ["savannah", "savanna"], ["veldt", "veld"],
@@ -55,7 +65,7 @@ function closeSpelling(guess, name) {
 export function placeSpellingHint(text, target, otherPlaces) {
   if (text.length > 160) return false;
   const guess = normalizePlaceName(text);
-  if (guess.length < 3 || ![target.name,...target.aliases].some(n=>closeSpelling(guess,normalizePlaceName(n)))) return false;
+  if (guess.length < 3 || !answerNames(target).some(n=>closeSpelling(guess,normalizePlaceName(n)))) return false;
   return !otherPlaces().some(p => p.id !== target.id &&
-    [p.name,...p.aliases].some(n=>normalizePlaceName(n) === guess));
+    answerNames(p).some(n=>normalizePlaceName(n) === guess));
 }
