@@ -47,14 +47,16 @@ final class AtlasUITests: XCTestCase {
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 20), app.debugDescription)
         XCTAssertTrue(app.tables["places"].cells.firstMatch.waitForExistence(timeout: 20), app.debugDescription)
         tabs.buttons["games"].tap()
-        for game in ["Contiguous US states", "Deserts", "Countries by continent"] {
+        // Each game returns to the list, whose map draws no game shapes, before the next tab is tapped.
+        for game in ["Countries by continent", "Contiguous US states", "Deserts"] {
             let open = app.buttons[game]
             XCTAssertTrue(open.waitForExistence(timeout: 20), app.debugDescription)
             open.tap()
             XCTAssertTrue(app.staticTexts[game].waitForExistence(timeout: 20), app.debugDescription)
-            if game != "Countries by continent" { app.buttons["‹  All games"].tap() }
+            if game == "Countries by continent" { capture("games") }
+            app.buttons["‹  All games"].tap()
         }
-        capture("games")
+        XCTAssertTrue(app.buttons["Countries by continent"].waitForExistence(timeout: 20), app.debugDescription)
         tabs.buttons["stats"].tap()
         XCTAssertTrue(app.staticTexts["Total reviews"].waitForExistence(timeout: 20), app.debugDescription)
         tabs.buttons["settings"].tap()
