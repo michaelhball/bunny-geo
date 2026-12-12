@@ -1,4 +1,14 @@
 {
-  "images": [{"filename":"globe.png","idiom":"universal","platform":"ios","size":"1024x1024"}],
-  "info": {"author":"xcode","version":1}
+  "images": [
+    {
+      "filename": "bunny.png",
+      "idiom": "universal",
+      "platform": "ios",
+      "size": "1024x1024"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
 }
