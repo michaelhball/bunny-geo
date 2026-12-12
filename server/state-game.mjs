@@ -1,14 +1,17 @@
-// The US states game: every state on one map. The player selects a state and types its name,
-// as in the countries game. A round keeps the states named so far.
+// The US states game: the 48 contiguous states on one map, without Alaska and Hawaii, whose
+// distance would zoom the map far out. The player selects a state and types its name, as in the
+// countries game. A round keeps the states named so far.
 import {randomUUID} from "node:crypto";
 import {matchesPlaceName} from "./answers.mjs";
 import {placeSpellingHint} from "./place-names.mjs";
 import usStates from "./us-states.json" with {type:"json"};
 
-const states = usStates.filter(p => ["Polygon", "MultiPolygon"].includes(p.geometry?.type));
+const states = usStates.filter(p => !["alaska", "hawaii"].includes(p.id) && ["Polygon", "MultiPolygon"].includes(p.geometry?.type));
 const stateIds = new Set(states.map(p => p.id));
-// The map frame the game opens on, with Alaska and Hawaii: west, south, east and north, in degrees.
-export const stateBounds = [-170, 18, -66, 72];
+// A saved round may hold any US state; only the game's states count.
+const usStateIds = new Set(usStates.map(p => p.id));
+// The map frame the game opens on: west, south, east and north, in degrees.
+export const stateBounds = [-125, 24, -66, 50];
 const key = "state-game";
 
 export function stateGame(db, tx) {
@@ -16,14 +19,15 @@ export function stateGame(db, tx) {
   const put = db.prepare("INSERT OR REPLACE INTO meta(key,value) VALUES(?,?)");
   const read = () => {
     const row = get.get(key);
-    return row ? JSON.parse(row.value) : {round:"first", solved:[]};
+    const state = row ? JSON.parse(row.value) : {round:"first", solved:[]};
+    return {...state, solved:state.solved.filter(id => stateIds.has(id))};
   };
   const named = ids => states.filter(p => ids.has(p.id)).map(({id, name}) => ({id, name}))
     .sort((a, b) => a.name.localeCompare(b.name, "en"));
   const progress = state => ({round:state.round, solved:named(new Set(state.solved)), total:states.length,
     complete:state.solved.length === states.length});
   const valid = state => state && typeof state.round === "string" && state.round && state.round.length <= 64 &&
-    Array.isArray(state.solved) && state.solved.every(id => stateIds.has(id)) && new Set(state.solved).size === state.solved.length;
+    Array.isArray(state.solved) && state.solved.every(id => usStateIds.has(id)) && new Set(state.solved).size === state.solved.length;
   function change(input, restart) {
     return tx(() => {
       const state = read();
@@ -60,7 +64,7 @@ export function stateGame(db, tx) {
     restore(rows) {
       if (!Array.isArray(rows) || rows.length > 1 || (rows.length && !valid(rows[0]))) throw Error("Invalid US states game backup.");
       db.prepare("DELETE FROM meta WHERE key=?").run(key);
-      if (rows.length) put.run(key, JSON.stringify({round:rows[0].round, solved:rows[0].solved}));
+      if (rows.length) put.run(key, JSON.stringify({round:rows[0].round, solved:rows[0].solved.filter(id => stateIds.has(id))}));
     },
   };
 }

@@ -133,7 +133,7 @@ test("the deserts game places a picked name on its desert and names a wrong tap"
   assert.deepEqual(errors, []);
 });
 
-test("the US states game names a selected state from typed text", {timeout:60000}, async t => {
+test("the contiguous US states game names a selected state from typed text", {timeout:60000}, async t => {
   const context = await browser.newContext({viewport:{width:1440, height:900}});
   t.after(() => context.close());
   const page = await context.newPage();
@@ -154,7 +154,7 @@ test("the US states game names a selected state from typed text", {timeout:60000
   await page.getByText("Try another name.").waitFor();
   await answer.fill("Texas");
   await page.getByRole("button", {name:"Check answer"}).click();
-  await page.getByText("1 of 50 named").waitFor();
+  await page.getByText("1 of 48 named").waitFor();
   assert.deepEqual((await (await fetch(base + "/api/state-game")).json()).solved, [{id:"us-state-tx", name:"Texas"}]);
   assert.deepEqual(errors, []);
 });
