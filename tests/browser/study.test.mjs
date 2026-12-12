@@ -108,3 +108,27 @@ test("the website reports its time zone to the account once, for 4am study days"
   await page.getByRole("button", {name:/Start studying/}).waitFor();
   assert.equal(patches.length, 1);
 });
+
+test("the deserts game places a picked name on its desert and names a wrong tap", {timeout:60000}, async t => {
+  const context = await browser.newContext({viewport:{width:1440, height:900}});
+  t.after(() => context.close());
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", error => errors.push("exception: " + error.message));
+  page.on("response", response => { if (response.status() >= 400) errors.push(`HTTP ${response.status()}: ${response.url()}`); });
+  const {bounds:[west, south, east, north]} = await (await fetch(base + "/api/desert-game")).json();
+  await page.goto(base + "/games/deserts");
+  await page.getByText("Names to place").waitFor();
+  // The map fits the game's frame inside a 16 pixel margin.
+  const box = await page.locator(".continent-map .map-canvas").boundingBox();
+  const scale = Math.min((box.width - 32) / (east - west), (box.height - 32) / (north - south));
+  const at = (lon, lat) => [box.x + box.width / 2 + (lon - (west + east) / 2) * scale, box.y + box.height / 2 - (lat - (south + north) / 2) * scale];
+  await page.getByRole("button", {name:"Gobi Desert", exact:true}).click();
+  await page.mouse.click(...at(5, 27));
+  await page.getByText("You tapped Sahara.").waitFor();
+  await page.getByRole("button", {name:"Sahara", exact:true}).click();
+  await page.mouse.click(...at(5, 27));
+  await page.getByText("1 of 24 placed").waitFor();
+  assert.deepEqual((await (await fetch(base + "/api/desert-game")).json()).placed, ["desert-sahara"]);
+  assert.deepEqual(errors, []);
+});

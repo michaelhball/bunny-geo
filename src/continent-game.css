@@ -27,6 +27,9 @@
   text-decoration: none;
 }
 .game-link:hover { background: #f6f3ee; }
+.game-links { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.desert-title { margin: 0 0 8px; font-size: 1.15rem; }
+.desert-prompt { margin: 12px 0 4px; font-size: 1.05rem; }
 .continent-hints { display: flex; gap: 16px; flex-wrap: wrap; margin-block: 8px; }
 .place-answers h2 { font-size: 17px; margin-top: 16px; }
 .place-answers h2 span { color: #6c6357; font-weight: 400; font-variant-numeric: tabular-nums; }

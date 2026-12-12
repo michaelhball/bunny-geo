@@ -1,6 +1,7 @@
 // The website's tabs and the address of each. Changing tabs adds a browser history entry.
 export const pagePaths: Record<string, string> = {
   study: "/", browse: "/browse", settings: "/settings", stats: "/stats", games: "/games", continents: "/games/continents",
+  deserts: "/games/deserts",
 };
 
 export function currentTab() {

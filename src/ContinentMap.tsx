@@ -32,17 +32,18 @@ const text = (name:string) => Object.assign(document.createElement("span"),{text
 type CountryLayer = {id:string; shape:L.GeoJSON; dots:L.LayerGroup; parts:ReturnType<typeof answerParts>; cut:boolean};
 // With names, every country in the round can be selected, and hovering shows its name. Tones,
 // when given, colour each country in place of the game's colours; outline draws a place over the
-// countries; legend replaces the game's map key.
-export function ContinentMap({bounds,countries,selected,solved,names,onSelect,hint,tones,outline,legend}: {
+// countries; legend replaces the game's map key. onTap, when given, receives every target under
+// a tap, smallest first, in place of selecting one.
+export function ContinentMap({bounds,countries,selected,solved,names,onSelect,onTap,hint,tones,outline,legend}: {
   hint:{id:string; name:string} | null; names:Map<string,string> | null;
   bounds:Bounds; countries:GameCountry[]; selected:string | null; solved:{id:string}[]; onSelect:(id:string, overlaps:boolean)=>void;
-  tones?:Map<string, CountryTone>; outline?:Geometry | null; legend?:ReactNode;
+  onTap?:(ids:string[])=>void; tones?:Map<string, CountryTone>; outline?:Geometry | null; legend?:ReactNode;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layers = useRef<CountryLayer[]>([]);
-  const current = useRef({selected,solved,names,onSelect,tones});
-  current.current = {selected,solved,names,onSelect,tones};
+  const current = useRef({selected,solved,names,onSelect,onTap,tones});
+  current.current = {selected,solved,names,onSelect,onTap,tones};
   function style(id:string) {
     if (current.current.tones) {
       const tone = current.current.tones.get(id);
@@ -128,6 +129,7 @@ export function ContinentMap({bounds,countries,selected,solved,names,onSelect,hi
       }
       for (const marker of markerHits.sort((a,b)=>a.distance-b.distance)) hits.add(marker.id);
       hits.add(first);
+      if (current.current.onTap) { current.current.onTap([...hits]); return; }
       const choices = [...hits].filter(id=>current.current.names || !current.current.solved.some(p=>p.id===id));
       if (!choices.length) return;
       const index = choices.findIndex(id=>id===current.current.selected);
