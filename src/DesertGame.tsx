@@ -120,7 +120,7 @@ function Round({initial, api, onReload}: {initial:Game; api:Api; onReload:()=>vo
       onSelect={()=>{}} onTap={tap} legend={legend} />
     <aside className="study-panel continent-panel" id="study-sidebar">
       <div className="continent-round">
-        <h2 className="desert-title">{desertsTitle}</h2>
+        <h2 className="game-title">{desertsTitle}</h2>
         <div className="continent-round-controls">
           <span className="continent-count" aria-live="polite">{placed.size} of {game.total} placed</span>
           {!docked && restartButton}

@@ -4,11 +4,14 @@ import {nameCountry} from "../server/card-modes.mjs";
 import { DismissKeyboard, StudyLayout, useTabletOrientation } from "./StudyLayout";
 import "./continent-game.css";
 
-type Region = {id:string; name:string; bounds:Bounds; total:number};
+export type Region = {id:string; name:string; bounds:Bounds; total:number};
 type NamedCountry = {id:string; name:string};
 type Progress = {round:string; solved:NamedCountry[]; total:number; complete:boolean};
-type Game = Progress & {countries:GameCountry[]};
-type Api = (route:string, method?:string, body?:unknown) => Promise<any>;
+export type Game = Progress & {countries:GameCountry[]};
+export type Api = (route:string, method?:string, body?:unknown) => Promise<any>;
+// The words a naming game shows: the question for a selected place, the prompt before one is
+// selected, the heading of a finished round, and the restart question.
+export type GameWords = {question:{prompt:string; placeholder:string | null}; select:string; complete:string; restart:string};
 
 // Centre a list entry that its scrolling panel hides, and leave a visible one in place.
 function showInList(item:Element) {
@@ -30,8 +33,10 @@ function PlaceList({title, places, focus, onPick}: {
   </section>;
 }
 
-function Round({region,initial,api,onReload,children}: {
-  region:Region; initial:Game; api:Api; onReload:()=>void; children:ReactNode;
+// One round of a naming game: route is the game's API route, and idField names the selected
+// place in an answer.
+export function Round({region,route,idField,words,initial,api,onReload,children}: {
+  region:Region; route:string; idField:string; words:GameWords; initial:Game; api:Api; onReload:()=>void; children:ReactNode;
 }) {
   const [game,setGame] = useState(initial);
   const [selected,setSelected] = useState<string | null>(null);
@@ -46,7 +51,6 @@ function Round({region,initial,api,onReload,children}: {
   const input = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLElement>(null);
   const lock = useRef(false);
-  const route = "/continent-game/"+region.id;
   // A finished round (complete, or with its answers shown) lets the player explore every name.
   const finished = game.complete || revealed !== null;
   const names = finished ? new Map([...game.solved, ...revealed ?? []].map(country=>[country.id,country.name])) : null;
@@ -91,7 +95,7 @@ function Round({region,initial,api,onReload,children}: {
     if (lock.current || (!restart && (!selected || !text.trim()))) return;
     lock.current=true;setBusy(true);setError("");
     try {
-      const next = await api(route+(restart?"/restart":"/answer"),"POST",restart ? {round:game.round} : {round:game.round,countryId:selected,text});
+      const next = await api(route+(restart?"/restart":"/answer"),"POST",restart ? {round:game.round} : {round:game.round,[idField]:selected,text});
       if (restart) {
         setConfirmingRestart(false);
         setRevealed(null);
@@ -124,7 +128,7 @@ function Round({region,initial,api,onReload,children}: {
   );
   const restartPrompt = confirmingRestart && (
     <div className="continent-restart" role="group" aria-labelledby="restart-prompt">
-      <p id="restart-prompt">Clear your named places in {region.name}?</p>
+      <p id="restart-prompt">{words.restart}</p>
       <button autoFocus disabled={busy} onClick={()=>setConfirmingRestart(false)}>Cancel</button>
       <button disabled={busy} onClick={()=>submit(true)}>Restart</button>
     </div>
@@ -141,12 +145,12 @@ function Round({region,initial,api,onReload,children}: {
         {!docked && restartPrompt}
       </div>
       <div className="continent-turn">
-        {game.complete ? <h2>Region complete</h2>
+        {game.complete ? <h2>{words.complete}</h2>
           : !revealed && <form onSubmit={e=>{e.preventDefault();submit();}}>
-            <label htmlFor="continent-answer">{selected ? nameCountry.prompt : "Select a country or territory"}</label>
+            <label htmlFor="continent-answer">{selected ? words.question.prompt : words.select}</label>
             <input ref={input} id="continent-answer" enterKeyHint="done" autoCorrect="off" readOnly={!selected} autoComplete="off" spellCheck={false}
               aria-keyshortcuts={selected && !busy && !confirmingRestart ? "T" : undefined} title="Press T to focus your answer"
-              placeholder={nameCountry.placeholder ?? ""} value={text} onChange={e=>{setText(e.target.value);setMessage("");}} />
+              placeholder={words.question.placeholder ?? ""} value={text} onChange={e=>{setText(e.target.value);setMessage("");}} />
             <button className="primary" disabled={busy || !selected || !text.trim()}
               onPointerDown={e => {
                 // Keep the keyboard in place until the tap submits the form.
@@ -195,7 +199,9 @@ export function ContinentGame({api}: {api:Api}) {
     <h1 className="sr-only">Countries by continent</h1>
     {error && <p role="alert">{error} <button onClick={()=>setReload(n=>n+1)}>Retry</button></p>}
     {!error && !chosen && <p>Loading regions…</p>}
-    {loaded && chosen && <Round key={chosen.id} initial={loaded.game} region={chosen} api={api} onReload={()=>setReload(n=>n+1)}>
+    {loaded && chosen && <Round key={chosen.id} initial={loaded.game} region={chosen} route={"/continent-game/"+chosen.id} idField="countryId"
+      words={{question:nameCountry, select:"Select a country or territory", complete:"Region complete", restart:`Clear your named places in ${chosen.name}?`}}
+      api={api} onReload={()=>setReload(n=>n+1)}>
       <label className="continent-region">Region <select value={chosen.id} onChange={e=>{
         history.pushState(null,"","?region="+e.target.value);setRegion(e.target.value);
       }}>{loaded.regions.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>

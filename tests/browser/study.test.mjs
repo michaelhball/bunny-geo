@@ -132,3 +132,29 @@ test("the deserts game places a picked name on its desert and names a wrong tap"
   assert.deepEqual((await (await fetch(base + "/api/desert-game")).json()).placed, ["desert-sahara"]);
   assert.deepEqual(errors, []);
 });
+
+test("the US states game names a selected state from typed text", {timeout:60000}, async t => {
+  const context = await browser.newContext({viewport:{width:1440, height:900}});
+  t.after(() => context.close());
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", error => errors.push("exception: " + error.message));
+  page.on("response", response => { if (response.status() >= 400) errors.push(`HTTP ${response.status()}: ${response.url()}`); });
+  const {bounds:[west, south, east, north]} = await (await fetch(base + "/api/state-game")).json();
+  await page.goto(base + "/games/states");
+  await page.getByText("Select a US state").waitFor();
+  // The map fits the game's frame inside a 16 pixel margin.
+  const box = await page.locator(".continent-map .map-canvas").boundingBox();
+  const scale = Math.min((box.width - 32) / (east - west), (box.height - 32) / (north - south));
+  const at = (lon, lat) => [box.x + box.width / 2 + (lon - (west + east) / 2) * scale, box.y + box.height / 2 - (lat - (south + north) / 2) * scale];
+  await page.mouse.click(...at(-99, 31.5));
+  const answer = page.getByLabel("Name the highlighted US state");
+  await answer.fill("Oklahoma");
+  await page.getByRole("button", {name:"Check answer"}).click();
+  await page.getByText("Try another name.").waitFor();
+  await answer.fill("Texas");
+  await page.getByRole("button", {name:"Check answer"}).click();
+  await page.getByText("1 of 50 named").waitFor();
+  assert.deepEqual((await (await fetch(base + "/api/state-game")).json()).solved, [{id:"us-state-tx", name:"Texas"}]);
+  assert.deepEqual(errors, []);
+});
