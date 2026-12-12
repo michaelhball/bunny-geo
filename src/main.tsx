@@ -360,7 +360,7 @@ function App() {
             navigate("study");
           }}
         >
-          <img src="/favicon.svg?v=bunny" width={30} height={30} alt="" />
+          <img src="/bunny-geo-mark.svg" width={30} height={30} alt="" />
           <span>bunnygeo</span>
         </a>
         <nav aria-label="Main navigation">

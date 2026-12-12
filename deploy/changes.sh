@@ -13,7 +13,7 @@ case "${3:?expected a target: cloud-run, signin, signin-workflow, android or ios
     ;;
   signin)
     paths=(deploy/signin/ package.json package-lock.json public/bunny-geo-touch.png
-           public/favicon.ico public/favicon.svg mobile/play/icon-512.png)
+           public/favicon.ico public/favicon.svg public/bunny-geo-mark.svg mobile/play/icon-512.png)
     ;;
   signin-workflow)
     paths=(deploy/firebase/ deploy/changes.sh .github/workflows/ci.yml)
