@@ -1,6 +1,4 @@
-# bunnygeo
-
-<img src="mobile/play/icon-512.png" alt="Bunny ears above a globe" width="88" height="88">
+# <img src="public/bunny-geo-icon.svg" alt="New Zealand drawn as a bunny" width="96" height="96" align="middle"> bunnygeo
 
 Learn geography on an interactive map. The native Android app opens straight to **study**, even on a fresh install in airplane mode. The atlas and spaced-repetition scheduler come with the app. Your phone saves your answers, schedules, statistics and settings in a private SQLite database. You can use it without an account.
 
