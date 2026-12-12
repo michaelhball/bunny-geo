@@ -74,6 +74,17 @@ test("a sea or an ocean accepts its name without the word Sea or Ocean", () => {
     assert.equal(checkAnswer(place(id), "identify", {text}).correct, false, text);
 });
 
+test("deserts, rivers and ranges accept their name with or without the word for their kind", () => {
+  const place = (name, kind) => ({name, kind, aliases:[]});
+  for (const [p, text] of [[place("Sahara", "desert"), "Sahara Desert"], [place("Gobi Desert", "desert"), "the Gobi"],
+    [place("Thames", "river"), "River Thames"], [place("Nile", "river"), "Nile River"], [place("Yellow River", "river"), "Yellow"],
+    [place("Andes", "range"), "Andes Mountains"], [place("Atlas Mountains", "range"), "Atlas"], [place("Alaska Range", "range"), "Alaska"]])
+    assert.equal(checkAnswer(p, "identify", {text}).correct, true, text);
+  for (const [p, text] of [[place("Sahara", "desert"), "Desert"], [place("Nile", "river"), "Nile Desert"],
+    [place("Thames", "river"), "River"], [place("Sahara", "country"), "Sahara Desert"]])
+    assert.equal(checkAnswer(p, "identify", {text}).correct, false, text);
+});
+
 test("a close spelling of a sea's shorter name gets the spelling hint", t => {
   const store = createStore(":memory:", atlas.filter(p => p.id === "mediterranean-sea"));
   t.after(() => store.db.close());

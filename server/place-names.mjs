@@ -22,14 +22,28 @@ export const normalizePlaceName = (s) =>
     .replaceAll("&", "and")
     .replace(/[^a-z0-9]/g, "");
 
-// A sea or an ocean also goes by its name without the word "Sea" or "Ocean": "the Mediterranean",
-// "the Pacific". The names a typed answer may match are the place's name, its aliases, and those
-// shorter names.
-const waterWord = /\s+(sea|ocean)$/i;
-export function answerNames(place) {
-  const names = [place.name, ...place.aliases];
-  if (place.kind !== "water" && place.kind !== "lake") return names;
-  return [...names, ...names.filter(name => waterWord.test(name)).map(name => name.replace(waterWord, ""))];
+// A typed name may add or leave off the word a kind of place carries, at the end or, for lakes
+// and rivers, at the start: "Victoria" for Lake Victoria, "Sahara Desert" for the Sahara, "Gobi"
+// for the Gobi Desert, "River Thames", "the Mediterranean", "Andes Mountains".
+const kindWords = {
+  lake: /^lake\s+|\s+(lake|sea)$/gi,
+  water: /\s+(sea|ocean)$/i,
+  desert: /\s+desert$/i,
+  river: /^river\s+|\s+river$/gi,
+  range: /\s+(mountains|mountain range|range)$/i,
+};
+
+// The name without its kind's word, normalized, or null for a kind without one.
+function bareName(kind, text) {
+  const words = kindWords[kind];
+  return words ? normalizePlaceName(text.trim().replace(/^the\s+/i, "").replace(words, "")) : null;
+}
+
+// Whether a typed text names the place: its name or an alias, with or without its kind's word.
+export function namesPlace(place, text) {
+  const guess = normalizePlaceName(text), bare = bareName(place.kind, text);
+  return [place.name, ...place.aliases].some(name =>
+    normalizePlaceName(name) === guess || (bare !== null && bareName(place.kind, name) === bare));
 }
 
 // Vocabulary variants apply to terms. Savannah, for example, is also a city name.
@@ -65,7 +79,8 @@ function closeSpelling(guess, name) {
 export function placeSpellingHint(text, target, otherPlaces) {
   if (text.length > 160) return false;
   const guess = normalizePlaceName(text);
-  if (guess.length < 3 || !answerNames(target).some(n=>closeSpelling(guess,normalizePlaceName(n)))) return false;
-  return !otherPlaces().some(p => p.id !== target.id &&
-    answerNames(p).some(n=>normalizePlaceName(n) === guess));
+  const bare = bareName(target.kind, text);
+  if (guess.length < 3 || ![target.name,...target.aliases].some(n=>closeSpelling(guess,normalizePlaceName(n)) ||
+    (bare !== null && closeSpelling(bare,bareName(target.kind,n))))) return false;
+  return !otherPlaces().some(p => p.id !== target.id && namesPlace(p, text));
 }

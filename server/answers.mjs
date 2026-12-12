@@ -3,12 +3,8 @@
 import {booleanPointInPolygon} from "@turf/boolean-point-in-polygon";
 import capitalsAndFlags from "./capitals-and-flags.json" with {type:"json"};
 import {distance, distanceToRing, traceToleranceKm, validateGeometry} from "./geometry.mjs";
-import {answerNames, normalizePlaceName as normalize, normalizeTerm} from "./place-names.mjs";
+import {namesPlace, normalizePlaceName as normalize, normalizeTerm} from "./place-names.mjs";
 import {checkPopulation} from "./population.mjs";
-function lakeName(value) {
-  const name = value.trim().replace(/^the\s+/i, "");
-  return normalize(name.replace(/^lake\s+|\s+lake$/gi, ""));
-}
 
 // Keeps the one field that carries a submitted answer: a reveal, typed text, a drawn line in one
 // path or in several strokes, tapped countries or a pin.
@@ -92,11 +88,9 @@ function checkTrace(p, strokes) {
 }
 
 export function matchesPlaceName(place, text) {
-  const normalizeName = place.kind === "vocabulary" ? normalizeTerm : normalize;
-  const guess = normalizeName(text);
-  const lake = place.kind === "lake" && lakeName(text);
-  return answerNames(place).some(name =>
-    normalizeName(name) === guess || (lake && lakeName(name) === lake));
+  if (place.kind !== "vocabulary") return namesPlace(place, text);
+  const guess = normalizeTerm(text);
+  return [place.name, ...place.aliases].some(name => normalizeTerm(name) === guess);
 }
 
 export function checkAnswer(p, mode, answer) {
