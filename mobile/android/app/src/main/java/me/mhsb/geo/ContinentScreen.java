@@ -16,10 +16,15 @@ import android.widget.TextView;
 import java.util.*;
 import org.json.*;
 
+/** A naming game: the player selects a place on the map and types its name. It plays the
+ *  countries game, region by region, or the US states game. */
 final class ContinentScreen {
     private static final int PICKED_ROW = 0xfff7eddb;
     private final StudyActivity app;
     private final AtlasView map;
+    private final GamesScreen games;
+    /** "continents" or "states", as in the games list. */
+    private final String game;
     private JSONArray regions, remaining;
     private JSONObject progress;
     private final Map<String,JSONObject> roster=new LinkedHashMap<>();
@@ -30,37 +35,43 @@ final class ContinentScreen {
     private String region="americas", selected="", draft="";
     private EditText answer;
 
-    ContinentScreen(StudyActivity app,AtlasView map) {this.app=app;this.map=map;}
+    ContinentScreen(StudyActivity app,AtlasView map,GamesScreen games,String game) {
+        this.app=app;this.map=map;this.games=games;this.game=game;
+    }
     void open() {
         loadRegion();
     }
-    private String route() {return "continent-game/"+region;}
+    private boolean states() {return game.equals("states");}
+    private String route() {return states()?"state-game":"continent-game/"+region;}
     private boolean finished() {return progress.optBoolean("complete") || remaining!=null;}
     private void loadRegion() {
-        app.retry(Labels.of(app).game("continents"),this::loadRegion);
+        app.retry(Labels.of(app).game(game),this::loadRegion);
         map.clearGame();
         String requested = region;
         record Loaded(JSONObject response, List<AtlasView.Country> shapes) {}
         Loaded[] loaded = new Loaded[1];
         app.work(() -> {
-            JSONObject response = app.readRound(requested);
-            JSONArray countries = response.getJSONObject("game").getJSONArray("countries");
+            JSONObject response = states() ? app.readGame("state-game") : app.readRound(requested);
+            JSONArray countries = states() ? response.getJSONArray("states") : response.getJSONObject("game").getJSONArray("countries");
             loaded[0] = new Loaded(response, AtlasView.prepareCountries(countries));
         }, () -> {
-            if (!app.showing("games")) return;
+            if (!games.showing(game)) return;
             JSONObject response = loaded[0].response();
-            regions = response.optJSONArray("regions");
-            region = response.optJSONObject("region").optString("id");
-            JSONObject data = response.optJSONObject("game");
-            JSONArray countries = data.optJSONArray("countries");
+            // The countries game sends its regions and the game of one region; the US states game sends its game alone.
+            JSONObject data = states() ? response : response.optJSONObject("game");
+            JSONArray countries = data.optJSONArray(states() ? "states" : "countries");
+            if (!states()) {
+                regions = response.optJSONArray("regions");
+                region = response.optJSONObject("region").optString("id");
+            }
             map.setCountries(loaded[0].shapes());
             roster.clear();
             for(int i=0;i<countries.length();i++) {
                 JSONObject p=countries.optJSONObject(i); roster.put(p.optString("id"),p);
             }
             selected=""; draft=""; remaining=null;
-            // The server sends the region's frame: west, south, east and north, in degrees.
-            JSONArray bounds=response.optJSONObject("region").optJSONArray("bounds");
+            // The server sends the game's frame: west, south, east and north, in degrees.
+            JSONArray bounds=states() ? response.optJSONArray("bounds") : response.optJSONObject("region").optJSONArray("bounds");
             if(bounds!=null&&bounds.length()==4)
                 map.fitGameRegion(new int[]{bounds.optInt(0),bounds.optInt(1),bounds.optInt(2),bounds.optInt(3)});
             update(data);
@@ -113,42 +124,46 @@ final class ContinentScreen {
         map.gameProgress(solved,selected);
         map.clearLabel();
         map.onTap=(x,y)->{if(!app.isWorking()) choose(map.pickCountry(x,y,finished()),false);};
-        String title=region;
-        for(int i=0;i<regions.length();i++) {
-            JSONObject r=regions.optJSONObject(i);
-            if(region.equals(r.optString("id"))) title=r.optString("name");
-        }
+        Labels labels=Labels.of(app);
         LinearLayout header=app.row();
         LinearLayout round=app.column();
         header.addView(round,new LinearLayout.LayoutParams(0,-2,1));
-        round.addView(app.label(Labels.of(app).game("continents"),22,true));
+        games.backButton(round);
+        round.addView(app.label(labels.game(game),22,true));
         LinearLayout controls=app.row();
         controls.setBaselineAligned(false);
         controls.setPadding(0,app.dp(4),0,0);
         round.addView(controls);
-        Button regionButton=app.button(controls,title+"  ▾",this::regionMenu);
-        regionButton.setContentDescription("Region, "+title);
-        app.button(controls,"Restart",()->new AlertDialog.Builder(app).setMessage("Restart this region and clear its named places?")
+        if(!states()) {
+            String title=region;
+            for(int i=0;i<regions.length();i++) {
+                JSONObject r=regions.optJSONObject(i);
+                if(region.equals(r.optString("id"))) title=r.optString("name");
+            }
+            Button regionButton=app.button(controls,title+"  ▾",this::regionMenu);
+            regionButton.setContentDescription("Region, "+title);
+        }
+        String question=states()?"Clear your named "+labels.kindMany("usState")+"?":"Restart this region and clear its named places?";
+        app.button(controls,"Restart",()->new AlertDialog.Builder(app).setMessage(question)
             .setNegativeButton("Cancel",null).setPositiveButton("Restart",(d,w)->app.request(route()+"/restart","POST",
                 StudyActivity.obj("round",progress.optString("round")),r->{remaining=null;selected="";draft="";update(r);})).show());
-        ((LinearLayout.LayoutParams)regionButton.getLayoutParams()).setMarginStart(0);
-        ((LinearLayout.LayoutParams)controls.getChildAt(1).getLayoutParams()).setMarginStart(app.dp(8));
+        ((LinearLayout.LayoutParams)controls.getChildAt(0).getLayoutParams()).setMarginStart(0);
+        if(controls.getChildCount()>1) ((LinearLayout.LayoutParams)controls.getChildAt(1).getLayoutParams()).setMarginStart(app.dp(8));
         TextView count=app.label(solved.size()+" of "+progress.optInt("total")+" named",16,true);
         count.setPadding(0,app.dp(8),0,app.dp(2));
         round.addView(count);
         header.addView(legend(complete,finished));
         app.panel.addView(header);
-        if(complete) app.panel.addView(app.label("Region complete",20,true));
+        if(complete) app.panel.addView(app.label(states()?"All contiguous "+labels.kindMany("usState")+" named":"Region complete",20,true));
         else if(!finished) {
-            if(selected.isEmpty()) app.panel.addView(app.label("Tap teal land or an island circle.",16,false));
+            if(selected.isEmpty()) app.panel.addView(app.label(states()?"Tap a "+labels.kindOne("usState")+" on the map.":"Tap teal land or an island circle.",16,false));
             else {
-                Labels labels=Labels.of(app);
-                app.panel.addView(app.label(labels.namePrompt,18,true));
-                answer=app.answerField(labels.namePlaceholder);answer.setText(draft);
+                app.panel.addView(app.label(states()?labels.statePrompt:labels.namePrompt,18,true));
+                answer=app.answerField(states()?labels.statePlaceholder:labels.namePlaceholder);answer.setText(draft);
                 answer.setOnEditorActionListener((v,action,event)->{if(!app.isWorking()) submit();return true;});
                 app.panel.addView(answer);app.primary(app.button(app.panel,"Check answer",this::submit));
             }
-        } else app.panel.addView(app.label("Tap a country or a name to see where it is.",16,false));
+        } else app.panel.addView(app.label(states()?"Tap a "+labels.kindOne("usState")+" or a name to see where it is.":"Tap a country or a name to see where it is.",16,false));
         LinearLayout actions=app.row();
         actions.setBaselineAligned(false);
         if(!finished) app.button(actions,"Find a gap",()->{
@@ -226,7 +241,7 @@ final class ContinentScreen {
         draft=answer.getText().toString().trim();
         if(draft.isEmpty()) {answer.setError("Enter a place name.");return;}
         app.keyboardOff();
-        app.request(route()+"/answer","POST",StudyActivity.obj("round",progress.optString("round"),"countryId",selected,"text",draft),r->{
+        app.request(route()+"/answer","POST",StudyActivity.obj("round",progress.optString("round"),states()?"stateId":"countryId",selected,"text",draft),r->{
             boolean correct=r.optBoolean("correct");
             if(correct){selected="";draft="";}
             update(r);

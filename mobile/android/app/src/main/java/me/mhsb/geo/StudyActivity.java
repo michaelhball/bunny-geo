@@ -38,7 +38,7 @@ public final class StudyActivity extends WidgetActivity {
     LinearLayout panel;
     SettingsScreen settingsScreen;
     private StatsScreen statsScreen;
-    private ContinentScreen games;
+    private GamesScreen games;
     BrowseScreen browseScreen;
     StudyScreen study;
     private AtlasView map;
@@ -128,7 +128,7 @@ public final class StudyActivity extends WidgetActivity {
         settingsScreen = new SettingsScreen(this);
         statsScreen = new StatsScreen(this);
         map = new AtlasView(this);
-        games = new ContinentScreen(this,map);
+        games = new GamesScreen(this,map);
         browseScreen = new BrowseScreen(this,map);
         if (saved != null) browseScreen.query = saved.getString("query", "");
         study = new StudyScreen(this,map);
@@ -525,7 +525,11 @@ public final class StudyActivity extends WidgetActivity {
         scroll.smoothScrollTo(0, Math.max(0, top - (height - child.getHeight()) / 2));
     }
     JSONObject readRound(String region) throws Exception {
-        return db.api("continent-game?region="+android.net.Uri.encode(region), null);
+        return readGame("continent-game?region="+android.net.Uri.encode(region));
+    }
+    /** Reads a game from the phone's collection, off the main thread. */
+    JSONObject readGame(String route) throws Exception {
+        return db.api(route, null);
     }
     @Override boolean isWorking() { return busy; }
     void keyboardOff() {

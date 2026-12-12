@@ -899,6 +899,15 @@ final class AtlasView extends View {
     }
     /** Repeated taps cycle the targets under a point. Named targets count only when includeNamed is set. */
     String pickCountry(double x,double y,boolean includeNamed) {
+        List<String> matches = targetsAt(x,y,includeNamed);
+        return matches.isEmpty() ? null : matches.get((matches.indexOf(selected)+1)%matches.size());
+    }
+    /** Every target under a point, named or not, smallest first. Deserts overlap, so a tap can
+     *  land on several. */
+    List<String> pickAll(double x,double y) {
+        return targetsAt(x,y,true);
+    }
+    private List<String> targetsAt(double x,double y,boolean includeNamed) {
         List<String> matches = new ArrayList<>();
         for(int i=countries.size()-1;i>=0;i--) {
             Country c=countries.get(i);
@@ -914,7 +923,7 @@ final class AtlasView extends View {
             }
             if(hit) matches.add(c.id);
         }
-        return matches.isEmpty() ? null : matches.get((matches.indexOf(selected)+1)%matches.size());
+        return matches;
     }
     private static boolean insideRing(JSONArray ring,double x,double y) {
         boolean inside=false;
