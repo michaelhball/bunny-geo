@@ -31,7 +31,7 @@ public final class StudyActivity extends WidgetActivity {
     private Button sidebarToggle, mapCheck;
     private boolean pinQuestion, imeVisible;
     private boolean sidebarHidden;
-    private android.window.OnBackInvokedCallback mapOnlyBack;
+    private android.window.OnBackInvokedCallback mapOnlyBack, gameBack;
     private boolean wide;
     private boolean studyMapPanel;
     private ListView browseList;
@@ -346,7 +346,20 @@ public final class StudyActivity extends WidgetActivity {
     @android.annotation.SuppressLint("GestureBackNavigation")
     @Override public void onBackPressed() {
         if (wide && sidebarHidden && mapPane.getVisibility() == View.VISIBLE) toggleSidebar();
+        else if (games.playing()) games.open();
         else super.onBackPressed();
+    }
+    /** Lets Back return from an open game to the list of games, on API 33 and later. */
+    void gameBack(boolean open) {
+        if (android.os.Build.VERSION.SDK_INT < 33) return;
+        if (open && gameBack == null) {
+            gameBack = () -> games.open();
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, gameBack);
+        } else if (!open && gameBack != null) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(gameBack);
+            gameBack = null;
+        }
     }
 
     @Override
@@ -563,6 +576,7 @@ public final class StudyActivity extends WidgetActivity {
         openTab();
     }
     void openTab() {
+        gameBack(false);
         resetPanel();
         setMapVisible(!tab.equals("settings") && !tab.equals("stats"));
         map.clearGame();

@@ -1,10 +1,11 @@
 package me.mhsb.geo;
 
+import android.view.Gravity;
 import android.widget.Button;
 import android.widget.LinearLayout;
 
-/** The games tab: the list of map games, and the game the player opened from it. Tapping the
- *  games tab again returns to the list. */
+/** The games tab: the list of map games, and the game the player opened from it. Back, the
+ *  games tab, and the "All games" button return to the list. */
 final class GamesScreen {
     private final StudyActivity app;
     private final AtlasView map;
@@ -23,15 +24,15 @@ final class GamesScreen {
     /** Shows the list of games. */
     void open() {
         current = "";
+        app.gameBack(false);
         app.resetPanel();
         app.message("");
         map.clearGame();
         Labels labels = Labels.of(app);
         for (String id : labels.games) {
             Button game = app.button(app.panel, labels.game(id) + "  ›", () -> play(id));
-            LinearLayout.LayoutParams spacing = (LinearLayout.LayoutParams) game.getLayoutParams();
-            spacing.setMarginStart(0);
-            spacing.topMargin = app.dp(12);
+            game.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            ((LinearLayout.LayoutParams) game.getLayoutParams()).topMargin = app.dp(12);
         }
     }
 
@@ -41,14 +42,22 @@ final class GamesScreen {
         return app.showing("games") && current.equals(id);
     }
 
+    /** Whether a game is open on the games tab, so Back returns to the list. */
+    boolean playing() {
+        return app.showing("games") && !current.isEmpty();
+    }
+
     /** Adds a button that returns to the list of games. */
     void backButton(LinearLayout parent) {
-        Button back = app.button(parent, "‹  All games", this::open);
+        LinearLayout row = app.row();
+        Button back = app.button(row, "‹  All games", this::open);
         ((LinearLayout.LayoutParams) back.getLayoutParams()).setMarginStart(0);
+        parent.addView(row);
     }
 
     private void play(String id) {
         current = id;
+        app.gameBack(true);
         switch (id) {
             case "continents" -> continents.open();
             case "states" -> states.open();
