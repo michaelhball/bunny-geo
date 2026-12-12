@@ -37,7 +37,7 @@ final class ContinentScreen {
     private String route() {return "continent-game/"+region;}
     private boolean finished() {return progress.optBoolean("complete") || remaining!=null;}
     private void loadRegion() {
-        app.retry("Countries by continent",this::loadRegion);
+        app.retry(Labels.of(app).game("continents"),this::loadRegion);
         map.clearGame();
         String requested = region;
         record Loaded(JSONObject response, List<AtlasView.Country> shapes) {}
@@ -121,7 +121,7 @@ final class ContinentScreen {
         LinearLayout header=app.row();
         LinearLayout round=app.column();
         header.addView(round,new LinearLayout.LayoutParams(0,-2,1));
-        round.addView(app.label("Countries by continent",22,true));
+        round.addView(app.label(Labels.of(app).game("continents"),22,true));
         LinearLayout controls=app.row();
         controls.setBaselineAligned(false);
         controls.setPadding(0,app.dp(4),0,0);

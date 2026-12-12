@@ -7,6 +7,8 @@ struct Labels {
     /// A deck, its directions and the directions settings fall back to, which are all of them unless the table lists defaults.
     struct Deck { let id: String, name: String, modes: [String], defaults: [String] }
     struct Kind { let id: String, one: String, many: String, selectable: Bool }
+    /// A map game, in the order the games list shows them.
+    struct Game { let id: String, name: String }
 
     let decks: [Deck]
     let kinds: [Kind]
@@ -14,6 +16,10 @@ struct Labels {
     let ratings: [String]
     let namePrompt: String
     let namePlaceholder: String
+    /// The heading and answer label of the US states game's question.
+    let statePrompt: String
+    let statePlaceholder: String
+    let games: [Game]
     private let modeNames: [String: String]
     private let ratingOffers: [String: [Int]]
     private let ratingButtons: [String: String]
@@ -34,12 +40,17 @@ struct Labels {
         let name = table.object("nameCountry") ?? [:]
         namePrompt = name.text("prompt")
         namePlaceholder = name.text("placeholder")
+        let state = table.object("nameState") ?? [:]
+        statePrompt = state.text("prompt")
+        statePlaceholder = state.text("placeholder")
+        games = table.objects("games").map { Game(id: $0.text("id"), name: $0.text("name")) }
         modeNames = table["modeNames"] as? [String: String] ?? [:]
         ratingOffers = table["ratingOffers"] as? [String: [Int]] ?? [:]
         ratingButtons = table["ratingButtons"] as? [String: String] ?? [:]
     }
 
     func mode(_ id: String) -> String { modeNames[id] ?? id }
+    func game(_ id: String) -> String { games.first { $0.id == id }?.name ?? id }
     func kind(_ id: String, many: Bool = false) -> String {
         guard let kind = kinds.first(where: { $0.id == id }) else { return id }
         return many ? kind.many : kind.one

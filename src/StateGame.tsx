@@ -1,12 +1,11 @@
 import {useEffect, useState} from "react";
 import {Round, type Api, type Game} from "./ContinentGame";
 import type {Bounds, GameCountry} from "./ContinentMap";
-import {kindName, questionWords} from "../server/card-modes.mjs";
+import {gameName, kindName, nameState} from "../server/card-modes.mjs";
 
-// The game leaves out Alaska and Hawaii.
-export const statesTitle = `Contiguous ${kindName("usState", "many")}`;
+const statesTitle = gameName("states");
 const words = {
-  question: questionWords({mode:"identify", kind:"usState"}),
+  question: nameState,
   select: `Select a ${kindName("usState")}`,
   complete: `All contiguous ${kindName("usState", "many")} named`,
   restart: `Clear your named ${kindName("usState", "many")}?`,

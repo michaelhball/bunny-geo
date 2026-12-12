@@ -134,6 +134,17 @@ export function answerWords(mode, place, capitalAndFlag, population) {
 // The words of a question that highlights a country on the map and asks its name, which
 // the continent game asks too.
 export const nameCountry = questionWords({mode:"identify", kind:"country"});
+// The words of the US states game's question, which highlights a state and asks its name.
+export const nameState = questionWords({mode:"identify", kind:"usState"});
 
-// Everything above that a list or label shows, for the Android app's labels.json.
-export const labels = {modes, decks, modeNames, kinds, ratingQuestion, ratings, ratingOffers, ratingButtons, nameCountry};
+// The map games, in the order the games pages list them. The US states game leaves out Alaska
+// and Hawaii.
+export const games = [
+  {id:"continents", name:"Countries by continent"},
+  {id:"states", name:`Contiguous ${kindName("usState", "many")}`},
+  {id:"deserts", name:kindName("desert", "many")},
+];
+export const gameName = id => games.find(game => game.id === id).name;
+
+// Everything above that a list or label shows, for the apps' labels.json.
+export const labels = {modes, decks, modeNames, kinds, ratingQuestion, ratings, ratingOffers, ratingButtons, nameCountry, nameState, games};

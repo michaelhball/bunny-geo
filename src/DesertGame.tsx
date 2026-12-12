@@ -1,7 +1,7 @@
 import {useEffect, useMemo, useRef, useState} from "react";
 import {ContinentMap, type Bounds, type GameCountry} from "./ContinentMap";
 import {StudyLayout, useTabletOrientation} from "./StudyLayout";
-import {kinds} from "../server/card-modes.mjs";
+import {gameName} from "../server/card-modes.mjs";
 import "./continent-game.css";
 
 type Desert = GameCountry & {name:string};
@@ -12,7 +12,7 @@ type Api = (route:string, method?:string, body?:unknown) => Promise<any>;
 
 const byName = (a:Named, b:Named) => a.name.localeCompare(b.name, "en");
 // The game's title is the shared plural name of the desert kind.
-export const desertsTitle = kinds.find(kind => kind.id === "desert")!.many;
+const desertsTitle = gameName("deserts");
 
 function NameList({title, places, focus, onPick}: {
   title:string; places:Named[]; focus:string | null; onPick:(place:Named)=>void;

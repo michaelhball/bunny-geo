@@ -1,10 +1,10 @@
-// The apps take deck, mode, place type and rating names, and every question's words, from
+// The apps take deck, mode, place type, game and rating names, and every question's words, from
 // server/card-modes.mjs. This fails when an app's own source spells one of them out again.
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readdirSync, readFileSync} from "node:fs";
 import path from "node:path";
-import {decks, kinds, modeNames, questionWords, ratingButton, ratingChoices, ratingQuestion, ratings} from "../server/card-modes.mjs";
+import {decks, games, kinds, modeNames, questionWords, ratingButton, ratingChoices, ratingQuestion, ratings} from "../server/card-modes.mjs";
 
 const root = new URL("../", import.meta.url).pathname;
 const appSources = ["src", "mobile/android/app/src/main/java", "mobile/android/app/src/main/kotlin", "mobile/ios/App"];
@@ -21,6 +21,7 @@ function files(dir) {
 function sharedWords() {
   const words = new Set([ratingQuestion, ...ratings, ...Object.values(modeNames), ...decks.map(deck => deck.name)]);
   for (const kind of kinds) words.add(kind.one).add(kind.many);
+  for (const game of games) words.add(game.name);
   for (const mode of Object.keys(modeNames)) for (const kind of ["country", "usState", "canadaProvince", "australiaState"])
     for (const trace of [false, true]) {
       const {prompt, instructions, placeholder} = questionWords({mode, kind, trace, name:"\u0000"});

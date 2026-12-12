@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
-import { kindName, modeNames, ratingButton, ratingChoices, ratingOffers, ratingQuestion } from "../server/card-modes.mjs";
+import { games, kindName, modeNames, ratingButton, ratingChoices, ratingOffers, ratingQuestion } from "../server/card-modes.mjs";
 import {
   ArrowRight,
   Check,
@@ -13,8 +13,8 @@ import {
   Undo2,
 } from "lucide-react";
 import { ContinentGame } from "./ContinentGame";
-import { DesertGame, desertsTitle } from "./DesertGame";
-import { StateGame, statesTitle } from "./StateGame";
+import { DesertGame } from "./DesertGame";
+import { StateGame } from "./StateGame";
 import { CountryOutline } from "./CountryOutline";
 import { PlaceCountriesMap, tappedNames } from "./PlaceCountries";
 import { DismissKeyboard, StudyLayout, usePhonePortrait, useTabletOrientation } from "./StudyLayout";
@@ -809,10 +809,10 @@ function App() {
               <h1 className="sr-only">games</h1>
               <div className="page-content">
               <div className="game-links">
-                {[["continents", "Countries by continent"], ["states", statesTitle], ["deserts", desertsTitle]].map(([game, name]) =>
-                  <a key={game} className="game-link" href={pagePaths[game]} onClick={e=>{
+                {games.map(({id, name}) =>
+                  <a key={id} className="game-link" href={pagePaths[id]} onClick={e=>{
                     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-                    e.preventDefault();navigate(game);
+                    e.preventDefault();navigate(id);
                   }}>{name} <ArrowRight size={17} aria-hidden="true" /></a>)}
               </div>
               </div>

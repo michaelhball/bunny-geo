@@ -131,7 +131,7 @@ final class GamesViewController: UIViewController, UITextFieldDelegate {
         }
         map.gameProgress(solved: solved, selected: selected)
         let title = regions.first { $0.text("id") == region }?.text("name") ?? region
-        panel.addArrangedSubview(Theme.label("Countries by continent", size: 22, bold: true))
+        panel.addArrangedSubview(Theme.label(Labels.shared.game("continents"), size: 22, bold: true))
         let regionButton = Theme.button(title + "  ▾") {}
         regionButton.accessibilityLabel = "Region, " + title
         regionButton.menu = UIMenu(title: "Region", children: regions.map { r in

@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState, type ReactNode} from "react";
 import {ContinentMap, type Bounds, type GameCountry} from "./ContinentMap";
-import {nameCountry} from "../server/card-modes.mjs";
+import {gameName, nameCountry} from "../server/card-modes.mjs";
 import { DismissKeyboard, StudyLayout, useTabletOrientation } from "./StudyLayout";
 import "./continent-game.css";
 
@@ -196,7 +196,7 @@ export function ContinentGame({api}: {api:Api}) {
   },[]);
   const chosen = loaded?.region;
   return <main className="study-page">
-    <h1 className="sr-only">Countries by continent</h1>
+    <h1 className="sr-only">{gameName("continents")}</h1>
     {error && <p role="alert">{error} <button onClick={()=>setReload(n=>n+1)}>Retry</button></p>}
     {!error && !chosen && <p>Loading regions…</p>}
     {loaded && chosen && <Round key={chosen.id} initial={loaded.game} region={chosen} route={"/continent-game/"+chosen.id} idField="countryId"

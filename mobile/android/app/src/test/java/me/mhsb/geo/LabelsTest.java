@@ -47,6 +47,9 @@ public class LabelsTest {
         assertEquals("How well did you remember?", labels.ratingQuestion);
         assertEquals("Name the highlighted place", labels.namePrompt);
         assertEquals("Place name", labels.namePlaceholder);
+        assertEquals("Name the highlighted US state", labels.statePrompt);
+        assertEquals(Arrays.asList("continents", "states", "deserts"), labels.games);
+        assertEquals("Contiguous US states", labels.game("states"));
         assertEquals(Arrays.asList("Again", "Hard", "Good", "Easy"), labels.ratings);
         assertEquals("Easy", labels.rating(4));
     }
