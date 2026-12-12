@@ -97,14 +97,9 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
   const collection = openStudyCollection(db, seed, clock, {sections,
     repair:version => { for (const {step, sql} of repairs) if (step > version) db.exec(sql); }});
   const editorial = sections.factReview = factReview(db, collection.transaction, collection.placeStudyStatus);
-  // The deserts and US states games belong to the website. The phone engine opens the collection without them.
-  const deserts = sections.desertGame = desertGame(db, collection.transaction);
-  const states = sections.stateGame = stateGame(db, collection.transaction);
   return {
     ...collection,
     editorial,
-    deserts,
-    states,
     check(token, answer, options) {
       const result = collection.check(token, answer, options);
       const fact = result.correct === true && editorial.current(result.place.id);
@@ -764,8 +759,11 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     };
   }
   const continents = continentGame(db, tx, places, checkAnswer);
+  // The deserts and US states games keep one round each, which backups carry as sections.
+  const deserts = sections.desertGame = desertGame(db, tx);
+  const states = sections.stateGame = stateGame(db, tx);
   const {offlinePack, applyOfflineReview, exchangeOffline, linkDevice, importDeviceReviews, deviceChanges} = collectionSync({db, clock, tx, settle, settings, place,
-    places, getCard, queueInputs, queue, question, ratingIntervals, writeRating, stats, studyLog, continents, installMapPacks,
+    places, getCard, queueInputs, queue, question, ratingIntervals, writeRating, stats, studyLog, continents, deserts, states, installMapPacks,
     addOptionalCards});
   const forgetCatalog = forgetPlaces;
   // A restore stages the backup's places in a temporary places table, where the repairs for
@@ -792,7 +790,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     forgetPlaces();
   }
   const {exportData, progressBackup, restoreProgress, restore, applyAccountChanges} = collectionBackups({db, clock, tx, settings, places, placeIndex, cards,
-    scheduler, studyLog, continents, sections, repair, installMapPacks, addOptionalCards, installMissingPlaces, forgetCatalog,
+    scheduler, studyLog, continents, deserts, states, sections, repair, installMapPacks, addOptionalCards, installMissingPlaces, forgetCatalog,
     stagePlaces, settlePlaces, attempts});
   function installMapPacks(s) {
     installMissingPlaces(packPlaces(s));
@@ -814,6 +812,8 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
   tx(() => installMapPacks(settings()));
   return {
     continents,
+    deserts,
+    states,
     transaction: tx,
     placeStudyStatus,
     populations: () => {

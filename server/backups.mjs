@@ -15,7 +15,7 @@ import {validateStudyLog} from "./study-log.mjs";
 const parse = JSON.parse, encode = JSON.stringify;
 
 // The collection passes the parts of its state that backups read and replace.
-export function collectionBackups({db, clock, tx, settings, places, placeIndex, cards, scheduler, studyLog, continents, sections, repair,
+export function collectionBackups({db, clock, tx, settings, places, placeIndex, cards, scheduler, studyLog, continents, deserts, states, sections, repair,
     installMapPacks, addOptionalCards, installMissingPlaces, forgetCatalog, stagePlaces, settlePlaces, attempts}) {
   const exportData = () => ({
     format: "bunny-geo",
@@ -78,6 +78,8 @@ export function collectionBackups({db, clock, tx, settings, places, placeIndex, 
       reviews: db.prepare("SELECT r.*, x.review_id IS NOT NULL AS offline_conflict FROM reviews r LEFT JOIN offline_review_conflicts x ON r.id=x.review_id ORDER BY r.rowid").all(),
       studyLog: studyLog.exportData(),
       continentGame: continents.backup(),
+      desertGame: deserts.backup(),
+      stateGame: states.backup(),
     };
   }
   // Puts a progress backup into this collection, which must have no ratings yet. Cards,
@@ -118,6 +120,8 @@ export function collectionBackups({db, clock, tx, settings, places, placeIndex, 
       validateStudyLog(log, cardIds, placeIds, reviewIds);
       studyLog.restore(log);
       continents.restore(data.continentGame ?? [], placeIds);
+      deserts.restore(data.desertGame ?? []);
+      states.restore(data.stateGame ?? []);
       return {cards:cards.length, reviews:reviews.length,
         leftOut:{cards:data.cards.length - cards.length, reviews:data.reviews.length - reviews.length}};
     });
@@ -284,6 +288,9 @@ export function collectionBackups({db, clock, tx, settings, places, placeIndex, 
       }
       // A round of a region this catalog lacks, or with countries it lacks, stays on the server.
       continents.takeAccount(changes.games);
+      // Servers before the deserts and US states games send no rounds for them.
+      if (changes.desertGame !== undefined) deserts.takeAccount(changes.desertGame);
+      if (changes.stateGame !== undefined) states.takeAccount(changes.stateGame);
       return {reviews, cards};
     });
     forgetCatalog();

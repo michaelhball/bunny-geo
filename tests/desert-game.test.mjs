@@ -46,7 +46,7 @@ test("a deserts round travels with a backup and leaves study unchanged", t => {
   assert.throws(() => copy.restore({...saved, desertGame:[{round, placed:["desert-nowhere"]}]}), /deserts game/);
 });
 
-test("the deserts game is served on the website and not by the phone engine's collection", t => {
+test("the deserts game's routes open the game and place a desert", t => {
   const store = createStore(":memory:", []);
   t.after(() => store.db.close());
   const url = path => new URL("http://localhost" + path);
@@ -54,5 +54,17 @@ test("the deserts game is served on the website and not by the phone engine's co
   const placed = studyRoute(store, url("/api/desert-game/answer"), "POST",
     {round:opened.round, desertId:"desert-thar-desert", placeIds:["desert-thar-desert"]});
   assert.deepEqual(placed.placed, ["desert-thar-desert"]);
-  assert.equal(studyRoute({...store, deserts:undefined}, url("/api/desert-game"), "GET", null), undefined);
+});
+
+test("a linking phone's placed deserts join the account's round", t => {
+  const store = createStore(":memory:", []);
+  t.after(() => store.db.close());
+  const {round} = store.deserts.open();
+  store.deserts.answer({round, desertId:"desert-namib", placeIds:["desert-namib"]});
+  store.deserts.mergeSolved([{round:"phone", placed:["desert-sahara", "desert-namib"]}]);
+  assert.deepEqual(store.deserts.open().placed, ["desert-namib", "desert-sahara"]);
+  assert.equal(store.deserts.open().round, round);
+  // A round with a desert this catalog lacks stays out.
+  store.deserts.mergeSolved([{round:"phone", placed:["desert-nowhere"]}]);
+  assert.deepEqual(store.deserts.open().placed, ["desert-namib", "desert-sahara"]);
 });

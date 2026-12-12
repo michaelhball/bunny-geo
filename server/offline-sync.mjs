@@ -21,7 +21,7 @@ const changePage = 500;
 
 // The collection passes the parts of its state and the study steps that syncing uses.
 export function collectionSync({db, clock, tx, settle, settings, place, places, getCard, queueInputs, queue, question,
-    ratingIntervals, writeRating, stats, studyLog, continents, installMapPacks, addOptionalCards}) {
+    ratingIntervals, writeRating, stats, studyLog, continents, deserts, states, installMapPacks, addOptionalCards}) {
   function offlinePack(shuffle = "") {
     if (typeof shuffle !== "string" || shuffle.length > 128) throw Error("Invalid shuffle key.");
     return tx(() => {
@@ -125,7 +125,7 @@ export function collectionSync({db, clock, tx, settle, settings, place, places, 
     }
     return getCard(id);
   }
-  function linkDevice({profile, settings:preferences, games = [], paused = []}) {
+  function linkDevice({profile, settings:preferences, games = [], paused = [], desertGame = [], stateGame = []}) {
     const key = deviceProfileKey(profile);
     return tx(() => {
       if (db.prepare("SELECT 1 FROM meta WHERE key=?").get(key)) return {profile};
@@ -144,6 +144,8 @@ export function collectionSync({db, clock, tx, settle, settings, place, places, 
         }
       }
       continents.mergeSolved(games);
+      deserts.mergeSolved(desertGame);
+      states.mergeSolved(stateGame);
       db.prepare("INSERT INTO meta(key,value) VALUES(?,?)").run(key,"1");
       return {profile};
     });
@@ -187,13 +189,16 @@ export function collectionSync({db, clock, tx, settle, settings, place, places, 
   // What a phone that studies this account on its own database lacks: every rating after
   // the phone's last pull, oldest first, in pages, with the schedule of each card those
   // ratings touched, and the paused cards, settings and games as they are now. The phone's
-  // solved game countries join the account's first.
-  function deviceChanges({profile, since = 0, games = []}) {
+  // game rounds join the account's first. Phones before the deserts and US states games send
+  // no rounds for them and ignore the account's.
+  function deviceChanges({profile, since = 0, games = [], desertGame = [], stateGame = []}) {
     const key = deviceProfileKey(profile);
     if (!Number.isSafeInteger(since) || since < 0) throw Error("Invalid change cursor.");
     return tx(() => {
       if (!db.prepare("SELECT 1 FROM meta WHERE key=?").get(key)) throw Error("Link the device profile first.");
       continents.mergeDevice(games);
+      deserts.mergeDevice(desertGame);
+      states.mergeDevice(stateGame);
       const rows = db.prepare(`SELECT r.rowid AS sequence, r.*, x.review_id IS NOT NULL AS offline_conflict
         FROM reviews r LEFT JOIN offline_review_conflicts x ON r.id=x.review_id
         WHERE r.rowid>? ORDER BY r.rowid LIMIT ?`).all(since, changePage);
@@ -204,7 +209,7 @@ export function collectionSync({db, clock, tx, settle, settings, place, places, 
         cursor:rows.at(-1)?.sequence ?? since, more:rows.length === changePage,
         reviews:rows.map(({sequence, ...review}) => review), cards,
         paused:db.prepare("SELECT id FROM cards WHERE suspended=1 ORDER BY id").all().map(c => c.id),
-        settings:settings(), games:continents.backup(),
+        settings:settings(), games:continents.backup(), desertGame:deserts.backup(), stateGame:states.backup(),
       };
     });
   }

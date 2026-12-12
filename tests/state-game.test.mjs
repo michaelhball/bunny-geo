@@ -57,7 +57,7 @@ test("a US states round travels with a backup and leaves study unchanged", t => 
   assert.throws(() => copy.restore({...saved, stateGame:[{round, solved:["us-state-zz"]}]}), /US states game/);
 });
 
-test("the US states game is served on the website and not by the phone engine's collection", t => {
+test("the US states game's routes open the game, name a state, and list the remaining ones", t => {
   const store = createStore(":memory:", []);
   t.after(() => store.db.close());
   const url = path => new URL("http://localhost" + path);
@@ -65,5 +65,4 @@ test("the US states game is served on the website and not by the phone engine's 
   const named = studyRoute(store, url("/api/state-game/answer"), "POST", {round:opened.round, stateId:"us-state-ri", text:"Rhode Island"});
   assert.deepEqual(named.solved, [{id:"us-state-ri", name:"Rhode Island"}]);
   assert.equal(studyRoute(store, url("/api/state-game/remaining"), "GET", null).remaining.length, 47);
-  assert.equal(studyRoute({...store, states:undefined}, url("/api/state-game"), "GET", null), undefined);
 });

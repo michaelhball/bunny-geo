@@ -1,6 +1,7 @@
 // The deserts game: every desert in the catalog on one map, and a list of their names. The player
 // picks a name and taps the desert it belongs to. A round keeps the deserts placed so far.
 import {randomUUID} from "node:crypto";
+import {roundSync} from "./game-rounds.mjs";
 import physicalPlaces from "./physical-places.json" with {type:"json"};
 
 const deserts = physicalPlaces.filter(p => p.kind === "desert");
@@ -45,13 +46,15 @@ export function desertGame(db, tx) {
       return tx(() => {
         const state = read();
         if (input?.round !== state.round) throw Error("This round has changed. Reload the game.");
-        const next = {round:randomUUID(), placed:[]};
+        // A phone keeps the round its account last confirmed until the account takes the restart.
+        const next = {round:randomUUID(), placed:[], previous:state.previous ?? state.round};
         put.run(key, JSON.stringify(next));
         return progress(next);
       });
     },
     // A backup holds the round as a list of one entry, or none before the first game.
     backup: () => get.get(key) ? [read()] : [],
+    ...roundSync({read, write:state => put.run(key, JSON.stringify(state)), field:"placed", known:desertIds}),
     restore(rows) {
       if (!Array.isArray(rows) || rows.length > 1 || (rows.length && !valid(rows[0]))) throw Error("Invalid deserts game backup.");
       db.prepare("DELETE FROM meta WHERE key=?").run(key);

@@ -58,13 +58,12 @@ export function studyRoute(store, url, m, input, environment = {storage:"local"}
     if (m === "GET" && game[2] === "remaining") return store.continents.remaining(game[1]);
     if (m === "POST" && (game[2] === "answer" || game[2] === "restart")) return store.continents[game[2]](game[1], input);
   }
-  // The phone engine's collection has no deserts or US states game, so these routes are not found there.
-  if (store.deserts && p === "/api/desert-game" && m === "GET") return store.deserts.open();
-  const desert = store.deserts && p.match(/^\/api\/desert-game\/(answer|restart)$/);
+  if (p === "/api/desert-game" && m === "GET") return store.deserts.open();
+  const desert = p.match(/^\/api\/desert-game\/(answer|restart)$/);
   if (desert && m === "POST") return store.deserts[desert[1]](input);
-  if (store.states && p === "/api/state-game" && m === "GET") return store.states.open();
-  if (store.states && p === "/api/state-game/remaining" && m === "GET") return store.states.remaining();
-  const state = store.states && p.match(/^\/api\/state-game\/(answer|restart)$/);
+  if (p === "/api/state-game" && m === "GET") return store.states.open();
+  if (p === "/api/state-game/remaining" && m === "GET") return store.states.remaining();
+  const state = p.match(/^\/api\/state-game\/(answer|restart)$/);
   if (state && m === "POST") return store.states[state[1]](input);
   if (p === "/api/populations" && m === "GET") return store.populations();
   if (p === "/api/vocabulary" && m === "GET") return store.vocabulary();

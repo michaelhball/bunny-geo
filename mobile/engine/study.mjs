@@ -37,6 +37,7 @@ export function request(path, query, method, input, wrapLists = true) {
   if (path === "device/progress") return JSON.stringify(collection.progressBackup());
   if (path === "device/restore-progress") return JSON.stringify(collection.restoreProgress(input));
   if (path === "device/profile") return JSON.stringify({settings:collection.settings(), games:collection.continents.backup(),
+    desertGame:collection.deserts.backup(), stateGame:collection.states.backup(),
     paused:db.prepare("SELECT id FROM cards WHERE suspended=1").all().map(row => row.id)});
   const searchParams = new Map(Object.entries(query));
   const result = studyRoute(collection, {pathname:"/api/" + path, searchParams}, method, input);

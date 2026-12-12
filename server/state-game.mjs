@@ -4,6 +4,7 @@
 import {randomUUID} from "node:crypto";
 import {matchesPlaceName} from "./answers.mjs";
 import {placeSpellingHint} from "./place-names.mjs";
+import {roundSync} from "./game-rounds.mjs";
 import usStates from "./us-states.json" with {type:"json"};
 
 const states = usStates.filter(p => !["alaska", "hawaii"].includes(p.id) && ["Polygon", "MultiPolygon"].includes(p.geometry?.type));
@@ -33,7 +34,8 @@ export function stateGame(db, tx) {
       const state = read();
       if (input?.round !== state.round) throw Error("This round has changed. Reload the game.");
       if (restart) {
-        const next = {round:randomUUID(), solved:[]};
+        // A phone keeps the round its account last confirmed until the account takes the restart.
+        const next = {round:randomUUID(), solved:[], previous:state.previous ?? state.round};
         put.run(key, JSON.stringify(next));
         return progress(next);
       }
@@ -61,6 +63,7 @@ export function stateGame(db, tx) {
     restart: input => change(input, true),
     // A backup holds the round as a list of one entry, or none before the first game.
     backup: () => get.get(key) ? [read()] : [],
+    ...roundSync({read, write:state => put.run(key, JSON.stringify(state)), field:"solved", known:stateIds}),
     restore(rows) {
       if (!Array.isArray(rows) || rows.length > 1 || (rows.length && !valid(rows[0]))) throw Error("Invalid US states game backup.");
       db.prepare("DELETE FROM meta WHERE key=?").run(key);

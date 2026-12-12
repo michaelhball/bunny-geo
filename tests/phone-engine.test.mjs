@@ -171,7 +171,8 @@ function signedInPhone(t, dir) {
     pull({profileChanges = false, uploadedThrough = uploaded} = {}) {
       const applied = {reviews:0, cards:0};
       for (let changes; ; ) {
-        changes = server.deviceChanges({profile, since:pulled, games:phone.call("device/profile").games});
+        const {games, desertGame, stateGame} = phone.call("device/profile");
+        changes = server.deviceChanges({profile, since:pulled, games, desertGame, stateGame});
         const result = phone.call("device/apply-changes", "POST", {changes, uploadedThrough, profileChanges});
         applied.reviews += result.reviews; applied.cards += result.cards;
         pulled = changes.cursor;
@@ -262,6 +263,46 @@ test("a signed-in phone and the account keep each other's game rounds and restar
   sync.pull();
   assert.deepEqual(names(phone.call), []);
   assert.deepEqual(names(web), []);
+});
+
+test("a signed-in phone and the account keep each other's deserts and US states rounds and restarts", t => {
+  const dir = mkdtempSync(path.join(tmpdir(), "bunny-geo-phone-rounds-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const sync = signedInPhone(t, dir), {server, phone} = sync;
+  const web = (route, method, body) => studyRoute(server, new URL("http://local/api/" + route), method ?? "GET", body ?? {});
+  const place = (store, id) => {
+    const {round} = store("desert-game");
+    assert.equal(store("desert-game/answer", "POST", {round, desertId:id, placeIds:[id]}).correct, true);
+  };
+  const name = (store, id, text) => {
+    const {round} = store("state-game");
+    assert.equal(store("state-game/answer", "POST", {round, stateId:id, text}).correct, true);
+  };
+  const deserts = store => [...store("desert-game").placed].sort();
+  const states = store => store("state-game").solved.map(s => s.id).sort();
+  place(phone.call, "desert-sahara");
+  place(web, "desert-gobi-desert");
+  name(phone.call, "us-state-tx", "Texas");
+  name(web, "us-state-oh", "Ohio");
+  sync.pull();
+  for (const store of [phone.call, web]) {
+    assert.deepEqual(deserts(store), ["desert-gobi-desert", "desert-sahara"]);
+    assert.deepEqual(states(store), ["us-state-oh", "us-state-tx"]);
+  }
+
+  // A restart on the phone replaces the account's round, with what the phone placed since.
+  phone.call("desert-game/restart", "POST", {round:phone.call("desert-game").round});
+  place(phone.call, "desert-namib");
+  sync.pull();
+  assert.deepEqual(deserts(web), ["desert-namib"]);
+  assert.equal(web("desert-game").round, phone.call("desert-game").round);
+
+  // A restart on the website replaces the phone's round, and the phone's old round stays out.
+  name(phone.call, "us-state-me", "Maine");
+  web("state-game/restart", "POST", {round:web("state-game").round});
+  sync.pull();
+  assert.deepEqual(states(phone.call), []);
+  assert.deepEqual(states(web), []);
 });
 
 test("the phone engine upgrades a collection in one step, keeps a backup, and leaves it as it was when a step fails", t => {

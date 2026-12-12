@@ -90,7 +90,9 @@
         "burySiblings": true,
         "timeZone": "Europe/Berlin"
       },
-      "games": []
+      "games": [],
+      "desertGame": [],
+      "stateGame": []
     }
   }
 }
