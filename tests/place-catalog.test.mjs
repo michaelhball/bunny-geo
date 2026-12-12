@@ -102,6 +102,9 @@ test("a collection from before the catalog answers every read the same after the
   t.after(() => upgraded.db.close());
   assert.equal(upgraded.health().schemaVersion, schemaVersion);
   const after = replies(upgraded, studyRoute);
+  // A backup section that a later version adds, such as a new game's round, starts empty.
+  for (const [key, value] of Object.entries(after.backup))
+    if (!(key in before.backup) && Array.isArray(value) && !value.length) delete after.backup[key];
   // Comparing route by route keeps a failure's message short: the replies hold every outline.
   for (const read of Object.keys(before)) {
     const difference = firstDifference(withoutNewMaps(before[read]), withoutNewMaps(after[read]));

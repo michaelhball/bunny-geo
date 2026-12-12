@@ -82,7 +82,7 @@ function encodingQuality(req, name) {
 const json = (res, data, status = 200) => {
   const body = JSON.stringify(withRetry(data, status));
   const compress = body.length >= 8192 && encodingQuality(res.req,"gzip") > 0 &&
-    /^\/api\/(study\/(opening|upcoming|pin-outlines|check|rate|next|overview|offline\/pack)|stats|analytics|browse|places|cards|continent-game)([/?]|$)/.test(res.req.url);
+    /^\/api\/(study\/(opening|upcoming|pin-outlines|check|rate|next|overview|offline\/pack)|stats|analytics|browse|places|cards|continent-game|desert-game)([/?]|$)/.test(res.req.url);
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",

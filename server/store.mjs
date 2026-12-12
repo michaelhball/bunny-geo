@@ -14,6 +14,7 @@ import { studyDay, scheduleStudyDay } from "./study-day.mjs";
 
 import { placeSpellingHint } from "./place-names.mjs";
 import { continentGame } from "./continent-game.mjs";
+import { desertGame } from "./desert-game.mjs";
 import { factReview } from "./fact-review.mjs";
 import {areaKm2} from "./lake-area.mjs";
 import lakeLocations from "./lake-locations.json" with {type:"json"};
@@ -95,9 +96,12 @@ export function createStore(filename, seed = [], clock = () => new Date()) {
   const collection = openStudyCollection(db, seed, clock, {sections,
     repair:version => { for (const {step, sql} of repairs) if (step > version) db.exec(sql); }});
   const editorial = sections.factReview = factReview(db, collection.transaction, collection.placeStudyStatus);
+  // The deserts game belongs to the website. The phone engine opens the collection without it.
+  const deserts = sections.desertGame = desertGame(db, collection.transaction);
   return {
     ...collection,
     editorial,
+    deserts,
     check(token, answer, options) {
       const result = collection.check(token, answer, options);
       const fact = result.correct === true && editorial.current(result.place.id);

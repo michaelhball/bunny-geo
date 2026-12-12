@@ -58,6 +58,10 @@ export function studyRoute(store, url, m, input, environment = {storage:"local"}
     if (m === "GET" && game[2] === "remaining") return store.continents.remaining(game[1]);
     if (m === "POST" && (game[2] === "answer" || game[2] === "restart")) return store.continents[game[2]](game[1], input);
   }
+  // The phone engine's collection has no deserts game, so these routes are not found there.
+  if (store.deserts && p === "/api/desert-game" && m === "GET") return store.deserts.open();
+  const desert = store.deserts && p.match(/^\/api\/desert-game\/(answer|restart)$/);
+  if (desert && m === "POST") return store.deserts[desert[1]](input);
   if (p === "/api/populations" && m === "GET") return store.populations();
   if (p === "/api/vocabulary" && m === "GET") return store.vocabulary();
   if (p === "/api/places" && m === "GET")
