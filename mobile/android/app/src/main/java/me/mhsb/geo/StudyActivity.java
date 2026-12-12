@@ -104,7 +104,7 @@ public final class StudyActivity extends WidgetActivity {
         identity.setGravity(Gravity.CENTER_VERTICAL);
         identity.setPadding(dp(16), 0, dp(12), 0);
         ImageView mark = new ImageView(this);
-        mark.setImageResource(R.mipmap.ic_launcher);
+        mark.setImageResource(R.drawable.brand_mark);
         identity.addView(mark, dp(30), dp(30));
         TextView brand = label(getString(R.string.app_name), 20, true);
         brand.setPadding(dp(9), 0, dp(8), 0);
