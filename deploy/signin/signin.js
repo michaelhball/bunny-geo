@@ -28,6 +28,14 @@ const login = byId("login");
 const email = byId("email");
 const password = byId("password");
 
+// The study site renews an expired sign-in by opening this page in a hidden frame. A form there
+// would stay hidden, so the page tells the study site instead that the browser has to sign in
+// again, or that the renewal failed, and the study site reloads to show this page.
+const framed = window.parent !== window;
+function tellStudySite(config, result) {
+  window.parent.postMessage({bunnyGeoSignIn:result}, config.studyOrigin);
+}
+
 // "opening" shows only the logo while a signed-in visitor passes through; "card" shows the sign-in panel.
 function view(name) { document.body.dataset.view = name; }
 
@@ -230,7 +238,11 @@ async function boot() {
       if (apiKey !== config.apiKey || tenantId !== config.tenantId) throw Error("Unexpected sign-in request");
       return auth;
     },
-    startSignIn:() => startSignIn(auth),
+    startSignIn() {
+      if (!framed) return startSignIn(auth);
+      tellStudySite(config, "needed");
+      return new Promise(() => {});
+    },
     completeSignOut() {
       view("card");
       heading.textContent = "Signed out";
@@ -243,6 +255,10 @@ async function boot() {
       if (retryLater(error, retries)) {
         retries += 1;
         view("opening");
+        return;
+      }
+      if (framed) {
+        tellStudySite(config, "failed");
         return;
       }
       view("card");
