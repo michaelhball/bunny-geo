@@ -398,6 +398,15 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
         c.id,
       );
   const {queueInputs, queue} = studyQueue({db, clock, settings, placeIndex, selectedKind, getCard, timeZone:() => zone() || timeZone(), shuffleSeed});
+  // With siblings buried, the queue holds back the other cards of each place studied today until
+  // the next study day. Gives those places, the cards studied today, which it does not hold back,
+  // and the next study day, or null when siblings are not buried.
+  function heldSiblings() {
+    const {s, end, activity} = queueInputs(clock());
+    if (!s.burySiblings) return null;
+    const today = activity.filter(row => !row.conflict);
+    return {places:new Set(today.map(row => row.place_id)), cards:new Set(today.map(row => row.card_id)), next:studyDay(end, s.timeZone)};
+  }
   const attempts = new Map();
   const studyLog = createStudyLog(db, clock);
   function openingParent(startKey) {
@@ -857,6 +866,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     placeIndex,
     cards,
     getCard,
+    heldSiblings,
     queue,
     question,
     previewOpening({startKey, shuffle}) {

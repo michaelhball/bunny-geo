@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createStore } from "../server/store.mjs";
+import { studyRoute } from "../server/study-route.mjs";
 import { testPlaces, openCollection, answer } from "./fixtures/collection.mjs";
 
 test("the opening and its four successors are read-only and follow the live queue for every grade", () => {
@@ -500,5 +501,27 @@ test("unseen counts selected directions after the daily allowance is exhausted",
     assert.equal(store.stats().studyPool.unseen, 1);
   } finally {
     store.db.close();
+  }
+});
+
+test("browse and the card list show a card held back by its sibling's review on the next study day", () => {
+  const {store:s, setTime} = openCollection(1);
+  try {
+    s.setSettings({burySiblings:false});
+    answer(s, 4);
+    answer(s, 4);
+    s.setSettings({burySiblings:true});
+    setTime("2026-11-20T10:00:00");
+    for (const card of s.cards()) s.updateCard(card.id, {due:"2026-11-20T09:00:00"});
+    const read = route => studyRoute(s, new URL("http://local" + route), "GET");
+    assert.deepEqual(read("/api/browse").cards.map(c => c.dueDay), ["2026-11-20", "2026-11-20"]);
+    const {q} = answer(s, 3);
+    const other = list => list.find(c => c.id !== q.card.id);
+    assert.equal(other(read("/api/browse").cards).dueDay, "2026-11-21");
+    assert.equal(other(read("/api/cards")).dueDay, "2026-11-21");
+    s.setSettings({burySiblings:false});
+    assert.equal(other(read("/api/browse").cards).dueDay, "2026-11-20");
+  } finally {
+    s.db.close();
   }
 });
