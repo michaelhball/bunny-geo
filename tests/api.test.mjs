@@ -34,6 +34,8 @@ test(
     const headers = (await fetch(base + "/api/health")).headers;
     assert.equal(headers.get("x-content-type-options"), "nosniff");
     assert.match(headers.get("content-security-policy"), /frame-ancestors 'none'/);
+    // The page may frame the sign-in page to renew an expired sign-in, and nothing else.
+    assert.match(headers.get("content-security-policy"), /frame-src 'self' https:\/\/signin\.geo\.agiantbunny\.com [^;]*https:\/\/iap\.googleapis\.com;/);
     assert.equal((await call("/settings", "GET", undefined, {"Sec-Fetch-Site": "cross-site"})).status, 403);
     assert.equal((await call("/settings", "PATCH", {}, {"Content-Type": "application/json-more"})).status, 415);
     assert.equal((await call("/settings", "PATCH", {padding: "x".repeat(256 * 1024)})).status, 413);

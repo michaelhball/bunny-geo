@@ -205,6 +205,9 @@ const mime = {
   ".webp": "image/webp",
   ".woff2": "font/woff2",
 };
+// The sign-in pages of the live and test sites, and the address the gate returns through.
+const signInFrames = ["https://signin.geo.agiantbunny.com", "https://bunny-geo-login-mhsb.firebaseapp.com",
+  "https://bunny-geo-signin-test-mhsb.firebaseapp.com", "https://iap.googleapis.com"];
 const server = http.createServer({ headersTimeout: 15000, requestTimeout: 60000 }, async (req, res) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "no-referrer");
@@ -214,6 +217,9 @@ const server = http.createServer({ headersTimeout: 15000, requestTimeout: 60000 
     res.setHeader("Content-Security-Policy", [
       "default-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data:", "font-src 'self'", "connect-src 'self'",
+      // The page renews an expired sign-in in a hidden frame, which passes through the sign-in
+      // page and the gate's own address (src/signInGate.ts).
+      `frame-src 'self' ${signInFrames.join(" ")}`,
       "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
     ].join("; "));
   }
