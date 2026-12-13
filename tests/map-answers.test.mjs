@@ -294,3 +294,9 @@ test("a simplified outline keeps closed rings near the original and drops far an
   for (const corner of [[0, 0], [1, 0], [1, 1], [0, 1]])
     assert.ok(ring.some(([x, y]) => Math.hypot(x - corner[0], y - corner[1]) < 0.01), String(corner));
 });
+
+test("a wrong typed answer repeats what the player typed, since the apps hide the answer field", () => {
+  const place = {id:"chad", name:"Chad", aliases:[], kind:"country", geometry:square};
+  assert.equal(checkAnswer(place, "identify", {text:" Niger "}).message, "Your answer was “Niger”.");
+  assert.equal(checkAnswer(place, "identify", {text:"chad"}).message, "That’s right.");
+});

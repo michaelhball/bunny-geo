@@ -529,7 +529,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
         ["identify", "fromCapital", "fromFlag", "outline", "term"].includes(a.card.mode) &&
         placeSpellingHint(answer.text, p, places)) {
       result.spellingHint = true;
-      result.message = "Close spelling. Compare your answer with the name shown.";
+      result.message = `Close spelling. Your answer was “${answer.text.trim()}”.`;
     }
     if (a.card.mode === "population") result.population = populationFeedback(p, places());
     // A countries card's message always names the place's countries, then what went wrong.

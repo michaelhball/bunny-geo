@@ -146,9 +146,11 @@ export function checkAnswer(p, mode, answer) {
       : matchesPlaceName(p, answer.text);
     return {
       correct,
-      message: correct
-        ? "That’s right."
-        : "Compare your answer below. You can still rate your recall if it was a spelling variation.",
+      // The message repeats a wrong typed answer, since the apps do not show the answer field
+      // after a check.
+      message: correct ? "That’s right."
+        : mode === "flag" ? "That is not the flag. The right one is shown."
+        : `Your answer was “${answer.text.trim()}”.`,
     };
   }
   if (p.geometry.type === "MultiLineString" || p.crest) {
