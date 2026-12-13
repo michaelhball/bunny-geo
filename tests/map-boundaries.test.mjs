@@ -63,6 +63,19 @@ test("the atlas shows interior US borders along the state card polygons", async 
   }
 });
 
+test("state and province outlines end at the shore of the lakes on their edges and keep lakes inside them", async () => {
+  const {booleanPointInPolygon} = await import("@turf/boolean-point-in-polygon");
+  const {default: states} = await import("../server/us-states.json", {with:{type:"json"}});
+  const {default: canada} = await import("../server/canada-provinces.json", {with:{type:"json"}});
+  const holding = point => [...states, ...canada].filter(p => booleanPointInPolygon(point, p.geometry)).map(p => p.name);
+  // Lake Superior, Lake Michigan, Lake Huron, Lake Erie, Lake Ontario, and Saginaw Bay.
+  for (const point of [[-87.5, 47.5], [-87, 43.5], [-82.5, 44.5], [-81.5, 42.2], [-77.8, 43.6], [-83.6, 43.9]])
+    assert.deepEqual(holding(point), [], point.join(","));
+  // Michigan's Lower Peninsula, Isle Royale, the Great Salt Lake, and Lake Winnipeg.
+  for (const [point, name] of [[[-84.6, 43.5], "Michigan"], [[-88.9, 48], "Michigan"], [[-112.5, 41.1], "Utah"], [[-97.5, 52.5], "Manitoba"]])
+    assert.deepEqual(holding(point), [name], name);
+});
+
 test("Canadian and Australian card outlines use the permanent atlas borders", async () => {
   const {default: canada} = await import("../server/canada-provinces.json", {with:{type:"json"}});
   const {default: australia} = await import("../server/australia-states.json", {with:{type:"json"}});

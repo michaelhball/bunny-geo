@@ -348,7 +348,20 @@ def add_continent_islands(deck):
 add_continent_islands(deck)
 base={'type':'FeatureCollection','features':[{'type':'Feature','properties':{'name':props(f).get('name_long') or props(f).get('name')},'geometry':compact(f['geometry'])} for f in land]}
 base['boundaries'] = boundaries(land, simplify)
-base['subdivisionBorders'], packs = prepare_subdivisions(read('admin-1'))
+# Keep studied shorelines visible at every scale, at their actual map size.
+lake_bands = {}
+for lake in lakes:
+    attrs = props(lake)
+    if attrs['featurecla'] not in ('Lake', 'Alkaline Lake'):
+        continue
+    studied = attrs['name'] in ('North Aral Sea', 'South Aral Sea', 'Dead Sea', 'Sea of Galilee')
+    zoom = 0 if studied else attrs['min_zoom']
+    lake_bands.setdefault(zoom, []).extend(compact(lake['geometry'])['coordinates'])
+# The lakes the maps draw from zoom 3, where a country's states fill the map, such as the
+# Great Lakes. The state and province outlines end at their shores.
+state_lakes = unary_union([shapely.make_valid(shape({'type': 'MultiPolygon', 'coordinates': polygons}))
+                           for zoom, polygons in lake_bands.items() if zoom <= 3])
+base['subdivisionBorders'], packs = prepare_subdivisions(read('admin-1'), state_lakes)
 # Natural Earth keeps these breakaway regions inside the map unit of the country that claims
 # them, so the base map draws no line around them. The maps draw their edges inside that
 # country as internal borders.
@@ -369,15 +382,6 @@ def breakaway_borders():
 base['breakawayBorders'] = breakaway_borders()
 for filename, places in packs.items():
     (ROOT/'server'/f'{filename}.json').write_text(json.dumps(places,separators=(',',':')))
-# Keep studied shorelines visible at every scale, at their actual map size.
-lake_bands = {}
-for lake in lakes:
-    attrs = props(lake)
-    if attrs['featurecla'] not in ('Lake', 'Alkaline Lake'):
-        continue
-    studied = attrs['name'] in ('North Aral Sea', 'South Aral Sea', 'Dead Sea', 'Sea of Galilee')
-    zoom = 0 if studied else attrs['min_zoom']
-    lake_bands.setdefault(zoom, []).extend(compact(lake['geometry'])['coordinates'])
 base['lakes'] = [
     {'minZoom': zoom, 'geometry': {'type': 'MultiPolygon', 'coordinates': polygons}}
     for zoom, polygons in sorted(lake_bands.items())

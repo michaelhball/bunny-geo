@@ -143,6 +143,32 @@ const reshapedLines = {
   "range-cordillera-blanca":"aef12c143a2bb818ebe3d636c7e424e4c0128390f85cfe6ecdcb3b53b3b2162e",
 };
 
+// The maps of the US states, Canadian provinces, and Australian states whose outlines ran out
+// to the borders in the middle of the lakes on their edges, such as the Great Lakes, before
+// scripts/subdivisions.py ended them at the shore.
+const reshapedSubdivisions = {
+  "us-state-ca":"3f25f915339c99061c43c062e647f484f788dc81d6c0f213a92d10667cc48e57",
+  "us-state-il":"c76b48d27f4d3262027946a89476f10380a9735c582262c0ba8b2bffe4925d7d",
+  "us-state-in":"8bafb23f044b659d919310649c79f1f7f95e219970b3e9bbcec432163af7340c",
+  "us-state-mi":"69061bce7bc71772b3ff625ef78b3190569f4ba1476bc0e7a04e246934c03362",
+  "us-state-mn":"f119d1b7df15ba68d8bc3c4821367dca44e0ea429eee3ab83b29bc8e53f1a1ea",
+  "us-state-nv":"663dc376128e871dd150d84906ccba3f1330c0a2869646714001e6408bd747df",
+  "us-state-ny":"ac91a3da3dc4f7b5d76c4fd4704605f826a6a199f83f43aa05bcd8a5bedaad73",
+  "us-state-oh":"9337317a9bc943d13ad6a2e0c659da07ce6592a3588826424a8f78c3315d8edb",
+  "us-state-pa":"adf5fdb6aabce50d3bf4419fe5f43939e6fd1e14ad2c46a61e34821877c0b81c",
+  "us-state-vt":"42c0e0f921ed23db265aa5c38ae9bff82053ef7f858e6daae5c51176b5bfdb17",
+  "us-state-wi":"97e8bdb307f57c99dd4ae1b964cc268aaf242e58adace6b602c6e9a2086ec785",
+  "ca-province-ab":"8bed1d5e499377e2f5bc912b456b23f0aefc0348ef4ae4055da9fb55f2e5fef3",
+  "ca-province-mb":"f5fda291dcbee24404d3d5d02f2cc7d12c3e462c9572da46b28e10b0a51ba2d9",
+  "ca-province-nt":"f71a2cceb43e7b94860c2d5cc6b8733c37766e9faeca7370d59093680bb8d1fe",
+  "ca-province-nu":"160edd1c9a0cf4537564b3f5a460a05e3b34b39f4134ad1fc538ad3c83b14e0b",
+  "ca-province-on":"66d43bd81b31ee7c29062d4d41a750abeb60e9c41fa4fbaea7f53f9446b02303",
+  "ca-province-qc":"b589b87c5b0b4e72b938a622c8fd9c9ee4665b3c43211bd44bfb3728331901e0",
+  "ca-province-sk":"c56d950af31f4954f45b3fab65e609743b2453771237290adaea685fe1350d85",
+  "au-state-nt":"58f316f494023460d24c5466396f9d8b8d4928d580db51afdd95688160d63577",
+  "au-state-wa":"68eeaa4275002465c9310338845dd87f244a2ae4e39d2466b3dcc734e179e7a4",
+};
+
 // Changes to catalog places made after collections moved to the shared catalog. A collection's
 // own copy that still holds a change's old value is the catalog place as it stood before the
 // change, so the collection reads the catalog place instead of keeping the copy. A change with
@@ -153,6 +179,7 @@ export const catalogChanges = [
   ...Object.entries(reshaped).map(([id, shape]) => ({id, shape, fields:[]})),
   ...Object.entries(reshapedDeserts).map(([id, shape]) => ({id, shape, fields:desertFields})),
   ...Object.entries(reshapedLines).map(([id, shape]) => ({id, shape, fields:[]})),
+  ...Object.entries(reshapedSubdivisions).map(([id, shape]) => ({id, shape, fields:[]})),
   // Rivers and ranges list the countries they lie in, for their countries cards, and two ranges
   // have a crest line, for a drawn line. A collection's own copy of one, made before these
   // fields, takes them from the catalog.

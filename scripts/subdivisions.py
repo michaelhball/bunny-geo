@@ -1,5 +1,8 @@
 """Build the study polygons and shared interior borders from one Natural Earth layer."""
 from collections import defaultdict
+import shapely
+from shapely.geometry import Polygon
+from shapely.ops import unary_union
 from map_boundaries import boundaries
 
 PACKS = {
@@ -9,7 +12,33 @@ PACKS = {
 }
 
 
-def prepare_subdivisions(features):
+def polygon_parts(geometry):
+    if geometry.geom_type == 'Polygon':
+        return [geometry]
+    return [part for member in getattr(geometry, 'geoms', []) for part in polygon_parts(member)]
+
+
+def without_edge_lakes(polygons, lakes):
+    """The polygons less the lakes that their outline crosses or touches, such as the Great Lakes,
+    so that the shape ends at the shore the maps draw. Natural Earth's polygons run out to the
+    borders in the middle of such lakes. A lake wholly inside the polygons stays part of them."""
+    region = shapely.make_valid(unary_union([Polygon(polygon[0], polygon[1:]) for polygon in polygons]))
+    if not region.intersects(lakes):
+        return polygons
+    parts = []
+    for part in polygon_parts(shapely.make_valid(region.difference(lakes))):
+        # A hole that the region covered is a lake inside it, which stays part of the region.
+        holes = [ring for ring in part.interiors if not region.contains(Polygon(ring).representative_point())]
+        parts.append(Polygon(part.exterior, holes))
+    clipped = unary_union(parts)
+    if clipped.equals(region):
+        return polygons
+    def ring(r): return [[round(x, 5), round(y, 5)] for x, y in r.coords]
+    return [[ring(part.exterior), *map(ring, part.interiors)] for part in polygon_parts(clipped)]
+
+
+def prepare_subdivisions(features, lakes):
+    """lakes is the water that the study polygons leave out where their edges cross or touch it."""
     borders, packs = {}, {}
     for country, (filename, kind, region, prefix, count) in PACKS.items():
         units = [f for f in features if f['properties']['adm0_a3'] == country]
@@ -37,7 +66,7 @@ def prepare_subdivisions(features):
             place_id = name.lower() if country == 'USA' and code in ('AK','HI') else prefix + code.lower()
             places[code] = {'id':place_id, 'name':name, 'kind':kind, 'region':region,
                             'countryCode':p['iso_a2'], 'aliases':[], 'tags':[], 'info':'',
-                            'source':'Natural Earth 1:10m', 'geometry':{'type':'MultiPolygon','coordinates':parts[code]},
+                            'source':'Natural Earth 1:10m', 'geometry':{'type':'MultiPolygon','coordinates':without_edge_lakes(parts[code], lakes)},
                             'center':[p['longitude'],p['latitude']], 'approximate':False, 'small':False}
         if len(places) != count or set(places) != set(parts) or not borders[country]:
             raise ValueError(f'Incomplete subdivision data for {country}')
