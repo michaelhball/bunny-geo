@@ -169,6 +169,13 @@ const reshapedSubdivisions = {
   "au-state-wa":"68eeaa4275002465c9310338845dd87f244a2ae4e39d2466b3dcc734e179e7a4",
 };
 
+// The maps of the two broad ranges that take a pin near their centre, before
+// scripts/prepare-physical.py moved each centre to the middle of its range and added the pin radius.
+const recentredRanges = {
+  "range-ethiopian-highlands":"c55fbe2fee9dae5cdc77885dd3160617a39932cfd974286aecdee0e1e355049f",
+  "range-hindu-kush":"6688ad9d55e344bf846422ad847edb856c9668b454d213e127ef81e95766fb2b",
+};
+
 // Changes to catalog places made after collections moved to the shared catalog. A collection's
 // own copy that still holds a change's old value is the catalog place as it stood before the
 // change, so the collection reads the catalog place instead of keeping the copy. A change with
@@ -180,9 +187,10 @@ export const catalogChanges = [
   ...Object.entries(reshapedDeserts).map(([id, shape]) => ({id, shape, fields:desertFields})),
   ...Object.entries(reshapedLines).map(([id, shape]) => ({id, shape, fields:[]})),
   ...Object.entries(reshapedSubdivisions).map(([id, shape]) => ({id, shape, fields:[]})),
-  // Rivers and ranges list the countries they lie in, for their countries cards, and two ranges
-  // have a crest line, for a drawn line. A collection's own copy of one, made before these
-  // fields, takes them from the catalog.
+  ...Object.entries(recentredRanges).map(([id, shape]) => ({id, shape, fields:["pinRadiusKm"]})),
+  // Rivers and ranges list the countries they lie in, for their countries cards, and the long,
+  // narrow ranges have a crest line (their middle line), for a drawn line. A collection's own copy
+  // of one, made before these fields, takes them from the catalog.
   ...physicalPlaces.filter(p => ["river", "range"].includes(p.kind)).flatMap(p =>
     ["countries", "acceptedCountries", "crest"].filter(field => p[field]).map(field => ({id:p.id, field, before:undefined, after:p[field]}))),
 ];

@@ -51,9 +51,19 @@ COUNTRIES = {
 }
 
 
-# Ranges whose card asks for a line drawn along the range, graded against a crest line: the line
-# along the middle of the range's largest outline piece.
-CRESTS = ["Alps", "Ural Mountains"]
+# Ranges whose map card asks for a line drawn along the range: the long, narrow ones. The line is
+# graded against the range's middle line, one for each large piece of its outline.
+LINES = ["Andes", "Ural Mountains", "Transantarctic Mountains", "Drakensberg", "Great Dividing Range",
+         "Kunlun Mountains", "Southern Alps/Kā Tiritiri o te Moana", "Scandinavian Mountains", "Cascade Range",
+         "Western Ghats", "Himalayas", "Appalachian Mountains", "Rocky Mountains", "Eastern Ghats", "Tian Shan",
+         "Serra do Mar", "Caucasus Mountains", "Zagros Mountains", "Atlas Mountains", "Sierra Madre Oriental",
+         "Ellsworth Mountains", "Sierra Madre Occidental", "Altai Mountains", "Alps", "Pyrenees", "Alaska Range",
+         "Balkan Mountains", "Carpathian Mountains", "Dinaric Alps", "Brooks Range"]
+# Broad ranges whose map card asks for a pin near the middle, as a desert's does, when the range
+# is large enough. The other ranges take a pin anywhere inside the outline.
+CENTRES = ["Ethiopian Highlands", "Hindu Kush", "Karakoram"]
+# An outline piece with at least this share of the range's area has its own middle line.
+LINE_PIECE_SHARE = 0.1
 
 
 def farthest(graph, start):
@@ -75,10 +85,17 @@ def farthest(graph, start):
 
 
 def crest(geometry):
-    """The longest path along the Voronoi skeleton of the largest outline piece, measured in an
-    equal-area projection and simplified, as GeoJSON."""
+    """The range's middle line, one line for each outline piece with LINE_PIECE_SHARE of its area,
+    largest first, as GeoJSON."""
     outline = shapely.make_valid(shape(geometry))
-    piece = max(getattr(outline, "geoms", [outline]), key=lambda p: p.area)
+    pieces = sorted(getattr(outline, "geoms", [outline]), key=lambda p: p.area, reverse=True)
+    lines = [middle_line(piece) for piece in pieces if piece.area >= LINE_PIECE_SHARE * outline.area]
+    return {"type": "MultiLineString", "coordinates": lines}
+
+
+def middle_line(piece):
+    """The longest path along the Voronoi skeleton of an outline piece, measured in an equal-area
+    projection and simplified, as GeoJSON coordinates."""
     forward, back = deserts.equal_area(piece.centroid.x)
     flat = forward(piece).buffer(0)
     step = max(2.0, math.sqrt(flat.area) / 150)
@@ -95,7 +112,7 @@ def crest(geometry):
     end, _ = farthest(graph, next(iter(graph)))
     _, path = farthest(graph, end)
     line = back(LineString(path).simplify(step * 3))
-    return {"type": "MultiLineString", "coordinates": [[[round(x, 3), round(y, 3)] for x, y in line.coords]]}
+    return [[round(x, 3), round(y, 3)] for x, y in line.coords]
 
 
 def widen(geometry, half_width_km):

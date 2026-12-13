@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import shapely
 from shapely.geometry import MultiPolygon, Point, Polygon, box, shape
-from shapely.ops import unary_union
+from shapely.ops import polylabel, unary_union
 
 ROOT = Path(__file__).resolve().parents[1]
 NAMES = """Sahara|Gobi Desert|Kalahari Desert|Namib|Atacama Desert|Sonoran Desert|Chihuahuan Desert|Thar Desert|Taklamakan|Great Victoria Desert|Great Sandy Desert|Gibson Desert|Simpson Desert|Tanami Desert|Syrian Desert|Karakum Desert|Dasht-e Kavir|Dasht-e Lut|Rub' al Khali|Nubian Desert|Libyan Desert|Danakil Desert|Registan Desert|Kyzyl Kum""".split("|")
@@ -120,6 +120,21 @@ def as_geojson(geometry):
     return {"type": "MultiPolygon", "coordinates": [[ring(p.exterior), *map(ring, p.interiors)] for p in polygons_of(geometry)]}
 
 
+def pin_target(outline):
+    """An outline's centre and how far from it a pin may land, in km, or None when a pin anywhere
+    inside the outline counts. The centre is the centroid, or the point farthest from the edge
+    when the centroid falls outside."""
+    forward, back = equal_area((outline.bounds[0] + outline.bounds[2]) / 2)
+    flat = forward(outline)
+    km2 = flat.area
+    middle = flat.centroid if flat.contains(flat.centroid) else polylabel(max(polygons_of(flat), key=lambda p: p.area), 1)
+    center = [round(v, 3) for v in back(middle).coords[0]]
+    radius = math.sqrt(km2 / math.pi) / 2
+    circle = middle.buffer(radius)
+    inside = km2 >= SMALL_KM2 and circle.intersection(flat).area >= CIRCLE_INSIDE * circle.area
+    return center, int(round(radius, -1)) if inside else None
+
+
 def prepare_deserts(regions, places, provinces):
     """The desert study places, in NAMES order."""
     fix = corrections(places, provinces)
@@ -137,13 +152,10 @@ def prepare_deserts(regions, places, provinces):
             # An outline without a correction keeps Natural Earth's coordinates.
             geometry = {"type": "MultiPolygon", "coordinates": [poly for f in fs for poly in
                         (f["geometry"]["coordinates"] if f["geometry"]["type"] == "MultiPolygon" else [f["geometry"]["coordinates"]])]}
-        lon0 = (outline.bounds[0] + outline.bounds[2]) / 2
-        forward, back = equal_area(lon0)
+        forward, back = equal_area((outline.bounds[0] + outline.bounds[2]) / 2)
         flat = forward(outline)
         km2 = flat.area
-        # The centre is the centroid, or the point farthest from the edge when the centroid falls outside.
-        middle = flat.centroid if flat.contains(flat.centroid) else shapely.polylabel(max(polygons_of(flat), key=lambda p: p.area), 1)
-        center = [round(v, 3) for v in back(middle).coords[0]]
+        center, pin_radius = pin_target(outline)
         shares = {cid: forward(outline.intersection(country)).area / km2
                   for cid, country in countries.items() if outline.intersects(country)}
         required = COUNTRIES[name]
@@ -157,10 +169,8 @@ def prepare_deserts(regions, places, provinces):
                      archived=False, approximate=False, small=False, countries=required)
         if accepted:
             place["acceptedCountries"] = accepted
-        radius = math.sqrt(km2 / math.pi) / 2
-        circle = middle.buffer(radius)
-        if km2 >= SMALL_KM2 and circle.intersection(flat).area >= CIRCLE_INSIDE * circle.area:
-            place["pinRadiusKm"] = int(round(radius, -1))
+        if pin_radius:
+            place["pinRadiusKm"] = pin_radius
         out.append(place)
     return out
 
