@@ -104,7 +104,7 @@ public class AccountSyncTest {
             switch (route) {
                 case "device/profile":
                     return new JSONObject().put("settings", new JSONObject()).put("paused", new JSONArray()).put("games", new JSONArray())
-                        .put("desertGame", new JSONArray()).put("stateGame", new JSONArray());
+                        .put("desertGame", new JSONArray()).put("rangeGame", new JSONArray()).put("stateGame", new JSONArray());
                 case "device/reviews", "device/pending": {
                     int cursor = body.getInt("cursor");
                     JSONArray events = new JSONArray();

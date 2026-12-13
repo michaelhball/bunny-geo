@@ -10,7 +10,7 @@ final class GamesScreen {
     private final StudyActivity app;
     private final AtlasView map;
     private final ContinentScreen continents, states;
-    private final DesertScreen deserts;
+    private final PlaceScreen deserts, ranges;
     private String current = "";
 
     GamesScreen(StudyActivity app, AtlasView map) {
@@ -18,7 +18,8 @@ final class GamesScreen {
         this.map = map;
         continents = new ContinentScreen(app, map, this, "continents");
         states = new ContinentScreen(app, map, this, "states");
-        deserts = new DesertScreen(app, map, this);
+        deserts = new PlaceScreen(app, map, this, PlaceScreen.DESERTS);
+        ranges = new PlaceScreen(app, map, this, PlaceScreen.RANGES);
     }
 
     /** Shows the list of games. */
@@ -62,6 +63,7 @@ final class GamesScreen {
             case "continents" -> continents.open();
             case "states" -> states.open();
             case "deserts" -> deserts.open();
+            case "ranges" -> ranges.open();
             default -> open();
         }
     }

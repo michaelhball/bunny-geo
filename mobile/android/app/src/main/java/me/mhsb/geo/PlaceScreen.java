@@ -15,22 +15,28 @@ import android.widget.TextView;
 import java.util.*;
 import org.json.*;
 
-/** The deserts game: the player picks a desert's name from the list and taps its desert on the
- *  map. A tap on another desert names that desert, and the picked name stays picked for another
- *  try. Deserts overlap, so the answer lists every desert under the tap. */
-final class DesertScreen {
+/** The deserts and mountain ranges games: the player picks a place's name from the list and taps
+ *  its place on the map. A tap on another place names that place, and the picked name stays
+ *  picked for another try. Places overlap, so the answer lists every place under the tap. */
+final class PlaceScreen {
+    /** A game's ID in the games list, its route, the reply field that lists its places, the answer
+     *  field that names the picked place, and the words for one and for several of its places. */
+    record Kind(String id, String route, String list, String pick, String one, String many) {}
+    static final Kind DESERTS = new Kind("deserts", "desert-game", "deserts", "desertId", "desert", "deserts");
+    static final Kind RANGES = new Kind("ranges", "range-game", "ranges", "rangeId", "range", "ranges");
     private static final int PICKED_ROW = 0xfff7eddb;
     private final StudyActivity app;
     private final AtlasView map;
     private final GamesScreen games;
-    private final Map<String,JSONObject> deserts = new LinkedHashMap<>();
+    private final Kind kind;
+    private final Map<String,JSONObject> places = new LinkedHashMap<>();
     private Set<String> placed = new HashSet<>();
     private String round = "", picked = "", wrong = "";
     private int total;
     private boolean complete, revealed;
 
-    DesertScreen(StudyActivity app, AtlasView map, GamesScreen games) {
-        this.app = app; this.map = map; this.games = games;
+    PlaceScreen(StudyActivity app, AtlasView map, GamesScreen games, Kind kind) {
+        this.app = app; this.map = map; this.games = games; this.kind = kind;
     }
 
     void open() {
@@ -38,20 +44,20 @@ final class DesertScreen {
     }
 
     private void load() {
-        app.retry(Labels.of(app).game("deserts"), this::load);
+        app.retry(Labels.of(app).game(kind.id()), this::load);
         map.clearGame();
         record Loaded(JSONObject response, List<AtlasView.Country> shapes) {}
         Loaded[] loaded = new Loaded[1];
         app.work(() -> {
-            JSONObject response = app.readGame("desert-game");
-            loaded[0] = new Loaded(response, AtlasView.prepareCountries(response.getJSONArray("deserts")));
+            JSONObject response = app.readGame(kind.route());
+            loaded[0] = new Loaded(response, AtlasView.prepareCountries(response.getJSONArray(kind.list())));
         }, () -> {
-            if (!games.showing("deserts")) return;
+            if (!games.showing(kind.id())) return;
             JSONObject response = loaded[0].response();
             map.setCountries(loaded[0].shapes());
-            deserts.clear();
-            JSONArray list = response.optJSONArray("deserts");
-            for (int i = 0; i < list.length(); i++) deserts.put(list.optJSONObject(i).optString("id"), list.optJSONObject(i));
+            places.clear();
+            JSONArray list = response.optJSONArray(kind.list());
+            for (int i = 0; i < list.length(); i++) places.put(list.optJSONObject(i).optString("id"), list.optJSONObject(i));
             // The server sends the game's frame: west, south, east and north, in degrees.
             JSONArray bounds = response.optJSONArray("bounds");
             if (bounds != null && bounds.length() == 4)
@@ -73,17 +79,17 @@ final class DesertScreen {
     }
 
     private String name(String id) {
-        JSONObject desert = deserts.get(id);
-        return desert == null ? id : desert.optString("name");
+        JSONObject place = places.get(id);
+        return place == null ? id : place.optString("name");
     }
 
-    /** Names a desert on the map. */
+    /** Names a place on the map. */
     private void label(String id) {
-        JSONArray center = deserts.get(id).optJSONArray("center");
+        JSONArray center = places.get(id).optJSONArray("center");
         map.showLabel(name(id), center.optDouble(0), center.optDouble(1));
     }
 
-    /** Names a desert on the map without picking it. */
+    /** Names a place on the map without picking it. */
     private void show(String id) {
         wrong = "";
         map.gameProgress(placed, "");
@@ -111,22 +117,22 @@ final class DesertScreen {
             app.message(known != null || revealed || complete ? "" : "Pick a name from the list first.");
             return;
         }
-        String desert = picked;
-        app.request("desert-game/answer", "POST",
-            StudyActivity.obj("round", round, "desertId", desert, "placeIds", new JSONArray(ids)), r -> {
+        String place = picked;
+        app.request(kind.route() + "/answer", "POST",
+            StudyActivity.obj("round", round, kind.pick(), place, "placeIds", new JSONArray(ids)), r -> {
                 boolean correct = r.optBoolean("correct");
                 String tapped = ids.get(0);
                 for (String id : ids) if (!placed.contains(id)) { tapped = id; break; }
                 if (correct) picked = "";
                 wrong = correct ? "" : tapped;
                 update(r);
-                label(correct ? desert : tapped);
-                app.message(correct ? name(desert) + " placed." : "You tapped " + name(tapped) + ". Try another desert.");
+                label(correct ? place : tapped);
+                app.message(correct ? name(place) + " placed." : "You tapped " + name(tapped) + ". Try another " + kind.one() + ".");
             });
     }
 
     private void restart() {
-        app.request("desert-game/restart", "POST", StudyActivity.obj("round", round), r -> {
+        app.request(kind.route() + "/restart", "POST", StudyActivity.obj("round", round), r -> {
             revealed = false; picked = ""; wrong = "";
             update(r);
         });
@@ -142,14 +148,14 @@ final class DesertScreen {
         LinearLayout column = app.column();
         header.addView(column, new LinearLayout.LayoutParams(0, -2, 1));
         games.backButton(column);
-        column.addView(app.label(Labels.of(app).game("deserts"), 22, true));
+        column.addView(app.label(Labels.of(app).game(kind.id()), 22, true));
         LinearLayout controls = app.row();
         controls.setBaselineAligned(false);
         controls.setPadding(0, app.dp(4), 0, 0);
         column.addView(controls);
         app.button(controls, "Restart", () -> {
             if (placed.isEmpty()) restart();
-            else new AlertDialog.Builder(app).setMessage("Clear your placed deserts?")
+            else new AlertDialog.Builder(app).setMessage("Clear your placed " + kind.many() + "?")
                 .setNegativeButton("Cancel", null).setPositiveButton("Restart", (d, w) -> restart()).show();
         });
         ((LinearLayout.LayoutParams) controls.getChildAt(0).getLayoutParams()).setMarginStart(0);
@@ -158,10 +164,10 @@ final class DesertScreen {
         column.addView(count);
         header.addView(legend());
         app.panel.addView(header);
-        if (complete) app.panel.addView(app.label("All deserts placed", 20, true));
+        if (complete) app.panel.addView(app.label("All " + kind.many() + " placed", 20, true));
         else if (!revealed) {
             TextView prompt = app.label("", 18, false);
-            if (picked.isEmpty()) prompt.setText("Pick a name, then tap its desert on the map.");
+            if (picked.isEmpty()) prompt.setText("Pick a name, then tap its " + kind.one() + " on the map.");
             else {
                 SpannableStringBuilder text = new SpannableStringBuilder("Tap ");
                 int start = text.length();
@@ -184,11 +190,11 @@ final class DesertScreen {
             app.panel.addView(actions);
         }
         List<JSONObject> remaining = new ArrayList<>(), done = new ArrayList<>();
-        for (JSONObject desert : deserts.values()) (placed.contains(desert.optString("id")) ? done : remaining).add(desert);
+        for (JSONObject place : places.values()) (placed.contains(place.optString("id")) ? done : remaining).add(place);
         Comparator<JSONObject> byName = Comparator.comparing(d -> d.optString("name"));
         remaining.sort(byName);
         done.sort(byName);
-        if (!complete) nameList(revealed ? "Remaining deserts" : "Names to place", remaining, this::pick);
+        if (!complete) nameList(revealed ? "Remaining " + kind.many() : "Names to place", remaining, this::pick);
         if (!done.isEmpty()) nameList("Placed", done, this::show);
     }
 
@@ -212,21 +218,21 @@ final class DesertScreen {
         key.setSpan(new ForegroundColorSpan(color), start, start + 1, 0);
     }
 
-    private void nameList(String title, List<JSONObject> places, java.util.function.Consumer<String> choose) {
+    private void nameList(String title, List<JSONObject> rows, java.util.function.Consumer<String> choose) {
         SpannableStringBuilder heading = new SpannableStringBuilder(title + "  ");
         int start = heading.length();
-        heading.append(String.valueOf(places.size()));
+        heading.append(String.valueOf(rows.size()));
         heading.setSpan(new ForegroundColorSpan(StudyActivity.MUTED), start, heading.length(), 0);
         TextView label = app.label("", 17, true);
         label.setText(heading);
         label.setPadding(0, app.dp(18), 0, app.dp(6));
         app.panel.addView(label);
-        for (JSONObject desert : places) {
-            String id = desert.optString("id");
+        for (JSONObject place : rows) {
+            String id = place.optString("id");
             View rule = new View(app);
             rule.setBackgroundColor(StudyActivity.LINE);
             app.panel.addView(rule, -1, app.dp(1));
-            TextView row = app.label(desert.optString("name"), 16, false);
+            TextView row = app.label(place.optString("name"), 16, false);
             boolean chosen = id.equals(picked);
             row.setTextColor(StudyActivity.INK);
             row.setMinHeight(app.dp(44));

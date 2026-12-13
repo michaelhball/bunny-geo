@@ -2,7 +2,7 @@ import UIKit
 
 /// The games tab: the list of map games, and the game the player opened from it. The countries
 /// game and the US states game run here: the player selects a place on the map and types its name.
-/// The deserts game runs in DesertRound.
+/// The deserts and mountain ranges games run in PlaceRound.
 final class GamesViewController: UIViewController, UITextFieldDelegate {
     private let service: StudyService
     private let pane = MapPane()
@@ -11,7 +11,8 @@ final class GamesViewController: UIViewController, UITextFieldDelegate {
     let panel = Theme.stack(spacing: 10)
     /// The open game's ID from the games list, or empty while the list shows.
     private(set) var game = ""
-    private lazy var deserts = DesertRound(host: self)
+    private lazy var deserts = PlaceRound(host: self, kind: .deserts)
+    private lazy var ranges = PlaceRound(host: self, kind: .ranges)
     private let layout = Theme.stack(spacing: 0)
     private var region = "americas"
     private var regions: [JSON] = []
@@ -62,6 +63,7 @@ final class GamesViewController: UIViewController, UITextFieldDelegate {
             switch self.game {
             case "": break
             case "deserts": self.deserts.tap(self.map.pickAll(at: point))
+            case "ranges": self.ranges.tap(self.map.pickAll(at: point))
             default: self.choose(self.map.pickCountry(at: point, includeNamed: self.finished), center: false)
             }
         }
@@ -101,6 +103,7 @@ final class GamesViewController: UIViewController, UITextFieldDelegate {
         switch id {
         case "continents", "states": loadRegion()
         case "deserts": deserts.load()
+        case "ranges": ranges.load()
         default: showList()
         }
     }

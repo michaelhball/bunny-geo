@@ -289,10 +289,11 @@ final class Cloud {
         var since = registry.profiles.first { $0.id == id }?.pulled ?? 0
         var changes: JSON
         repeat {
-            // The game rounds this phone has: the countries game's, the deserts game's and the US states game's.
+            // The game rounds this phone has: the countries, deserts, mountain ranges, and US states games'.
             let rounds = try await service.object("device/profile")
             changes = try await server("study/device/changes", body: ["profile": id, "since": since, "games": rounds["games"] ?? [],
-                                                                       "desertGame": rounds["desertGame"] ?? [], "stateGame": rounds["stateGame"] ?? []])
+                                                                       "desertGame": rounds["desertGame"] ?? [], "rangeGame": rounds["rangeGame"] ?? [],
+                                                                       "stateGame": rounds["stateGame"] ?? []])
             let uploaded = registry.profiles.first { $0.id == id }?.cursor ?? 0
             _ = try await service.object("device/apply-changes", method: "POST",
                                          body: ["changes": changes, "uploadedThrough": uploaded, "profileChanges": !outbox(id).isEmpty])

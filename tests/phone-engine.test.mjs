@@ -171,8 +171,8 @@ function signedInPhone(t, dir) {
     pull({profileChanges = false, uploadedThrough = uploaded} = {}) {
       const applied = {reviews:0, cards:0};
       for (let changes; ; ) {
-        const {games, desertGame, stateGame} = phone.call("device/profile");
-        changes = server.deviceChanges({profile, since:pulled, games, desertGame, stateGame});
+        const {games, desertGame, rangeGame, stateGame} = phone.call("device/profile");
+        changes = server.deviceChanges({profile, since:pulled, games, desertGame, rangeGame, stateGame});
         const result = phone.call("device/apply-changes", "POST", {changes, uploadedThrough, profileChanges});
         applied.reviews += result.reviews; applied.cards += result.cards;
         pulled = changes.cursor;
@@ -265,7 +265,7 @@ test("a signed-in phone and the account keep each other's game rounds and restar
   assert.deepEqual(names(web), []);
 });
 
-test("a signed-in phone and the account keep each other's deserts and US states rounds and restarts", t => {
+test("a signed-in phone and the account keep each other's deserts, mountain ranges, and US states rounds and restarts", t => {
   const dir = mkdtempSync(path.join(tmpdir(), "bunny-geo-phone-rounds-"));
   t.after(() => rmSync(dir, {recursive:true, force:true}));
   const sync = signedInPhone(t, dir), {server, phone} = sync;
@@ -278,15 +278,23 @@ test("a signed-in phone and the account keep each other's deserts and US states 
     const {round} = store("state-game");
     assert.equal(store("state-game/answer", "POST", {round, stateId:id, text}).correct, true);
   };
+  const placeRange = (store, id) => {
+    const {round} = store("range-game");
+    assert.equal(store("range-game/answer", "POST", {round, rangeId:id, placeIds:[id]}).correct, true);
+  };
   const deserts = store => [...store("desert-game").placed].sort();
+  const ranges = store => [...store("range-game").placed].sort();
   const states = store => store("state-game").solved.map(s => s.id).sort();
   place(phone.call, "desert-sahara");
   place(web, "desert-gobi-desert");
   name(phone.call, "us-state-tx", "Texas");
   name(web, "us-state-oh", "Ohio");
+  placeRange(phone.call, "range-andes");
+  placeRange(web, "range-alps");
   sync.pull();
   for (const store of [phone.call, web]) {
     assert.deepEqual(deserts(store), ["desert-gobi-desert", "desert-sahara"]);
+    assert.deepEqual(ranges(store), ["range-alps", "range-andes"]);
     assert.deepEqual(states(store), ["us-state-oh", "us-state-tx"]);
   }
 
