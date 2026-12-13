@@ -48,7 +48,7 @@ export function validateGeometry(g) {
     Math.abs(p[0]) <= 180 &&
     Math.abs(p[1]) <= 90;
   if (g.type === "MultiLineString") {
-    if (!Array.isArray(g.coordinates) || !g.coordinates.length || !g.coordinates.every(line => Array.isArray(line) && line.length >= 2 && line.every(pos))) throw Error("Invalid river path.");
+    if (!Array.isArray(g.coordinates) || !g.coordinates.length || !g.coordinates.every(line => Array.isArray(line) && line.length >= 2 && line.every(pos))) throw Error("Invalid line.");
     return g;
   }
   const ring = (r) =>

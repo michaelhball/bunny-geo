@@ -1,7 +1,8 @@
 // Map answers: pins against outlines, and the outlines of the bundled seas, regions and continents.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkAnswer } from "../server/answers.mjs";
+import { checkAnswer, rangeAlong, rangeInside } from "../server/answers.mjs";
+import { questionWords } from "../server/card-modes.mjs";
 import { simplifiedGeometry, validateGeometry } from "../server/geometry.mjs";
 import { atlas, square, openCollection } from "./fixtures/collection.mjs";
 
@@ -29,10 +30,39 @@ test("a traced line counts when it covers most of the river and stays near it", 
   // Two strokes drawn in either order count as two lines, with no line joining them.
   const strokes = checkAnswer(river, "locate", {paths:[[[5, 0], [10, 0]], [[0, 0.2], [5.2, 0.2]]]});
   assert.deepEqual([strokes.correct, strokes.trace.covered, strokes.trace.onRiver], [true, 100, 100]);
-  assert.throws(() => checkAnswer(river, "locate", {paths:[[[0, 0]]]}), /Invalid river path/);
+  assert.throws(() => checkAnswer(river, "locate", {paths:[[[0, 0]]]}), /Invalid line/);
   // A parallel line 2° away covers none of it.
   assert.deepEqual([trace([[0, 2], [10, 2]]).trace.covered, trace([[0, 2], [10, 2]]).trace.onRiver], [0, 0]);
-  assert.throws(() => trace([[0, 0]]), /Invalid river path/);
+  assert.throws(() => trace([[0, 0]]), /Invalid line/);
+});
+
+test("a line drawn along a range counts when it runs along most of the range and stays inside it", () => {
+  // A range 1,112 km long and 111 km wide, with its middle line along the equator.
+  const range = {name:"Test Range", geometry:{type:"Polygon", coordinates:[[[0, -0.5], [10, -0.5], [10, 0.5], [0, 0.5], [0, -0.5]]]},
+    crest:{type:"MultiLineString", coordinates:[[[0.2, 0], [9.8, 0]]]}};
+  const line = path => checkAnswer(range, "locate", {path});
+  const middle = line([[0.2, 0], [9.8, 0]]);
+  assert.deepEqual([middle.correct, middle.trace.covered, middle.trace.onRiver, middle.trace.off, middle.trace.missed], [true, 100, 100, [], []]);
+  assert.deepEqual(middle.trace.crest, range.crest.coordinates);
+  assert.equal(middle.message, "That’s right. Your line runs along 100% of the Test Range, and 100% of it lies inside the range.");
+  // A line near one edge still lies inside the range and runs along all of it.
+  assert.equal(line([[0.3, 0.4], [9.7, 0.4]]).correct, true);
+  // Half the range: the rest of the middle line comes back as one missed stretch.
+  const half = line([[0.2, 0], [5, 0]]);
+  assert.deepEqual([half.correct, half.trace.onRiver, half.trace.missed.length], [false, 100, 1]);
+  assert.ok(half.trace.covered < 75, half.trace.covered);
+  assert.match(half.message, / Your line needs to run along 75% of the range, with 85% of the line inside the range\.$/);
+  // A line that turns off the range for its last quarter runs along most of it but leaves it.
+  const veers = line([[0.2, 0], [7.5, 0], [10, 3]]);
+  assert.equal(veers.correct, false);
+  assert.ok(veers.trace.covered >= 75 && veers.trace.onRiver < 85, `${veers.trace.covered} ${veers.trace.onRiver}`);
+  assert.equal(veers.trace.off.length, 1);
+  // A parallel line 55 km outside the range lies outside it and runs along none of it.
+  assert.deepEqual([line([[0.2, 1], [9.8, 1]]).trace.covered, line([[0.2, 1], [9.8, 1]]).trace.onRiver], [0, 0]);
+  assert.throws(() => line([[0, 0]]), /Invalid line/);
+  // The card's instructions give the same two shares.
+  const instructions = questionWords({mode:"locate", kind:"range", trace:true, name:"Test Range"}).instructions;
+  assert.match(instructions, new RegExp(`run along ${rangeAlong * 100}% of the range, with ${rangeInside * 100}% of the line inside the range\\.$`));
 });
 
 test("a locate result reuses an offline outline only while its card version matches", () => {

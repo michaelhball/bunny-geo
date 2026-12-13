@@ -3,6 +3,7 @@
 import {booleanPointInPolygon} from "@turf/boolean-point-in-polygon";
 import capitalsAndFlags from "./capitals-and-flags.json" with {type:"json"};
 import {distance, distanceToRing, traceToleranceKm, validateGeometry} from "./geometry.mjs";
+import {areaKm2} from "./lake-area.mjs";
 import {namesPlace, normalizePlaceName as normalize, normalizeTerm} from "./place-names.mjs";
 import {checkPopulation} from "./population.mjs";
 
@@ -61,15 +62,14 @@ function failingStretches(points, passes) {
 }
 
 // A drawn line, in one or more strokes, each of points joined by straight lines, compared with a
-// river or with a mountain range's crest line. The line counts when it covers traceShare of the
-// river's or crest's length and traceShare of its own length lies within the tolerance. The
-// result gives both shares and, for the map, the stretches of the line that lie too far away
-// ("off") and the stretches of the river or crest the line does not cover ("missed"); a range's
-// result also gives its crest.
+// river. The line counts when it covers traceShare of the river's length and traceShare of its
+// own length lies within the tolerance. The result gives both shares and, for the map, the
+// stretches of the line that lie too far away ("off") and the stretches of the river the line
+// does not cover ("missed").
 function checkTrace(p, strokes) {
   validateGeometry({type:"MultiLineString", coordinates:strokes});
-  if (strokes.reduce((points, stroke) => points + stroke.length, 0) > 1000) throw Error("Invalid river path.");
-  const target = p.crest ?? p.geometry, lines = target.coordinates, toleranceKm = traceToleranceKm(target);
+  if (strokes.reduce((points, stroke) => points + stroke.length, 0) > 1000) throw Error("Invalid line.");
+  const lines = p.geometry.coordinates, toleranceKm = traceToleranceKm(p.geometry);
   const riverKm = lines.reduce((sum, line) => sum + line.slice(1).reduce((km, q, i) => km + distance(line[i], q), 0), 0);
   const step = Math.max(0.5, riverKm / 400);
   const drawn = strokes.map(stroke => alongLine(stroke, step)), river = lines.map(line => alongLine(line, step));
@@ -83,7 +83,42 @@ function checkTrace(p, strokes) {
     correct,
     message: correct ? `That’s right. ${shares}` : `${shares} Each needs ${traceShare * 100}%.`,
     trace:{toleranceKm, covered, onRiver, off:drawn.flatMap((points, i) => failingStretches(points, drawnNear[i])),
-      missed:river.flatMap((points, i) => failingStretches(points, riverNear[i])), ...(p.crest && {crest:lines})},
+      missed:river.flatMap((points, i) => failingStretches(points, riverNear[i]))},
+  };
+}
+
+// A line drawn along a range counts when rangeInside of it lies inside the range's outline, or
+// within rangeMarginKm of it, and it runs along rangeAlong of the range's middle line (its crest).
+// A point of the middle line counts when part of the line inside the range passes within the
+// range's mean width of it, and at least 50 km. The range instructions in card-modes.mjs repeat
+// both shares. The result gives both shares and, for the map, the stretches of the line outside
+// the range ("off"), the stretches of the middle line the line does not run along ("missed"), and
+// the middle line.
+export const rangeInside = 0.85, rangeAlong = 0.75;
+const rangeMarginKm = 25;
+
+function checkRangeLine(p, strokes) {
+  validateGeometry({type:"MultiLineString", coordinates:strokes});
+  if (strokes.reduce((points, stroke) => points + stroke.length, 0) > 1000) throw Error("Invalid line.");
+  const lines = p.crest.coordinates;
+  const lineKm = lines.reduce((sum, line) => sum + line.slice(1).reduce((km, q, i) => km + distance(line[i], q), 0), 0);
+  const step = Math.max(0.5, lineKm / 400), reachKm = Math.max(50, areaKm2(p.geometry) / lineKm);
+  const polygons = p.geometry.type === "MultiPolygon" ? p.geometry.coordinates : [p.geometry.coordinates];
+  const inRange = q => booleanPointInPolygon(q, p.geometry) || polygons.some(rings => rings.some(ring => distanceToRing(q, ring) <= rangeMarginKm));
+  const drawn = strokes.map(stroke => alongLine(stroke, step)), middle = lines.map(line => alongLine(line, step));
+  const drawnInside = drawn.map(points => points.map(inRange));
+  const inside = drawn.flatMap((points, i) => points.filter((_, k) => drawnInside[i][k]));
+  const middleNear = middle.map(points => points.map(q => inside.some(d => distance(q, d) <= reachKm)));
+  const share = flags => flags.filter(Boolean).length / flags.length;
+  const along = Math.round(share(middleNear.flat()) * 100), within = Math.round(share(drawnInside.flat()) * 100);
+  const correct = along >= rangeAlong * 100 && within >= rangeInside * 100;
+  const shares = `Your line runs along ${along}% of the ${p.name}, and ${within}% of it lies inside the range.`;
+  return {
+    correct,
+    message: correct ? `That’s right. ${shares}`
+      : `${shares} Your line needs to run along ${rangeAlong * 100}% of the range, with ${rangeInside * 100}% of the line inside the range.`,
+    trace:{covered:along, onRiver:within, off:drawn.flatMap((points, i) => failingStretches(points, drawnInside[i])),
+      missed:middle.flatMap((points, i) => failingStretches(points, middleNear[i])), crest:lines},
   };
 }
 
@@ -116,8 +151,10 @@ export function checkAnswer(p, mode, answer) {
         : "Compare your answer below. You can still rate your recall if it was a spelling variation.",
     };
   }
-  if (p.geometry.type === "MultiLineString" || p.crest)
-    return checkTrace(p, Array.isArray(answer?.paths) ? answer.paths : [answer?.path]);
+  if (p.geometry.type === "MultiLineString" || p.crest) {
+    const strokes = Array.isArray(answer?.paths) ? answer.paths : [answer?.path];
+    return p.crest ? checkRangeLine(p, strokes) : checkTrace(p, strokes);
+  }
   const point = answer?.point;
   if (
     !Array.isArray(point) ||
