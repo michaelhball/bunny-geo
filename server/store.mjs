@@ -14,7 +14,7 @@ import { studyDay, scheduleStudyDay } from "./study-day.mjs";
 
 import { placeSpellingHint } from "./place-names.mjs";
 import { continentGame } from "./continent-game.mjs";
-import { desertGame } from "./desert-game.mjs";
+import { desertGame, rangeGame } from "./place-game.mjs";
 import { stateGame } from "./state-game.mjs";
 import { factReview } from "./fact-review.mjs";
 import {areaKm2} from "./lake-area.mjs";
@@ -768,11 +768,13 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     };
   }
   const continents = continentGame(db, tx, places, checkAnswer);
-  // The deserts and US states games keep one round each, which backups carry as sections.
+  // The deserts, mountain ranges, and US states games keep one round each, which backups carry
+  // as sections.
   const deserts = sections.desertGame = desertGame(db, tx);
+  const ranges = sections.rangeGame = rangeGame(db, tx);
   const states = sections.stateGame = stateGame(db, tx);
   const {offlinePack, applyOfflineReview, exchangeOffline, linkDevice, importDeviceReviews, deviceChanges} = collectionSync({db, clock, tx, settle, settings, place,
-    places, getCard, queueInputs, queue, question, ratingIntervals, writeRating, stats, studyLog, continents, deserts, states, installMapPacks,
+    places, getCard, queueInputs, queue, question, ratingIntervals, writeRating, stats, studyLog, continents, deserts, ranges, states, installMapPacks,
     addOptionalCards});
   const forgetCatalog = forgetPlaces;
   // A restore stages the backup's places in a temporary places table, where the repairs for
@@ -799,7 +801,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     forgetPlaces();
   }
   const {exportData, progressBackup, restoreProgress, restore, applyAccountChanges} = collectionBackups({db, clock, tx, settings, places, placeIndex, cards,
-    scheduler, studyLog, continents, deserts, states, sections, repair, installMapPacks, addOptionalCards, installMissingPlaces, forgetCatalog,
+    scheduler, studyLog, continents, deserts, ranges, states, sections, repair, installMapPacks, addOptionalCards, installMissingPlaces, forgetCatalog,
     stagePlaces, settlePlaces, attempts});
   function installMapPacks(s) {
     installMissingPlaces(packPlaces(s));
@@ -822,6 +824,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
   return {
     continents,
     deserts,
+    ranges,
     states,
     transaction: tx,
     placeStudyStatus,

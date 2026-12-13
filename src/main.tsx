@@ -13,7 +13,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { ContinentGame } from "./ContinentGame";
-import { DesertGame } from "./DesertGame";
+import { DesertGame, RangeGame } from "./PlaceGame";
 import { StateGame } from "./StateGame";
 import { CountryOutline } from "./CountryOutline";
 import { PlaceCountriesMap, tappedNames } from "./PlaceCountries";
@@ -43,7 +43,7 @@ function App() {
   const [bottomInLandscape, setBottomInLandscape] = useState(() => {
     try { return localStorage.getItem("bunnygeo.landscapeDock") !== "side"; } catch { return true; }
   });
-  const section = ["continents", "deserts", "states"].includes(tab) ? "games" : tab;
+  const section = ["continents", "deserts", "ranges", "states"].includes(tab) ? "games" : tab;
   const [storage, setStorage] = useState<"local" | "cloud" | "test" | null>(null);
   const [linkedSignIn, setLinkedSignIn] = useState(false);
   const [stats, setStats] = useState<any>(null),
@@ -821,6 +821,7 @@ function App() {
           )}
           {tab === "continents" && <ContinentGame api={api} />}
           {tab === "deserts" && <DesertGame api={api} />}
+          {tab === "ranges" && <RangeGame api={api} />}
           {tab === "states" && <StateGame api={api} />}
           {tab === "stats" && (
             <Statistics

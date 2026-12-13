@@ -143,6 +143,7 @@ export const games = [
   {id:"continents", name:"Countries by continent"},
   {id:"states", name:`Contiguous ${kindName("usState", "many")}`},
   {id:"deserts", name:kindName("desert", "many")},
+  {id:"ranges", name:kindName("range", "many")},
 ];
 export const gameName = id => games.find(game => game.id === id).name;
 

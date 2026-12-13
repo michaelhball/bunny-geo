@@ -1,4 +1,4 @@
-// The deserts game: placing desert names on the map, rounds, and backups.
+// The deserts and mountain ranges games: placing names on the map, rounds, and backups.
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createStore} from "../server/store.mjs";
@@ -67,4 +67,36 @@ test("a linking phone's placed deserts join the account's round", t => {
   // A round with a desert this catalog lacks stays out.
   store.deserts.mergeSolved([{round:"phone", placed:["desert-nowhere"]}]);
   assert.deepEqual(store.deserts.open().placed, ["desert-namib", "desert-sahara"]);
+});
+
+test("a range is placed when the tap lands on it, and a range inside another counts", t => {
+  const store = createStore(":memory:", []);
+  t.after(() => store.db.close());
+  const game = store.ranges;
+  const {round, ranges, placed, total, bounds} = game.open();
+  assert.equal(ranges.length, total);
+  assert.equal(total, 36);
+  assert.ok(ranges.some(p => p.id === "range-andes" && p.name === "Andes" && p.geometry && p.center));
+  assert.deepEqual([placed, bounds], [[], [-180, -88, 180, 72]]);
+  const answer = (rangeId, placeIds) => game.answer({round, rangeId, placeIds});
+  assert.equal(answer("range-alps", ["range-andes"]).correct, false);
+  // A tap on the Cordillera Blanca also lies in the Andes.
+  assert.equal(answer("range-cordillera-blanca", ["range-cordillera-blanca", "range-andes"]).correct, true);
+  assert.deepEqual(game.open().placed, ["range-cordillera-blanca"]);
+  assert.throws(() => answer("desert-sahara", ["range-andes"]), /Pick a range/);
+  assert.throws(() => answer("range-andes", ["desert-sahara"]), /Tap a range/);
+  // The two games keep separate rounds.
+  assert.deepEqual(store.deserts.open().placed, []);
+  const saved = store.exportData();
+  assert.deepEqual(saved.rangeGame, [{round, placed:["range-cordillera-blanca"]}]);
+  assert.deepEqual(store.progressBackup().rangeGame, saved.rangeGame);
+  const copy = createStore(":memory:", []);
+  t.after(() => copy.db.close());
+  copy.restore(saved);
+  assert.deepEqual(copy.ranges.open().placed, ["range-cordillera-blanca"]);
+  assert.throws(() => copy.restore({...saved, rangeGame:[{round, placed:["range-nowhere"]}]}), /ranges game/);
+  const url = path => new URL("http://localhost" + path);
+  assert.equal(studyRoute(store, url("/api/range-game"), "GET", null).total, 36);
+  assert.deepEqual(studyRoute(store, url("/api/range-game/answer"), "POST", {round, rangeId:"range-alps", placeIds:["range-alps"]}).placed,
+    ["range-cordillera-blanca", "range-alps"]);
 });

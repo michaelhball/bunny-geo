@@ -15,7 +15,7 @@ import {validateStudyLog} from "./study-log.mjs";
 const parse = JSON.parse, encode = JSON.stringify;
 
 // The collection passes the parts of its state that backups read and replace.
-export function collectionBackups({db, clock, tx, settings, places, placeIndex, cards, scheduler, studyLog, continents, deserts, states, sections, repair,
+export function collectionBackups({db, clock, tx, settings, places, placeIndex, cards, scheduler, studyLog, continents, deserts, ranges, states, sections, repair,
     installMapPacks, addOptionalCards, installMissingPlaces, forgetCatalog, stagePlaces, settlePlaces, attempts}) {
   const exportData = () => ({
     format: "bunny-geo",
@@ -79,6 +79,7 @@ export function collectionBackups({db, clock, tx, settings, places, placeIndex, 
       studyLog: studyLog.exportData(),
       continentGame: continents.backup(),
       desertGame: deserts.backup(),
+      rangeGame: ranges.backup(),
       stateGame: states.backup(),
     };
   }
@@ -121,6 +122,7 @@ export function collectionBackups({db, clock, tx, settings, places, placeIndex, 
       studyLog.restore(log);
       continents.restore(data.continentGame ?? [], placeIds);
       deserts.restore(data.desertGame ?? []);
+      ranges.restore(data.rangeGame ?? []);
       states.restore(data.stateGame ?? []);
       return {cards:cards.length, reviews:reviews.length,
         leftOut:{cards:data.cards.length - cards.length, reviews:data.reviews.length - reviews.length}};
@@ -291,6 +293,8 @@ export function collectionBackups({db, clock, tx, settings, places, placeIndex, 
       // Servers before the deserts and US states games send no rounds for them.
       if (changes.desertGame !== undefined) deserts.takeAccount(changes.desertGame);
       if (changes.stateGame !== undefined) states.takeAccount(changes.stateGame);
+      // Servers before the mountain ranges game send no round for it.
+      if (changes.rangeGame !== undefined) ranges.takeAccount(changes.rangeGame);
       return {reviews, cards};
     });
     forgetCatalog();

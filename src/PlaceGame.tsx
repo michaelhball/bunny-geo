@@ -5,15 +5,18 @@ import {StudyLayout, useTabletOrientation} from "./StudyLayout";
 import {gameName} from "../server/card-modes.mjs";
 import "./continent-game.css";
 
-type Desert = GameCountry & {name:string};
+type Place = GameCountry & {name:string};
 type Progress = {round:string; placed:string[]; total:number; complete:boolean};
-type Game = Progress & {bounds:Bounds; deserts:Desert[]};
+type Game = Progress & {bounds:Bounds; places:Place[]};
 type Named = {id:string; name:string};
 type Api = (route:string, method?:string, body?:unknown) => Promise<any>;
+// A game's server route, the reply field that lists its places, the answer field that names the
+// picked place, and the words for one and for several of its places.
+type Kind = {id:string; route:string; list:string; pick:string; one:string; many:string};
 
 const byName = (a:Named, b:Named) => a.name.localeCompare(b.name, "en");
-// The game's title is the shared plural name of the desert kind.
-const desertsTitle = gameName("deserts");
+const deserts:Kind = {id:"deserts", route:"/desert-game", list:"deserts", pick:"desertId", one:"desert", many:"deserts"};
+const ranges:Kind = {id:"ranges", route:"/range-game", list:"ranges", pick:"rangeId", one:"range", many:"ranges"};
 
 function NameList({title, places, focus, onPick}: {
   title:string; places:Named[]; focus:string | null; onPick:(place:Named)=>void;
@@ -26,9 +29,9 @@ function NameList({title, places, focus, onPick}: {
   </section>;
 }
 
-// The player picks a name from the list and taps its desert. A tap on another desert names that
-// desert on the map, and the picked name stays picked for another try.
-function Round({initial, api, onReload}: {initial:Game; api:Api; onReload:()=>void}) {
+// The player picks a name from the list and taps its place. A tap on another place names that
+// place on the map, and the picked name stays picked for another try.
+function Round({kind, initial, api, onReload}: {kind:Kind; initial:Game; api:Api; onReload:()=>void}) {
   const [game,setGame] = useState(initial);
   const [picked,setPicked] = useState<string | null>(null);
   const [label,setLabel] = useState<Named | null>(null);
@@ -40,15 +43,15 @@ function Round({initial, api, onReload}: {initial:Game; api:Api; onReload:()=>vo
   const [confirmingRestart,setConfirmingRestart] = useState(false);
   const docked = useTabletOrientation() !== null;
   const lock = useRef(false);
-  const deserts = useMemo(() => new Map(game.deserts.map(d=>[d.id, d])), [game.deserts]);
+  const byId = useMemo(() => new Map(game.places.map(d=>[d.id, d])), [game.places]);
   const placed = useMemo(() => new Set(game.placed), [game.placed]);
-  const remaining = game.deserts.filter(d=>!placed.has(d.id)).sort(byName);
-  const placedNames = game.deserts.filter(d=>placed.has(d.id)).sort(byName);
-  // Hovering a placed desert names it. Revealing names every desert.
-  const names = useMemo(() => new Map(game.deserts.filter(d=>revealed || placed.has(d.id)).map(d=>[d.id, d.name])),
-    [game.deserts, placed, revealed]);
+  const remaining = game.places.filter(d=>!placed.has(d.id)).sort(byName);
+  const placedNames = game.places.filter(d=>placed.has(d.id)).sort(byName);
+  // Hovering a placed place names it. Revealing names every place.
+  const names = useMemo(() => new Map(game.places.filter(d=>revealed || placed.has(d.id)).map(d=>[d.id, d.name])),
+    [game.places, placed, revealed]);
   const solved = useMemo(() => game.placed.map(id=>({id})), [game.placed]);
-  const pickedName = picked ? deserts.get(picked)?.name : undefined;
+  const pickedName = picked ? byId.get(picked)?.name : undefined;
   useEffect(() => { if (game.complete) setPicked(null); }, [game.complete]);
   function pick(place:Named) {
     if (revealed || game.complete) { setLabel(place); setWrong(null); return; }
@@ -68,16 +71,16 @@ function Round({initial, api, onReload}: {initial:Game; api:Api; onReload:()=>vo
     }
     lock.current=true;setBusy(true);setError("");
     try {
-      const next = await api("/desert-game/answer", "POST", {round:game.round, desertId:picked, placeIds:ids});
+      const next = await api(kind.route + "/answer", "POST", {round:game.round, [kind.pick]:picked, placeIds:ids});
       setGame({...game, ...next});
       if (next.correct) {
         setLabel({id:picked, name:pickedName!});setWrong(null);setPicked(null);
         setMessage(`${pickedName} placed.`);
       } else {
         const tapped = ids.find(id=>!placed.has(id)) ?? ids[0];
-        const name = deserts.get(tapped)!.name;
+        const name = byId.get(tapped)!.name;
         setLabel({id:tapped, name});setWrong(tapped);
-        setMessage(`You tapped ${name}. Try another desert.`);
+        setMessage(`You tapped ${name}. Try another ${kind.one}.`);
       }
     } catch(e) {setError((e as Error).message);}
     finally {lock.current=false;setBusy(false);}
@@ -86,7 +89,7 @@ function Round({initial, api, onReload}: {initial:Game; api:Api; onReload:()=>vo
     if (lock.current) return;
     lock.current=true;setBusy(true);setError("");
     try {
-      const next = await api("/desert-game/restart", "POST", {round:game.round});
+      const next = await api(kind.route + "/restart", "POST", {round:game.round});
       setGame({...game, ...next});
       setConfirmingRestart(false);setRevealed(false);setPicked(null);setLabel(null);setWrong(null);setMessage("");
     } catch(e) {setError((e as Error).message);}
@@ -102,7 +105,7 @@ function Round({initial, api, onReload}: {initial:Game; api:Api; onReload:()=>vo
     else restart();
   }} />;
   const restartPrompt = confirmingRestart &&
-    <RestartPrompt question="Clear your placed deserts?" busy={busy} onCancel={()=>setConfirmingRestart(false)} onRestart={restart} />;
+    <RestartPrompt question={`Clear your placed ${kind.many}?`} busy={busy} onCancel={()=>setConfirmingRestart(false)} onRestart={restart} />;
   const legend = <>
     {pickedName && <span>Placing <b>{pickedName}</b></span>}
     {placed.size < game.total && <span><i className="playable"/>{revealed ? "Not placed" : "To place"}</span>}
@@ -110,11 +113,11 @@ function Round({initial, api, onReload}: {initial:Game; api:Api; onReload:()=>vo
     {placed.size > 0 && <span><i className="named"/>Placed</span>}
   </>;
   return <StudyLayout className="continent-layout" docked={docked}>
-    <ContinentMap bounds={game.bounds} countries={game.deserts} selected={wrong} hint={label} solved={solved} names={names}
+    <ContinentMap bounds={game.bounds} countries={game.places} selected={wrong} hint={label} solved={solved} names={names}
       onSelect={()=>{}} onTap={tap} legend={legend} />
     <aside className="study-panel continent-panel" id="study-sidebar">
       <div className="continent-round">
-        <h2 className="game-title">{desertsTitle}</h2>
+        <h2 className="game-title">{gameName(kind.id)}</h2>
         <div className="continent-round-controls">
           <span className="continent-count" aria-live="polite">{placed.size} of {game.total} placed</span>
           {!docked && restartButton}
@@ -122,14 +125,14 @@ function Round({initial, api, onReload}: {initial:Game; api:Api; onReload:()=>vo
         {!docked && restartPrompt}
       </div>
       <div className="continent-turn">
-        {game.complete ? <h2>All deserts placed</h2>
+        {game.complete ? <h2>All {kind.many} placed</h2>
           : !revealed && <p className="desert-prompt">
-            {pickedName ? <>Tap <b>{pickedName}</b> on the map.</> : "Pick a name, then tap its desert on the map."}
+            {pickedName ? <>Tap <b>{pickedName}</b> on the map.</> : `Pick a name, then tap its ${kind.one} on the map.`}
           </p>}
         <div aria-live="polite">{message}</div>
         {!docked && revealButton && <div className="continent-hints">{revealButton}</div>}
         {error && <p role="alert">{error} <button onClick={onReload}>Reload round</button></p>}
-        {remaining.length > 0 && <NameList title={revealed ? "Remaining deserts" : "Names to place"} places={remaining}
+        {remaining.length > 0 && <NameList title={revealed ? `Remaining ${kind.many}` : "Names to place"} places={remaining}
           focus={revealed ? label?.id ?? null : picked} onPick={pick} />}
         {placedNames.length > 0 && <NameList title="Placed" places={placedNames} focus={label?.id ?? null}
           onPick={place=>{setLabel(place);setWrong(null);}} />}
@@ -141,20 +144,24 @@ function Round({initial, api, onReload}: {initial:Game; api:Api; onReload:()=>vo
   </StudyLayout>;
 }
 
-export function DesertGame({api}: {api:Api}) {
+function PlaceGame({kind, api}: {kind:Kind; api:Api}) {
   const [game,setGame] = useState<Game | null>(null);
   const [reload,setReload] = useState(0);
   const [error,setError] = useState("");
   useEffect(() => {
     let active = true;
     setError("");setGame(null);
-    api("/desert-game").then(data=>{if (active) setGame(data);}).catch(e=>{if (active) setError(e.message);});
+    api(kind.route).then(data=>{if (active) setGame({...data, places:data[kind.list]});})
+      .catch(e=>{if (active) setError(e.message);});
     return ()=>{active=false;};
-  },[api,reload]);
+  },[api,kind,reload]);
   return <main className="study-page">
-    <h1 className="sr-only">{desertsTitle}</h1>
+    <h1 className="sr-only">{gameName(kind.id)}</h1>
     {error && <p role="alert">{error} <button onClick={()=>setReload(n=>n+1)}>Retry</button></p>}
-    {!error && !game && <p>Loading deserts…</p>}
-    {game && <Round key={game.round} initial={game} api={api} onReload={()=>setReload(n=>n+1)} />}
+    {!error && !game && <p>Loading {kind.many}…</p>}
+    {game && <Round key={game.round} kind={kind} initial={game} api={api} onReload={()=>setReload(n=>n+1)} />}
   </main>;
 }
+
+export const DesertGame = ({api}: {api:Api}) => <PlaceGame kind={deserts} api={api} />;
+export const RangeGame = ({api}: {api:Api}) => <PlaceGame kind={ranges} api={api} />;

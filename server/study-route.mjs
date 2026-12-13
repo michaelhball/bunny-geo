@@ -62,9 +62,13 @@ export function studyRoute(store, url, m, input, environment = {storage:"local"}
     if (m === "GET" && game[2] === "remaining") return store.continents.remaining(game[1]);
     if (m === "POST" && (game[2] === "answer" || game[2] === "restart")) return store.continents[game[2]](game[1], input);
   }
-  if (p === "/api/desert-game" && m === "GET") return store.deserts.open();
-  const desert = p.match(/^\/api\/desert-game\/(answer|restart)$/);
-  if (desert && m === "POST") return store.deserts[desert[1]](input);
+  // The deserts and mountain ranges games.
+  const placeGame = p.match(/^\/api\/(desert|range)-game(?:\/(answer|restart))?$/);
+  if (placeGame) {
+    const game = placeGame[1] === "desert" ? store.deserts : store.ranges;
+    if (!placeGame[2] && m === "GET") return game.open();
+    if (placeGame[2] && m === "POST") return game[placeGame[2]](input);
+  }
   if (p === "/api/state-game" && m === "GET") return store.states.open();
   if (p === "/api/state-game/remaining" && m === "GET") return store.states.remaining();
   const state = p.match(/^\/api\/state-game\/(answer|restart)$/);

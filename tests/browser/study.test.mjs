@@ -133,6 +133,31 @@ test("the deserts game places a picked name on its desert and names a wrong tap"
   assert.deepEqual(errors, []);
 });
 
+test("the mountain ranges game opens from the games list and places a picked name on its range", {timeout:60000}, async t => {
+  const context = await browser.newContext({viewport:{width:1440, height:900}});
+  t.after(() => context.close());
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", error => errors.push("exception: " + error.message));
+  page.on("response", response => { if (response.status() >= 400) errors.push(`HTTP ${response.status()}: ${response.url()}`); });
+  const {bounds:[west, south, east, north]} = await (await fetch(base + "/api/range-game")).json();
+  await page.goto(base + "/games");
+  await page.getByRole("link", {name:"Mountain ranges"}).click();
+  await page.getByText("Names to place").waitFor();
+  assert.equal(new URL(page.url()).pathname, "/games/ranges");
+  const box = await page.locator(".continent-map .map-canvas").boundingBox();
+  const scale = Math.min((box.width - 32) / (east - west), (box.height - 32) / (north - south));
+  const at = (lon, lat) => [box.x + box.width / 2 + (lon - (west + east) / 2) * scale, box.y + box.height / 2 - (lat - (south + north) / 2) * scale];
+  await page.getByRole("button", {name:"Alps", exact:true}).click();
+  await page.mouse.click(...at(-68.5, -30));
+  await page.getByText("You tapped Andes. Try another range.").waitFor();
+  await page.getByRole("button", {name:"Andes", exact:true}).click();
+  await page.mouse.click(...at(-68.5, -30));
+  await page.getByText("1 of 36 placed").waitFor();
+  assert.deepEqual((await (await fetch(base + "/api/range-game")).json()).placed, ["range-andes"]);
+  assert.deepEqual(errors, []);
+});
+
 test("the contiguous US states game names a selected state from typed text", {timeout:60000}, async t => {
   const context = await browser.newContext({viewport:{width:1440, height:900}});
   t.after(() => context.close());

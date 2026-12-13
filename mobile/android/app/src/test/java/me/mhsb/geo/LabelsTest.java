@@ -48,7 +48,8 @@ public class LabelsTest {
         assertEquals("Name the highlighted place", labels.namePrompt);
         assertEquals("Place name", labels.namePlaceholder);
         assertEquals("Name the highlighted US state", labels.statePrompt);
-        assertEquals(Arrays.asList("continents", "states", "deserts"), labels.games);
+        assertEquals(Arrays.asList("continents", "states", "deserts", "ranges"), labels.games);
+        assertEquals("Mountain ranges", labels.game("ranges"));
         assertEquals("Contiguous US states", labels.game("states"));
         assertEquals(Arrays.asList("Again", "Hard", "Good", "Easy"), labels.ratings);
         assertEquals("Easy", labels.rating(4));
