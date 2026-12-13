@@ -8,6 +8,17 @@ import {Authentication} from "gcip-iap";
 import {createFirstPassword} from "./first-password.js";
 import {retryLater} from "./retry.js";
 
+// Browsers that show the raster favicon get the file drawn for the browser's theme: a dark blue
+// bunny in a light theme and a white one in a dark theme. The SVG favicon follows the theme itself.
+const darkTheme = matchMedia("(prefers-color-scheme: dark)");
+const rasterIcon = document.querySelector('link[rel="icon"][href^="/favicon.ico"]');
+const lightIcon = rasterIcon?.getAttribute("href");
+function followTheme() {
+  if (rasterIcon && lightIcon) rasterIcon.setAttribute("href", darkTheme.matches ? lightIcon.replace("/favicon.ico", "/favicon-dark.ico") : lightIcon);
+}
+followTheme();
+darkTheme.addEventListener("change", followTheme);
+
 const byId = id => document.getElementById(id);
 const status = byId("status");
 const heading = byId("heading");

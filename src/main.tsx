@@ -28,6 +28,7 @@ import { mapDeck, mapModes, studyDecks } from "./decks";
 import { BrowsePage } from "./BrowsePage";
 import { SettingsPage } from "./SettingsPage";
 import "./style.css";
+import "./themeFavicon";
 
 // This browser's IANA time zone, such as "Europe/Berlin", or "" when the browser names none.
 const browserZone = (() => {
