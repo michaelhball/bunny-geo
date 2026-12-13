@@ -6,9 +6,14 @@
 .continent-panel input { width: 100%; }
 .continent-round-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .continent-count { color: #6c6357; font-variant-numeric: tabular-nums; }
-.continent-restart { margin-block: 12px; }
-.continent-restart p { margin: 0 0 8px; }
-.continent-restart button + button { margin-inline-start: 8px; }
+.secondary.game-restart { min-height: 32px; padding: 6px 11px; gap: 6px; }
+.continent-restart {
+  margin-block: 12px; padding: 12px 14px;
+  background: var(--soft); border: 1px solid var(--line); border-radius: 6px;
+}
+.continent-restart p { margin: 0 0 10px; font-size: 13px; color: #675d4f; }
+.continent-restart-actions { display: flex; gap: 8px; }
+.continent-restart-actions button { min-height: 34px; padding: 7px 14px; }
 .continent-list { list-style: none; padding: 0; margin: 18px 0 0; }
 .continent-list li { padding: 6px 0; border-top: 1px solid var(--line); }
 .continent-region { display: inline-flex; align-items: center; gap: 10px; }
@@ -88,9 +93,11 @@
   flex-wrap: wrap;
   gap: 12px;
   margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
 }
-.continent-footer .continent-restart :is(p, button) { margin: 0; }
-.continent-footer .continent-restart button { padding-inline: 12px; }
+.continent-footer .continent-restart p { margin: 0; }
 .tablet-study-dock .continent-region { margin-bottom: 4px; max-width: 100%; }
 .tablet-study-dock .continent-region select { min-width: 0; min-height: 44px; }
 .tablet-study-dock .continent-panel form {

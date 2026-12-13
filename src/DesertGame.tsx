@@ -1,5 +1,6 @@
 import {useEffect, useMemo, useRef, useState} from "react";
 import {ContinentMap, type Bounds, type GameCountry} from "./ContinentMap";
+import {RestartButton, RestartPrompt} from "./ContinentGame";
 import {StudyLayout, useTabletOrientation} from "./StudyLayout";
 import {gameName} from "../server/card-modes.mjs";
 import "./continent-game.css";
@@ -96,19 +97,12 @@ function Round({initial, api, onReload}: {initial:Game; api:Api; onReload:()=>vo
       setRevealed(!revealed);setPicked(null);setLabel(null);setWrong(null);setMessage("");
     }}>{revealed ? "Hide answers" : "Reveal remaining"}</button>
   );
-  const restartButton = !confirmingRestart && (
-    <button className="text-button" disabled={busy} onClick={()=>{
-      if (game.placed.length) setConfirmingRestart(true);
-      else restart();
-    }}>Restart</button>
-  );
-  const restartPrompt = confirmingRestart && (
-    <div className="continent-restart" role="group" aria-labelledby="restart-prompt">
-      <p id="restart-prompt">Clear your placed deserts?</p>
-      <button autoFocus disabled={busy} onClick={()=>setConfirmingRestart(false)}>Cancel</button>
-      <button disabled={busy} onClick={restart}>Restart</button>
-    </div>
-  );
+  const restartButton = !confirmingRestart && <RestartButton busy={busy} onClick={()=>{
+    if (game.placed.length) setConfirmingRestart(true);
+    else restart();
+  }} />;
+  const restartPrompt = confirmingRestart &&
+    <RestartPrompt question="Clear your placed deserts?" busy={busy} onCancel={()=>setConfirmingRestart(false)} onRestart={restart} />;
   const legend = <>
     {pickedName && <span>Placing <b>{pickedName}</b></span>}
     {placed.size < game.total && <span><i className="playable"/>{revealed ? "Not placed" : "To place"}</span>}

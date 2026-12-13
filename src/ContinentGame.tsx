@@ -1,4 +1,5 @@
 import {useEffect, useRef, useState, type ReactNode} from "react";
+import {RotateCcw} from "lucide-react";
 import {ContinentMap, type Bounds, type GameCountry} from "./ContinentMap";
 import {gameName, nameCountry} from "../server/card-modes.mjs";
 import { DismissKeyboard, StudyLayout, useTabletOrientation } from "./StudyLayout";
@@ -120,19 +121,12 @@ export function Round({region,route,idField,words,initial,api,onReload,children}
       {revealed ? "Hide answers" : "Reveal remaining"}
     </button>
   );
-  const restartButton = !confirmingRestart && (
-    <button className="text-button" disabled={busy} onClick={()=>{
-      if (game.solved.length) setConfirmingRestart(true);
-      else submit(true);
-    }}>Restart</button>
-  );
-  const restartPrompt = confirmingRestart && (
-    <div className="continent-restart" role="group" aria-labelledby="restart-prompt">
-      <p id="restart-prompt">{words.restart}</p>
-      <button autoFocus disabled={busy} onClick={()=>setConfirmingRestart(false)}>Cancel</button>
-      <button disabled={busy} onClick={()=>submit(true)}>Restart</button>
-    </div>
-  );
+  const restartButton = !confirmingRestart && <RestartButton busy={busy} onClick={()=>{
+    if (game.solved.length) setConfirmingRestart(true);
+    else submit(true);
+  }} />;
+  const restartPrompt = confirmingRestart &&
+    <RestartPrompt question={words.restart} busy={busy} onCancel={()=>setConfirmingRestart(false)} onRestart={()=>submit(true)} />;
   return <StudyLayout className="continent-layout" docked={docked}>
     <ContinentMap bounds={region.bounds} countries={game.countries} selected={finished ? hint?.id ?? null : selected} hint={hint} solved={game.solved} names={names} onSelect={pick} />
     <aside className="study-panel continent-panel" id="study-sidebar" ref={panel}>
@@ -175,6 +169,24 @@ export function Round({region,route,idField,words,initial,api,onReload,children}
       </div>}
     </aside>
   </StudyLayout>;
+}
+
+// Starts a fresh round. A round with progress asks first, through RestartPrompt.
+export function RestartButton({busy, onClick}: {busy:boolean; onClick:()=>void}) {
+  return <button className="secondary game-restart" disabled={busy} onClick={onClick}>
+    <RotateCcw size={14} aria-hidden="true" />Restart
+  </button>;
+}
+
+// Asks whether to clear the round's progress.
+export function RestartPrompt({question, busy, onCancel, onRestart}: {question:string; busy:boolean; onCancel:()=>void; onRestart:()=>void}) {
+  return <div className="continent-restart" role="group" aria-labelledby="restart-prompt">
+    <p id="restart-prompt">{question}</p>
+    <div className="continent-restart-actions">
+      <button className="secondary" autoFocus disabled={busy} onClick={onCancel}>Cancel</button>
+      <button className="primary" disabled={busy} onClick={onRestart}>Restart</button>
+    </div>
+  </div>;
 }
 
 export function ContinentGame({api}: {api:Api}) {
