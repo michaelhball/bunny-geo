@@ -143,6 +143,22 @@ header {
   text-decoration: none;
   color: #0b3b4a;
 }
+/* The name's own font: IM Fell English, under the SIL Open Font License (src/fonts/im-fell-english-OFL.txt). */
+@font-face {
+  font-family: "bunnygeo name";
+  src: url("./fonts/im-fell-english.ttf") format("truetype");
+  font-display: swap;
+}
+.name {
+  font-family: "bunnygeo name", Georgia, serif;
+  font-size: 1.1em;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: #0b4f6c;
+}
+.primary .name {
+  color: inherit;
+}
 .brand img {
   display: block;
   flex: none;

@@ -8,6 +8,11 @@ main { width: min(25rem, 100%); margin: 0 auto; }
   color: #0b4f6c; font-size: 1.45rem; font-weight: 700; letter-spacing: -.01em; }
 .brand img { border-radius: 10px; box-shadow: 0 2px 6px rgb(11 59 74 / .18); }
 
+/* The name's own font: IM Fell English, under the SIL Open Font License (src/fonts/im-fell-english-OFL.txt). */
+@font-face { font-family: "bunnygeo name"; src: url("../../src/fonts/im-fell-english.ttf") format("truetype"); font-display: swap; }
+.name { font-family: "bunnygeo name", Georgia, serif; font-size: 1.1em; font-weight: 400; letter-spacing: 0; color: #0b4f6c; }
+.button .name, button .name { color: inherit; }
+
 .panel { padding: 2rem; background: white; border: 1px solid #e5dfd6; border-radius: .9rem;
   box-shadow: 0 1px 2px rgb(23 53 64 / .05), 0 10px 30px rgb(23 53 64 / .07); }
 h1 { margin: 0 0 1.1rem; font-size: 1.6rem; }

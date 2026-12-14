@@ -12,7 +12,7 @@ case "${3:?expected a target: cloud-run, signin, signin-workflow, android or ios
            scripts/geo.mjs scripts/local-api.mjs deploy/cloud-run/ deploy/changes.sh .github/workflows/ci.yml)
     ;;
   signin)
-    paths=(deploy/signin/ package.json package-lock.json public/bunny-geo-touch.png
+    paths=(deploy/signin/ src/fonts/ package.json package-lock.json public/bunny-geo-touch.png
            public/favicon.ico public/favicon-dark.ico public/favicon.svg public/bunny-geo-mark.svg mobile/play/icon-512.png)
     ;;
   signin-workflow)

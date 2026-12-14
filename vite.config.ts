@@ -28,7 +28,7 @@ export default defineConfig(({command}) => ({
       compressFile(map, world);
       writeFileSync(map + ".version", worldHash);
       const assets = join(dir, "assets");
-      for (const name of readdirSync(assets).filter(name => /\.(js|css|svg|json)$/.test(name))) {
+      for (const name of readdirSync(assets).filter(name => /\.(js|css|svg|json|ttf)$/.test(name))) {
         const path = join(assets, name);
         compressFile(path, readFileSync(path));
       }

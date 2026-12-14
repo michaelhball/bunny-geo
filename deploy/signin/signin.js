@@ -20,6 +20,21 @@ followTheme();
 darkTheme.addEventListener("change", followTheme);
 
 const byId = id => document.getElementById(id);
+// Sets an element's text, with each "bunnygeo" in it set as the name (.name in signin.css).
+function setNamed(element, text) {
+  const line = document.createElement("span");
+  for (const part of text.split(/(bunnygeo)/)) {
+    if (part !== "bunnygeo") {
+      line.append(part);
+      continue;
+    }
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = part;
+    line.append(name);
+  }
+  element.replaceChildren(line);
+}
 const status = byId("status");
 const heading = byId("heading");
 const options = byId("options");
@@ -114,7 +129,7 @@ function choosePassword(auth) {
         case "auth/expired-action-code":
         case "auth/invalid-email":
         case "auth/invalid-credential":
-          status.textContent = "Check that the email matches the link. If the link has expired or was already used, return to bunnygeo to request another.";
+          setNamed(status, "Check that the email matches the link. If the link has expired or was already used, return to bunnygeo to request another.");
           open.hidden = false;
           break;
         default: status.textContent = message(error); open.hidden = false;
@@ -131,7 +146,7 @@ function choosePassword(auth) {
       await updateCurrentUser(auth,verifiedUser);
       location.replace(open.href);
     } catch {
-      status.textContent = "Your password is ready. Return to bunnygeo to sign in.";
+      setNamed(status, "Your password is ready. Return to bunnygeo to sign in.");
       open.hidden = false;
     }
   };
@@ -227,8 +242,8 @@ async function boot() {
   }
   if (!location.search) {
     view("card");
-    status.textContent = "Open bunnygeo to sign in.";
-    open.textContent = "Open bunnygeo";
+    setNamed(status, "Open bunnygeo to sign in.");
+    setNamed(open, "Open bunnygeo");
     open.hidden = false;
     return;
   }
@@ -246,7 +261,7 @@ async function boot() {
     completeSignOut() {
       view("card");
       heading.textContent = "Signed out";
-      status.textContent = "You are signed out of bunnygeo.";
+      setNamed(status, "You are signed out of bunnygeo.");
       open.textContent = "Sign in again";
       open.hidden = false;
       return Promise.resolve();

@@ -204,6 +204,7 @@ const mime = {
   ".png": "image/png",
   ".webp": "image/webp",
   ".woff2": "font/woff2",
+  ".ttf": "font/ttf",
 };
 // The sign-in pages of the live and test sites, and the address the gate returns through.
 const signInFrames = ["https://signin.geo.agiantbunny.com", "https://bunny-geo-login-mhsb.firebaseapp.com",
@@ -269,7 +270,7 @@ const server = http.createServer({ headersTimeout: 15000, requestTimeout: 60000 
     const isWorld = url.pathname === "/data/world.json" && path.basename(file) === "world.json";
     const versionedWorld = isWorld && worldVersion && url.searchParams.get("v") === worldVersion;
     const asset = file.startsWith(path.join(root, "dist/assets") + path.sep);
-    const compressible = isWorld || (asset && /\.(js|css|svg|json)$/.test(file));
+    const compressible = isWorld || (asset && /\.(js|css|svg|json|ttf)$/.test(file));
     let representation = file, encoding;
     if (compressible) {
       const brotli = encodingQuality(req,"br"), gzip = encodingQuality(req,"gzip");

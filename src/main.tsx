@@ -22,6 +22,7 @@ import { Atlas } from "./Map";
 import { useUpcomingStudy } from "./useUpcomingStudy";
 import { api, forgetRating, recoverRatings, rememberRating } from "./api";
 import { Statistics } from "./Statistics";
+import { Name } from "./Name";
 import { currentTab, navigate, pagePaths, subscribeNavigation } from "./navigation";
 import { plain, states } from "./format";
 import { mapDeck, mapModes, studyDecks } from "./decks";
@@ -363,7 +364,7 @@ function App() {
           }}
         >
           <img src="/bunny-geo-mark.svg" width={30} height={30} alt="" />
-          <span>bunnygeo</span>
+          <Name />
         </a>
         <nav aria-label="Main navigation">
           {["study", "browse", "games", "stats", "settings"].map((t) => (
