@@ -36,8 +36,10 @@ const reads = [
 // A reply without the maps, areas, card versions, desert fields and question words (prompt,
 // answer label, and instructions) of places whose outline the catalog changed, which the upgrade
 // gives the new outline, pin rule, and wording, and without the token of a question
-// about such a place, which the card's version sets. The collection's random shuffle decides
-// whether the opening question is one of them.
+// about such a place, which the card's version sets. A traced question (a river or range drawn as
+// a line) also leaves out its instructions, check button label and tolerance, which the river and
+// range grading sets. The collection's random shuffle decides whether the opening question is one
+// of them.
 const reshaped = new Set(catalogChanges.filter(change => change.shape).map(change => change.id));
 function withoutNewMaps(value) {
   if (Array.isArray(value)) return value.map(withoutNewMaps);
@@ -46,6 +48,7 @@ function withoutNewMaps(value) {
   const questionAbout = String(value.card?.id ?? "").split(":")[0];
   return Object.fromEntries(Object.entries(value)
     .filter(([key]) => !(key === "token" && reshaped.has(questionAbout)))
+    .filter(([key]) => !(value.trace === true && ["instructions", "check", "traceToleranceKm"].includes(key)))
     .filter(([key]) => !(reshaped.has(id) && ["geometry", "center", "outline", "version", "area", "source", "countries", "acceptedCountries", "pinRadiusKm", "prompt", "placeholder", "instructions"].includes(key)))
     .map(([key, item]) => [key, withoutNewMaps(item)]));
 }
