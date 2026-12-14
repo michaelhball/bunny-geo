@@ -28,6 +28,8 @@ import { plain, states } from "./format";
 import { mapDeck, mapModes, studyDecks } from "./decks";
 import { BrowsePage } from "./BrowsePage";
 import { SettingsPage } from "./SettingsPage";
+import { AboutPage, FirstDoneNote, IntroHint, WelcomeDialog } from "./Introduction";
+import { firstDone, hints, welcome } from "../server/onboarding.mjs";
 import "./style.css";
 import "./themeFavicon";
 
@@ -44,7 +46,7 @@ function App() {
   const [bottomInLandscape, setBottomInLandscape] = useState(() => {
     try { return localStorage.getItem("bunnygeo.landscapeDock") !== "side"; } catch { return true; }
   });
-  const section = ["continents", "deserts", "ranges", "states"].includes(tab) ? "games" : tab;
+  const section = ["continents", "deserts", "ranges", "states"].includes(tab) ? "games" : tab === "about" ? "settings" : tab;
   const [storage, setStorage] = useState<"local" | "cloud" | "test" | null>(null);
   const [linkedSignIn, setLinkedSignIn] = useState(false);
   const [stats, setStats] = useState<any>(null),
@@ -71,6 +73,27 @@ function App() {
   // Enter rates Good after a right answer and Again after a wrong one. A close spelling or a
   // self-graded answer needs a rating key.
   const enterGrade = grades === ratingOffers.right ? 3 : grades === ratingOffers.wrong ? 1 : 0;
+  // The parts of the introduction this account has seen, on any device. A part is marked seen
+  // with a settings change once the player has acted on it.
+  const seen: string[] = settings?.seen ?? [];
+  const seenNow = useRef<string[]>([]);
+  useEffect(() => { seenNow.current = seen; }, [settings]);
+  const markSeen = (keys: string[]) => {
+    const added = keys.filter(key => !seenNow.current.includes(key));
+    if (!added.length) return;
+    const next = seenNow.current = [...seenNow.current, ...added];
+    setSettings((current: any) => current && {...current, seen:next});
+    api("/settings", "PATCH", {seen:next}).catch(() => { /* The next part seen sends the whole list again. */ });
+  };
+  const resetIntroduction = () => {
+    seenNow.current = [];
+    setSettings((current: any) => current && {...current, seen:[]});
+    api("/settings", "PATCH", {seen:[]}).catch(() => { /* The introduction still shows on this page. */ });
+    navigate("study");
+  };
+  const gradeHint = !result ? null : grades.length > 1 ? hints.ratings : hints.next;
+  // The first screen that says no question is waiting keeps its note until the next question.
+  const [firstDoneOpen, setFirstDoneOpen] = useState(false);
   const [search, setSearch] = useState(""),
     [kind, setKind] = useState("all"),
     [selected, setSelected] = useState<any>(null);
@@ -228,6 +251,11 @@ function App() {
     } finally { setPrepared(null); }
   });
   useEffect(() => setTapped([]), [question?.token]);
+  useEffect(() => {
+    if (!question) return;
+    if (question.card) setFirstDoneOpen(false);
+    else if (!seenNow.current.includes(firstDone.key)) { setFirstDoneOpen(true); markSeen([firstDone.key]); }
+  }, [question]);
   const hasAnswer = question?.card?.mode === "locate"
     ? question.card.trace ? trace.length >= 2 : Boolean(point)
     : question?.card?.mode === "countries" ? tapped.length > 0
@@ -261,6 +289,7 @@ function App() {
   const rate = (rating: number) =>
     run(async () => {
       const preview = result.prepared;
+      if (gradeHint) markSeen([gradeHint.key]);
       const submitted = rememberRating(question.token, rating);
       setSavingRating(submitted);
       if (preview) { setPrepared(preview); setText(""); setTrace([]); setPoint(null); }
@@ -415,6 +444,8 @@ function App() {
           {tab === "study" && (
             <main className="study-page">
               <h1 className="sr-only">study</h1>
+              {settings && !question && !seen.includes(welcome.key) &&
+                <WelcomeDialog busy={busy} onStart={() => { markSeen([welcome.key]); start(); }} />}
               <StudyLayout docked={tabletDocked}
                 mapCard={mapModes.includes(question?.card?.mode)}
                 mapAction={["locate", "countries"].includes(question?.card?.mode) && !result ? {
@@ -566,6 +597,7 @@ function App() {
                               ? `${question.reviewLimit.deferred} reviews are waiting. Continue after 4am, or raise the limit in Settings.`
                             : "No more cards are due in your current selection."}
                         </p>
+                        {firstDoneOpen && <FirstDoneNote />}
                         <button
                           className="secondary full"
                           onClick={() => {
@@ -745,6 +777,7 @@ function App() {
                             </>
                           ) : (
                             <>
+                              {gradeHint && !seen.includes(gradeHint.key) && <IntroHint text={gradeHint.text} />}
                               {grades.length > 1 && <div className="rating-label" id="rating-label">
                                 {ratingQuestion}
                               </div>}
@@ -851,6 +884,7 @@ function App() {
               timeZone={stats.timeZone}
             />
           )}
+          {tab === "about" && <AboutPage onAgain={resetIntroduction} />}
           {tab === "settings" && settings && (
             <SettingsPage
               settings={settings}

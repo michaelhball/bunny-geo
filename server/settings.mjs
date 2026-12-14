@@ -18,6 +18,8 @@ export const defaults = {
   // The IANA time zone of the device last used, where each study day starts at 4am. Empty
   // until a device reports one; the server's own zone applies until then.
   timeZone: "",
+  // The parts of the introduction (server/onboarding.mjs) the player has seen, on any device.
+  seen: [],
 };
 export function withCitySelection(input) {
   if (!Object.hasOwn(input, "cityCountries") && !Object.hasOwn(input, "cityCountry")) return input;
@@ -30,7 +32,10 @@ export function withCitySelection(input) {
   return {...input, cityCountries, cityCountry:cityCountries[0] ?? ""};
 }
 export function validateSettings(s) {
-  s = { lakeMinimumKm2:0, lakeCutoffKm2:0, cityCountry:"", cityCountries:[], activeDeck: "geography", reviewsPerDay: 200, timeZone:"", ...withCitySelection(s) };
+  s = { lakeMinimumKm2:0, lakeCutoffKm2:0, cityCountry:"", cityCountries:[], activeDeck: "geography", reviewsPerDay: 200, timeZone:"", seen:[], ...withCitySelection(s) };
+  if (!Array.isArray(s.seen) || s.seen.length > 50 || s.seen.some(key => typeof key !== "string" || !/^[a-z:-]{1,40}$/.test(key)))
+    throw Error("Invalid introduction progress.");
+  s = {...s, seen:[...new Set(s.seen)]};
   if (!validTimeZone(s.timeZone)) throw Error("Choose a known time zone.");
   if (!Number.isFinite(s.lakeCutoffKm2) || s.lakeCutoffKm2 < 0) throw Error("Lake cutoff must be a nonnegative area in km².");
   if (!Number.isFinite(s.lakeMinimumKm2) || s.lakeMinimumKm2 < 0 || s.lakeMinimumKm2 > s.lakeCutoffKm2) throw Error("Small lake minimum must be between zero and the inland lake cutoff.");

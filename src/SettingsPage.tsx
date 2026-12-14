@@ -1,8 +1,10 @@
-import { ExternalLink } from "lucide-react";
+import { ArrowRight, ExternalLink } from "lucide-react";
 import { kinds, modeNames } from "../server/card-modes.mjs";
 import cityCountries from "./cityCountries.json";
 import { mapDeck, mapModes, studyDecks } from "./decks";
 import { LocalAccountControls } from "./LocalAccountControls";
+import { Name } from "./Name";
+import { navigate } from "./navigation";
 import "./settings.css";
 
 const countryNames = new Intl.DisplayNames(["en"], {type:"region"});
@@ -26,6 +28,9 @@ export function SettingsPage({settings, regions, enabledDecks, timeZone, storage
     <main className="settings-page">
       <h1 className="sr-only">settings</h1>
       <div className="page-content">
+        <section className="settings-section help-link">
+          <button className="text-button" onClick={() => navigate("about")}>how <Name /> works <ArrowRight size={14} /></button>
+        </section>
         <section className="settings-section">
           <h2>study</h2>
           <p>

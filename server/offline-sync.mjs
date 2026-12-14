@@ -129,11 +129,12 @@ export function collectionSync({db, clock, tx, settle, settings, place, places, 
     const key = deviceProfileKey(profile);
     return tx(() => {
       if (db.prepare("SELECT 1 FROM meta WHERE key=?").get(key)) return {profile};
-      // The account's time zone comes from the devices that report one, so it neither makes the
-      // account count as changed nor gets replaced by the phone's settings.
-      const {timeZone, ...current} = settings(), {timeZone:unset, ...untouched} = defaults;
+      // The account's time zone comes from the devices that report one, and its introduction
+      // progress ("seen") from the website, so neither makes the account count as changed nor gets
+      // replaced by the phone's settings.
+      const {timeZone, seen, ...current} = settings(), {timeZone:unset, seen:none, ...untouched} = defaults;
       if (!db.prepare("SELECT 1 FROM reviews LIMIT 1").get() && isDeepStrictEqual(current, untouched)) {
-        const s = validateSettings({...preferences, timeZone});
+        const s = validateSettings({...preferences, timeZone, seen});
         installMapPacks(s);
         addOptionalCards(s.modes);
         db.prepare("UPDATE settings SET data=? WHERE id=1").run(encode(s));

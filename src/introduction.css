@@ -1,0 +1,107 @@
+.intro-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(23 53 64 / 35%);
+}
+.intro-dialog {
+  width: min(440px, 100%);
+  padding: 28px 30px 22px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 12px 40px rgb(23 53 64 / 18%);
+}
+.intro-dialog h2 {
+  margin: 0 0 14px;
+  font-size: 20px;
+}
+.intro-dialog p {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+.intro-dialog .primary.full {
+  margin: 10px 0 14px;
+  min-height: 44px;
+  font-size: 14px;
+}
+.intro-dialog .text-button {
+  font-size: 13px;
+}
+.intro-tip {
+  position: relative;
+  margin: 12px 0 16px;
+  padding: 10px 13px 11px;
+  background: #e6f0f4;
+  border: 1px solid #a9c8d6;
+  border-radius: 8px;
+  color: #173540;
+  font-size: 13px;
+  line-height: 1.55;
+  text-align: left;
+}
+.intro-tip p {
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+}
+.intro-tip p + p {
+  margin-top: 8px;
+}
+.intro-tip-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 4px;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+/* An arrow on the bottom edge points at the buttons under the tip. */
+.intro-tip.pointing::after {
+  content: "";
+  position: absolute;
+  left: 24px;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  background: #e6f0f4;
+  border-right: 1px solid #a9c8d6;
+  border-bottom: 1px solid #a9c8d6;
+  transform: rotate(45deg);
+}
+.about-page h1 {
+  font-size: 22px;
+  margin: 0 0 18px;
+}
+.about-part {
+  margin-bottom: 22px;
+}
+.about-page .settings-section h2 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.about-page .settings-section p {
+  margin: 0;
+  font-size: 13px;
+  white-space: pre-line;
+}
+.about-page .settings-section p + p {
+  margin-top: 8px;
+}
+.intro-dialog:focus {
+  outline: none;
+}
+.settings-section.help-link {
+  padding: 16px 30px;
+}
+.settings-section.help-link .text-button {
+  font-size: 14px;
+  font-weight: 500;
+}

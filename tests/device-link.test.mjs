@@ -57,6 +57,22 @@ test("linking adopts untouched settings, imports offline FSRS history once and s
   assert.throws(()=>other.importDeviceReviews({profile,events}),/Link the device/);
 });
 
+test("linking adopts a phone's settings on an account that has only seen the introduction, and keeps that progress",t=>{
+  const {cloud,link}=setup(t);
+  cloud.setSettings({seen:["welcome"]});
+  link();
+  assert.equal(cloud.settings().newPerDay,9);
+  assert.deepEqual(cloud.settings().seen,["welcome"]);
+});
+
+test("a phone's change to one setting leaves the account's introduction progress alone",t=>{
+  const {cloud}=setup(t);
+  cloud.setSettings({seen:["welcome","hint:ratings"]});
+  cloud.setSettings({newPerDay:4});
+  assert.deepEqual(cloud.settings().seen,["welcome","hint:ratings"]);
+  assert.throws(()=>cloud.setSettings({seen:["Not a part"]}),/Invalid introduction progress/);
+});
+
 test("independent phones and web keep real reviews, settings and a single schedule for the shared starting card",t=>{
   const {phone,cloud,save,link,upload}=setup(t);
   cloud.setSettings({modes:["identify"],newPerDay:25});

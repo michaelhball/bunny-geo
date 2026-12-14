@@ -132,6 +132,10 @@ Browsing, checks, and answer reveals do not change the schedule. Only a rating o
 
 Interval previews return `days` as a whole number for day-based reviews and `null` for short learning steps. `seconds` is the actual time until the returned `due` timestamp, which can be less than 24 hours for a one-day interval. Long intervals remain whole days rather than approximate months or years.
 
+## Introduction
+
+Each account sees a short introduction once, on the website: a welcome before the first question, a tip above the rating buttons after the first right answer, a tip above Next after the first wrong answer, and a note the first time no question is waiting. `settings.seen` lists the parts already shown (`welcome`, `hint:ratings`, `hint:next`, `first-done`). The website adds each part with `PATCH /api/settings` as it shows it, so a part seen on one device does not appear on another. The page at `/about` ("how bunnygeo works") explains studying in more detail, and its last button empties `seen` so the introduction runs again. Linking a phone ignores `seen` when it checks whether the account still has its starting settings. `server/onboarding.mjs` holds all of the wording.
+
 ## Direct data access
 
 Analytics include active scheduled ratings only. They exclude undone reviews, unscheduled practice, and unrated attempts. `summary.firstAccuracy` uses the first recorded check; reveals count as unsuccessful, while self-graded results and missing legacy first checks are excluded. `ratedRecall` is the separate percentage of self-ratings above Again. Every group includes sample counts and unknown coverage. An interval measures actual elapsed time from the previous rating to the first check, or to the rating for legacy reviews; it is not the planned delay. New introductions are reported separately from return attempts. Classification uses the original snapshot where available and current place metadata for older reviews. Raw answers and uncompleted attempts remain accessible through `/api/study/log`.

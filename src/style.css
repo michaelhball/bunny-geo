@@ -159,6 +159,15 @@ header {
 .primary .name {
   color: inherit;
 }
+.tab-link {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+.tab-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .brand img {
   display: block;
   flex: none;

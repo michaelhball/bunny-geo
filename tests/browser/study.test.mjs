@@ -8,6 +8,7 @@ import {existsSync} from "node:fs";
 import path from "node:path";
 import {chromium} from "playwright-core";
 import {root, startServer} from "../fixtures/server.mjs";
+import {about, firstDone, hints, introductionKeys, welcome} from "../../server/onboarding.mjs";
 
 const sizes = [
   {name:"desktop", viewport:{width:1440, height:900}},
@@ -15,12 +16,17 @@ const sizes = [
   {name:"tablet", viewport:{width:820, height:1180}, deviceScaleFactor:2, isMobile:true, hasTouch:true},
 ];
 
+// Marks the whole introduction as seen, so it does not cover the page a test studies on.
+const skipIntroduction = base => fetch(base + "/api/settings", {method:"PATCH", headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({seen:introductionKeys})});
+
 // One server and one browser serve every size.
 let server, base, browser;
 before(async () => {
   assert.ok(existsSync(path.join(root, "dist/index.html")), "Build the website first with npm run build.");
   server = await startServer();
   base = server.base;
+  assert.equal((await skipIntroduction(base)).status, 200);
   browser = await chromium.launch({channel:"chrome", headless:true});
 });
 after(async () => { await browser?.close(); await server?.stop(); });
@@ -95,6 +101,7 @@ test("every deck shows the question and answer wording the study engine sends", 
 test("the website reports its time zone to the account once, for 4am study days", {timeout:60000}, async t => {
   // A server of its own, so the zone change does not move the other tests' study day.
   const own = await startServer(t);
+  assert.equal((await skipIntroduction(own.base)).status, 200);
   const context = await browser.newContext({timezoneId:"Pacific/Auckland"});
   t.after(() => context.close());
   const page = await context.newPage();
@@ -182,4 +189,49 @@ test("the contiguous US states game names a selected state from typed text", {ti
   await page.getByText("1 of 48 named").waitFor();
   assert.deepEqual((await (await fetch(base + "/api/state-game")).json()).solved, [{id:"us-state-tx", name:"Texas"}]);
   assert.deepEqual(errors, []);
+});
+
+test("a new account meets the welcome and the tip under a wrong answer once, on any device", {timeout:60000}, async t => {
+  const own = await startServer(t);
+  const context = await browser.newContext({viewport:{width:1440, height:900}});
+  t.after(() => context.close());
+  const page = await context.newPage();
+  await page.goto(own.base + "/");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByText(welcome.lines[0].replace("bunnygeo ", "")).waitFor();
+  await dialog.getByRole("button", {name:new RegExp(welcome.start)}).click();
+  await page.getByRole("button", {name:/show answer/i}).click();
+  await page.getByText(hints.next.text).waitFor();
+  await page.getByRole("button", {name:/^Next/}).click();
+  await page.waitForFunction(async url => (await (await fetch(url)).json()).seen.includes("hint:next"), own.base + "/api/settings");
+  // Another browser on the same account starts without the welcome.
+  const other = await context.newPage();
+  await other.goto(own.base + "/");
+  await other.getByRole("button", {name:/Start studying/}).waitFor();
+  assert.equal(await other.getByRole("dialog").count(), 0);
+});
+
+test("the first empty study tab shows its note and records it, and the about page links to the tabs it names", {timeout:60000}, async t => {
+  const own = await startServer(t);
+  const settings = body => fetch(own.base + "/api/settings", {method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+  assert.equal((await settings({seen:["welcome"], newPerDay:1, modes:["identify"]})).status, 200);
+  // The one new question asks for the name of a highlighted place; Easy moves it to a later day.
+  const next = (await (await fetch(own.base + "/api/queue")).json()).next;
+  const place = await (await fetch(own.base + "/api/places/" + next.id.split(":")[0])).json();
+  const context = await browser.newContext({viewport:{width:1440, height:900}});
+  t.after(() => context.close());
+  const page = await context.newPage();
+  await page.goto(own.base + "/");
+  await page.getByRole("button", {name:/Start studying/}).click();
+  await page.getByRole("textbox").fill(place.name);
+  await page.keyboard.press("Enter");
+  await page.getByText(hints.ratings.text).waitFor();
+  await page.getByRole("button", {name:/^Easy/}).click();
+  await page.getByText(firstDone.lines[0]).waitFor();
+  await page.waitForFunction(async url => (await (await fetch(url)).json()).seen.includes("first-done"), own.base + "/api/settings");
+  await page.goto(own.base + "/about");
+  await page.getByRole("heading", {level:1}).waitFor();
+  assert.equal((await page.getByRole("heading", {level:2}).allTextContents()).length, about.sections.length);
+  await page.locator(".tab-link", {hasText:"stats"}).click();
+  await page.waitForURL(own.base + "/stats");
 });
