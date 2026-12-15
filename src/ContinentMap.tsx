@@ -35,11 +35,11 @@ type CountryLayer = {id:string; shape:L.GeoJSON; dots:L.LayerGroup; parts:Return
 // With names, every country in the round can be selected, and hovering shows its name. Tones,
 // when given, colour each country in place of the game's colours; outline draws a place over the
 // countries; legend replaces the game's map key. onTap, when given, receives every target under
-// a tap, smallest first, in place of selecting one.
-export function ContinentMap({bounds,countries,selected,solved,names,onSelect,onTap,hint,tones,outline,legend}: {
+// a tap, smallest first, in place of selecting one. focus, when given, moves the map to that frame.
+export function ContinentMap({bounds,countries,selected,solved,names,onSelect,onTap,hint,tones,outline,legend,focus}: {
   hint:{id:string; name:string} | null; names:Map<string,string> | null;
   bounds:Bounds; countries:GameCountry[]; selected:string | null; solved:{id:string}[]; onSelect:(id:string, overlaps:boolean)=>void;
-  onTap?:(ids:string[])=>void; tones?:Map<string, CountryTone>; outline?:Geometry | null; legend?:ReactNode;
+  onTap?:(ids:string[])=>void; tones?:Map<string, CountryTone>; outline?:Geometry | null; legend?:ReactNode; focus?:Bounds | null;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -186,6 +186,9 @@ export function ContinentMap({bounds,countries,selected,solved,names,onSelect,on
     }).addTo(m);
     return () => {layer.remove();};
   },[outline,countries,bounds]);
+  useEffect(() => {
+    if (focus) map.current?.fitBounds(frame(focus), {padding:[16,16],animate:false});
+  },[focus]);
   useEffect(() => {
     const m = map.current;
     const country = hint && countries.find(p=>p.id===hint.id);
