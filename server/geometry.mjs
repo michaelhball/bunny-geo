@@ -69,14 +69,19 @@ export function validateGeometry(g) {
     throw Error("Invalid coordinates or unclosed polygon ring.");
   return g;
 }
+// Degrees east from longitude a to longitude b, the short way round: between -180 and 180.
+export const eastOf = (a, b) => (b - a + 540) % 360 - 180;
+
 // Kilometres from a point to the nearest point on a ring's edges. Edges are measured on a
 // flat map centred on the point, which is accurate for the few kilometres that matter here.
+// Each edge runs the short way round from its first end, also across 180°.
 export function distanceToRing(point, ring) {
   const km = 6371 * Math.PI / 180, across = Math.cos(point[1] * Math.PI / 180);
-  const flat = ([lon, lat]) => [((lon - point[0] + 540) % 360 - 180) * across * km, (lat - point[1]) * km];
   let nearest = Infinity;
   for (let i = 1; i < ring.length; i++) {
-    const [ax, ay] = flat(ring[i - 1]), [bx, by] = flat(ring[i]);
+    const a = ring[i - 1], b = ring[i], east = eastOf(point[0], a[0]);
+    const ax = east * across * km, ay = (a[1] - point[1]) * km;
+    const bx = (east + eastOf(a[0], b[0])) * across * km, by = (b[1] - point[1]) * km;
     const dx = bx - ax, dy = by - ay, length = dx * dx + dy * dy;
     const t = length ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / length)) : 0;
     nearest = Math.min(nearest, Math.hypot(ax + t * dx, ay + t * dy));

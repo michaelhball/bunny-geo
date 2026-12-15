@@ -2,7 +2,7 @@
 // estimate, a river trace, a map pin or the countries a desert, river or range lies in.
 import {booleanPointInPolygon} from "@turf/boolean-point-in-polygon";
 import capitalsAndFlags from "./capitals-and-flags.json" with {type:"json"};
-import {distance, distanceToRing, traceToleranceKm, validateGeometry} from "./geometry.mjs";
+import {distance, distanceToRing, eastOf, traceToleranceKm, validateGeometry} from "./geometry.mjs";
 import {areaKm2} from "./lake-area.mjs";
 import {namesPlace, normalizePlaceName as normalize, normalizeTerm} from "./place-names.mjs";
 import {checkPopulation} from "./population.mjs";
@@ -37,12 +37,13 @@ function checkCountries(p, answer) {
 // near the river.
 export const traceShare = 0.75;
 
-// Points every stepKm along a line, from its first point to its last.
+// Points every stepKm along a line, from its first point to its last. Each step between two points
+// runs the short way round, also across 180°, as the maps draw it.
 function alongLine(line, stepKm) {
   const points = [line[0]];
   for (let i = 1; i < line.length; i++) {
-    const a = line[i - 1], b = line[i], parts = Math.max(1, Math.ceil(distance(a, b) / stepKm));
-    for (let k = 1; k <= parts; k++) points.push([a[0] + (b[0] - a[0]) * k / parts, a[1] + (b[1] - a[1]) * k / parts]);
+    const a = line[i - 1], b = line[i], east = eastOf(a[0], b[0]), parts = Math.max(1, Math.ceil(distance(a, b) / stepKm));
+    for (let k = 1; k <= parts; k++) points.push([eastOf(0, a[0] + east * k / parts), a[1] + (b[1] - a[1]) * k / parts]);
   }
   return points;
 }

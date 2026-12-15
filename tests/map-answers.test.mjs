@@ -65,6 +65,20 @@ test("a line drawn along a range counts when it runs along most of the range and
   assert.match(instructions, new RegExp(`run along ${rangeAlong * 100}% of the range, with ${rangeInside * 100}% of the line inside the range\\.$`));
 });
 
+test("a range line across 180° is measured the short way round, as the maps draw it", () => {
+  // A range from 170°E to 170°W along the equator, its outline and middle line split at 180°.
+  const range = {name:"Date Line Range", geometry:{type:"MultiPolygon", coordinates:[
+    [[[170, -0.5], [180, -0.5], [180, 0.5], [170, 0.5], [170, -0.5]]],
+    [[[-180, -0.5], [-170, -0.5], [-170, 0.5], [-180, 0.5], [-180, -0.5]]]]},
+    crest:{type:"MultiLineString", coordinates:[[[170.2, 0], [180, 0]], [[-180, 0], [-170.2, 0]]]}};
+  const line = path => checkAnswer(range, "locate", {path});
+  // Two points either side of 180° join across it, and the line runs along the whole range.
+  const across = line([[170.2, 0], [-170.2, 0]]);
+  assert.deepEqual([across.correct, across.trace.covered, across.trace.onRiver], [true, 100, 100]);
+  // A line on the far side of the world at the same latitude lies outside the range.
+  assert.deepEqual([line([[-5, 0.3], [5, 0.3]]).trace.onRiver, line([[-5, 0.3], [5, 0.3]]).correct], [0, false]);
+});
+
 test("a locate result reuses an offline outline only while its card version matches", () => {
   const {store:s} = openCollection(1);
   try {
