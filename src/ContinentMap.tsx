@@ -17,13 +17,15 @@ const selectedStyle = {color:"#804b11", fillColor:"#f6c56a", weight:2.4, fillOpa
 const solvedStyle = {color:"#4e6d50", fillColor:"#a8bb98", weight:1.1, fillOpacity:1};
 const hoverFill = new Map([[neutral, "#c8e8eb"], [solvedStyle, "#c9d6bd"]]);
 // A country's colour on a desert's countries card: tapped, or after the check right, missed
-// (in the desert but not tapped) or wrong (tapped but not in the desert).
-export type CountryTone = "selected" | "right" | "missed" | "wrong";
+// (in the desert but not tapped), wrong (tapped but not in the desert) or other (neither, in
+// grey so the answer stands out).
+export type CountryTone = "selected" | "right" | "missed" | "wrong" | "other";
 const toneStyles: Record<CountryTone, typeof neutral> = {
   selected:selectedStyle,
   right:{color:"#307058", fillColor:"#76a489", weight:2, fillOpacity:1},
-  missed:{color:"#bc4141", fillColor:"#f3d0cc", weight:2.4, fillOpacity:1},
-  wrong:{color:"#bc4141", fillColor:"#df7771", weight:2.4, fillOpacity:1},
+  missed:{color:"#b33838", fillColor:"#f09d94", weight:2.6, fillOpacity:1},
+  wrong:{color:"#8e2a2a", fillColor:"#c9524c", weight:2.4, fillOpacity:1},
+  other:{color:"#b8c2bb", fillColor:"#e1e4dc", weight:1.1, fillOpacity:1},
 };
 
 const text = (name:string) => Object.assign(document.createElement("span"),{textContent:name});
