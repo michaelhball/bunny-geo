@@ -16,7 +16,7 @@ import { Plus, Minus, Maximize, LocateFixed } from "lucide-react";
 import type { TerrainView } from "./Terrain";
 import { atlasRequested, loadAtlas, overviewUrl, worldUrl } from "./atlasFiles";
 import { drawAnswer } from "./answerHighlight";
-import { shiftCoordinates, worldOffsets } from "./worldCopies";
+import { continuous, shiftCoordinates, worldOffsets } from "./worldCopies";
 import terrainTable from "../data/terrain.json";
 const Terrain = lazy(() => import("./Terrain"));
 
@@ -153,7 +153,7 @@ export function Atlas(props: Props) {
       : g.type === "LineString" ? [g.coordinates]
       : g.type === "MultiLineString" ? g.coordinates : [];
     if (latest.current.point) parts.push([latest.current.point]);
-    if (latest.current.trace?.length) parts.push(latest.current.trace);
+    if (latest.current.trace?.length) parts.push(continuous(latest.current.trace));
     const middle = m.getCenter().lng, box = L.latLngBounds([]);
     for (const part of parts) {
       // Use the copy of each part nearest the centre of the view.
@@ -434,11 +434,11 @@ export function Atlas(props: Props) {
     if ((props.trace?.length || props.traceResult) && group) {
       const checked = props.traceResult, last = (props.trace?.length ?? 0) - 1;
       for (const offset of worldOffsets) {
-        const shift = shiftCoordinates(offset), path = (props.trace ?? []).map(shift);
+        const shift = shiftCoordinates(offset), path = continuous(props.trace ?? []).map(shift);
         for (const stretch of checked ? [...checked.missed, ...checked.off] : [])
-          L.polyline(stretch.map(shift),{pane:"answers",interactive:false,color:traceColors.apart,weight:12,opacity:0.55,lineCap:"round"}).addTo(group);
+          L.polyline(continuous(stretch).map(shift),{pane:"answers",interactive:false,color:traceColors.apart,weight:12,opacity:0.55,lineCap:"round"}).addTo(group);
         for (const crest of checked?.crest ?? [])
-          L.polyline(crest.map(shift),{pane:"pins",interactive:false,color:traceColors.crest,weight:2,dashArray:"2 5"}).addTo(group);
+          L.polyline(continuous(crest).map(shift),{pane:"pins",interactive:false,color:traceColors.crest,weight:2,dashArray:"2 5"}).addTo(group);
         if (!path.length) continue;
         L.polyline(path,{pane:"pins",interactive:false,color:traceColors.drawn,weight:checked ? 2.5 : 3,dashArray:"5 4"}).addTo(group);
         path.forEach((point, i) => L.circleMarker(point,{pane:"pins",interactive:false,radius:!checked && i === last ? 4.5 : 3,
