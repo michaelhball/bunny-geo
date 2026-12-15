@@ -174,8 +174,8 @@ test("desert countries cards are optional, offer nearby countries and grade ever
     const wrong = store.check(q.token, { countries: [...sahara.countries.slice(1), "nigeria"] });
     assert.equal(wrong.correct, false);
     assert.deepEqual([wrong.countries.missing, wrong.countries.extra], [["algeria"], ["nigeria"]]);
-    assert.equal(wrong.message, "The Sahara lies in Algeria, Chad, Egypt, Libya, Mali, Mauritania, Morocco, Niger, " +
-      "Sahrawi Arab Democratic Republic, Sudan, and Tunisia. Missed: Algeria. Not part of it: Nigeria.");
+    assert.equal(wrong.message, "You missed Algeria. The Sahara is not in Nigeria. The Sahara lies in Algeria, Chad, Egypt, " +
+      "Libya, Mali, Mauritania, Morocco, Niger, Sahrawi Arab Democratic Republic, Sudan, and Tunisia.");
     assert.match(store.check(q.token, { reveal: true }).message, /^The Sahara lies in Algeria, [^.]*\.$/);
     assert.equal(wrong.place.geometry.type, sahara.geometry.type);
     assert.throws(() => store.check(q.token, { countries: [] }), /Tap the countries/);
@@ -248,7 +248,7 @@ test("rivers and ranges have countries cards that ask where a river flows and wh
     assert.ok(danube.acceptedCountries.includes("moldova") && !danube.countries.includes("moldova"));
     assert.equal(store.check(q.token, { countries: [...danube.countries, "moldova"] }).correct, true);
     assert.equal(store.check(q.token, { countries: danube.countries.filter(id => id !== "hungary") }).message,
-      "The Danube flows through Austria, Bulgaria, Croatia, Germany, Hungary, Romania, Serbia, Slovakia, and Ukraine. Missed: Hungary.");
+      "You missed Hungary. The Danube flows through Austria, Bulgaria, Croatia, Germany, Hungary, Romania, Serbia, Slovakia, and Ukraine.");
 
     assert.equal(store.question({ practice: true, placeId: "range-alps", mode: "locate" }).card.prompt, "Find the Alps");
     assert.equal(store.question({ practice: true, placeId: "range-alps", mode: "identify" }).card.prompt,
@@ -258,6 +258,9 @@ test("rivers and ranges have countries cards that ask where a river flows and wh
     assert.equal(alps.card.prompt, "Which countries are the Alps in?");
     assert.equal(store.check(alps.token, { countries: [...store.place("range-alps").countries, "liechtenstein"] }).message,
       "That’s right: the Alps lie in Austria, France, Germany, Italy, Slovenia, and Switzerland.");
+    const alpsAgain = store.question({ practice: true, placeId: "range-alps", mode: "countries" });
+    assert.equal(store.check(alpsAgain.token, { countries: ["austria", "france", "germany", "italy", "switzerland", "spain", "hungary"] }).message,
+      "You missed Slovenia. The Alps are not in Spain or Hungary. The Alps lie in Austria, France, Germany, Italy, Slovenia, and Switzerland.");
     const kush = store.question({ practice: true, placeId: "range-hindu-kush", mode: "countries" });
     assert.equal(kush.card.prompt, "Which countries is the Hindu Kush in?");
   } finally {

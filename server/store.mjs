@@ -532,18 +532,21 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
       result.message = `Close spelling. Your answer was “${answer.text.trim()}”.`;
     }
     if (a.card.mode === "population") result.population = populationFeedback(p, places());
-    // A countries card's message always names the place's countries, then what went wrong.
+    // A countries card's message says first what went wrong: the countries missed, then the
+    // tapped countries the place is not in. It ends with all the place's countries.
     if (a.card.mode === "countries" && (result.countries || result.revealed)) {
-      const names = ids => {
+      const names = (ids, word = "and") => {
         const list = ids.map(id => { try { return place(id).name; } catch { return id; } });
-        return list.length < 3 ? list.join(" and ") : list.slice(0, -1).join(", ") + ", and " + list.at(-1);
+        return list.length < 3 ? list.join(` ${word} `) : list.slice(0, -1).join(", ") + `, ${word} ` + list.at(-1);
       };
-      const verb = p.kind === "river" ? "flows through" : pluralName(p.name) ? "lie in" : "lies in";
+      const plural = pluralName(p.name), river = p.kind === "river";
+      const verb = river ? "flows through" : plural ? "lie in" : "lies in";
+      const not = river ? "does not flow through" : plural ? "are not in" : "is not in";
       const answer = `the ${p.name} ${verb} ${names(p.countries)}.`, sentence = "T" + answer.slice(1);
       const {missing = [], extra = []} = result.countries ?? {};
       result.message = result.revealed ? sentence
         : result.correct ? `That’s right: ${answer}`
-        : [sentence, missing.length && `Missed: ${names(missing)}.`, extra.length && `Not part of it: ${names(extra)}.`]
+        : [missing.length && `You missed ${names(missing)}.`, extra.length && `The ${p.name} ${not} ${names(extra, "or")}.`, sentence]
           .filter(Boolean).join(" ");
     }
     if (a.card.mode === "locate" && result.correct === false && answer.point && !p.pinRadiusKm) {
