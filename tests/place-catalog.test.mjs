@@ -39,8 +39,10 @@ const reads = [
 // about such a place, which the card's version sets. A traced question (a river or range drawn as
 // a line) also leaves out its instructions, check button label and tolerance, which the river and
 // range grading sets. The collection's random shuffle decides whether the opening question is one
-// of them.
+// of them. A river, range or desert leaves out its other names, which the upgrade adds.
 const reshaped = new Set(catalogChanges.filter(change => change.shape).map(change => change.id));
+const renamed = new Set(catalogChanges.filter(change => change.field === "aliases" && /^(river|range|desert)-/.test(change.id))
+  .map(change => change.id));
 function withoutNewMaps(value) {
   if (Array.isArray(value)) return value.map(withoutNewMaps);
   if (!value || typeof value !== "object") return value;
@@ -49,6 +51,7 @@ function withoutNewMaps(value) {
   return Object.fromEntries(Object.entries(value)
     .filter(([key]) => !(key === "token" && reshaped.has(questionAbout)))
     .filter(([key]) => !(value.trace === true && ["instructions", "check", "traceToleranceKm"].includes(key)))
+    .filter(([key]) => !(key === "aliases" && renamed.has(id)))
     .filter(([key]) => !(reshaped.has(id) && ["geometry", "center", "outline", "version", "area", "source", "countries", "acceptedCountries", "pinRadiusKm", "prompt", "placeholder", "instructions"].includes(key)))
     .map(([key, item]) => [key, withoutNewMaps(item)]));
 }
@@ -130,6 +133,19 @@ test("a backup holding the Gulf of California from before Sea of Cortez reads th
   restored.restore(backup);
   assert.ok(!ownCopies(restored.db).includes("gulf-of-california"));
   assert.deepEqual(restored.places().find(p => p.id === "gulf-of-california").aliases, ["Golfo de California", "Sea of Cortez"]);
+});
+
+test("a backup holding the Rocky Mountains from before their other names reads the catalog's place, which accepts Rockies", t => {
+  const source = createStore(":memory:", atlas);
+  source.setSettings({kinds:["country", "range"]});
+  const backup = source.exportData();
+  source.db.close();
+  backup.places.find(p => p.id === "range-rocky-mountains").aliases = [];
+  const restored = createStore(":memory:", []);
+  t.after(() => restored.db.close());
+  restored.restore(backup);
+  assert.ok(!ownCopies(restored.db).includes("range-rocky-mountains"));
+  assert.deepEqual(restored.places().find(p => p.id === "range-rocky-mountains").aliases, ["Rockies"]);
 });
 
 test("a new collection reads every place from the catalog and is small", t => {

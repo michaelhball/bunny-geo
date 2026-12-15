@@ -6,7 +6,7 @@ import json, re, unicodedata
 from pathlib import Path
 import shapely
 from shapely.geometry import shape
-import deserts, place_countries, ranges, rivers
+import deserts, physical_aliases, place_countries, ranges, rivers
 
 regions = deserts.read("regions")
 out = []
@@ -25,7 +25,7 @@ out += rivers.prepare_rivers(deserts.read("rivers"), deserts.read("marine"))
 
 # Ranges come from scripts/ranges.py, which redraws two of Natural Earth's outlines.
 for name, region, geometry in ranges.prepare_ranges(regions, deserts.read("admin-1"), deserts.read("map-units")):
-    add("range", name, region, geometry, ["Southern Alps"] if name.startswith("Southern Alps/") else [])
+    add("range", name, region, geometry)
     if name in ranges.LINES:
         out[-1]["crest"] = ranges.crest(geometry)
     if name in ranges.CENTRES:
@@ -38,4 +38,6 @@ for place in out:
     place_countries.add_countries(place, (rivers.COUNTRIES if place["kind"] == "river" else ranges.COUNTRIES)[place["name"]], countries)
 # Deserts come from scripts/deserts.py, which corrects some of Natural Earth's outlines.
 out += deserts.prepare_deserts(regions, deserts.seed_places(), deserts.read("admin-1"))
+# Other names for typed answers come from data/physical-aliases.json.
+physical_aliases.apply(out)
 Path(__file__).resolve().parents[1].joinpath("server/physical-places.json").write_text(json.dumps(out,separators=(",",":")))

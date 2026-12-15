@@ -11,6 +11,7 @@ import numpy as np
 import shapely
 from shapely.geometry import MultiPolygon, Point, Polygon, box, shape
 from shapely.ops import polylabel, unary_union
+import physical_aliases
 
 ROOT = Path(__file__).resolve().parents[1]
 NAMES = """Sahara|Gobi Desert|Kalahari Desert|Namib|Atacama Desert|Sonoran Desert|Chihuahuan Desert|Thar Desert|Taklamakan|Great Victoria Desert|Great Sandy Desert|Gibson Desert|Simpson Desert|Tanami Desert|Syrian Desert|Karakum Desert|Dasht-e Kavir|Dasht-e Lut|Rub' al Khali|Nubian Desert|Libyan Desert|Danakil Desert|Registan Desert|Kyzyl Kum""".split("|")
@@ -187,6 +188,6 @@ if __name__ == "__main__":
     file = ROOT / "server/physical-places.json"
     others = [p for p in json.loads(file.read_text()) if p["kind"] != "desert"]
     deserts = prepare_deserts(read("regions"), seed_places(), read("admin-1"))
-    file.write_text(json.dumps(others + deserts, separators=(",", ":")))
+    file.write_text(json.dumps(physical_aliases.apply(others + deserts), separators=(",", ":")))
     for d in deserts:
         print(d["name"], d.get("pinRadiusKm", "inside"), d["center"], d["countries"], d.get("acceptedCountries", []))

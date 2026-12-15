@@ -10,7 +10,7 @@ import collections, heapq, json, math, re, unicodedata
 from pathlib import Path
 import shapely
 from shapely.geometry import LineString, shape
-import deserts, place_countries
+import deserts, physical_aliases, place_countries
 
 ROOT = Path(__file__).resolve().parents[1]
 EARTH_KM = 6371.0088
@@ -293,4 +293,4 @@ if __name__ == "__main__":
     countries = place_countries.outlines(deserts.seed_places())
     for river in rivers.values():
         place_countries.add_countries(river, COUNTRIES[river["name"]], countries)
-    path.write_text(json.dumps([rivers.get(p["id"], p) for p in places], separators=(",", ":")))
+    path.write_text(json.dumps(physical_aliases.apply([rivers.get(p["id"], p) for p in places]), separators=(",", ":")))

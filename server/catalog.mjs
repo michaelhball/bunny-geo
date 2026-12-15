@@ -193,6 +193,10 @@ export const catalogChanges = [
   // of one, made before these fields, takes them from the catalog.
   ...physicalPlaces.filter(p => ["river", "range"].includes(p.kind)).flatMap(p =>
     ["countries", "acceptedCountries", "crest"].filter(field => p[field]).map(field => ({id:p.id, field, before:undefined, after:p[field]}))),
+  // Rivers, ranges and deserts take other names from data/physical-aliases.json. A copy made
+  // before the names has none; the Southern Alps had its name from the start.
+  ...physicalPlaces.filter(p => p.aliases.length && p.id !== "range-southern-alps-ka-tiritiri-o-te-moana")
+    .map(p => ({id:p.id, field:"aliases", before:[], after:p.aliases})),
 ];
 
 export const placeKinds = ["country", "territory", "water", "region", "river", "range", "desert", "lake", "city",

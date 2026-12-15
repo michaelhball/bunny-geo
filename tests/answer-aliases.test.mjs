@@ -15,6 +15,17 @@ test("every name in the alias table is an accepted answer for its seed place", (
   }
 });
 
+test("every other name of a river, range or desert is an accepted answer, as is Rockies for the Rocky Mountains", () => {
+  const physical = new Map(JSON.parse(readFileSync(new URL("../server/physical-places.json", import.meta.url), "utf8")).map(p => [p.id, p]));
+  const names = JSON.parse(readFileSync(new URL("../data/physical-aliases.json", import.meta.url), "utf8"));
+  for (const [id, list] of Object.entries(names)) {
+    assert.deepEqual(physical.get(id)?.aliases, list, id);
+    for (const text of list) assert.equal(checkAnswer(physical.get(id), "identify", {text}).correct, true, `${id}: ${text}`);
+  }
+  const rockies = physical.get("range-rocky-mountains");
+  for (const text of ["Rockies", "the rockies", "Rocky Mountains", "Rocky"]) assert.equal(checkAnswer(rockies, "identify", {text}).correct, true, text);
+});
+
 test("Sea of Cortez names the Gulf of California", () => {
   const gulf = seed.get("gulf-of-california");
   for (const text of ["Sea of Cortez", "sea of cortez", "Gulf of California", "Golfo de California"])
