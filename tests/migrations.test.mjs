@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { createStore } from "../server/store.mjs";
 import { migrate, migrations, schemaVersion } from "../server/migrations.mjs";
 import { migrateOpen, withoutCatalog } from "./fixtures/collection.mjs";
+import { sha256Hex } from "../server/digest.mjs";
 
 // The steps up to the one that moved places to the catalog, which later steps never touch.
 const beforeCatalog = migrations.slice(0, migrations.findIndex(sql => sql.includes("CREATE TABLE account_places")));
@@ -274,6 +275,25 @@ test("the Melanesia fact upgrades from its original wording and keeps a changed 
     migrate(db);
     const upgraded = JSON.parse(db.prepare("SELECT value FROM meta WHERE key='fact-review/melanesia'").get().value);
     assert.deepEqual(upgraded, {...row, published:expected});
+    db.close();
+  }
+});
+
+test("a published fact in feet upgrades to metres, a changed fact stays, and the choice follows its option", () => {
+  const step = migrations.findIndex(sql => sql.includes("fact-review/us-state-nh"));
+  const facts = JSON.parse(readFileSync(new URL("../data/approved-facts.json", import.meta.url), "utf8"));
+  const fact = facts["us-state-nh"], choice = text => sha256Hex(JSON.stringify([text, fact.source])).slice(0, 24);
+  const feet = "An instrument on Mount Washington recorded a 231 mph wind gust in 1934. The summit is only 6,288 feet high.";
+  assert.match(fact.text, /372 kilometres per hour.*1,917 metres/);
+  const changed = {text:"Mount Washington is in the White Mountains.", source:fact.source};
+  for (const [published, expected] of [[{text:feet, source:fact.source}, fact], [changed, changed]]) {
+    const db = new DatabaseSync(":memory:");
+    migrate(db, migrations.slice(0, step));
+    const row = {revision:2, choice:choice(feet), comment:"", hold:false, published};
+    db.prepare("INSERT INTO meta(key,value) VALUES(?,?)").run("fact-review/us-state-nh", JSON.stringify(row));
+    migrate(db);
+    const upgraded = JSON.parse(db.prepare("SELECT value FROM meta WHERE key='fact-review/us-state-nh'").get().value);
+    assert.deepEqual(upgraded, {...row, choice:choice(fact.text), published:expected});
     db.close();
   }
 });

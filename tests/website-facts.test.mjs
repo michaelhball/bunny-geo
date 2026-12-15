@@ -129,3 +129,13 @@ test("all river fact choices are available before their cards are enabled", () =
     store.db.close();
   }
 });
+
+test("every fact and candidate gives its measurements in metric units", () => {
+  const facts = Object.entries(JSON.parse(readFileSync(new URL("../data/approved-facts.json", import.meta.url))));
+  const candidates = JSON.parse(readFileSync(new URL("../server/fact-candidates.json", import.meta.url)))
+    .flatMap(p => p.options.map(o => [p.id, o]));
+  // A number or an amount word before the unit, so "both feet" and "a bird's foot" stay allowed.
+  const imperial = /\b(?:\d[\d,.]*|a|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|several|many|million|billion|hundreds of|thousands of)[ -](?:feet|foot|ft|miles?|inch(?:es)?|yards?|acres?|gallons?|ounces?|pounds?|lbs?|tons?)\b|\bmph\b|°F|\bfahrenheit\b|\bsquare miles?\b|\ba mile\b/i;
+  const found = [...facts, ...candidates].filter(([, f]) => imperial.test(f.text)).map(([id, f]) => `${id}: ${f.text}`);
+  assert.deepEqual(found, []);
+});

@@ -496,7 +496,7 @@
     "source": "https://www.jpl.nasa.gov/news/jpl-technology-and-expertise-key-role-in-lost-city-discovery/"
   },
   "desert-sahara": {
-    "text": "Dust blown from the Sahara feeds the Amazon rainforest. It delivers an estimated 22,000 tons of phosphorus a year, about as much as the Amazon’s soils lose to rain and flooding.",
+    "text": "Dust blown from the Sahara feeds the Amazon rainforest. It delivers an estimated 22,000 tonnes of phosphorus a year, about as much as the Amazon’s soils lose to rain and flooding.",
     "source": "https://www.nasa.gov/missions/calipso/nasa-satellite-reveals-how-much-saharan-dust-feeds-amazons-plants"
   },
   "desert-simpson-desert": {
@@ -768,7 +768,7 @@
     "source": "https://www.gsi.ie/programmes-projects/groundwater/groundwater-activities/groundwater-flooding/what-is-groundwater-flooding/"
   },
   "isle-of-man": {
-    "text": "Snaefell is the island's only summit over 2,000 feet. On a sufficiently clear day, people on top can look across the Irish Sea towards England, Ireland, Scotland and Wales.",
+    "text": "Snaefell is the island's only summit over 600 metres. On a sufficiently clear day, people on top can look across the Irish Sea towards England, Ireland, Scotland and Wales.",
     "source": "https://www.visitisleofman.com/experience/snaefell-mountain-p1295771"
   },
   "israel": {
@@ -1244,7 +1244,7 @@
     "source": "https://github.com/factbook/factbook.json/blob/144d6977b2b01ac1cbd220de754c0a005616760b/middle-east/qa.json"
   },
   "range-alaska-range": {
-    "text": "The magnitude 7.9 Denali Fault earthquake in 2002 shifted the ground sideways by nearly 20 feet. It set off seiches, sloshing waves, in pools and lakes as far away as Texas and Louisiana.",
+    "text": "The magnitude 7.9 Denali Fault earthquake in 2002 shifted the ground sideways by nearly 6 metres. It set off seiches, sloshing waves, in pools and lakes as far away as Texas and Louisiana.",
     "source": "https://earthquake.alaska.edu/event/002e435qpj/impacts"
   },
   "range-alps": {
@@ -1284,7 +1284,7 @@
     "source": "https://en.wikipedia.org/wiki/Ancient_and_Primeval_Beech_Forests_of_the_Carpathians_and_Other_Regions_of_Europe"
   },
   "range-cascade-range": {
-    "text": "Between July 1971 and June 1972, 1,122 inches (93.5 feet) of snow fell at Paradise on Mount Rainier. That total once held the world record for snowfall measured in a single year.",
+    "text": "Between July 1971 and June 1972, 28.5 metres of snow fell at Paradise on Mount Rainier. That total once held the world record for snowfall measured in a single year.",
     "source": "https://www.nps.gov/mora/planyourvisit/annual-snowfall-totals.htm"
   },
   "range-caucasus-mountains": {
@@ -1860,7 +1860,7 @@
     "source": "https://en.wikipedia.org/wiki/Wetumpka_crater"
   },
   "us-state-ar": {
-    "text": "Crowley's Ridge runs for about 150 miles through otherwise flat Mississippi floodplain, from southeastern Missouri to Helena in Arkansas.",
+    "text": "Crowley's Ridge runs for about 240 kilometres through otherwise flat Mississippi floodplain, from southeastern Missouri to Helena in Arkansas.",
     "source": "https://en.wikipedia.org/wiki/Crowley%27s_Ridge"
   },
   "us-state-az": {
@@ -1880,7 +1880,7 @@
     "source": "https://www.usgs.gov/publications/late-quaternary-stratigraphy-and-depositional-history-long-island-sound-basin"
   },
   "us-state-de": {
-    "text": "Most of Delaware's border with Pennsylvania follows an arc drawn about twelve miles from the courthouse in New Castle.",
+    "text": "Most of Delaware's border with Pennsylvania follows an arc drawn about 19 kilometres from the courthouse in New Castle.",
     "source": "https://en.wikipedia.org/wiki/Twelve-Mile_Circle"
   },
   "us-state-fl": {
@@ -1908,7 +1908,7 @@
     "source": "https://en.wikipedia.org/wiki/Wabash_River"
   },
   "us-state-ks": {
-    "text": "Mount Sunflower, the highest ground in Kansas, is on the gently rising plains near Colorado. It stands over 3,000 feet higher than the state's low point in the east.",
+    "text": "Mount Sunflower, the highest ground in Kansas, is on the gently rising plains near Colorado. It stands more than 900 metres higher than the state's low point in the east.",
     "source": "https://en.wikipedia.org/wiki/Mount_Sunflower"
   },
   "us-state-ky": {
@@ -1952,7 +1952,7 @@
     "source": "https://en.wikipedia.org/wiki/Triple_Divide_Peak_(Montana)"
   },
   "us-state-nc": {
-    "text": "Mount Mitchell rises 6,684 feet in the Black Mountains, the highest summit in the Appalachian range.",
+    "text": "Mount Mitchell rises to 2,037 metres in the Black Mountains, the highest summit in the Appalachian range.",
     "source": "https://en.wikipedia.org/wiki/Mount_Mitchell"
   },
   "us-state-nd": {
@@ -1964,7 +1964,7 @@
     "source": "https://en.wikipedia.org/wiki/Sandhills_(Nebraska)"
   },
   "us-state-nh": {
-    "text": "An instrument on Mount Washington recorded a 231 mph wind gust in 1934. The summit is only 6,288 feet high.",
+    "text": "An instrument on Mount Washington recorded a wind gust of 372 kilometres per hour in 1934. The summit is only 1,917 metres high.",
     "source": "https://en.wikipedia.org/wiki/Mount_Washington"
   },
   "us-state-nj": {
@@ -1976,7 +1976,7 @@
     "source": "https://en.wikipedia.org/wiki/White_Sands_National_Park"
   },
   "us-state-nv": {
-    "text": "Lake Tahoe lies more than 6,000 feet above sea level in the Sierra Nevada, with the California–Nevada boundary running through the water.",
+    "text": "Lake Tahoe lies more than 1,800 metres above sea level in the Sierra Nevada, with the California–Nevada boundary running through the water.",
     "source": "https://en.wikipedia.org/wiki/Lake_Tahoe"
   },
   "us-state-ny": {
@@ -1992,7 +1992,7 @@
     "source": "https://www.okhistory.org/publications/enc/entry?entry=NO001"
   },
   "us-state-or": {
-    "text": "Crater Lake fills part of the caldera left by the collapse of Mount Mazama. At roughly 1,943 feet deep, it is the deepest lake in the United States.",
+    "text": "Crater Lake fills part of the caldera left by the collapse of Mount Mazama. At roughly 592 metres deep, it is the deepest lake in the United States.",
     "source": "https://en.wikipedia.org/wiki/Crater_Lake"
   },
   "us-state-pa": {
@@ -2016,7 +2016,7 @@
     "source": "https://en.wikipedia.org/wiki/Reelfoot_Lake"
   },
   "us-state-tx": {
-    "text": "At 8,751 feet, Guadalupe Peak is the highest point in Texas. It stands in mountains near the New Mexico border.",
+    "text": "At 2,667 metres, Guadalupe Peak is the highest point in Texas. It stands in mountains near the New Mexico border.",
     "source": "https://en.wikipedia.org/wiki/Guadalupe_Peak"
   },
   "us-state-ut": {
@@ -2028,7 +2028,7 @@
     "source": "https://www.nps.gov/im/cupn/cuga.htm"
   },
   "us-state-vt": {
-    "text": "The Long Trail follows the Green Mountains for 272 miles, all the way from Massachusetts to Canada. The Appalachian Trail shares roughly its southern 100 miles before turning east towards New Hampshire.",
+    "text": "The Long Trail follows the Green Mountains for about 438 kilometres, all the way from Massachusetts to Canada. The Appalachian Trail shares roughly its southern 160 kilometres before turning east towards New Hampshire.",
     "source": "https://greenmountainclub.org/hike/the-long-trail/"
   },
   "us-state-wa": {

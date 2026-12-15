@@ -318,7 +318,8 @@ test("the phone engine upgrades a collection in one step, keeps a backup, and le
   t.after(() => rmSync(dir, {recursive:true, force:true}));
   const file = installCollection(engine, path.join(dir, "collection.sqlite"));
   const version = migrations.length;
-  // The newest step moved the places to the catalog, so the collection goes back to that layout.
+  // One step moved the places to the catalog, so the collection goes back to the layout before it.
+  const beforeCatalog = migrations.findIndex(sql => sql.includes("CREATE TABLE account_places"));
   const earlier = () => {
     const db = new DatabaseSync(file);
     db.prepare("ATTACH DATABASE ? AS catalog").run(engine.places);
@@ -332,7 +333,7 @@ test("the phone engine upgrades a collection in one step, keeps a backup, and le
   assert.throws(() => openPhone(engine, file, {migrations:failing}), /syntax error/);
   assert.ok(existsSync(`${file}.before-v${version}`), "the engine copies the collection aside before the first step");
   const unchanged = new DatabaseSync(file, {readOnly:true});
-  assert.equal(unchanged.prepare("PRAGMA user_version").get().user_version, version - 1);
+  assert.equal(unchanged.prepare("PRAGMA user_version").get().user_version, beforeCatalog);
   assert.equal(unchanged.prepare("SELECT value FROM meta WHERE key='upgrade-test'").get()?.value, "kept");
   unchanged.close();
 

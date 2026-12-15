@@ -9,7 +9,7 @@ import {DatabaseSync} from "node:sqlite";
 import {isDeepStrictEqual} from "node:util";
 import {catalogFile} from "../server/catalog-file.mjs";
 import {catalogChanges, everyPackPlace} from "../server/catalog.mjs";
-import {schemaVersion} from "../server/migrations.mjs";
+import {migrations, schemaVersion} from "../server/migrations.mjs";
 import {studyRoute} from "../server/study-route.mjs";
 import {createStore} from "../server/store.mjs";
 import {atlas} from "./fixtures/collection.mjs";
@@ -100,7 +100,7 @@ test("a collection from before the catalog answers every read the same after the
   owner.restore(exported.exportData());
   exported.db.close();
   const before = replies(owner, old.studyRoute);
-  assert.equal(owner.health().schemaVersion, schemaVersion - 1);
+  assert.equal(owner.health().schemaVersion, migrations.findIndex(sql => sql.includes("CREATE TABLE account_places")));
   owner.db.close();
   const oldSize = statSync(file).size;
 
