@@ -3,7 +3,7 @@ import {randomUUID} from "node:crypto";
 
 // Each game region: its name, the catalog regions it plays, and the map frame the apps fit
 // on opening it (west, south, east and north, in degrees).
-const regions = new Map([
+export const regions = new Map([
   ["americas", ["Americas", ["North America", "South America"], [-169, -56, -12, 84]]],
   ["europe", ["Europe", ["Europe"], [-25, 34, 55, 72]]],
   ["africa", ["Africa", ["Africa"], [-26, -36, 64, 38]]],

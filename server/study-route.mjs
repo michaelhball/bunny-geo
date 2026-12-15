@@ -73,6 +73,15 @@ export function studyRoute(store, url, m, input, environment = {storage:"local"}
   if (p === "/api/state-game/remaining" && m === "GET") return store.states.remaining();
   const state = p.match(/^\/api\/state-game\/(answer|restart)$/);
   if (state && m === "POST") return store.states[state[1]](input);
+  // The country outlines game: the regions, or one region's round, then its answers and restarts.
+  if (p === "/api/outline-game" && m === "GET") {
+    const regions = store.outlines.regions();
+    if (!url.searchParams.has("region")) return regions;
+    const region = regions.find(r => r.id === url.searchParams.get("region")) ?? regions[0];
+    return {regions, region, game:store.outlines.open(region.id)};
+  }
+  const outline = p.match(/^\/api\/outline-game\/([a-z]+)\/(answer|restart)$/);
+  if (outline && m === "POST") return store.outlines[outline[2]](outline[1], input);
   if (p === "/api/populations" && m === "GET") return store.populations();
   if (p === "/api/vocabulary" && m === "GET") return store.vocabulary();
   if (p === "/api/places" && m === "GET")

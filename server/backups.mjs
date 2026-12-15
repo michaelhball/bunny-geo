@@ -81,6 +81,7 @@ export function collectionBackups({db, clock, tx, settings, places, placeIndex, 
       desertGame: deserts.backup(),
       rangeGame: ranges.backup(),
       stateGame: states.backup(),
+      outlineGame: sections.outlineGame.backup(),
     };
   }
   // Puts a progress backup into this collection, which must have no ratings yet. Cards,
@@ -124,6 +125,7 @@ export function collectionBackups({db, clock, tx, settings, places, placeIndex, 
       deserts.restore(data.desertGame ?? []);
       ranges.restore(data.rangeGame ?? []);
       states.restore(data.stateGame ?? []);
+      sections.outlineGame.restore(data.outlineGame ?? []);
       return {cards:cards.length, reviews:reviews.length,
         leftOut:{cards:data.cards.length - cards.length, reviews:data.reviews.length - reviews.length}};
     });

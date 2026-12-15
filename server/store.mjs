@@ -16,6 +16,7 @@ import { placeSpellingHint } from "./place-names.mjs";
 import { continentGame } from "./continent-game.mjs";
 import { desertGame, rangeGame } from "./place-game.mjs";
 import { stateGame } from "./state-game.mjs";
+import { outlineGame } from "./outline-game.mjs";
 import { factReview } from "./fact-review.mjs";
 import {areaKm2} from "./lake-area.mjs";
 import lakeLocations from "./lake-locations.json" with {type:"json"};
@@ -782,6 +783,8 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
   const deserts = sections.desertGame = desertGame(db, tx);
   const ranges = sections.rangeGame = rangeGame(db, tx);
   const states = sections.stateGame = stateGame(db, tx);
+  // The country outlines game is on the website only, so phones do not sync it.
+  const outlines = sections.outlineGame = outlineGame(db, tx, places, checkAnswer);
   const {offlinePack, applyOfflineReview, exchangeOffline, linkDevice, importDeviceReviews, deviceChanges} = collectionSync({db, clock, tx, settle, settings, place,
     places, getCard, queueInputs, queue, question, ratingIntervals, writeRating, stats, studyLog, continents, deserts, ranges, states, installMapPacks,
     addOptionalCards});
@@ -835,6 +838,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     deserts,
     ranges,
     states,
+    outlines,
     transaction: tx,
     placeStudyStatus,
     populations: () => {
