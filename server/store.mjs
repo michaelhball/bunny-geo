@@ -330,7 +330,9 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
   }
   // The countries a countries card offers to tap: every one with land in the card's map frame,
   // which is the place's box with a margin, and every one the answer names. Countries too small
-  // to tap at the frame's scale stay out, and outlines are simplified to that scale.
+  // to tap at the frame's scale stay out, and outlines are simplified to that scale. A place in a
+  // single country, or one whose frame holds no country outside the answer, asks on the whole
+  // world with every country, so the map does not give the answer away.
   const boxes = new WeakMap();
   const nesting = {LineString:0, Polygon:1, MultiLineString:1, MultiPolygon:2};
   const points = geometry => geometry.coordinates.flat(nesting[geometry.type]);
@@ -341,6 +343,9 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     }
     return boxes.get(geometry);
   }
+  // Degrees an outline may move on the whole-world map: about 20 km, which keeps a country's
+  // shape when the player zooms in to tap it.
+  const worldTolerance = 0.2;
   function countryChoices(p) {
     const [west, south, east, north] = box(p.geometry);
     // The frame shows at least 30° of longitude and 20° of latitude, so a small desert's
@@ -352,17 +357,18 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
     const tolerance = (frame[2] - frame[0]) / 600;
     const inFrame = ([x, y]) => x >= frame[0] && x <= frame[2] && y >= frame[1] && y <= frame[3];
     const named = new Set([...p.countries, ...(p.acceptedCountries ?? [])]);
-    const choices = places().filter(c => c.kind === "country" && !c.archived &&
-      ["Polygon", "MultiPolygon"].includes(c.geometry?.type) && (named.has(c.id) || (() => {
-        const [w, s, e, n] = box(c.geometry);
-        return Math.max(e - w, n - s) > 20 * tolerance &&
-          w <= frame[2] && e >= frame[0] && s <= frame[3] && n >= frame[1] && points(c.geometry).some(inFrame);
-      })()));
+    const countries = places().filter(c => c.kind === "country" && !c.archived && ["Polygon", "MultiPolygon"].includes(c.geometry?.type));
+    const choices = countries.filter(c => named.has(c.id) || (() => {
+      const [w, s, e, n] = box(c.geometry);
+      return Math.max(e - w, n - s) > 20 * tolerance &&
+        w <= frame[2] && e >= frame[0] && s <= frame[3] && n >= frame[1] && points(c.geometry).some(inFrame);
+    })());
+    const offer = (bounds, list, step, within) => ({mapBounds:bounds, countryChoices:list.map(({id, name, center, geometry}) =>
+      ({id, name, center, geometry:simplifiedGeometry(geometry, step, within)}))});
+    if (p.countries.length <= 1 || choices.every(c => named.has(c.id))) return offer([-180, -85, 180, 85], countries, worldTolerance);
     // Pieces of a country more than a frame's width or height away, such as Alaska, stay out.
     const width = frame[2] - frame[0], height = frame[3] - frame[1];
-    const near = [frame[0] - width, frame[1] - height, frame[2] + width, frame[3] + height];
-    return {mapBounds:frame, countryChoices:choices.map(({id, name, center, geometry}) =>
-      ({id, name, center, geometry:simplifiedGeometry(geometry, tolerance, near)}))};
+    return offer(frame, choices, tolerance, [frame[0] - width, frame[1] - height, frame[2] + width, frame[3] + height]);
   }
   function definitionChoices(p, token) {
     const entries = places().filter(term => term.kind === "vocabulary" && !term.archived && term.info !== p.info);
