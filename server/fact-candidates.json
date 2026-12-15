@@ -11055,5 +11055,1265 @@
         "label": "Wikipedia · Devils Tower"
       }
     ]
+  },
+  {
+    "id": "desert-sahara",
+    "name": "Sahara",
+    "options": [
+      {
+        "text": "Dust blown from the Sahara feeds the Amazon rainforest. It delivers an estimated 22,000 tons of phosphorus a year, about as much as the Amazon’s soils lose to rain and flooding.",
+        "source": "https://www.nasa.gov/missions/calipso/nasa-satellite-reveals-how-much-saharan-dust-feeds-amazons-plants",
+        "label": "NASA"
+      },
+      {
+        "text": "Saharan silver ants forage in the full midday sun, when the ground can reach 70°C, which also helps them avoid desert lizards. Shiny hairs that reflect sunlight lower their body temperature.",
+        "source": "https://www.washington.edu/news/2015/06/18/saharan-silver-ants-use-hair-to-survive-earths-hottest-temperatures/",
+        "label": "University of Washington"
+      },
+      {
+        "text": "About 9,700 years ago, people settled beside a lake at Gobero in what is now the Sahara. The lake, about 3 kilometres across, teemed with fish and crocodiles, and the settlers fished it with bone harpoons.",
+        "source": "https://paulsereno.uchicago.edu/discoveries/people_of_the_green_sahara/the_gobero_story/",
+        "label": "University of Chicago"
+      }
+    ]
+  },
+  {
+    "id": "desert-gobi-desert",
+    "name": "Gobi Desert",
+    "options": [
+      {
+        "text": "The Gobi is mostly bare rock, not sand. Its flat basin floors are desert pavement, a layer of small gravel lying on granite or metamorphic rock.",
+        "source": "https://www.esa.int/Applications/Observing_the_Earth/Earth_from_Space_Rock_desert",
+        "label": "ESA"
+      },
+      {
+        "text": "The last wild Przewalski’s horses were seen in the Dzungarian Gobi in the mid-1960s. The species survived through captive breeding from 13 animals, and in 1992 the first captive-born group was flown back to Mongolia.",
+        "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3207201",
+        "label": "Mongolian Journal of Biological Sciences"
+      },
+      {
+        "text": "A Gobi dinosaur found on a nest of eggs in 1923 was named Oviraptor, “egg thief”. About 70 years later, embryos showed the eggs were its own and that it had died sitting on them.",
+        "source": "https://blogs.egu.eu/geolog/2023/07/21/100-years-since-we-learned-dinosaurs-laid-eggs-what-do-we-know-now/",
+        "label": "European Geosciences Union"
+      }
+    ]
+  },
+  {
+    "id": "desert-kalahari-desert",
+    "name": "Kalahari Desert",
+    "options": [
+      {
+        "text": "The Okavango Delta, an oasis in the Kalahari, is greenest in the local dry season. Its floodwater comes from Angola’s wet season and takes several months to arrive, just when wildlife most needs a drink.",
+        "source": "https://science.nasa.gov/earth/earth-observatory/kalahari-and-okavango-delta-38367",
+        "label": "NASA"
+      },
+      {
+        "text": "Sociable weavers in the Kalahari build shared nests of up to 250 chambers that house hundreds of birds. The nests shield the birds from heat and cold, and pygmy falcons in southern Africa breed only inside them.",
+        "source": "https://www.frontiersin.org/articles/10.3389/fevo.2020.570006",
+        "label": "Frontiers in Ecology and Evolution"
+      },
+      {
+        "text": "The Tsodilo Hills hold more than 4,500 rock paintings in just 10 square kilometres of the Kalahari. Local communities see the hills as a sacred place where ancestral spirits gather.",
+        "source": "https://www.bradshawfoundation.com/rockartnetwork/unesco_world_heritage_sites_rock_art/10text_large.php",
+        "label": "Bradshaw Foundation"
+      }
+    ]
+  },
+  {
+    "id": "desert-namib",
+    "name": "Namib",
+    "options": [
+      {
+        "text": "Most of the Namib’s dune sand washes down the Orange River into the Atlantic. Northward currents carry it up the coast and drop it on the shore, where winds build dunes up to 325 metres tall.",
+        "source": "https://science.nasa.gov/earth/earth-observatory/namib-sand-sea-149130/",
+        "label": "NASA"
+      },
+      {
+        "text": "Welwitschia, a plant of the northern Namib, has only two leaves, which lie on the ground and keep growing all its life, up to 8 metres long. A single plant can live more than 1,000 years.",
+        "source": "https://uni-hamburg.de/en/newsroom/presse/2021/pm5.html",
+        "label": "University of Hamburg"
+      },
+      {
+        "text": "In 1908 railway worker Zacharias Lewala found a diamond in the Namib, and the town of Kolmanskop grew up with a casino, ice factory, and hospital. Abandoned in 1956, its houses now stand knee-deep in sand.",
+        "source": "https://en.wikipedia.org/wiki/Kolmanskop",
+        "label": "Wikipedia"
+      }
+    ]
+  },
+  {
+    "id": "desert-atacama-desert",
+    "name": "Atacama Desert",
+    "options": [
+      {
+        "text": "NASA tests life-detecting drills in the Atacama because its dryness and soil chemistry are remarkably like those of Mars. Its driest core has no plants, no animals, and few kinds of microbes.",
+        "source": "https://astrobiology.nasa.gov/news/nasa-tests-life-detection-drill-in-the-atacama-desert/",
+        "label": "NASA"
+      },
+      {
+        "text": "Atacama flower seeds have a very hard coat that lets them lie dormant for 5, 7, or even 10 years. When about 15 millimetres of rain finally falls, the desert can burst into bloom.",
+        "source": "https://www.uc.cl/en/news/why-driest-desert-on-earth-sometimes-blooms-and-what-secrets-reveals",
+        "label": "Pontifical Catholic University of Chile"
+      },
+      {
+        "text": "On the Atacama’s northern coast, Chinchorro people made mummies nearly 2,000 years older than some of the oldest Egyptian ones. They removed skin and organs, then rebuilt bodies with reeds, clay, and human-hair wigs.",
+        "source": "https://www.smithsonianmag.com/smart-news/can-the-worlds-oldest-mummies-survive-climate-cange-other-threats-coming-decades-180980146/",
+        "label": "Smithsonian Magazine"
+      }
+    ]
+  },
+  {
+    "id": "desert-sonoran-desert",
+    "name": "Sonoran Desert",
+    "options": [
+      {
+        "text": "The Sonoran Desert has two rainy seasons: gentle rains in December and January, and violent thunderstorms in July and August. The two seasons are the main reason it holds so many kinds of plants and animals.",
+        "source": "https://www.nps.gov/im/sodn/climate.htm",
+        "label": "National Park Service"
+      },
+      {
+        "text": "Gila woodpeckers and gilded flickers dig nest holes in the pulpy flesh of saguaro cactuses. When a woodpecker moves out, elf owls, screech owls, purple martins, finches, and sparrows may move in.",
+        "source": "https://www.nps.gov/sagu/learn/nature/saguaro.htm",
+        "label": "National Park Service"
+      },
+      {
+        "text": "The Tohono O’odham knock ripe saguaro fruit down with a long pole made of saguaro ribs tied together. They turn the sweet fruit into ceremonial wine, jelly, and candies.",
+        "source": "https://www.nps.gov/sagu/learn/nature/saguaro.htm",
+        "label": "National Park Service"
+      }
+    ]
+  },
+  {
+    "id": "desert-chihuahuan-desert",
+    "name": "Chihuahuan Desert",
+    "options": [
+      {
+        "text": "White Sands’ dunes are gypsum, which dissolves in water like salt. Mountain runoff carries it into a basin with no outlet. As the water dries, the gypsum forms crystals again, feeding the world’s largest gypsum dune field.",
+        "source": "https://www.nps.gov/whsa/learn/gypsum.htm",
+        "label": "National Park Service"
+      },
+      {
+        "text": "Stromatolites still grow at Cuatro Ciénegas, an oasis in Mexico’s Chihuahuan Desert. Microbe communities build them by coating themselves in minerals, and scientists study them as a model of early Earth, when microbes dominated.",
+        "source": "https://astrobiology.nasa.gov/nai/annual-reports/2009/vpl-uw/stromatolites-in-the-desert-analogs-to-other-worlds/index.html",
+        "label": "NASA"
+      },
+      {
+        "text": "Fossil footprints at White Sands show people there about 23,000 years ago. One set shows humans stalking a giant ground sloth. In another, children splashed in a puddle that had formed in a sloth’s footprint.",
+        "source": "https://www.nps.gov/places/stories-from-the-ice-age.htm",
+        "label": "National Park Service"
+      }
+    ]
+  },
+  {
+    "id": "desert-thar-desert",
+    "name": "Thar Desert",
+    "options": [
+      {
+        "text": "The Thar has grown about 38% greener in two decades. Rain rose 64% between 2001 and 2023, and groundwater pumped for irrigation accounts for 55% of the new growth.",
+        "source": "https://www.downtoearth.org.in/amp/story/climate-change/thar-desert-is-greening-thanks-to-higher-rainfall-excessive-groundwater-pumping",
+        "label": "Down To Earth"
+      },
+      {
+        "text": "Most of the world’s great Indian bustards live in the Thar. The heavy birds, males up to 15 kilograms, see poorly straight ahead and cannot swerve in time, so many die hitting power lines.",
+        "source": "https://news.mongabay.com/2017/12/video-power-lines-killing-the-last-remaining-great-indian-bustards-in-india/",
+        "label": "Mongabay"
+      },
+      {
+        "text": "The Bishnoi of the Thar are named for 29 rules, one being “do not cut green trees”. In 1730 Amrita Devi and her daughters hugged khejri trees to stop soldiers felling them, and 363 Bishnoi were killed.",
+        "source": "https://www.environmentandsociety.org/arcadia/bishnoi-revisiting-religious-environmentalism-and-traditional-forest-and-wildlife-management",
+        "label": "Rachel Carson Center"
+      }
+    ]
+  },
+  {
+    "id": "desert-taklamakan",
+    "name": "Taklamakan",
+    "options": [
+      {
+        "text": "About 85% of the Taklamakan is shifting sand dunes, some rising 200 to 300 metres. With so little plant cover or moisture, dust storms sweep across it regularly, especially in spring.",
+        "source": "https://science.nasa.gov/earth/earth-observatory/the-taklimakan-desert-a-factory-for-dust-storms-87969",
+        "label": "NASA"
+      },
+      {
+        "text": "A 522-kilometre highway crosses the Taklamakan’s shifting dunes. A 436-kilometre belt of salt-tolerant plants shields it from blowing sand, watered through drip pipes with salty groundwater from local wells.",
+        "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5053434/",
+        "label": "PLOS ONE"
+      },
+      {
+        "text": "About 4,000 years ago, people in the Tarim Basin, home of the Taklamakan, buried their dead in boat-shaped coffins covered with cattle hides and marked with oars. The dry, salty ground preserved many as mummies.",
+        "source": "https://www.nationalgeographic.com/history/article/tarim-basin-mummies-dna-archaeology",
+        "label": "National Geographic"
+      }
+    ]
+  },
+  {
+    "id": "desert-great-victoria-desert",
+    "name": "Great Victoria Desert",
+    "options": [
+      {
+        "text": "The itjaritjari, a marsupial mole of the Great Victoria Desert, has no visible eyes and fur over its ear openings. It “swims” through sand that caves in behind it, so it leaves no tunnel.",
+        "source": "https://en.wikipedia.org/wiki/Southern_marsupial_mole",
+        "label": "Wikipedia"
+      },
+      {
+        "text": "In 1875 Ernest Giles’s party travelled 17 days and 520 kilometres without water. Then Tommy Oldham found a spring between the dunes. Giles named it Queen Victoria Spring and the desert around it the Great Victoria Desert.",
+        "source": "https://en.wikipedia.org/wiki/Ernest_Giles",
+        "label": "Wikipedia"
+      },
+      {
+        "text": "The first nuclear tests on the Australian mainland took place at Emu Field in the Great Victoria Desert. Britain set off two nuclear blasts there in October 1953, two weeks apart.",
+        "source": "https://en.wikipedia.org/wiki/British_nuclear_tests_at_Maralinga",
+        "label": "Wikipedia"
+      }
+    ]
+  },
+  {
+    "id": "desert-great-sandy-desert",
+    "name": "Great Sandy Desert",
+    "options": [
+      {
+        "text": "Wolfe Creek Crater is 880 metres across and almost circular. A 50,000-tonne meteorite smashed into Earth to make it about 300,000 years ago, yet Europeans only found it in 1947.",
+        "source": "https://exploreparks.dbca.wa.gov.au/park/wolfe-creek-meteorite-crater-national-park",
+        "label": "Parks and Wildlife Service WA"
+      },
+      {
+        "text": "The northern marsupial mole lives in the dunes of the Great Sandy Desert and eats insect larvae underground. Scientists think it surfaces only in wet weather, and it is one of Australia’s least understood mammals.",
+        "source": "https://en.wikipedia.org/wiki/Northern_marsupial_mole",
+        "label": "Wikipedia"
+      },
+      {
+        "text": "The Canning Stock Route crosses the Great Sandy Desert on a line of 48 wells finished in 1910 for cattle drives. Between 1911 and 1931, only eight herds of cattle were driven along it.",
+        "source": "https://en.wikipedia.org/wiki/Canning_Stock_Route",
+        "label": "Wikipedia"
+      }
+    ]
+  },
+  {
+    "id": "desert-gibson-desert",
+    "name": "Gibson Desert",
+    "options": [
+      {
+        "text": "Large parts of the Gibson Desert are gravel covered in thin desert grass. Much of its high ground is laterite, an iron-rich rock, and the sandy soil of its “buckshot plains” is rich in iron.",
+        "source": "https://en.wikipedia.org/wiki/Gibson_Desert",
+        "label": "Wikipedia"
+      },
+      {
+        "text": "In 1984 nine Pintupi people who had lived a traditional desert life in the Gibson Desert met their relatives near Kiwirrkurra. Trackers told them of water that came out of pipes, an idea that astounded them.",
+        "source": "https://en.wikipedia.org/wiki/Pintupi_Nine",
+        "label": "Wikipedia"
+      },
+      {
+        "text": "The Gibson Desert is named after Alfred Gibson, a member of explorer Ernest Giles’s 1874 expedition. Gibson became lost and is presumed to have died somewhere in this desert.",
+        "source": "https://en.wikipedia.org/wiki/Gibson_Desert",
+        "label": "Wikipedia"
+      }
+    ]
+  },
+  {
+    "id": "desert-simpson-desert",
+    "name": "Simpson Desert",
+    "options": [
+      {
+        "text": "The Simpson Desert’s red sand dunes run in long parallel lines from northwest to southeast. Some of the dune ridges stretch for more than 100 kilometres.",
+        "source": "https://science.nasa.gov/earth/earth-observatory/munga-thirrisimpson-desert-park-150201",
+        "label": "NASA"
+      },
+      {
+        "text": "Spinifex grass in the Simpson Desert often grows into large doughnut-shaped rings. After rain, the red dunes can bloom with wildflowers.",
+        "source": "https://www.parks.sa.gov.au/find-a-park/browse_by_region/flinders-ranges-outback/munga-thirri-simpson-desert-conservation-park-regional-reserve",
+        "label": "Parks SA"
+      },
+      {
+        "text": "The Wangkangurru people lived inside the Simpson Desert itself. They gathered around native wells called mikiri, which were the desert’s only permanent source of water.",
+        "source": "https://www.parks.sa.gov.au/find-a-park/browse_by_region/flinders-ranges-outback/munga-thirri-simpson-desert-conservation-park-regional-reserve",
+        "label": "Parks SA"
+      }
+    ]
+  },
+  {
+    "id": "desert-tanami-desert",
+    "name": "Tanami Desert",
+    "options": [
+      {
+        "text": "The Tanami’s sand ridges and plains grow mostly short grasses and shrubs. In very dry years, big fires sweep across them and leave dark scars that satellites can see.",
+        "source": "https://science.nasa.gov/earth/tanami-desert-fires-australia/",
+        "label": "NASA"
+      },
+      {
+        "text": "Bilbies in the Tanami Desert eat many seeds from plants that thrive after fire, along with bulbs. When plant food runs short, they rely on termites.",
+        "source": "https://connectsci.au/wr/article/33/6/507/39695/Diet-of-the-bilby-Macrotis-lagotis-in-relation-to",
+        "label": "CSIRO Publishing"
+      },
+      {
+        "text": "In 2012 more than 10 million hectares of the Tanami became the Southern Tanami Indigenous Protected Area, cared for by Warlpiri rangers. It is the largest conservation reserve on land in Australia.",
+        "source": "https://clc.org.au/protected-areas/",
+        "label": "Central Land Council"
+      }
+    ]
+  },
+  {
+    "id": "desert-syrian-desert",
+    "name": "Syrian Desert",
+    "options": [
+      {
+        "text": "The dark lava fields of Es Safa, southeast of Damascus, come from volcanic vents active for roughly the last 12,000 years. Observers reported a boiling lava lake there around 1850.",
+        "source": "https://science.nasa.gov/earth/earth-observatory/es-safa-volcanic-field-syria-45840",
+        "label": "NASA"
+      },
+      {
+        "text": "In 2002 a team found seven wild northern bald ibises breeding near Palmyra, a bird thought gone from Syria for more than 70 years. Satellite tags later showed they spent winter in the Ethiopian highlands.",
+        "source": "https://news.mongabay.com/2025/03/the-effort-to-save-syrias-northern-bald-ibis-population-failed-but-much-can-be-learned-analysis/",
+        "label": "Mongabay"
+      },
+      {
+        "text": "In 1923 brothers Gerald and Norman Nairn, from New Zealand, opened a motor route across the Syrian Desert from Damascus to Baghdad. The first convoy took three days. By 1926 buses made the trip in about 20 hours.",
+        "source": "https://archive.aramcoworld.com/issue/198104/the.nairn.way.htm",
+        "label": "AramcoWorld"
+      }
+    ]
+  },
+  {
+    "id": "desert-karakum-desert",
+    "name": "Karakum Desert",
+    "options": [
+      {
+        "text": "In the middle of the Karakum lies a burning pit almost 100 metres across. Natural gas keeps seeping into the crater, and the fire has burned for decades.",
+        "source": "https://science.nasa.gov/blogs/earth-matters/2011/09/14/gates-of-hell/",
+        "label": "NASA"
+      },
+      {
+        "text": "Repetek, among the dunes of the eastern Karakum, is one of the few places in the desert where black saxaul forest survives. Desert monitor lizards live there too.",
+        "source": "https://www.keybiodiversityareas.org/site/factsheet/20733",
+        "label": "Key Biodiversity Areas"
+      },
+      {
+        "text": "Built from 1954 to 1988, the Karakum Canal carries water from the Amu Darya more than 1,300 kilometres across the desert to farms in the south. The canal has drawn water away from the Aral Sea.",
+        "source": "https://science.nasa.gov/earth/earth-observatory/hanhowuz-reservoir-turkmenistan-83940/",
+        "label": "NASA"
+      }
+    ]
+  },
+  {
+    "id": "desert-dasht-e-kavir",
+    "name": "Dasht-e Kavir",
+    "options": [
+      {
+        "text": "A salt-rich ocean probably once covered the Dasht-e Kavir, leaving salt up to 6 to 7 kilometres thick. Salt is lighter than rock, so it slowly pushes upward and has formed about 50 large domes.",
+        "source": "https://science.nasa.gov/earth/earth-observatory/irans-great-salt-desert-80435/",
+        "label": "NASA"
+      },
+      {
+        "text": "Kavir National Park, at the western end of the Dasht-e Kavir, is known for its safari-like wildlife: native goats, rams, hyenas, wolves, gazelles, and leopards.",
+        "source": "https://science.nasa.gov/earth/earth-observatory/kavir-national-park-iran-5733",
+        "label": "NASA"
+      },
+      {
+        "text": "The Dasht-e Kavir is named after its kavirs, salt marshes that behave much like quicksand. They make travel across the desert extremely dangerous.",
+        "source": "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/dasht-e-kavir",
+        "label": "Columbia Encyclopedia"
+      }
+    ]
+  },
+  {
+    "id": "desert-dasht-e-lut",
+    "name": "Dasht-e Lut",
+    "options": [
+      {
+        "text": "Every year from June to October, strong northwest winds blast sand across the Lut. The flying grains carve the bedrock into long ridges called yardangs, lined up with the wind.",
+        "source": "https://science.nasa.gov/earth/earth-observatory/irans-lut-desert-153634",
+        "label": "NASA"
+      },
+      {
+        "text": "The Lut has no permanent lakes or rivers, yet a new species of crustacean was found in one of its seasonal lakes. It survives for decades in dried mud and hatches when rain refills the lake.",
+        "source": "https://www.eurekalert.org/news-releases/761602",
+        "label": "EurekAlert"
+      },
+      {
+        "text": "A 2011 survey on the Lut’s western edge found Keshit, an early Bronze Age city about 2 by 2 kilometres, only 3 kilometres from the desert. Its pottery dates to the late fourth and third millennia BC.",
+        "source": "https://antiquity.ac.uk/projgall/eskandari341",
+        "label": "Antiquity"
+      }
+    ]
+  },
+  {
+    "id": "desert-rub-al-khali",
+    "name": "Rub' al Khali",
+    "options": [
+      {
+        "text": "Between about 11,000 and 5,500 years ago, monsoon rains fed a vast system of lakes and rivers in the Rub’ al Khali. One lake grew about 42 metres deep, then overflowed and carved a 150-kilometre valley.",
+        "source": "https://www.kaust.edu.sa/news/kaust-research-shows-the-lush-past-of-the-world-s-largest-desert-rub-al-khali",
+        "label": "KAUST"
+      },
+      {
+        "text": "Radar from space can see through dry sand. On the edge of the Rub’ al Khali in southern Oman, it revealed old caravan tracks, some running under huge dunes, that led explorers to an ancient frankincense trading centre.",
+        "source": "https://www.jpl.nasa.gov/news/jpl-technology-and-expertise-key-role-in-lost-city-discovery/",
+        "label": "NASA JPL"
+      },
+      {
+        "text": "Arabian oryx have been reintroduced to Uruq Bani Ma’arid, in the western Rub’ al Khali, since 1995. The reserve now holds 19 percent of all the Arabian oryx in the world.",
+        "source": "https://worldheritageoutlook.iucn.org/node/2574",
+        "label": "IUCN"
+      }
+    ]
+  },
+  {
+    "id": "desert-nubian-desert",
+    "name": "Nubian Desert",
+    "options": [
+      {
+        "text": "A huge network of rivers that flow only some of the time crosses the Nubian Desert in northeastern Sudan. Fine sediment from their dry beds feeds dust storms that blow out over the Red Sea.",
+        "source": "https://science.nasa.gov/earth/earth-observatory/dust-over-the-red-sea-78702/",
+        "label": "NASA"
+      },
+      {
+        "text": "On 7 October 2008 a small asteroid fell over the Nubian Desert. It was the first ever spotted in space before reaching Earth’s atmosphere, and a University of Khartoum team later gathered about 280 meteorites.",
+        "source": "https://science.nasa.gov/image-article/apod-2009-march-28-almahata-sitta-15/",
+        "label": "NASA"
+      },
+      {
+        "text": "In Wadi Allaqi, in Egypt’s part of the Nubian Desert, Ababda and Bishari herders have used wild plants for food, fuel, medicine, and fodder. Since many settled by Lake Nasser, that knowledge has been fading.",
+        "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5011154/",
+        "label": "Human Ecology"
+      }
+    ]
+  },
+  {
+    "id": "desert-libyan-desert",
+    "name": "Libyan Desert",
+    "options": [
+      {
+        "text": "Canary-yellow glass about 29 million years old lies among the dunes of Egypt’s Western Desert. A scarab carved from this Libyan Desert glass sits on a pectoral from Tutankhamun’s tomb.",
+        "source": "https://archaeology.org/issues/september-october-2019/digs-discoveries/trenches-egypt-tut-desert-glass",
+        "label": "Archaeology"
+      },
+      {
+        "text": "Under the dunes around Kufrah lies water that soaked into the sandstone 10,000 to 1,000,000 years ago, when the region was wetter. Pumped up, it waters round fields in a district with about 1 millimetre of rain a year.",
+        "source": "https://science.nasa.gov/earth/earth-observatory/water-beneath-the-sand-152356/",
+        "label": "NASA"
+      },
+      {
+        "text": "In the Gilf Kebir, on the border of Egypt and Libya, the Cave of Swimmers is named for its human figures that look like swimmers. They were painted at least 6,000 years ago in ochre and white kaolin clay.",
+        "source": "https://www.cam.ac.uk/research/news/the-wonderful-rubbish-of-the-gilf-kebir-desert",
+        "label": "University of Cambridge"
+      }
+    ]
+  },
+  {
+    "id": "desert-danakil-desert",
+    "name": "Danakil Desert",
+    "options": [
+      {
+        "text": "Under the Danakil Depression, the Earth’s plates are pulling apart and the land is slowly sinking. One day the depression will fill with water as a new ocean or great lake forms.",
+        "source": "https://science.nasa.gov/earth/earth-observatory/curiosities-of-the-danakil-depression-84239",
+        "label": "NASA"
+      },
+      {
+        "text": "At Dallol, in the Danakil Depression, hot springs reach 108 °C and are so acidic their pH drops below zero. Their bright colours come from iron and slow reactions with oxygen, not from microbes.",
+        "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6380227/",
+        "label": "ACS Earth and Space Chemistry"
+      },
+      {
+        "text": "The Afar people have lived in the harsh Danakil Depression for at least 2,000 years. They mine and sell its salt, which was once used as money in Ethiopia.",
+        "source": "https://science.nasa.gov/earth/earth-observatory/curiosities-of-the-danakil-depression-84239",
+        "label": "NASA"
+      }
+    ]
+  },
+  {
+    "id": "desert-registan-desert",
+    "name": "Registan Desert",
+    "options": [
+      {
+        "text": "In the northern Registan, steady winds from the west-southwest pile sand into crescent-shaped dunes called barchans. The dunes creep forward as sand at each crest topples down the far side.",
+        "source": "https://science.nasa.gov/earth/earth-observatory/registan-dunes-4188/",
+        "label": "NASA"
+      },
+      {
+        "text": "Thousands of Kuchi herders once lived in the Registan with their animals. A devastating drought ruined their herds and forced them to live as displaced people on land bordering the desert.",
+        "source": "https://econpapers.repec.org/RePEc:kyo:wpaper:606",
+        "label": "Kyoto University"
+      },
+      {
+        "text": "Birds recorded in the Registan, Afghanistan’s largest desert, include the cream-coloured courser, the greater hoopoe-lark, and the crowned, spotted, and pin-tailed sandgrouse.",
+        "source": "https://www.keybiodiversityareas.org/site/factsheet/8016",
+        "label": "Key Biodiversity Areas"
+      }
+    ]
+  },
+  {
+    "id": "desert-kyzyl-kum",
+    "name": "Kyzyl Kum",
+    "options": [
+      {
+        "text": "About 90 million years ago, a horse-sized tyrannosaur called Timurlengia lived in what is now the central Kyzyl Kum. Its braincase shows that tyrannosaurs had advanced brains and ears before they grew giant.",
+        "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4822578/",
+        "label": "PNAS"
+      },
+      {
+        "text": "Seen from space, the Muruntau gold mine in the Kyzyl Kum is a pit roughly 3 kilometres wide and 600 metres deep. It produces more than 2 million ounces of gold a year.",
+        "source": "https://www.jpl.nasa.gov/images/pia25445-muruntau-mine-uzbekistan/",
+        "label": "NASA JPL"
+      },
+      {
+        "text": "Sand cats, goitered gazelles, and Turkmen caracals live in the Central Kyzylkum National Nature Park, 1.2 million hectares of sandy dunes, plains, and lowlands.",
+        "source": "https://gov.uz/en/eco/news/view/22776",
+        "label": "Uzbekistan Ministry of Ecology"
+      }
+    ]
+  },
+  {
+    "id": "range-alps",
+    "name": "Alps",
+    "options": [
+      {
+        "text": "In places along the Glarus thrust in the Swiss Alps, rock more than 200 million years older sits on top of younger rock. The upside-down order puzzled geologists in the 1800s.",
+        "source": "https://iugs-geoheritage.org/?p=10766",
+        "label": "IUGS"
+      },
+      {
+        "text": "In the 19th century, Alpine ibex were down to about 100 animals in a single population in northern Italy’s Gran Paradiso region. In less than a century, about 50,000 have been re-established across the Alps.",
+        "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7035315/",
+        "label": "Nature Communications"
+      },
+      {
+        "text": "More than 5,300 years ago, a man now called Ötzi was murdered while crossing an Alpine pass. The ice preserved his body, his clothing, and his copper axe until hikers found him in 1991.",
+        "source": "https://www.iceman.it/en/oetzi/the-iceman",
+        "label": "South Tyrol Museum of Archaeology"
+      }
+    ]
+  },
+  {
+    "id": "range-andes",
+    "name": "Andes",
+    "options": [
+      {
+        "text": "Layers of ice in Peru’s Quelccaya ice cap keep a near-yearly record of air temperatures going back 1,800 years. The cap is shrinking and could be gone by the end of this century.",
+        "source": "https://science.nasa.gov/earth/earth-observatory/quelccaya-ice-cap-then-and-now-152124/",
+        "label": "NASA"
+      },
+      {
+        "text": "Puya raimondii, a plant of the high Bolivian mountains, grows for about 80 to 150 years before its flower spike appears. After it blooms, the plant dies.",
+        "source": "https://www.guinnessworldrecords.com/world-records/slowest-flowering-plant",
+        "label": "Guinness World Records"
+      },
+      {
+        "text": "Every year, four Quechua-speaking communities rebuild the Q’eswachaka, a rope suspension bridge over a gorge of the Apurímac River, using Inca techniques. Families twist straw into ropes, and the renewal takes three days.",
+        "source": "https://ich.unesco.org/en/RL/knowledge-skills-and-rituals-related-to-the-annual-renewal-of-the-qeswachaka-bridge-00594",
+        "label": "UNESCO"
+      }
+    ]
+  },
+  {
+    "id": "range-himalayas",
+    "name": "Himalayas",
+    "options": [
+      {
+        "text": "The summit of Mount Everest is limestone that formed on the floor of a warm, shallow sea about 450 million years ago. It still holds fossils of sea animals.",
+        "source": "https://iugs-geoheritage.org/?p=3648",
+        "label": "IUGS"
+      },
+      {
+        "text": "Bar-headed geese cross the Himalayas by rising and falling with the ground below, because denser air at lower heights makes flying cheaper. Tracked birds were below 6,000 meters in 98% of readings.",
+        "source": "https://news-archive.exeter.ac.uk/2015/january/title_430059_en.html",
+        "label": "University of Exeter"
+      },
+      {
+        "text": "Gangotri Glacier, one of the largest in the Himalayas, is considered the source of the Ganges River, so many pilgrims travel to it. Like many of the world’s glaciers, it is retreating.",
+        "source": "https://www.esa.int/spaceinimages/Images/2019/01/Gangotri_India",
+        "label": "ESA"
+      }
+    ]
+  },
+  {
+    "id": "range-rocky-mountains",
+    "name": "Rocky Mountains",
+    "options": [
+      {
+        "text": "Rain on Triple Divide Peak in Glacier National Park can end up in three places. From the summit, water flows to the Atlantic Ocean, the Pacific Ocean, and Hudson Bay.",
+        "source": "https://www.nps.gov/glac/learn/education/continental_divide.htm",
+        "label": "National Park Service"
+      },
+      {
+        "text": "Pikas in Rocky Mountain National Park don’t hibernate. All summer they gather plants into haystacks, some as large as a bathtub, to eat through the winter.",
+        "source": "https://nps.gov/romo/pikas.htm",
+        "label": "National Park Service"
+      },
+      {
+        "text": "More than 500 million years ago, a shallow sea covered what is now Yoho National Park. Fossils from that sea, pressed into shale high in the mountains, still show eyes, guts, and even brains.",
+        "source": "https://parks.canada.ca/pn-np/bc/yoho/activ/burgess",
+        "label": "Parks Canada"
+      }
+    ]
+  },
+  {
+    "id": "range-pyrenees",
+    "name": "Pyrenees",
+    "options": [
+      {
+        "text": "Aneto Glacier, the largest in the Pyrenees, lost almost two thirds of its area between 1981 and 2022, and its ice thinned by 30.5 meters on average. In the hot year of 2022, the thinning rate tripled.",
+        "source": "https://ehu.eus/en/web/campusa-magazine/-/aneto-glacier-ice-loss-triples-due-to-2022-heatwave",
+        "label": "University of the Basque Country"
+      },
+      {
+        "text": "The bucardo, or Pyrenean ibex, died out in 2000 when the last one was hit by a falling branch. Scientists cloned it from frozen skin, the first clone of an extinct animal, but the kid died minutes after birth.",
+        "source": "https://www.nationalgeographic.com/science/article/news-bucardo-pyrenean-ibex-deextinction-cloning",
+        "label": "National Geographic"
+      },
+      {
+        "text": "Every 13 July, on a mountain pass on the French-Spanish border, France’s Barétous valley presents three cows to Spain’s Roncal valley as a peace tribute. The ceremony has been held almost every year since 1375.",
+        "source": "https://en.wikipedia.org/wiki/Tribute_of_the_Three_Cows",
+        "label": "Wikipedia"
+      }
+    ]
+  },
+  {
+    "id": "range-ural-mountains",
+    "name": "Ural Mountains",
+    "options": [
+      {
+        "text": "Continental collisions raised the Urals 250 to 300 million years ago, which makes them among the oldest mountains on Earth. More than 1,000 types of minerals are found there.",
+        "source": "https://science.nasa.gov/earth/earth-observatory/the-ural-mountains-87198/",
+        "label": "NASA"
+      },
+      {
+        "text": "Along the western slopes of the northern Urals, the Virgin Komi Forests hold Europe’s largest area of old-growth forest that is still unbroken and undamaged. Atlantic salmon spawn in rivers throughout it.",
+        "source": "https://worldheritageoutlook.iucn.org/node/1067",
+        "label": "IUCN"
+      },
+      {
+        "text": "In 1894 gold miners in the Urals found a carved larch post, still 3.8 meters tall, in the Shigir moor near Yekaterinburg. At more than 11,000 years old, it is the oldest known wooden sculpture in the world.",
+        "source": "https://uni-goettingen.de/en/3240.html?id=4992",
+        "label": "University of Göttingen"
+      }
+    ]
+  },
+  {
+    "id": "range-appalachian-mountains",
+    "name": "Appalachian Mountains",
+    "options": [
+      {
+        "text": "The Appalachians rose as North America collided with West Africa. That collision was one of several that assembled the supercontinent Pangea about 300 million years ago.",
+        "source": "https://ohio.edu/news/2022/08/damian-nance-book-provides-new-chapters-history-earth",
+        "label": "Ohio University"
+      },
+      {
+        "text": "Great Smoky Mountains National Park has 31 species of salamander. On any given day, salamanders make up most of the weight of the park’s animals with backbones, human visitors included.",
+        "source": "https://www.nps.gov/grsm/learn/nature/amphibians.htm",
+        "label": "National Park Service"
+      },
+      {
+        "text": "In 1955 Emma Gatewood, a 67-year-old grandmother of 23, became the first woman to walk the whole Appalachian Trail alone in one season. She wore Keds sneakers and carried a shower curtain in a homemade denim bag.",
+        "source": "https://www.outdoors.org/resources/amc-outdoors/history/grandma-gatewood-the-first-woman-to-solo-hike-the-entire-appalachian-trail/",
+        "label": "Appalachian Mountain Club"
+      }
+    ]
+  },
+  {
+    "id": "range-alaska-range",
+    "name": "Alaska Range",
+    "options": [
+      {
+        "text": "The magnitude 7.9 Denali Fault earthquake in 2002 shifted the ground sideways by nearly 20 feet. It set off seiches, sloshing waves, in pools and lakes as far away as Texas and Louisiana.",
+        "source": "https://earthquake.alaska.edu/event/002e435qpj/impacts",
+        "label": "Alaska Earthquake Center"
+      },
+      {
+        "text": "Denali’s only amphibian, the wood frog, freezes solid in winter. It stops breathing and its heart stops beating, then in spring it thaws and sets off to find a pond.",
+        "source": "https://www.nps.gov/dena/learn/nature/amphibians.htm",
+        "label": "National Park Service"
+      },
+      {
+        "text": "Denali National Park has kept sled dogs since 1922 and has the only sled dog kennel in the National Park Service. The dogs haul supplies into wilderness where motorized tools are not allowed.",
+        "source": "https://www.nps.gov/dena/planyourvisit/kennels-history.htm",
+        "label": "National Park Service"
+      }
+    ]
+  },
+  {
+    "id": "range-cascade-range",
+    "name": "Cascade Range",
+    "options": [
+      {
+        "text": "Crater Lake fills the bowl left when Mount Mazama, a volcano about 12,000 feet tall, collapsed after a large eruption 7,700 years ago. The lake has no inlets or outlets.",
+        "source": "https://www.nps.gov/places/crater-lake.htm",
+        "label": "National Park Service"
+      },
+      {
+        "text": "Between July 1971 and June 1972, 1,122 inches (93.5 feet) of snow fell at Paradise on Mount Rainier. That total once held the world record for snowfall measured in a single year.",
+        "source": "https://www.nps.gov/mora/planyourvisit/annual-snowfall-totals.htm",
+        "label": "National Park Service"
+      },
+      {
+        "text": "Two years after Mount St. Helens erupted, scientists let gophers dig for about a day in fenced plots on the devastated Pumice Plain. Six years later the plots held some 40,000 plants, while nearby land stayed barren.",
+        "source": "https://www.opb.org/article/2024/11/15/study-one-day-visit-by-gophers-altered-mount-st-helens-landscape-after-1980-eruption",
+        "label": "OPB"
+      }
+    ]
+  },
+  {
+    "id": "range-brooks-range",
+    "name": "Brooks Range",
+    "options": [
+      {
+        "text": "Dozens of streams in Alaska’s Brooks Range have turned bright orange in the last decade. As permafrost thaws, minerals such as pyrite weather and release iron, acid, and metals. One river lost two fish species.",
+        "source": "https://www.nps.gov/articles/000/new-research-shows-why-arctic-streams-are-turning-orange.htm",
+        "label": "National Park Service"
+      },
+      {
+        "text": "The Arrigetch Peaks are granite pinnacles carved by glacial ice and running water. They rise thousands of feet above their valleys and have long been a landmark to the Nunamiut people.",
+        "source": "https://www.nps.gov/places/arrigetch-peaks.htm",
+        "label": "National Park Service"
+      },
+      {
+        "text": "Nunamiut hunters in the Brooks Range once built two converging rows of stone figures, up to five miles long, to steer caribou into a lake or river. Hunters hidden in kayaks then speared the swimming animals.",
+        "source": "https://www.nps.gov/gaar/learn/historyculture/the-caribou-drive.htm",
+        "label": "National Park Service"
+      }
+    ]
+  },
+  {
+    "id": "range-sierra-madre-oriental",
+    "name": "Sierra Madre Oriental",
+    "options": [
+      {
+        "text": "The curving, parallel ridges of the Sierra Madre Oriental are layers of limestone folded between about 80 and 50 million years ago. Weaker layers have since worn away, leaving the ridges that frame Monterrey.",
+        "source": "https://science.nasa.gov/earth/earth-observatory/monterrey-amid-mountains/",
+        "label": "NASA Earth Observatory"
+      },
+      {
+        "text": "The maroon-fronted parrot lives only in a 300-kilometre stretch of the northern Sierra Madre Oriental. It nests in colonies in crevices of tall limestone cliffs and feeds mainly on pine seeds.",
+        "source": "https://www.parrots.org/encyclopedia/maroon-fronted-parrot",
+        "label": "World Parrot Trust"
+      },
+      {
+        "text": "In the Sierra Gorda, a branch of the Sierra Madre Oriental, Pame people built five Franciscan missions under the direction of friars. The missions are credited to Junípero Serra.",
+        "source": "https://en.wikipedia.org/wiki/Sierra_Gorda",
+        "label": "Wikipedia"
+      }
+    ]
+  },
+  {
+    "id": "range-sierra-madre-occidental",
+    "name": "Sierra Madre Occidental",
+    "options": [
+      {
+        "text": "The rock of Copper Canyon is mostly ash and mudflows from explosive volcanic eruptions 20 to 40 million years ago. Rivers born in high pine forests have carved it into a maze of steep-walled gorges.",
+        "source": "https://www2.nau.edu/~gaud/bio301/content/cpprcny.htm",
+        "label": "Northern Arizona University"
+      },
+      {
+        "text": "Rarámuri men in the Sierra Madre Occidental race in teams, kicking a wooden ball carved from tree roots. Women race by flinging a hoop with a stick. The biggest races can last up to 20 hours.",
+        "source": "https://artsandculture.google.com/story/UgUxsFxPYHOtvg",
+        "label": "Mexico’s Ministry of Culture"
+      },
+      {
+        "text": "The imperial woodpecker, the largest woodpecker known, lived in the pine-oak forests of the Sierra Madre Occidental. Its last confirmed record is from Durango in 1956, the year of the only known film of one alive.",
+        "source": "https://en.wikipedia.org/wiki/Imperial_woodpecker",
+        "label": "Wikipedia"
+      }
+    ]
+  },
+  {
+    "id": "range-atlas-mountains",
+    "name": "Atlas Mountains",
+    "options": [
+      {
+        "text": "The High Atlas began as a rift that tore open when Africa, Eurasia, and North America pulled apart over 170 million years ago. Seawater flooded it, and a later collision with Eurasia pushed the mountains higher.",
+        "source": "https://science.nasa.gov/earth/earth-observatory/moroccos-high-atlas-mountains-89511/",
+        "label": "NASA Earth Observatory"
+      },
+      {
+        "text": "The endangered Barbary macaque is Africa’s only macaque. Between 65 and 75% of the survivors live in the Atlas cedar forests of Morocco’s Middle Atlas.",
+        "source": "https://www.cambridge.org/core/product/D24A7A7CC3323308A0B159D9E6832660/core-reader",
+        "label": "Oryx"
+      },
+      {
+        "text": "A survey of Oukaïmeden, a valley in Morocco’s High Atlas, counted 249 rock art sites with 1,068 carved figures of people, animals, and weapons. Most probably date from the Stone Age to the Bronze Age.",
+        "source": "https://revistas.ucm.es/index.php/CMPL/en/article/view/47345",
+        "label": "Complutum"
+      }
+    ]
+  },
+  {
+    "id": "range-drakensberg",
+    "name": "Drakensberg",
+    "options": [
+      {
+        "text": "The Drakensberg’s great cliff exposes a 1.5-kilometre stack of basalt lava flows. The lava spread across much of the supercontinent Gondwana about 180 million years ago, as it began to break apart.",
+        "source": "https://stec.ukzn.ac.za/lebombo-and-drakensberg-group",
+        "label": "University of KwaZulu-Natal"
+      },
+      {
+        "text": "Eland dominate the San paintings at Game Pass shelter in the Drakensberg. For the painters, the eland was God’s favourite animal and the one most filled with spiritual power, which they believed lived in its fat.",
+        "source": "https://www.wits.ac.za/rockart/public-rock-art-sites/game-pass-public-rock-art-site",
+        "label": "University of the Witwatersrand"
+      },
+      {
+        "text": "The bearded vulture, nicknamed the Drakensberg bone-breaker, drops bones from a height to get at the marrow inside. Only about 100 breeding pairs were left in South Africa and Lesotho.",
+        "source": "https://science.uct.ac.za/node/4057",
+        "label": "University of Cape Town"
+      }
+    ]
+  },
+  {
+    "id": "range-rwenzori-mountains",
+    "name": "Rwenzori Mountains",
+    "options": [
+      {
+        "text": "Unlike Kilimanjaro and Mount Kenya, the Rwenzori are not volcanoes. They are a block of land pushed up as the East African Rift pulls apart, high enough to hold glaciers in the tropics.",
+        "source": "https://science.nasa.gov/earth/earth-observatory/mountains-of-the-moon-154313",
+        "label": "NASA Earth Observatory"
+      },
+      {
+        "text": "High on the Rwenzori, giant lobelias, groundsels, and heathers stud the alpine slopes. These heath and alpine zones are the rarest kinds of vegetation on the African continent.",
+        "source": "https://worldheritageoutlook.iucn.org/node/1045",
+        "label": "IUCN World Heritage Outlook"
+      },
+      {
+        "text": "Ptolemy called these peaks the Mountains of the Moon, because they were thought to be the source of the Nile. The Nile is in fact fed by a complex system of rivers and lakes.",
+        "source": "https://science.nasa.gov/earth/earth-observatory/mountains-of-the-moon-154313",
+        "label": "NASA Earth Observatory"
+      }
+    ]
+  },
+  {
+    "id": "range-ethiopian-highlands",
+    "name": "Ethiopian Highlands",
+    "options": [
+      {
+        "text": "Yemen’s highlands are geologically part of the ancient Ethiopian Highlands. The rifting that created the Red Sea split them apart, and both share the same layers of lava, piled up from about 30 million years ago.",
+        "source": "https://en.wikipedia.org/wiki/Ethiopian_Highlands",
+        "label": "Wikipedia"
+      },
+      {
+        "text": "The Ethiopian wolf, Africa’s only wolf, lives in the alpine highlands of Ethiopia. Packs patrol their territory together, but unlike other wolves they mostly hunt alone, stalking and pouncing on rodents.",
+        "source": "https://www.nwf.org/Magazines/National-Wildlife/2005/Africas-Lone-Wolf",
+        "label": "National Wildlife Federation"
+      },
+      {
+        "text": "Monsoon rains soak the Ethiopian Highlands from June to mid-September and make the Nile flood in summer. The summer flood puzzled the ancient Greeks, for whom summer was the driest season.",
+        "source": "https://en.wikipedia.org/wiki/Ethiopian_Highlands",
+        "label": "Wikipedia"
+      }
+    ]
+  },
+  {
+    "id": "range-carpathian-mountains",
+    "name": "Carpathian Mountains",
+    "options": [
+      {
+        "text": "Ciomadul in Romania, the youngest volcano in the Carpathians, probably last erupted about 30,000 years ago. One of its two craters holds Lake Sfânta Ana, and magma may still lie beneath it.",
+        "source": "https://en.wikipedia.org/wiki/Ciomadul",
+        "label": "Wikipedia"
+      },
+      {
+        "text": "In parts of the Carpathians, beech forests have grown without interruption or interference since the last ice age. They belong to a World Heritage site that records how beech spread back across Europe after the ice.",
+        "source": "https://en.wikipedia.org/wiki/Ancient_and_Primeval_Beech_Forests_of_the_Carpathians_and_Other_Regions_of_Europe",
+        "label": "Wikipedia"
+      },
+      {
+        "text": "Orthodox and Greek Catholic communities in the Carpathians of Poland and Ukraine built churches from horizontal wooden logs between the 16th and 19th centuries. Sixteen of them form a World Heritage site.",
+        "source": "https://en.wikipedia.org/wiki/Wooden_tserkvas_of_the_Carpathian_region_in_Poland_and_Ukraine",
+        "label": "Wikipedia"
+      }
+    ]
+  },
+  {
+    "id": "range-scandinavian-mountains",
+    "name": "Scandinavian Mountains",
+    "options": [
+      {
+        "text": "Scandinavia’s ice-age ice sheet most likely began in the Scandinavian Mountains, growing out from them several times. Its starting ice fields probably looked like those in the Patagonian Andes today.",
+        "source": "https://en.wikipedia.org/wiki/Scandinavian_Mountains",
+        "label": "Wikipedia"
+      },
+      {
+        "text": "In 1913, railway builders crossing Norway’s Dovrefjell found two fossil musk ox vertebrae, which led to the idea of bringing musk oxen from Greenland. About 300 lived on Dovrefjell in 2012.",
+        "source": "https://en.wikipedia.org/wiki/Muskox",
+        "label": "Wikipedia"
+      },
+      {
+        "text": "In Sweden’s Laponia World Heritage area, nine Sámi villages herd about 50,000 reindeer in summer. Each July the herds are gathered and that year’s calves are marked.",
+        "source": "https://laponia.nu/en/det-saami-culture-within-the-world-heritage-site/reindeer-husbandry-in-laponia/",
+        "label": "Laponia World Heritage"
+      }
+    ]
+  },
+  {
+    "id": "range-caucasus-mountains",
+    "name": "Caucasus Mountains",
+    "options": [
+      {
+        "text": "In September 2002 the Kolka Glacier, near Mount Kazbek, collapsed. Its ice and debris raced down the Genaldon Valley at up to 180 km per hour, burying a village, and at least 125 people died.",
+        "source": "https://science.nasa.gov/earth/earth-observatory/collapse-of-the-kolka-glacier/",
+        "label": "NASA"
+      },
+      {
+        "text": "The high meadows of the western Caucasus have been grazed only by wild animals. The area is where a mountain subspecies of European bison came from, and where it has been brought back.",
+        "source": "https://worldheritageoutlook.iucn.org/node/1098",
+        "label": "IUCN"
+      },
+      {
+        "text": "A tenth-century geographer called the Caucasus the ‘mountain of languages’. Three language families are found there and nowhere else, and Pliny wrote that the Romans needed 134 interpreters.",
+        "source": "https://www.cambridge.org/core/books/abs/languages-of-the-world/languages-of-the-caucasus/8F3A4E8C36CA3733E9F561C565FD8A87",
+        "label": "Cambridge University Press"
+      }
+    ]
+  },
+  {
+    "id": "range-balkan-mountains",
+    "name": "Balkan Mountains",
+    "options": [
+      {
+        "text": "The Iskar River rises in the Rila mountains and is the only river from southern Bulgaria that flows north right through the Balkan Mountains, cutting a long gorge.",
+        "source": "https://en.wikipedia.org/wiki/Iskar_(river)",
+        "label": "Wikipedia"
+      },
+      {
+        "text": "In 2021 a cinereous vulture chick hatched in the Balkan Mountains, the first there in more than fifty years. It followed a project, begun in 2018, to release these huge birds back into the wild.",
+        "source": "https://www.euronatur.org/en/journal/europes-wildlife/first-cinereous-vulture-chick-ringed-in-bulgaria",
+        "label": "EuroNatur"
+      },
+      {
+        "text": "In ancient times the Balkan Mountains were called Haemus. One Greek myth says King Haemus and his wife Rhodope were turned into mountains for daring to call themselves Zeus and Hera.",
+        "source": "https://en.wikipedia.org/wiki/Balkan_Mountains",
+        "label": "Wikipedia"
+      }
+    ]
+  },
+  {
+    "id": "range-dinaric-alps",
+    "name": "Dinaric Alps",
+    "options": [
+      {
+        "text": "At Croatia’s Plitvice Lakes, calcium carbonate in the water crystallises on mosses, algae, and bacteria, building natural dams of tufa rock. The dams separate 16 large lakes and are still growing.",
+        "source": "https://np-plitvicka-jezera.hr/en/natural-and-cultural-heritage/natural-heritage/tufa/",
+        "label": "Plitvice Lakes National Park"
+      },
+      {
+        "text": "Olms are blind, foot-long salamanders that live in caves. Adults can live more than a century, and in a cave in Bosnia and Herzegovina one olm was found in the same spot for just over seven years.",
+        "source": "https://www.smithsonianmag.com/smart-news/cave-dwelling-salamander-didnt-move-7-years-180974233/",
+        "label": "Smithsonian"
+      },
+      {
+        "text": "About 70,000 medieval tombstones called stećci are scattered over the hills and mountains of the Dinaric region. Some are carved with rosettes, crosses, or scenes of deer hunting.",
+        "source": "https://parksdinarides.org/en/standing-tombstones-the-dinaric-area-heritage/",
+        "label": "Parks Dinarides"
+      }
+    ]
+  },
+  {
+    "id": "range-hindu-kush",
+    "name": "Hindu Kush",
+    "options": [
+      {
+        "text": "Deep blue lapis lazuli forms layers up to 6 metres thick in the marble of Sar-e-Sang, in the Hindu Kush of northeastern Afghanistan. Stone from there is set into Tutankhamun’s gold funeral mask.",
+        "source": "https://iugs-geoheritage.org/?p=10779",
+        "label": "IUGS"
+      },
+      {
+        "text": "The Hindu Kush has many strong earthquakes that start more than 200 km underground. They can be caused by strips of ancient ocean floor tearing free as they sink into Earth’s mantle.",
+        "source": "https://cam.ac.uk/node/161092",
+        "label": "University of Cambridge"
+      },
+      {
+        "text": "Alexander the Great believed he saw the cave of Prometheus in the Hindu Kush. Ancient writers said his Macedonians had moved the Caucasus there in name, to flatter him.",
+        "source": "https://livius.org/articles/mythology/alexander-and-prometheus",
+        "label": "Livius"
+      }
+    ]
+  },
+  {
+    "id": "range-karakoram",
+    "name": "Karakoram",
+    "options": [
+      {
+        "text": "While most Himalayan glaciers are retreating, about 200 in the Karakoram are advancing. In 2018 the Shishpar Glacier surged forward at up to 18 metres a day and created a new lake.",
+        "source": "https://science.nasa.gov/earth/earth-observatory/surging-glacier-creates-a-new-lake-145038",
+        "label": "NASA"
+      },
+      {
+        "text": "The first photos proving snow leopards live in Pakistan’s Central Karakoram National Park came from 38 cameras set around the Hisper Glacier. They showed at least four of the cats.",
+        "source": "https://www.snowleopard.org/elusive-snow-leopard-caught-on-camera-in-northern-pakistan/",
+        "label": "Snow Leopard Trust"
+      },
+      {
+        "text": "In the Karakoram of northern Pakistan, local experts join ice from a ‘male’ and a ‘female’ glacier in a ‘glacial marriage’, hoping to grow new ice. They cover it with wood chaff and nut shells.",
+        "source": "https://uwaterloo.ca/waterloo-institute-for-social-innovation-and-resilience/projects/climate-resilience-through-community-and-place-based",
+        "label": "University of Waterloo"
+      }
+    ]
+  },
+  {
+    "id": "range-tian-shan",
+    "name": "Tian Shan",
+    "options": [
+      {
+        "text": "Malus sieversii, a wild apple of the Tian Shan forests, is a key ancestor of the apples eaten worldwide. One researcher says a single wild tree shows more variety in its apples than Britain’s whole crop.",
+        "source": "https://www.nationalgeographic.com/science/article/apples-of-eden-saving-the-wild-ancestor-of-modern-apples",
+        "label": "National Geographic"
+      },
+      {
+        "text": "Issyk-Kul, a lake high in the western Tian Shan, rarely freezes despite cold winters because its water is salty. Its Kyrgyz name means ‘hot lake’.",
+        "source": "https://en.wikipedia.org/wiki/Issyk-Kul",
+        "label": "Wikipedia"
+      },
+      {
+        "text": "In China the Tian Shan rises between two deserts, the Junggar to the north and the Taklamakan to the south. Its glaciers, clear rivers, and lakes make a striking contrast with the dry land around them.",
+        "source": "https://worldheritageoutlook.iucn.org/node/1178",
+        "label": "IUCN"
+      }
+    ]
+  },
+  {
+    "id": "range-altai-mountains",
+    "name": "Altai Mountains",
+    "options": [
+      {
+        "text": "The Golden Mountains of Altai hold central Siberia’s most complete series of plant zones by height, from steppe and mixed forest up to alpine plants. Endangered snow leopards live there.",
+        "source": "https://worldheritageoutlook.iucn.org/explore-sites/golden-mountains-altai",
+        "label": "IUCN"
+      },
+      {
+        "text": "Bones found in Denisova Cave in the Altai were shown to belong to a separate early human group, named Denisovans after the cave. One came from a person with a Neanderthal mother and a Denisovan father.",
+        "source": "https://en.wikipedia.org/wiki/Denisova_Cave",
+        "label": "Wikipedia"
+      },
+      {
+        "text": "In 1993 archaeologists found a frozen tomb on the Ukok Plateau in Russia’s Altai Republic. A block of ice had preserved a woman buried there in the 5th century BCE, down to the deer tattoos on her skin.",
+        "source": "https://en.wikipedia.org/wiki/Siberian_Ice_Maiden",
+        "label": "Wikipedia"
+      }
+    ]
+  },
+  {
+    "id": "range-kunlun-mountains",
+    "name": "Kunlun Mountains",
+    "options": [
+      {
+        "text": "The 2001 Kunlun earthquake, magnitude 7.8, tore the ground open for more than 400 km, the longest surface rupture recorded on land at the time. No casualties were reported in the remote region.",
+        "source": "https://en.wikipedia.org/wiki/2001_Kunlun_earthquake",
+        "label": "Wikipedia"
+      },
+      {
+        "text": "The Kunlun takes its name from a mythical mountain of Chinese legend, a Taoist paradise at the centre of heaven and earth. The Queen Mother of the West was said to live there.",
+        "source": "https://en.wikipedia.org/wiki/Kunlun_Mountains",
+        "label": "Wikipedia"
+      },
+      {
+        "text": "Two rivers that drain the Kunlun into the Taklamakan Desert are named for jade: the Karakash, or ‘Black Jade River’, and the Yurungkash, or ‘White Jade River’.",
+        "source": "https://en.wikipedia.org/wiki/Kunlun_Mountains",
+        "label": "Wikipedia"
+      }
+    ]
+  },
+  {
+    "id": "range-western-ghats",
+    "name": "Western Ghats",
+    "options": [
+      {
+        "text": "The Western Ghats are older than the Himalaya, and their high mountain forests influence the Indian monsoon. Of the nearly 650 tree species there, 352 grow nowhere else.",
+        "source": "https://worldheritageoutlook.iucn.org/explore-sites/western-ghats",
+        "label": "IUCN"
+      },
+      {
+        "text": "The purple frog of the Western Ghats spends much of its life underground, coming up for a few days a year when the monsoon starts. Its closest relatives live only in the Seychelles.",
+        "source": "https://www.edgeofexistence.org/species/purple-frog/",
+        "label": "EDGE of Existence (ZSL)"
+      },
+      {
+        "text": "Kurinji, a shrub that grows high in the Western Ghats, flowers only once in 12 years and can carpet whole hills in bluish purple. The Paliyan people use its flowering cycle to count their age.",
+        "source": "https://en.wikipedia.org/wiki/Strobilanthes_kunthiana",
+        "label": "Wikipedia"
+      }
+    ]
+  },
+  {
+    "id": "range-eastern-ghats",
+    "name": "Eastern Ghats",
+    "options": [
+      {
+        "text": "The Eastern Ghats are a broken chain of hills rather than one long ridge. Most of the rivers that cut through them start in the Western Ghats, a higher range to the west, and flow east across them.",
+        "source": "https://en.wikipedia.org/wiki/Eastern_Ghats",
+        "label": "Wikipedia"
+      },
+      {
+        "text": "Jerdon’s courser, a nocturnal bird of the Eastern Ghats, was believed extinct for 86 years. Then, in January 1986, one was caught in a trapper’s net in Andhra Pradesh.",
+        "source": "https://searchforlostbirds.org/birds/1625",
+        "label": "Search for Lost Birds"
+      },
+      {
+        "text": "Red sanders, a valuable timber tree, grows wild only in three districts of southern Andhra Pradesh, with its largest reserve in the Eastern Ghats. Smugglers have hidden its logs in milk containers.",
+        "source": "https://www.downtoearth.org.in/amp/story/forests/busy-tirupati-pilgrimage-route-makes-red-sanders-smuggling-easy-in-south-andhra-pradesh",
+        "label": "Down To Earth"
+      }
+    ]
+  },
+  {
+    "id": "range-zagros-mountains",
+    "name": "Zagros Mountains",
+    "options": [
+      {
+        "text": "In Iran’s Zagros Mountains, buried salt has pushed up through the rock above like toothpaste from a tube. In places the salt then flows downhill like a glacier, in tongues more than 5 kilometres long.",
+        "source": "https://science.nasa.gov/earth/earth-observatory/irans-salt-glaciers-4168",
+        "label": "NASA Earth Observatory"
+      },
+      {
+        "text": "Kaiser’s spotted newt, black with white spots and an orange-red stripe, lives in only four streams in the southern Zagros Mountains. When water runs short in the hot, dry summer, it may shelter underground.",
+        "source": "https://www.aquariumofpacific.org/onlinelearningcenter/species/kaiser_mountain_newt",
+        "label": "Aquarium of the Pacific"
+      },
+      {
+        "text": "Ganj Dareh, a settlement in the Zagros Mountains from about 8200 to 7600 BCE, may hold the earliest known goat herding. Its herders killed male goats young, yet their goats still looked like wild ones.",
+        "source": "https://humanities.ku.dk/news/2021/10000-year-old-bones-reveal-earliest-goat-herders-practices/",
+        "label": "University of Copenhagen"
+      }
+    ]
+  },
+  {
+    "id": "range-great-dividing-range",
+    "name": "Great Dividing Range",
+    "options": [
+      {
+        "text": "Water seeping into rock layers along the Great Dividing Range feeds the Great Artesian Basin. Once underground, the water takes thousands of years to flow west, under great pressure.",
+        "source": "https://wetlandinfo.detsi.qld.gov.au/wetlands/ecology/processes-systems/water/catchment-stories/gab/",
+        "label": "Queensland Government"
+      },
+      {
+        "text": "Every three or four years the bunya pines of the Bunya Mountains bear a bumper crop of nuts. In those years Aboriginal people from south-east and central Queensland gathered there to feast, trade, and settle disputes.",
+        "source": "https://en.wikipedia.org/wiki/Bunya_Mountains",
+        "label": "Wikipedia"
+      },
+      {
+        "text": "Early European settlers at Sydney could not find a way west over the Great Dividing Range while they followed the creeks. The route that finally worked, across the Blue Mountains, ran along the ridge tops.",
+        "source": "https://en.wikipedia.org/wiki/Great_Dividing_Range",
+        "label": "Wikipedia"
+      }
+    ]
+  },
+  {
+    "id": "range-southern-alps-ka-tiritiri-o-te-moana",
+    "name": "Southern Alps/Kā Tiritiri o te Moana",
+    "options": [
+      {
+        "text": "On 14 December 1991, millions of tonnes of rock, snow, and ice poured down Aoraki/Mount Cook and lowered New Zealand’s highest point by ten metres. The debris came to rest over seven kilometres away.",
+        "source": "https://collections.tepapa.govt.nz/topic/1362",
+        "label": "Te Papa"
+      },
+      {
+        "text": "Kea, the mountain parrots of the Southern Alps, became notorious among settler farmers for attacking sheep. About 150,000 kea were shot between 1860 and 1970, and bounty hunting was outlawed only in 1971.",
+        "source": "https://www.nzbirdsonline.org.nz/species/kea",
+        "label": "New Zealand Birds Online"
+      },
+      {
+        "text": "In Ngāi Tahu tradition, Aoraki and his brothers came down from the sky in a canoe that overturned. They climbed onto it and turned to stone, becoming the main peaks of the Southern Alps.",
+        "source": "https://ngaitahu.iwi.nz/ngai-tahu/creation-stories/the-settlement/settlement-offer/aoraki/",
+        "label": "Te Rūnanga o Ngāi Tahu"
+      }
+    ]
+  },
+  {
+    "id": "range-australian-alps",
+    "name": "Australian Alps",
+    "options": [
+      {
+        "text": "Blue Lake, in Kosciuszko National Park, fills an amphitheatre-shaped valley carved by a glacier. It is one of only four lakes of this kind, called cirque lakes, on mainland Australia.",
+        "source": "https://www.environment.nsw.gov.au/topics/water/wetlands/internationally-significant-wetlands/blue-lake",
+        "label": "NSW Government"
+      },
+      {
+        "text": "Each spring, bogong moths fly up to 1,000 kilometres to a few caves and rocky outcrops in the Australian Alps, a place they have never visited. They find their way using the stars and the Milky Way.",
+        "source": "https://www.eurekalert.org/news-releases/1087574",
+        "label": "University of South Australia"
+      },
+      {
+        "text": "More than 100,000 people worked on the Snowy Mountains Scheme of dams, tunnels, and power stations between 1949 and 1974. About 70% of them were migrants from more than 30 countries.",
+        "source": "https://peo.gov.au/understand-our-parliament/history-of-parliament/history-milestones/australian-parliament-history-timeline/events/snowy-mountains-hydro-electric-power-act-1949",
+        "label": "Parliamentary Education Office"
+      }
+    ]
+  },
+  {
+    "id": "range-transantarctic-mountains",
+    "name": "Transantarctic Mountains",
+    "options": [
+      {
+        "text": "Where the ice sheet runs into the Transantarctic Mountains, the ice is forced upward and carries buried meteorites to the surface. Dry winds then wear the ice away, leaving the meteorites lying on top.",
+        "source": "https://www.nasa.gov/feature/goddard/2018/antarctic-meteorites",
+        "label": "NASA"
+      },
+      {
+        "text": "The McMurdo Dry Valleys, nestled in the Transantarctic Mountains, are Antarctica’s largest ice-free area because the mountains hold back the glaciers. Bacteria live inside the rocks there, where it is slightly moister.",
+        "source": "https://en.wikipedia.org/wiki/McMurdo_Dry_Valleys",
+        "label": "Wikipedia"
+      },
+      {
+        "text": "In the summer of 1990 to 1991, a geologist tracking volcanic ash on Mount Kirkpatrick in the Transantarctic Mountains came across huge dinosaur bones. The dinosaur was named Cryolophosaurus, “frozen crest lizard”.",
+        "source": "https://www.usap.gov/news/4583/",
+        "label": "US Antarctic Program"
+      }
+    ]
+  },
+  {
+    "id": "range-ellsworth-mountains",
+    "name": "Ellsworth Mountains",
+    "options": [
+      {
+        "text": "The Ellsworth Mountains belong to the same ancient mountain belt as South Africa’s Cape Fold Belt and Argentina’s Ventana Mountains. That belt once ran from Argentina across southern Africa into Antarctica.",
+        "source": "https://en.wikipedia.org/wiki/Cape_Fold_Belt",
+        "label": "Wikipedia"
+      },
+      {
+        "text": "A rare natural runway of blue ice on Union Glacier, in the Ellsworth Mountains, lets wheeled jet cargo planes land in Antarctica’s interior. The camp there also hosts the yearly Antarctic Ice Marathon.",
+        "source": "https://en.wikipedia.org/wiki/Union_Glacier_Camp",
+        "label": "Wikipedia"
+      },
+      {
+        "text": "Nobody saw Antarctica’s highest mountain, Mount Vinson in the Ellsworth Mountains, until US Navy aircraft spotted it in January 1958. An American team led by Nicholas Clinch first climbed it in 1966.",
+        "source": "https://en.wikipedia.org/wiki/Vinson_Massif",
+        "label": "Wikipedia"
+      }
+    ]
+  },
+  {
+    "id": "range-cordillera-blanca",
+    "name": "Cordillera Blanca",
+    "options": [
+      {
+        "text": "In 1970 an earthquake broke a huge mass of ice and rock off the north face of Huascarán. The avalanche raced about 18 kilometres, averaging 280 to 335 km per hour, and buried the town of Yungay.",
+        "source": "https://en.wikipedia.org/wiki/1970_Ancash_earthquake",
+        "label": "Wikipedia"
+      },
+      {
+        "text": "The Queen of the Andes, the largest of all bromeliads, grows in Huascarán National Park. After 40 to 100 years it sends up a giant spike of flowers, then dies as soon as its seeds are ripe.",
+        "source": "https://en.wikipedia.org/wiki/Puya_raimondii",
+        "label": "Wikipedia"
+      },
+      {
+        "text": "Chavín de Huántar, a temple east of the Cordillera Blanca begun before 1200 BC, is built largely of passageways. One holds the Lanzón, a carving thought to show its supreme god, with a cat’s head and a human body.",
+        "source": "https://en.wikipedia.org/wiki/Chavín_de_Huántar",
+        "label": "Wikipedia"
+      }
+    ]
+  },
+  {
+    "id": "range-serra-do-mar",
+    "name": "Serra do Mar",
+    "options": [
+      {
+        "text": "The Serra dos Órgãos, the part of the Serra do Mar in central Rio de Janeiro state, is named for its tall rock towers, carved by erosion, that look like organ pipes. One tower is called God’s Finger.",
+        "source": "https://en.wikipedia.org/wiki/Serra_dos_Órgãos",
+        "label": "Wikipedia"
+      },
+      {
+        "text": "The red pumpkin toadlet, barely over a centimetre long, lives on the rainforest floor in the Serra do Mar. Its bones glow through its skin under ultraviolet light, and it apparently cannot hear its own mating call.",
+        "source": "https://en.wikipedia.org/wiki/Brachycephalus_pitanga",
+        "label": "Wikipedia"
+      },
+      {
+        "text": "Opened in 1867, the São Paulo Railway climbed the 800-metre Serra do Mar escarpment on four steep sections. Steam engines at the top of each section hauled the trains up by steel cable.",
+        "source": "https://en.wikipedia.org/wiki/São_Paulo_Railway",
+        "label": "Wikipedia"
+      }
+    ]
   }
 ]
