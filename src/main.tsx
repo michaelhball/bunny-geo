@@ -15,6 +15,7 @@ import {
 import { ContinentGame } from "./ContinentGame";
 import { DesertGame, RangeGame } from "./PlaceGame";
 import { StateGame } from "./StateGame";
+import { OutlineGame, outlineGameEntry } from "./OutlineGame";
 import { CountryOutline } from "./CountryOutline";
 import { PlaceCountriesMap, tappedNames } from "./PlaceCountries";
 import { DismissKeyboard, StudyLayout, usePhonePortrait, useTabletOrientation } from "./StudyLayout";
@@ -46,7 +47,7 @@ function App() {
   const [bottomInLandscape, setBottomInLandscape] = useState(() => {
     try { return localStorage.getItem("bunnygeo.landscapeDock") !== "side"; } catch { return true; }
   });
-  const section = ["continents", "deserts", "ranges", "states"].includes(tab) ? "games" : tab === "about" ? "settings" : tab;
+  const section = ["continents", "outlines", "deserts", "ranges", "states"].includes(tab) ? "games" : tab === "about" ? "settings" : tab;
   const [storage, setStorage] = useState<"local" | "cloud" | "test" | null>(null);
   const [linkedSignIn, setLinkedSignIn] = useState(false);
   const [stats, setStats] = useState<any>(null),
@@ -844,7 +845,7 @@ function App() {
               <h1 className="sr-only">games</h1>
               <div className="page-content">
               <div className="game-links">
-                {games.map(({id, name}) =>
+                {[games[0], outlineGameEntry, ...games.slice(1)].map(({id, name}) =>
                   <a key={id} className="game-link" href={pagePaths[id]} onClick={e=>{
                     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
                     e.preventDefault();navigate(id);
@@ -857,6 +858,7 @@ function App() {
           {tab === "deserts" && <DesertGame api={api} />}
           {tab === "ranges" && <RangeGame api={api} />}
           {tab === "states" && <StateGame api={api} />}
+          {tab === "outlines" && <OutlineGame api={api} />}
           {tab === "stats" && (
             <Statistics
               api={api}

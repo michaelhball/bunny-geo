@@ -127,3 +127,8 @@
   grid-template-columns: minmax(0, 1fr) auto auto;
 }
 .tablet-study-dock .continent-panel form:focus-within .dismiss-keyboard { display: inline-flex; }
+
+.outline-turn h2 { margin: 4px 0 8px; font-size: 1.6rem; }
+.outline-turn .feedback { margin: 12px 0 0; font-size: 14px; }
+.outline-turn .outline-reveal { margin-top: 12px; }
+.outline-turn .primary.full { margin-top: 12px; }
