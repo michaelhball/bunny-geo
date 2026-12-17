@@ -288,8 +288,8 @@ test("representative map matches include constituent countries, territories, isl
     );
 });
 
-test("a simplified outline keeps closed rings near the original and drops far and tiny pieces", () => {
-  // A wavy square of 400 points, a dot of an island beside it and an island far away.
+test("a simplified outline keeps closed rings near the original and drops tiny pieces", () => {
+  // A wavy square of 400 points and a dot of an island beside it.
   const wave = Array.from({length:400}, (_, i) => {
     const t = i / 400, side = Math.floor(t * 4), f = t * 4 - side, bump = 0.001 * Math.sin(i);
     return [[f, bump], [1 + bump, f], [1 - f, 1 + bump], [bump, 1 - f]][side];
@@ -297,9 +297,8 @@ test("a simplified outline keeps closed rings near the original and drops far an
   const geometry = {type:"MultiPolygon", coordinates:[
     [[...wave, wave[0]]],
     [[[2, 2], [2.001, 2], [2.001, 2.001], [2, 2]]],
-    [[[50, 50], [51, 50], [51, 51], [50, 50]]],
   ]};
-  const simple = simplifiedGeometry(geometry, 0.01, [-1, -1, 5, 5]);
+  const simple = simplifiedGeometry(geometry, 0.01);
   validateGeometry(simple);
   assert.equal(simple.coordinates.length, 1);
   const [ring] = simple.coordinates[0];

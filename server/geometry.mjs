@@ -132,18 +132,11 @@ function simplifiedRing(ring, tolerance) {
 
 // A Polygon or MultiPolygon with every ring simplified to tolerance degrees, as a MultiPolygon.
 // Polygons and holes too small to keep four points drop out, except the polygon with the most
-// points, which keeps its outer ring as it is. With within, a box of west, south, east and north,
-// only the polygons that reach into the box stay, or the polygon with the most points if none does.
-export function simplifiedGeometry(geometry, tolerance, within) {
+// points, which keeps its outer ring as it is.
+export function simplifiedGeometry(geometry, tolerance) {
   const all = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
   const main = all.reduce((a, b) => b[0].length > a[0].length ? b : a);
-  const reaches = polygon => {
-    const xs = polygon[0].map(([x]) => x), ys = polygon[0].map(([, y]) => y);
-    return Math.min(...xs) <= within[2] && Math.max(...xs) >= within[0] && Math.min(...ys) <= within[3] && Math.max(...ys) >= within[1];
-  };
-  const near = within ? all.filter(reaches) : all;
-  const polygons = near.length ? near : [main];
-  const coordinates = polygons.flatMap(polygon => {
+  const coordinates = all.flatMap(polygon => {
     const outer = simplifiedRing(polygon[0], tolerance) ?? (polygon === main ? polygon[0] : null);
     return outer ? [[outer, ...polygon.slice(1).map(ring => simplifiedRing(ring, tolerance)).filter(Boolean)]] : [];
   });

@@ -329,48 +329,18 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
       }
     }
   }
-  // The countries a countries card offers to tap: every one with land in the card's map frame,
-  // which is the place's box with a margin, and every one the answer names. Countries too small
-  // to tap at the frame's scale stay out, and outlines are simplified to that scale. A place in a
-  // single country, or one whose frame holds no country outside the answer, asks on the whole
-  // world with every country, so the map does not give the answer away.
-  const boxes = new WeakMap();
-  const nesting = {LineString:0, Polygon:1, MultiLineString:1, MultiPolygon:2};
-  const points = geometry => geometry.coordinates.flat(nesting[geometry.type]);
-  function box(geometry) {
-    if (!boxes.has(geometry)) {
-      const xs = points(geometry).map(([x]) => x), ys = points(geometry).map(([, y]) => y);
-      boxes.set(geometry, [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]);
-    }
-    return boxes.get(geometry);
+  // The countries a countries card offers to tap: every country, on the whole world map, so the
+  // map shows neither where the place lies nor how many countries it lies in. Outlines are
+  // simplified to 0.2°, about 20 km, which keeps a country's shape when the player zooms in to tap it.
+  // Each simplified outline is kept until the country's geometry changes.
+  const worldBounds = [-180, -85, 180, 85], worldTolerance = 0.2, worldOutlines = new WeakMap();
+  function worldOutline(geometry) {
+    if (!worldOutlines.has(geometry)) worldOutlines.set(geometry, simplifiedGeometry(geometry, worldTolerance));
+    return worldOutlines.get(geometry);
   }
-  // Degrees an outline may move on the whole-world map: about 20 km, which keeps a country's
-  // shape when the player zooms in to tap it.
-  const worldTolerance = 0.2;
-  function countryChoices(p) {
-    const [west, south, east, north] = box(p.geometry);
-    // The frame shows at least 30° of longitude and 20° of latitude, so a small desert's
-    // neighbours show as well.
-    const margin = Math.max(2, 0.12 * Math.max(east - west, north - south));
-    const widen = Math.max(0, (30 - (east - west + 2 * margin)) / 2), heighten = Math.max(0, (20 - (north - south + 2 * margin)) / 2);
-    const frame = [west - margin - widen, Math.max(-85, south - margin - heighten),
-      east + margin + widen, Math.min(85, north + margin + heighten)];
-    const tolerance = (frame[2] - frame[0]) / 600;
-    const inFrame = ([x, y]) => x >= frame[0] && x <= frame[2] && y >= frame[1] && y <= frame[3];
-    const named = new Set([...p.countries, ...(p.acceptedCountries ?? [])]);
-    const countries = places().filter(c => c.kind === "country" && !c.archived && ["Polygon", "MultiPolygon"].includes(c.geometry?.type));
-    const choices = countries.filter(c => named.has(c.id) || (() => {
-      const [w, s, e, n] = box(c.geometry);
-      return Math.max(e - w, n - s) > 20 * tolerance &&
-        w <= frame[2] && e >= frame[0] && s <= frame[3] && n >= frame[1] && points(c.geometry).some(inFrame);
-    })());
-    const offer = (bounds, list, step, within) => ({mapBounds:bounds, countryChoices:list.map(({id, name, center, geometry}) =>
-      ({id, name, center, geometry:simplifiedGeometry(geometry, step, within)}))});
-    if (p.countries.length <= 1 || choices.every(c => named.has(c.id))) return offer([-180, -85, 180, 85], countries, worldTolerance);
-    // Pieces of a country more than a frame's width or height away, such as Alaska, stay out.
-    const width = frame[2] - frame[0], height = frame[3] - frame[1];
-    return offer(frame, choices, tolerance, [frame[0] - width, frame[1] - height, frame[2] + width, frame[3] + height]);
-  }
+  const countryChoices = () => ({mapBounds:worldBounds, countryChoices:places()
+    .filter(c => c.kind === "country" && !c.archived && ["Polygon", "MultiPolygon"].includes(c.geometry?.type))
+    .map(({id, name, center, geometry}) => ({id, name, center, geometry:worldOutline(geometry)}))});
   function definitionChoices(p, token) {
     const entries = places().filter(term => term.kind === "vocabulary" && !term.archived && term.info !== p.info);
     function shuffle(values) {
@@ -479,7 +449,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
         kind: studyPlace.kind,
         ...(studyPlace.kind === subdivision && {mapBounds:(p.id === "alaska" || p.id === "hawaii") ? subdivisionBounds[p.id] : subdivisionBounds[subdivision]}),
         name: ["locate", "capital", "flag", "define", "population", "countries"].includes(card.mode) ? p.name : null,
-        ...(card.mode === "countries" && countryChoices(p)),
+        ...(card.mode === "countries" && countryChoices()),
         ...(card.mode === "population" && {country:p.region, year:p.population.year, area:p.population.area}),
         ...(card.mode === "term" && {definition:p.info, example:vocabularyExample(p, true)}),
         ...(card.mode === "define" && {definitions:definitionChoices(p, token), example:vocabularyExample(p)}),

@@ -164,14 +164,14 @@ test("desert countries cards are optional, offer nearby countries and grade ever
     const q = store.question({ practice: true, placeId: sahara.id, mode: "countries" });
     assert.equal(q.card.prompt, "Which countries is the Sahara in?");
     assert.equal(q.card.geometry, null);
-    const offered = q.card.countryChoices.map(c => c.id);
-    for (const id of [...sahara.countries, ...sahara.acceptedCountries, "nigeria"]) assert.ok(offered.includes(id), id);
-    assert.ok(!offered.includes("vatican-city"), "too small to tap at the Sahara's scale");
-    // A desert in one country asks on the whole world, with every country to choose from.
+    // Every countries card asks on the whole world, with every country to choose from, whether
+    // the place lies in many countries or in one.
     const simpson = store.question({ practice: true, placeId: "desert-simpson-desert", mode: "countries" });
-    assert.deepEqual(simpson.card.mapBounds, [-180, -85, 180, 85]);
-    const everywhere = simpson.card.countryChoices.map(c => c.id);
-    for (const id of ["australia", "vatican-city", "new-zealand", "france"]) assert.ok(everywhere.includes(id), id);
+    const allCountries = store.places().filter(p => p.kind === "country" && !p.archived).map(p => p.id).sort();
+    for (const card of [q.card, simpson.card]) {
+      assert.deepEqual(card.mapBounds, [-180, -85, 180, 85]);
+      assert.deepEqual(card.countryChoices.map(c => c.id).sort(), allCountries);
+    }
     assert.equal(store.check(simpson.token, { countries: ["australia"] }).correct, true);
 
     assert.equal(store.check(q.token, { countries: sahara.countries }).correct, true);
