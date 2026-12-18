@@ -96,7 +96,7 @@ function checkTrace(p, strokes) {
 // the range ("off"), the stretches of the middle line the line does not run along ("missed"), and
 // the middle line.
 export const rangeInside = 0.85, rangeAlong = 0.75;
-const rangeMarginKm = 25;
+export const rangeMarginKm = 25;
 
 function checkRangeLine(p, strokes) {
   validateGeometry({type:"MultiLineString", coordinates:strokes});
@@ -186,15 +186,23 @@ export function checkAnswer(p, mode, answer) {
       message:
         "This location has an approximate study marker. Compare your pin and rate your recall.",
     };
+  const polygons = p.geometry.type === "MultiPolygon" ? p.geometry.coordinates : [p.geometry.coordinates];
+  // A pin on a range counts inside its outline or within rangeMarginKm of it, as a line does.
+  if (p.kind === "range") {
+    const km = booleanPointInPolygon(point, p.geometry) ? 0
+      : Math.min(...polygons.flatMap(rings => rings.map(ring => distanceToRing(point, ring))));
+    const correct = km <= rangeMarginKm;
+    return {
+      correct,
+      distanceKm: Math.round(km),
+      message: correct ? "That’s the right place."
+        : `Your pin was ${Math.round(km)} km from the ${p.name}. Within ${rangeMarginKm} km counts.`,
+    };
+  }
   let correct = booleanPointInPolygon(point, p.geometry);
   // Small places accept a pin within 3 km of any coast or boundary, as the study screen says.
-  if (!correct && p.small) {
-    const polys =
-      p.geometry.type === "MultiPolygon"
-        ? p.geometry.coordinates
-        : [p.geometry.coordinates];
-    correct = polys.some((poly) => poly.some((ring) => distanceToRing(point, ring) <= 3));
-  }
+  if (!correct && p.small)
+    correct = polygons.some((poly) => poly.some((ring) => distanceToRing(point, ring) <= 3));
   return {
     correct,
     message: correct

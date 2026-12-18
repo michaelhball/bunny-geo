@@ -1,7 +1,7 @@
 // Map answers: pins against outlines, and the outlines of the bundled seas, regions and continents.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkAnswer, rangeAlong, rangeInside } from "../server/answers.mjs";
+import { checkAnswer, rangeAlong, rangeInside, rangeMarginKm } from "../server/answers.mjs";
 import { questionWords } from "../server/card-modes.mjs";
 import { simplifiedGeometry, validateGeometry } from "../server/geometry.mjs";
 import { atlas, square, openCollection } from "./fixtures/collection.mjs";
@@ -63,6 +63,18 @@ test("a line drawn along a range counts when it runs along most of the range and
   // The card's instructions give the same two shares.
   const instructions = questionWords({mode:"locate", kind:"range", trace:true, name:"Test Range"}).instructions;
   assert.match(instructions, new RegExp(`run along ${rangeAlong * 100}% of the range, with ${rangeInside * 100}% of the line inside the range\\.$`));
+});
+
+test("a pin on a range counts inside its outline or within 25 km of it", () => {
+  // A range 111 km long and 22 km wide along the equator.
+  const range = {name:"Test Range", kind:"range", geometry:{type:"Polygon", coordinates:[[[0, 0], [1, 0], [1, 0.2], [0, 0.2], [0, 0]]]}};
+  const pin = point => checkAnswer(range, "locate", {point});
+  assert.deepEqual(pin([0.5, 0.1]), {correct:true, distanceKm:0, message:"That’s the right place."});
+  assert.deepEqual([pin([0.5, 0.3]).correct, pin([0.5, 0.3]).distanceKm], [true, 11]);
+  assert.deepEqual(pin([0.5, 0.6]), {correct:false, distanceKm:44, message:"Your pin was 44 km from the Test Range. Within 25 km counts."});
+  // The card's instructions give the same margin.
+  assert.equal(questionWords({mode:"locate", kind:"range", name:"Test Range"}).instructions,
+    `Place a pin on the range. A pin within ${rangeMarginKm} km of it counts.`);
 });
 
 test("a range line across 180° is measured the short way round, as the maps draw it", () => {

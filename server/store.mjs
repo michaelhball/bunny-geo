@@ -526,7 +526,7 @@ export function openStudyCollection(db, seed, clock, {sections = {}, repair = ()
         : [missing.length && `You missed ${names(missing)}.`, extra.length && `The ${p.name} ${not} ${names(extra, "or")}.`, sentence]
           .filter(Boolean).join(" ");
     }
-    if (a.card.mode === "locate" && result.correct === false && answer.point && !p.pinRadiusKm) {
+    if (a.card.mode === "locate" && result.correct === false && answer.point && result.distanceKm === undefined) {
       const pack = subdivisionKind(p);
       const matches = places().filter(candidate => {
         const area = pinAreas.get(candidate.geometry);

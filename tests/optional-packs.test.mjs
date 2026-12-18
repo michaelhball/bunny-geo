@@ -269,6 +269,19 @@ test("rivers and ranges have countries cards that ask where a river flows and wh
       "You missed Slovenia. The Alps are not in Spain or Hungary. The Alps lie in Austria, France, Germany, Italy, Slovenia, and Switzerland.");
     const kush = store.question({ practice: true, placeId: "range-hindu-kush", mode: "countries" });
     assert.equal(kush.card.prompt, "Which countries is the Hindu Kush in?");
+    // A pin just west of the Cordillera Blanca, a range about 20 km wide, counts; one farther
+    // away gives its distance from the range rather than the country it landed in.
+    const blanca = store.place("range-cordillera-blanca");
+    const west = blanca.geometry.coordinates.flat(2).reduce((a, b) => b[0] < a[0] ? b : a);
+    const pinBlanca = (dx) => {
+      const q = store.question({ practice: true, placeId: blanca.id, mode: "locate" });
+      assert.equal(q.card.instructions, "Place a pin on the range. A pin within 25 km of it counts.");
+      return store.check(q.token, { point: [west[0] - dx, west[1]] });
+    };
+    assert.equal(pinBlanca(0.1).correct, true);
+    const far = pinBlanca(0.5);
+    assert.equal(far.correct, false);
+    assert.match(far.message, /^Your pin was \d+ km from the Cordillera Blanca\. Within 25 km counts\.$/);
   } finally {
     store.db.close();
   }
