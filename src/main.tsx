@@ -864,8 +864,6 @@ function App() {
               api={api}
               studyDay={stats.studyDay}
               studyPool={stats.studyPool}
-              reviewCards={stats.learned}
-              learningCards={stats.learning}
               onOpenPlace={openPlace}
             />
           )}

@@ -32,6 +32,9 @@ type Review = {
   first: { correct: boolean | null; revealed: boolean } | null;
   answer: { text?: string; point?: [number, number]; reveal?: boolean } | null;
 };
+// The cards the settings select now: all of them, and each place type's.
+type PoolCounts = {cards: number; unseen: number; learning: number; review: number};
+type StudyPool = PoolCounts & {byKind: (PoolCounts & {kind: string})[]};
 type Report = {
   today: string;
   summary: Metrics;
@@ -209,15 +212,11 @@ export function Statistics({
   api,
   studyDay,
   studyPool,
-  reviewCards,
-  learningCards,
   onOpenPlace,
 }: {
   api: (route: string) => Promise<any>;
   studyDay: string;
-  studyPool?: {cards: number; unseen?: number; byKind?: {kind: string; cards: number; unseen: number}[]};
-  reviewCards: number;
-  learningCards: number;
+  studyPool?: StudyPool;
   onOpenPlace: (id: string) => void;
 }) {
   const [data, setData] = useState<Report | null>(null),
@@ -285,26 +284,6 @@ export function Statistics({
       <h1 className="sr-only">stats</h1>
       <div className="page-content">
         <div className="analytics-controls">
-          {studyPool?.unseen != null && (
-            <div className="analytics-selection">
-              <strong>{studyPool.unseen.toLocaleString()} unseen</strong>
-              {" of "}{studyPool.cards.toLocaleString()} selected {studyPool.cards === 1 ? "card" : "cards"}
-              {!!studyPool.byKind?.length && (
-                <details>
-                  <summary>By place type</summary>
-                  <table aria-label="Current selection by place type">
-                    <thead><tr><th>Place type</th><th>Unseen</th><th>Selected</th></tr></thead>
-                    <tbody>{studyPool.byKind.map(group => (
-                      <tr key={group.kind}>
-                        <th scope="row">{kindName(group.kind, "many")}</th>
-                        <td>{group.unseen.toLocaleString()}</td><td>{group.cards.toLocaleString()}</td>
-                      </tr>
-                    ))}</tbody>
-                  </table>
-                </details>
-              )}
-            </div>
-          )}
           <label>
             <span className="sr-only">Statistics period</span>
             <select
@@ -344,12 +323,19 @@ export function Statistics({
         <p>{loading ? "Loading statistics…" : "Statistics are unavailable."}</p>
       ) : (
         <>
-          <div className="analytics-totals">
+          <div className={studyPool ? "analytics-totals with-selection" : "analytics-totals"}>
+            {studyPool && (
+              <div>
+                <span>Selected cards</span>
+                <strong>{studyPool.cards.toLocaleString()}</strong>
+                <small>{studyPool.unseen.toLocaleString()} unseen</small>
+                <small>{studyPool.review.toLocaleString()} in review · {studyPool.learning.toLocaleString()} learning</small>
+              </div>
+            )}
             <div>
               <span>{range ? "Reviews in period" : "Total reviews"}</span>
               <strong>{data.summary.reviews}</strong>
               <small>{data.summary.introduced} new cards introduced</small>
-              <small>{reviewCards} review cards · {learningCards} learning cards</small>
             </div>
             <div>
               <span>First-try recall</span>
@@ -484,6 +470,36 @@ export function Statistics({
             </div>
             {!data[grouping].length && <p>No reviews in this period.</p>}
           </section>
+          {!!studyPool?.byKind.length && (
+            <section className="analytics-section">
+              <h2>Selected cards by place type</h2>
+              <p>The cards your settings select now, whatever the period.</p>
+              <div className="analytics-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Place type</th>
+                      <th>Selected</th>
+                      <th>Unseen</th>
+                      <th>Learning</th>
+                      <th>In review</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {studyPool.byKind.map((group) => (
+                      <tr key={group.kind}>
+                        <th>{kindName(group.kind, "many")}</th>
+                        <td>{group.cards.toLocaleString()}</td>
+                        <td>{group.unseen.toLocaleString()}</td>
+                        <td>{group.learning.toLocaleString()}</td>
+                        <td>{group.review.toLocaleString()}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
           <section className="analytics-section">
             <div className="analytics-section-heading">
               <div>

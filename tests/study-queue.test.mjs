@@ -484,19 +484,19 @@ test("unseen counts selected directions after the daily allowance is exhausted",
   const {store} = openCollection(2);
   try {
     store.setSettings({newPerDay:1, burySiblings:true});
-    assert.deepEqual(store.stats().studyPool, {places:2, cards:4, unseen:4, byKind:[{kind:"country", cards:4, unseen:4}]});
+    assert.deepEqual(store.stats().studyPool, {places:2, cards:4, unseen:4, learning:0, review:0, byKind:[{kind:"country", cards:4, unseen:4, learning:0, review:0}]});
     const q = store.question();
     store.check(q.token, {reveal:true}, {previewShuffle:"test"});
     assert.equal(store.stats().studyPool.unseen, 4);
     store.review(q.token, 1);
     const stats = store.stats();
     assert.equal(stats.counts.new, 0);
-    assert.deepEqual(stats.studyPool, {places:2, cards:4, unseen:3, byKind:[{kind:"country", cards:4, unseen:3}]});
+    assert.deepEqual(stats.studyPool, {places:2, cards:4, unseen:3, learning:1, review:0, byKind:[{kind:"country", cards:4, unseen:3, learning:1, review:0}]});
     store.setSettings({modes:[q.card.mode]});
-    assert.deepEqual(store.stats().studyPool, {places:2, cards:2, unseen:1, byKind:[{kind:"country", cards:2, unseen:1}]});
+    assert.deepEqual(store.stats().studyPool, {places:2, cards:2, unseen:1, learning:1, review:0, byKind:[{kind:"country", cards:2, unseen:1, learning:1, review:0}]});
     const other = store.cards().find(c => c.mode === q.card.mode && c.id !== q.card.id);
     store.updateCard(other.id, {suspended:true});
-    assert.deepEqual(store.stats().studyPool, {places:1, cards:1, unseen:0, byKind:[{kind:"country", cards:1, unseen:0}]});
+    assert.deepEqual(store.stats().studyPool, {places:1, cards:1, unseen:0, learning:1, review:0, byKind:[{kind:"country", cards:1, unseen:0, learning:1, review:0}]});
     store.undo();
     assert.equal(store.stats().studyPool.unseen, 1);
   } finally {

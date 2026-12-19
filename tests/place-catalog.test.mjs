@@ -115,9 +115,12 @@ test("a collection from before the catalog answers every read the same after the
     for (const [key, value] of Object.entries(after[read]))
       if (!(key in before[read]) && Array.isArray(value) && !value.length) delete after[read][key];
   }
-  // A setting that a later version adds, such as the introduction's progress, starts at its default.
-  const withoutNewSettings = value => JSON.parse(JSON.stringify(value),
-    function (key, v) { return key === "seen" && "reviewsPerDay" in this && Array.isArray(v) && !v.length ? undefined : v; });
+  // A setting that a later version adds, such as the introduction's progress, starts at its default,
+  // and the selected cards' learning and review counts are newer than the collection.
+  const withoutNewSettings = value => JSON.parse(JSON.stringify(value), function (key, v) {
+    if (key === "seen" && "reviewsPerDay" in this && Array.isArray(v) && !v.length) return undefined;
+    return (key === "learning" || key === "review") && "unseen" in this ? undefined : v;
+  });
   // Comparing route by route keeps a failure's message short: the replies hold every outline.
   for (const read of Object.keys(before)) {
     const difference = firstDifference(withoutNewSettings(withoutNewMaps(before[read])), withoutNewSettings(withoutNewMaps(after[read])));

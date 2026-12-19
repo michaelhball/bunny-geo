@@ -78,10 +78,12 @@ export function studyQueue({db, clock, settings, placeIndex, selectedKind, getCa
     const byKind = new Map();
     for (const card of pool) {
       const kind = kinds.get(card.place_id);
-      if (!byKind.has(kind)) byKind.set(kind, {kind, cards:0, unseen:0});
+      if (!byKind.has(kind)) byKind.set(kind, {kind, cards:0, unseen:0, learning:0, review:0});
       const group = byKind.get(kind);
       group.cards++;
       if (card.state === 0) group.unseen++;
+      else if (card.state === 2) group.review++;
+      else group.learning++;
     }
     const groups = [...byKind.values()].sort((a,b) => b.unseen - a.unseen || a.kind.localeCompare(b.kind));
     const eligible = s.burySiblings
@@ -160,6 +162,8 @@ export function studyQueue({db, clock, settings, placeIndex, selectedKind, getCa
         places: new Set(pool.map(c => c.place_id)).size,
         cards: pool.length,
         unseen: groups.reduce((count, group) => count + group.unseen, 0),
+        learning: groups.reduce((count, group) => count + group.learning, 0),
+        review: groups.reduce((count, group) => count + group.review, 0),
         byKind: groups,
       },
       studyDay: day,
