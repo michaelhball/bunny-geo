@@ -64,6 +64,8 @@ test("retention buckets use actual elapsed time, including early learning", () =
   assert.equal(short.medianIntervalSeconds, 35);
   assert.equal(short.earlyReviews, 1);
   assert.equal(a.intervals.find((x) => x.id === "10-60m").reviews, 0);
+  // The same rows for each place type: every place here is a country.
+  assert.deepEqual(a.intervalsByKind, [{ id: "country", intervals: a.intervals }]);
   assert.equal(a.byPreviousRating.find((x) => x.id === 3).reviews, 1);
   assert.equal(a.summary.reviews, 2);
   assert.equal(a.returns.reviews, 1);

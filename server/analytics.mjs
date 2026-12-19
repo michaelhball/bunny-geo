@@ -178,21 +178,20 @@ export function analytics(db, places, cards, { from, to, cardId } = {}, today) {
     item.count++;
     confusions.set(key, item);
   }
-  const intervals = bins.map(([id, label, min, max]) => ({
+  // Return attempts by the actual time since the previous rating, for every place and for each
+  // place type with return attempts, the type with the most first.
+  const returnRows = rows.filter((r) => !r.is_new && r.intervalSeconds !== null);
+  const intervalBins = (list) => bins.map(([id, label, min, max]) => ({
     id,
     label,
     minSeconds: min,
     maxSeconds: Number.isFinite(max) ? max : null,
-    ...summarize(
-      rows.filter(
-        (r) =>
-          !r.is_new &&
-          r.intervalSeconds !== null &&
-          r.intervalSeconds >= min &&
-          r.intervalSeconds < max,
-      ),
-    ),
+    ...summarize(list.filter((r) => r.intervalSeconds >= min && r.intervalSeconds < max)),
   }));
+  const intervals = intervalBins(returnRows);
+  const intervalsByKind = grouped(returnRows, (r) => r.place.kind)
+    .sort((a, b) => b.reviews - a.reviews || a.id.localeCompare(b.id))
+    .map(({ id }) => ({ id, intervals: intervalBins(returnRows.filter((r) => r.place.kind === id)) }));
   const tags = rows.flatMap((r) =>
     (r.place.tags || []).map((tag) => ({ ...r, tag })),
   );
@@ -203,6 +202,7 @@ export function analytics(db, places, cards, { from, to, cardId } = {}, today) {
     newCards: summarize(rows.filter((r) => r.is_new)),
     returns: summarize(rows.filter((r) => !r.is_new)),
     intervals,
+    intervalsByKind,
     unknownIntervals: summarize(
       rows.filter((r) => !r.is_new && !r.offline_conflict && r.intervalSeconds === null),
     ),

@@ -36,6 +36,7 @@ type Report = {
   today: string;
   summary: Metrics;
   intervals: Group[];
+  intervalsByKind: { id: string; intervals: Group[] }[];
   daily: Group[];
   cards: Card[];
   byMode: Group[];
@@ -229,7 +230,8 @@ export function Statistics({
     >("byMode");
   const [search, setSearch] = useState(""),
     [showAll, setShowAll] = useState(false),
-    [selected, setSelected] = useState<Card | null>(null);
+    [selected, setSelected] = useState<Card | null>(null),
+    [intervalKind, setIntervalKind] = useState("");
   const [history, setHistory] = useState<Review[] | null>(null),
     [logError, setLogError] = useState("");
   const query = useMemo(() => {
@@ -276,6 +278,8 @@ export function Statistics({
     c.name.toLowerCase().includes(search.toLowerCase()),
   );
   const cards = showAll ? filtered : filtered.slice(0, 10);
+  // The interval rows of the chosen place type, or undefined for every place type.
+  const kindIntervals = data?.intervalsByKind?.find((group) => group.id === intervalKind);
   return (
     <main className="analytics-page" aria-busy={loading}>
       <h1 className="sr-only">stats</h1>
@@ -375,7 +379,25 @@ export function Statistics({
           )}
           <div className="analytics-two-column">
             <section className="analytics-section">
-              <h2>Recall after an interval</h2>
+              <div className="analytics-section-heading">
+                <h2>Recall after an interval</h2>
+                {!!data.intervalsByKind?.length && (
+                  <label>
+                    <span className="sr-only">Show recall for place type</span>
+                    <select
+                      value={kindIntervals ? intervalKind : ""}
+                      onChange={(e) => setIntervalKind(e.target.value)}
+                    >
+                      <option value="">All place types</option>
+                      {data.intervalsByKind.map((group) => (
+                        <option key={group.id} value={group.id}>
+                          {kindName(group.id, "many")}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </div>
               <p>
                 Return attempts, grouped by actual time since the previous
                 review. New cards are separate.
@@ -391,7 +413,7 @@ export function Statistics({
                     </tr>
                   </thead>
                   <tbody>
-                    {data.intervals.map((r) => (
+                    {(kindIntervals?.intervals ?? data.intervals).map((r) => (
                       <tr key={r.id}>
                         <th>{r.label}</th>
                         <td>{r.reviews}</td>

@@ -108,9 +108,13 @@ test("a collection from before the catalog answers every read the same after the
   t.after(() => upgraded.db.close());
   assert.equal(upgraded.health().schemaVersion, schemaVersion);
   const after = replies(upgraded, studyRoute);
-  // A backup section that a later version adds, such as a new game's round, starts empty.
-  for (const [key, value] of Object.entries(after.backup))
-    if (!(key in before.backup) && Array.isArray(value) && !value.length) delete after.backup[key];
+  // A reply field that a later version adds, such as a new game's backup section or the interval
+  // rows for each place type, starts empty.
+  for (const read of Object.keys(before)) {
+    if (!before[read] || typeof before[read] !== "object" || Array.isArray(before[read])) continue;
+    for (const [key, value] of Object.entries(after[read]))
+      if (!(key in before[read]) && Array.isArray(value) && !value.length) delete after[read][key];
+  }
   // A setting that a later version adds, such as the introduction's progress, starts at its default.
   const withoutNewSettings = value => JSON.parse(JSON.stringify(value),
     function (key, v) { return key === "seen" && "reviewsPerDay" in this && Array.isArray(v) && !v.length ? undefined : v; });

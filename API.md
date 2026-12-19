@@ -111,7 +111,7 @@ For a naming question, use `"answer":{"text":"France"}`. To reveal, use `"answer
 | GET | `/api/study/overview` | Study statistics, settings, available region names and collection storage (`local` or `cloud`) in one snapshot |
 | GET | `/api/browse` | Lightweight place index and card status, mode and due date for the browser |
 | GET | `/api/stats` | Counts, daily review history, recall ratings |
-| GET | `/api/analytics` | First-try recall, actual interval buckets, daily activity, difficult cards, classifications, and wrong-answer patterns; optional `from`, `to` (inclusive YYYY-MM-DD study dates) and `cardId`. A `cardId` filter also returns chronological `history` with ratings, first answers, and actual/planned intervals, including legacy reviews with unknown first answers. |
+| GET | `/api/analytics` | First-try recall, actual interval buckets (`intervals`, and `intervalsByKind` with the same buckets for each place type that has return attempts, the most first), daily activity, difficult cards, classifications, and wrong-answer patterns; optional `from`, `to` (inclusive YYYY-MM-DD study dates) and `cardId`. A `cardId` filter also returns chronological `history` with ratings, first answers, and actual/planned intervals, including legacy reviews with unknown first answers. |
 | GET | `/api/reviews` | Review history, including undone records |
 | POST | `/api/reviews/undo` | Undo the last active review; preserve an audit record |
 | GET | `/api/study/log` | Persistent attempts and ordered answer checks; `cardId`, `limit` (1–500), `offset`, and `includePractice=true` filters |
