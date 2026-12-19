@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { Download } from "lucide-react";
 import { kindName, modeNames, ratings } from "../server/card-modes.mjs";
 import "./statistics.css";
@@ -87,6 +87,8 @@ function FirstTry({ row }: { row: Metrics }) {
   );
 }
 function DailyChart({ rows }: { rows: Group[] }) {
+  // The day under the pointer, which the tooltip describes.
+  const [hover, setHover] = useState<Group | null>(null);
   if (!rows.length) return <p>No reviews in this period.</p>;
   const start = +new Date(rows[0].id),
     end = +new Date(rows.at(-1)!.id),
@@ -94,9 +96,13 @@ function DailyChart({ rows }: { rows: Group[] }) {
   const max = Math.max(1, ...rows.map((r) => r.reviews)),
     width = 760,
     height = 150;
-  const barWidth = Math.min(30, (700 / ((end - start) / day + 1)) * 0.7);
+  const slot = 708 / ((end - start) / day + 1),
+    barWidth = Math.min(30, (700 / ((end - start) / day + 1)) * 0.7);
+  const centre = (r: Group) =>
+    36 + ((+new Date(r.id) - start + day / 2) / (end - start + day)) * 708;
   return (
     <>
+      <div className="analytics-chart-frame" onMouseLeave={() => setHover(null)}>
       <svg
         className="analytics-chart"
         viewBox={`0 0 ${width} 190`}
@@ -118,16 +124,11 @@ function DailyChart({ rows }: { rows: Group[] }) {
           </g>
         ))}
         {rows.map((r) => {
-          const x =
-            36 +
-            ((+new Date(r.id) - start + day / 2) / (end - start + day)) * 708;
+          const x = centre(r);
           const totalHeight = (r.reviews / max) * 130,
             newHeight = (r.introduced / max) * 130;
           return (
-            <g key={r.id}>
-              <title>
-                {r.id}: {r.reviews} reviews, {r.introduced} new cards
-              </title>
+            <g key={r.id} opacity={hover && hover !== r ? 0.55 : 1}>
               <rect
                 x={x - barWidth / 2}
                 y={height - totalHeight}
@@ -143,6 +144,16 @@ function DailyChart({ rows }: { rows: Group[] }) {
                 height={newHeight}
                 fill="#0b4f6c"
                 rx="2"
+              />
+              {/* The day's whole column answers the pointer, not only its bar. */}
+              <rect
+                x={x - slot / 2}
+                y={height - 140}
+                width={slot}
+                height={140}
+                fill="transparent"
+                onMouseEnter={() => setHover(r)}
+                onClick={() => setHover(r)}
               />
             </g>
           );
@@ -162,6 +173,21 @@ function DailyChart({ rows }: { rows: Group[] }) {
           </>
         )}
       </svg>
+      {hover && (
+        <div
+          className="analytics-chart-tip"
+          style={{
+            left: `${(centre(hover) / width) * 100}%`,
+            top: `${((height - (hover.reviews / max) * 130) / 190) * 100}%`,
+            // A bar near either edge keeps its tooltip inside the box.
+            "--tip-shift": centre(hover) > width * 0.8 ? "-100%" : centre(hover) < width * 0.2 ? "0%" : "-50%",
+          } as CSSProperties}
+        >
+          <strong>{hover.id}</strong>
+          <span>{hover.introduced} new · {hover.reviews - hover.introduced} repeats</span>
+        </div>
+      )}
+      </div>
       <div className="analytics-chart-key">
         <span>
           <i />
@@ -174,7 +200,7 @@ function DailyChart({ rows }: { rows: Group[] }) {
       </div>
       <details className="analytics-daily-table">
         <summary>Daily counts</summary>
-        <div className="analytics-scroll">
+        <div className="analytics-daily-rows">
           <table>
             <thead>
               <tr>
@@ -416,7 +442,7 @@ export function Statistics({
                 </table>
               </div>
             </section>
-            <section className="analytics-section">
+            <section className="analytics-section analytics-daily">
               <h2>Reviews by day</h2>
               <p>New cards and repeat attempts.</p>
               <DailyChart rows={data.daily} />

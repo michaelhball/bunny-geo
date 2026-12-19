@@ -177,8 +177,50 @@
   font-size: 12px;
   color: #0b4f6c;
 }
-.analytics-daily-table[open] summary {
-  margin-bottom: 8px;
+/* The daily table scrolls inside the room left in its box, so opening it does not make the box
+   taller than the interval table beside it; alone in a row, it gets 260px. */
+.analytics-daily {
+  display: flex;
+  flex-direction: column;
+}
+.analytics-daily-table {
+  position: relative;
+  flex: 1;
+}
+.analytics-daily-table[open] {
+  min-height: 260px;
+}
+.analytics-daily-rows {
+  position: absolute;
+  inset: 28px 0 0;
+  overflow: auto;
+}
+.analytics-daily-rows thead th {
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 1;
+}
+.analytics-chart-frame {
+  position: relative;
+}
+.analytics-chart-tip {
+  position: absolute;
+  transform: translate(var(--tip-shift, -50%), calc(-100% - 8px));
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: white;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.analytics-chart-tip span {
+  color: var(--muted);
 }
 .analytics-card-link {
   padding: 0;
