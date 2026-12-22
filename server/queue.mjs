@@ -136,6 +136,20 @@ export function studyQueue({db, clock, settings, placeIndex, selectedKind, getCa
     // comes once the reviews since the last new card reach reviews left divided by new cards left.
     const newLeft = Math.min(remaining, newCount),
       reviewsLeft = Math.min(review.length, reviewRemaining);
+    // Tomorrow's reviews once today's are done: every review card due by the end of tomorrow,
+    // without the ones today still takes. With siblings buried, a day takes one card of a place.
+    // Cards rated later today can come back tomorrow and add to it.
+    const takenToday = new Set(), takenPlaces = new Set();
+    for (const card of review) {
+      if (takenToday.size >= reviewRemaining) break;
+      if (s.burySiblings && takenPlaces.has(card.place_id)) continue;
+      takenToday.add(card.id);
+      takenPlaces.add(card.place_id);
+    }
+    const tomorrowEnd = nextStudyDay(end, s.timeZone),
+      dueTomorrow = pool.filter(c => c.state === 2 && c.due < +tomorrowEnd && !takenToday.has(c.id));
+    const reviewsTomorrow = Math.min(s.reviewsPerDay,
+      s.burySiblings ? new Set(dueTomorrow.map(c => c.place_id)).size : dueTomorrow.length);
     let sinceNew = 0;
     for (let i = today.length - 1; i >= 0 && !today[i].is_new; i--)
       if (today[i].previous_state === 2) sinceNew++;
@@ -174,6 +188,7 @@ export function studyQueue({db, clock, settings, placeIndex, selectedKind, getCa
         review: reviewsLeft,
         learning: learning.length + early.length,
       },
+      reviewsTomorrow,
       reviewLimit: {
         limit: s.reviewsPerDay,
         reviewed,

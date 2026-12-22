@@ -238,11 +238,13 @@ export function Statistics({
   api,
   studyDay,
   studyPool,
+  reviewsTomorrow,
   onOpenPlace,
 }: {
   api: (route: string) => Promise<any>;
   studyDay: string;
   studyPool?: StudyPool;
+  reviewsTomorrow: number;
   onOpenPlace: (id: string) => void;
 }) {
   const [data, setData] = useState<Report | null>(null),
@@ -356,6 +358,7 @@ export function Statistics({
                 <strong>{studyPool.cards.toLocaleString()}</strong>
                 <small>{studyPool.unseen.toLocaleString()} unseen</small>
                 <small>{studyPool.review.toLocaleString()} in review · {studyPool.learning.toLocaleString()} learning</small>
+                <small>{reviewsTomorrow.toLocaleString()} to review tomorrow</small>
               </div>
             )}
             <div>

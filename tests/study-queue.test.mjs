@@ -254,6 +254,32 @@ test("daily review limit preserves deferred cards and resets at local 4am", () =
   s.db.close();
 });
 
+test("tomorrow's review count matches the reviews the next study day offers", () => {
+  const { store: s, setTime } = openCollection(5);
+  s.setSettings({ modes: ["locate", "identify"], burySiblings: false, newPerDay: 10 });
+  for (let i = 0; i < 10; i++) answer(s, 4);
+  const today = "2026-11-10T04:00:00", tomorrow = "2026-11-11T04:00:00", later = "2026-11-12T04:00:00";
+  for (const [id, locate, identify] of [["alpha", today, today], ["bravo", today, tomorrow],
+    ["charlie", tomorrow, tomorrow], ["delta", later, later], ["echo", tomorrow, tomorrow]]) {
+    s.updateCard(id + ":locate", { due: locate });
+    s.updateCard(id + ":identify", { due: identify });
+  }
+  setTime("2026-11-10T10:00:00");
+  assert.equal(s.stats().reviewsTomorrow, 5, "Without the sibling rule, every card due tomorrow counts.");
+  // With it, Alpha's second card waits for tomorrow, and Charlie and Echo give one card each.
+  s.setSettings({ burySiblings: true });
+  assert.equal(s.stats().reviewsTomorrow, 4);
+  s.setSettings({ reviewsPerDay: 3 });
+  assert.equal(s.stats().reviewsTomorrow, 3, "The daily limit applies tomorrow as well.");
+  s.setSettings({ reviewsPerDay: 150 });
+  const study = () => { let n = 0; while (s.question().card) { answer(s, 4); n++; } return n; };
+  assert.equal(study(), 2);
+  assert.equal(s.stats().reviewsTomorrow, 4, "Finishing today's reviews leaves the count as it was.");
+  setTime("2026-11-11T10:00:00");
+  assert.equal(study(), 4);
+  s.db.close();
+});
+
 test("a forgotten review can finish relearning after the daily review limit", () => {
   const { store: s, setTime } = openCollection(2);
   s.setSettings({ modes: ["locate"], reviewsPerDay: 1 });

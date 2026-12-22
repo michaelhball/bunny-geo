@@ -556,6 +556,10 @@ function App() {
                             <span>New cards</span>
                             <strong>{stats.counts.new}</strong>
                           </div>
+                          <div>
+                            <span>Reviews tomorrow</span>
+                            <strong>{stats.reviewsTomorrow}</strong>
+                          </div>
                         </div>
                         <button
                           className="primary full"
@@ -864,6 +868,7 @@ function App() {
               api={api}
               studyDay={stats.studyDay}
               studyPool={stats.studyPool}
+              reviewsTomorrow={stats.reviewsTomorrow}
               onOpenPlace={openPlace}
             />
           )}
