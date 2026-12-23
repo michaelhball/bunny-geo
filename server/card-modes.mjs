@@ -88,7 +88,7 @@ const questions = {
     prompt:`Find ${theName(card)}`,
     instructions:card.trace && card.kind === "range"
       ? "Mark points along the middle of the whole range, from one end to the other, then check your line." +
-        " Your line needs to run along 75% of the range, with 85% of the line inside the range."
+        " Your line needs to run along 75% of the range, with 70% of the line inside the range or within 25 km of it."
       : card.trace ? "Mark points along the river from end to end, then check your line." +
         (card.traceToleranceKm ? ` Your line needs to cover 75% of the river and stay within ${card.traceToleranceKm} km of it.` : "")
       : card.pinRadiusKm ? `Place a pin in the middle of it. A pin within ${card.pinRadiusKm} km of the centre counts.`

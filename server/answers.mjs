@@ -89,13 +89,13 @@ function checkTrace(p, strokes) {
 }
 
 // A line drawn along a range counts when rangeInside of it lies inside the range's outline, or
-// within rangeMarginKm of it, and it runs along rangeAlong of the range's middle line (its crest).
-// A point of the middle line counts when part of the line inside the range passes within the
-// range's mean width of it, and at least 50 km. The range instructions in card-modes.mjs repeat
-// both shares. The result gives both shares and, for the map, the stretches of the line outside
-// the range ("off"), the stretches of the middle line the line does not run along ("missed"), and
-// the middle line.
-export const rangeInside = 0.85, rangeAlong = 0.75;
+// within rangeMarginKm of it, and it runs along rangeAlong of the range's middle line (its
+// crest). A point of the middle line counts when a part of the line that close to the range passes
+// within the range's mean width of it, and at least 50 km. The range instructions in card-modes.mjs
+// repeat both shares and the margin. The result gives both shares and, for the map, the stretches
+// of the line too far from the range ("off"), the stretches of the middle line the line does not
+// run along ("missed"), and the middle line.
+export const rangeInside = 0.7, rangeAlong = 0.75;
 export const rangeMarginKm = 25;
 
 function checkRangeLine(p, strokes) {
@@ -113,11 +113,11 @@ function checkRangeLine(p, strokes) {
   const share = flags => flags.filter(Boolean).length / flags.length;
   const along = Math.round(share(middleNear.flat()) * 100), within = Math.round(share(drawnInside.flat()) * 100);
   const correct = along >= rangeAlong * 100 && within >= rangeInside * 100;
-  const shares = `Your line runs along ${along}% of the ${p.name}, and ${within}% of it lies inside the range.`;
+  const shares = `Your line runs along ${along}% of the ${p.name}, and ${within}% of it lies inside the range or within ${rangeMarginKm} km of it.`;
   return {
     correct,
     message: correct ? `That’s right. ${shares}`
-      : `${shares} Your line needs to run along ${rangeAlong * 100}% of the range, with ${rangeInside * 100}% of the line inside the range.`,
+      : `${shares} Those need to be at least ${rangeAlong * 100}% and ${rangeInside * 100}%.`,
     trace:{covered:along, onRiver:within, off:drawn.flatMap((points, i) => failingStretches(points, drawnInside[i])),
       missed:middle.flatMap((points, i) => failingStretches(points, middleNear[i])), crest:lines},
   };
