@@ -306,7 +306,7 @@ jobs:
           signer=("$JAVA_HOME_17_X64/bin/jarsigner" -keystore upload.p12 -storetype PKCS12 -storepass:env PLAY_UPLOAD_PASSWORD)
           "${signer[@]}" -digestalg SHA-256 -sigalg SHA256withRSA -signedjar internal.aab app-release.aab bunny-geo-upload
           "${signer[@]}" -verify -strict internal.aab bunny-geo-upload
-      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
         id: publisher
         with:
           workload_identity_provider: ${{ vars.BUNNY_GEO_PLAY_WIF_PROVIDER }}
@@ -336,7 +336,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
         id: publisher
         with:
           workload_identity_provider: ${{ vars.BUNNY_GEO_PLAY_WIF_PROVIDER }}
@@ -438,7 +438,7 @@ jobs:
         with:
           name: production-image
           path: ${{ runner.temp }}
-      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
         with:
           project_id: ${{ env.PROJECT_ID }}
           workload_identity_provider: ${{ vars.BUNNY_GEO_WIF_PROVIDER }}
@@ -482,7 +482,7 @@ jobs:
         with:
           name: signin-page
           path: ${{ runner.temp }}/signin
-      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
         if: steps.latest.outputs.superseded == 'false'
         id: hosting
         with:
